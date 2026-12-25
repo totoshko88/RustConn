@@ -105,7 +105,10 @@ encrypted one is still read (so that an interrupted switch-over stays readable),
 only with a warning. Changing the password does not change
 the data key, so an old copy of `app_lock.toml` with the old password still opens the
 files; turning encryption off and on again makes a new key. App Lock *without* encryption is a
-lock on the RustConn windows and `rustconn-cli` only.
+lock on the RustConn windows and `rustconn-cli` only. Locking clears the cached
+credentials and takes the SSH keys out of the agent, but a portable file
+passphrase that is already unlocked stays in memory until you lock the store
+from Settings > Secrets or quit.
 
 ## Known Issues
 

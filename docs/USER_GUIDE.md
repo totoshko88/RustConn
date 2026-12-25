@@ -310,6 +310,8 @@ Click **Advanced…** at any step to open the full connection editor with all en
 
 The full editor provides access to all connection options. **Cancel** closes it, **Create** (**Save** when editing) stores the connection, and Enter in the Name, Host, Username, Domain or Tags field does the same. Closing with Escape, **Cancel** or the close gesture after an edit asks **Discard Changes?**.
 
+**Search:** the magnifier button in the header (or Ctrl+F) opens a search bar. Enter jumps to the first matching row, shows its page, opens the group around it and focuses it; Enter again goes to the next match. Rows of other protocols and hidden rows are not searched.
+
 **Basic Tab:**
 - Name, Host, Port
 - Protocol selection
@@ -4422,7 +4424,7 @@ When editing an existing tunnel, the path diagram shows the current tunnel statu
 
 Access via **Ctrl+,** or Menu → **Settings**
 
-The settings dialog uses `adw::PreferencesDialog` with built-in search. Settings are organized into 6 pages:
+The settings dialog uses `adw::PreferencesDialog` with built-in search, which matches a row's title and subtitle (the subtitles of a few rows also name common synonyms, such as bastion or proxy for the global jump host). Settings are organized into 6 pages:
 
 | Page | Icon | Contents |
 |------|------|----------|
@@ -4689,9 +4691,7 @@ gtk-enable-animations=false
 
 Double-click source to start import immediately.
 
-**Duplicate Handling:** If imported connections have names that already exist, RustConn shows a dialog with the duplicate count and three choices — **Cancel**, **Skip Duplicates**, or **Import All** — instead of silently creating renamed copies.
-
-**Applying the import:** the result page lists what was found. Nothing is added to your connection list until you click **Done**; closing the dialog from the result page (Esc or ✕) does the same as **Done**.
+**Review before saving:** after the source is read, the **Review Import** page lists what was found in three sections: **Add** (nothing saved looks like it, ticked), **Potential duplicate** (a saved connection has the same name, or the same host and port; not ticked, tick an entry to add it as a separate connection) and **Skip exact duplicate** (same name, host, port, protocol and user; not ticked). Untick single entries or use **Select All** / **Select None**, then click **Import**; only the ticked entries are added, and nothing is merged into a saved connection. Clusters, variables and templates in the source are skipped, and the page says so. Esc, ✕ and **Cancel** drop the result without importing anything, so importing the same file twice adds nothing unless you tick entries.
 
 **Import Source Details:**
 
@@ -4751,7 +4751,7 @@ Import connections from CSV files or export to CSV format. Follows RFC 4180.
 1. Menu → **Import Connections…** (Ctrl+I) → **CSV**
 2. Choose the `.csv` or `.tsv` file
 3. RustConn maps the columns from the header row (`name`, `host`, `port`, `protocol`, `username`, `group`, `tags`, `description`) and picks the delimiter itself: tab for a `.tsv` file, otherwise whichever of comma, semicolon or tab the header line uses most
-4. Check the result page and click **Done**
+4. Check the **Review Import** page and click **Import**
 
 From the command line, `rustconn-cli import -f csv` imports a CSV file, and `rustconn-cli export -f csv` takes `--csv-delimiter` and `--csv-fields` to choose the delimiter and the columns (see the [CLI Reference](CLI_REFERENCE.md#export--export-connections)).
 
@@ -4838,8 +4838,8 @@ A browser may ask once before it hands a link to RustConn. On macOS the app bund
 #### From Remmina
 
 1. Menu → **Import Connections…** (Ctrl+I) → **Remmina**. The source reads every `.remmina` file in `~/.local/share/remmina/` and asks for no file: double-click it, or select it and press **Import** (the open-document button in the header)
-2. Check the result page → **Done** (if names already exist, choose **Skip Duplicates** or **Import All**)
-3. Check passwords and SSH key paths after import. A password Remmina keeps in the GNOME keyring is read with `secret-tool` and stored in your secret backend; any other password has to be entered again
+2. Check the **Review Import** page, leave the entries you want ticked and click **Import** (entries that already exist are listed as duplicates and start unticked)
+3. Check passwords and SSH key paths after import. A password Remmina keeps in the keyring is read through the Secret Service (RustConn reaches it itself, also in Flatpak and Snap; `secret-tool` is only a fallback) and stored in your secret backend; any other password has to be entered again
 
 **SSH tunnel:** an RDP, VNC or SPICE profile with *Enable SSH tunnel* turned on is imported with a **Jump Host**. RustConn creates one SSH connection named `user@host (SSH tunnel)` from the tunnel server, user name and private key file (an empty tunnel server means the profile's own host, port 22) and links the profile to it. Profiles that use the same server, user and port share one SSH connection. The tunnel password is never imported: the SSH connection asks for it on connect. If a tunnel cannot be mapped, for example because the tunnel server has no valid port, the profile is imported without it and the import summary lists a warning.
 
@@ -5198,6 +5198,8 @@ App Lock asks for a password before RustConn can be used. Turn it on in **Settin
 - **By hand:** **Lock RustConn** in the main menu. It has no default shortcut; bind one in **Settings → Interface → Keyboard Shortcuts**.
 
 **While it is locked**, every RustConn window is hidden, detached and group windows included, and each comes back after the unlock. Sessions, tunnels and recordings keep running. Every lock, by hand or after inactivity as well as with the screen, takes the SSH keys RustConn added out of the agent and stops the persistent Bitwarden CLI. An unlocked KeePass database or Bitwarden session is a separate lock, though: App Lock does not close it, and the key button in the sidebar still shows its own state. The tray menu lists no connections and only opens the lock window, notifications that name a connection are not sent while it is locked (those already in the shell stay there), and what a second launch asks for (`rustconn --connect …`, an opened file) waits for the unlock. RustConn can be quit without the password only while no session is open. Closing the lock window while sessions are open is refused the same way. A logout, a shutdown or a termination signal (`kill`) still ends RustConn: it closes the sessions and saves its state as Quit does, without asking for the password.
+
+**The portable file passphrase is not forgotten.** A passphrase of the portable encrypted file that is already unlocked stays in memory while RustConn is locked, until you lock the store from **Settings → Secrets** or quit.
 
 **On the command line**, `rustconn-cli` asks for the same password before every command, whether or not the window is unlocked, and remembers nothing between runs. The question goes to the terminal, so pipes and `--password-stdin` keep working. **A script, cron job or service with no terminal is refused while App Lock is on.** See the [CLI reference](CLI_REFERENCE.md#app-lock).
 
