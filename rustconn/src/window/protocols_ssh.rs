@@ -4,6 +4,7 @@
 
 use std::rc::Rc;
 
+use rustconn_core::connection::jump_chain::{hop_spec, split_proxy_jump};
 use rustconn_core::connection::{check_port, ssh_inheritance};
 use rustconn_core::jump_route::{self, JumpRoute, JumpRouteRequest};
 use rustconn_core::ssh_askpass::{self, AskpassSlot};
@@ -36,16 +37,17 @@ fn apply_ssh_erase_mode(
     notebook.set_erase_mode(session_id, backspace_sends, delete_sends);
 }
 
-/// Inserts an opaque proxy hop while preserving host-to-credential alignment.
-fn insert_opaque_jump_host(
+/// Appends the hops of a free-text ProxyJump, which sit further out than every hop
+/// collected so far. They have no connection behind them, so their ids stay empty and
+/// none of them receives the credential of a reference hop.
+fn push_opaque_jump_hosts(
     jump_hosts: &mut Vec<String>,
     hop_ids: &mut Vec<Option<Uuid>>,
-    index: usize,
-    host: String,
+    proxy_jump: &str,
 ) {
     debug_assert_eq!(jump_hosts.len(), hop_ids.len());
-    jump_hosts.insert(index, host);
-    hop_ids.insert(index, None);
+    jump_hosts.extend(split_proxy_jump(proxy_jump));
+    hop_ids.resize(jump_hosts.len(), None);
 }
 
 /// Builds the per-hop password vector aligned with the jump-host chain (P2a).
@@ -490,15 +492,14 @@ fn build_ssh_command_args(
     // with RustConn-managed hops or their credential environment.
     let has_unmanaged_proxy_route =
         rustconn_core::ssh_tunnel::has_unmanaged_proxy_route(ssh_config);
+    // Parallel vector: for each element in jump_hosts, the connection UUID
+    // (if the hop is reference-based) so we can resolve its password later.
+    let mut hop_ids: Vec<Option<Uuid>> = Vec::new();
     if !has_unmanaged_proxy_route
         && let Some(proxy) = ssh_inheritance::resolve_ssh_proxy_jump(conn, groups, &network)
     {
-        jump_hosts.push(proxy);
+        push_opaque_jump_hosts(&mut jump_hosts, &mut hop_ids, &proxy);
     }
-
-    // Parallel vector: for each element in jump_hosts, the connection UUID
-    // (if the hop is reference-based) so we can resolve its password later.
-    let mut hop_ids: Vec<Option<Uuid>> = vec![None; jump_hosts.len()];
 
     // Handle reference-based jump host (recursive resolution).
     //
@@ -537,15 +538,7 @@ fn build_ssh_command_args(
                     // First reference hop = the first iteration of this chain,
                     // regardless of a pre-pushed string proxy_jump (Req 2.3).
                     let is_first_hop = !first_ref_hop_resolved;
-                    // Format: [user@]host[:port]
-                    let mut host_str = jump_conn.host.clone();
-                    if let Some(user) = &jump_conn.username {
-                        host_str = format!("{user}@{host_str}");
-                    }
-                    if jump_conn.port != 22 {
-                        host_str = format!("{}:{}", host_str, jump_conn.port);
-                    }
-                    jump_hosts.push(host_str);
+                    jump_hosts.push(hop_spec(jump_conn));
                     hop_ids.push(Some(jid));
 
                     // Check if this jump host has its own jumper
@@ -606,17 +599,9 @@ fn build_ssh_command_args(
                                     }
                                     first_hop_password = Some(pw_secret);
                                 }
-                                // Prepend manual proxy from first hop (saved before drop).
-                                // Keep the parallel ID vector aligned so this opaque hop can
-                                // never receive the following reference hop's credential.
+                                // The first hop's own ProxyJump (saved before drop).
                                 if let Some(p) = manual_proxy {
-                                    let insert_at = jump_hosts.len() - 1;
-                                    insert_opaque_jump_host(
-                                        &mut jump_hosts,
-                                        &mut hop_ids,
-                                        insert_at,
-                                        p,
-                                    );
+                                    push_opaque_jump_hosts(&mut jump_hosts, &mut hop_ids, &p);
                                 }
                                 // Continue collecting the rest of the chain if multi-hop.
                                 // Re-borrow and resume from next_jump_id.
@@ -631,17 +616,17 @@ fn build_ssh_command_args(
                                             }
                                             visited.insert(id);
                                             if let Some(jc) = state_ref2.get_connection(id) {
-                                                let mut hs = jc.host.clone();
-                                                if let Some(u) = &jc.username {
-                                                    hs = format!("{u}@{hs}");
-                                                }
-                                                if jc.port != 22 {
-                                                    hs = format!("{}:{}", hs, jc.port);
-                                                }
-                                                jump_hosts.push(hs);
+                                                jump_hosts.push(hop_spec(jc));
                                                 hop_ids.push(Some(id));
                                                 cid = match &jc.protocol_config {
                                                     rustconn_core::ProtocolConfig::Ssh(c) => {
+                                                        if let Some(p) = &c.proxy_jump {
+                                                            push_opaque_jump_hosts(
+                                                                &mut jump_hosts,
+                                                                &mut hop_ids,
+                                                                p,
+                                                            );
+                                                        }
                                                         c.jump_host_id
                                                     }
                                                     _ => None,
@@ -657,16 +642,9 @@ fn build_ssh_command_args(
                                 break;
                             }
                         }
-                        // Prepend manual proxy if it exists on the jump host.
-                        // Insert a matching empty ID to preserve host/credential alignment.
+                        // The jump host's own ProxyJump leads to it.
                         if let Some(p) = &jump_config.proxy_jump {
-                            let insert_at = jump_hosts.len() - 1;
-                            insert_opaque_jump_host(
-                                &mut jump_hosts,
-                                &mut hop_ids,
-                                insert_at,
-                                p.clone(),
-                            );
+                            push_opaque_jump_hosts(&mut jump_hosts, &mut hop_ids, p);
                         }
                         current_id = jump_config.jump_host_id;
                     } else {
@@ -2243,16 +2221,14 @@ mod tests {
         let mut hosts = vec!["reference.example.com".to_string()];
         let mut ids = vec![Some(reference_id)];
 
-        insert_opaque_jump_host(&mut hosts, &mut ids, 0, "opaque.example.com".to_string());
+        push_opaque_jump_hosts(&mut hosts, &mut ids, "gw.example.com, mid.example.com");
 
+        // Target-first: the free text lists its hops client-first.
         assert_eq!(
             hosts,
-            vec![
-                "opaque.example.com".to_string(),
-                "reference.example.com".to_string()
-            ]
+            ["reference.example.com", "mid.example.com", "gw.example.com"]
         );
-        assert_eq!(ids, vec![None, Some(reference_id)]);
+        assert_eq!(ids, [Some(reference_id), None, None]);
     }
 
     // ── P2a: assemble_hop_passwords (pure, fake resolver) ─────────────────

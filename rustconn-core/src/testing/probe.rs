@@ -24,7 +24,7 @@ use crate::models::{
     Connection, ConnectionGroup, KubernetesConfig, ProtocolConfig, ProtocolType,
     ZeroTrustProviderConfig,
 };
-use crate::ssh_tunnel::{HopHostKeys, has_unmanaged_proxy_route};
+use crate::ssh_tunnel::{HopHostKeys, has_unmanaged_proxy_route, split_hop};
 
 /// What resolves a connection's jump hosts: the other connections, the groups
 /// and the global network settings.
@@ -347,25 +347,6 @@ fn hop_pkcs11(hop: Option<&Connection>) -> Option<String> {
         _ => None,
     })
     .filter(|p| !p.trim().is_empty())
-}
-
-/// Splits a `[user@]host[:port]` hop into its parts.
-fn split_hop(spec: &str) -> (Option<&str>, &str, Option<&str>) {
-    let (user, host_port) = match spec.rsplit_once('@') {
-        Some((user, rest)) => (Some(user), rest),
-        None => (None, spec),
-    };
-    if let Some(bracketed) = host_port.strip_prefix('[')
-        && let Some((host, after)) = bracketed.split_once(']')
-    {
-        return (user, host, after.strip_prefix(':'));
-    }
-    match host_port.rsplit_once(':') {
-        Some((host, port)) if !port.is_empty() && port.chars().all(|c| c.is_ascii_digit()) => {
-            (user, host, Some(port))
-        }
-        _ => (user, host_port, None),
-    }
 }
 
 /// Builds `ssh … -W target host0`, where `host0` is `hops[0]`, the jump host
@@ -762,10 +743,28 @@ mod tests {
         let network = NetworkSettings::default();
         let mut target = Connection::new_ssh("t".into(), "10.0.0.2".into(), 22);
         if let ProtocolConfig::Ssh(c) = &mut target.protocol_config {
-            c.proxy_jump = Some("a.example,b.example".into());
+            c.proxy_jump = Some("a.example,$(id).example".into());
         }
         let plan = plan_probe(&target, &ctx(&[], &[], &network), 10);
         assert!(matches!(plan, ProbePlan::Skip(r) if r.contains("not a plain")));
+    }
+
+    /// The field lists the hops client-first, so the last one opens the
+    /// connection to the target.
+    #[test]
+    fn a_free_text_chain_of_plain_hops_is_followed_in_order() {
+        let network = NetworkSettings::default();
+        let mut target = Connection::new_ssh("t".into(), "10.0.0.2".into(), 22);
+        if let ProtocolConfig::Ssh(c) = &mut target.protocol_config {
+            c.proxy_jump = Some("a.example,b.example".into());
+        }
+        let ProbePlan::ThroughJump(probe) = plan_probe(&target, &ctx(&[], &[], &network), 10)
+        else {
+            panic!("expected a jump probe");
+        };
+        let args = probe.args.join(" ");
+        assert!(args.ends_with("-W 10.0.0.2:22 b.example"), "{args}");
+        assert!(args.contains("a.example"), "{args}");
     }
 
     #[test]

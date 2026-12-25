@@ -518,8 +518,9 @@ fn local_forward_args(local_port: u16, remote_host: &str, remote_port: u16) -> [
     [
         "-L".to_string(),
         format!(
-            "{}:{remote_host}:{remote_port}",
-            loopback_bind_spec(local_port)
+            "{}:{}:{remote_port}",
+            loopback_bind_spec(local_port),
+            crate::remote_editor::bracket_host(remote_host)
         ),
     ]
 }
@@ -1196,6 +1197,52 @@ pub fn probe_tunnel_remote(
 /// auto-fill enabled for it.
 pub const QUIC_SSH_PROXY_COMMAND: &str = "quicssh client --addr %h:%p";
 
+/// The `-W` value of an `ssh` inside a `ProxyCommand`.
+///
+/// The brackets let `%h` be an IPv6 address, and OpenSSH takes them around a name
+/// too. The quotes are for the shell that runs the command, where `[...]` is a
+/// pattern.
+pub(crate) const PROXY_STDIO_FORWARD: &str = "'[%h]:%p'";
+
+/// The `ProxyCommand=<inner>` option for an `ssh` that itself runs inside a
+/// `ProxyCommand`.
+///
+/// The outer `ssh` expands `%` tokens in its whole command, the nested one
+/// included, so `inner` has its own doubled. Without that the inner `%h:%p` would
+/// become the outer target, and the farther jump host would connect to that instead
+/// of to the nearer one.
+#[must_use]
+pub(crate) fn nested_proxy_command_option(inner: &str) -> String {
+    format!(
+        "ProxyCommand={}",
+        shell_single_quote(&inner.replace('%', "%%"))
+    )
+}
+
+/// Splits a hop `[user@]host[:port]` into user, host and port.
+///
+/// The host comes back without brackets, as `ssh` takes it for a destination. An
+/// address with several colons and no brackets is an IPv6 address without a port.
+#[must_use]
+pub fn split_hop(hop: &str) -> (Option<&str>, &str, Option<&str>) {
+    let (user, host_port) = match hop.rsplit_once('@') {
+        Some((user, rest)) => (Some(user), rest),
+        None => (None, hop),
+    };
+    if let Some((host, after)) = host_port
+        .strip_prefix('[')
+        .and_then(|rest| rest.split_once(']'))
+    {
+        return (user, host, after.strip_prefix(':'));
+    }
+    match host_port.split_once(':') {
+        Some((host, port)) if !port.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) => {
+            (user, host, Some(port))
+        }
+        _ => (user, host_port, None),
+    }
+}
+
 /// Parses a jump host string in `[user@]host[:port]` format and appends
 /// the correct SSH arguments for use inside a `ProxyCommand`.
 ///
@@ -1205,34 +1252,7 @@ pub const QUIC_SSH_PROXY_COMMAND: &str = "quicssh client --addr %h:%p";
 ///
 /// Handles IPv6 addresses in brackets: `[::1]:2222`.
 pub fn append_proxy_command_destination(proxy_parts: &mut Vec<String>, jump_host: &str) {
-    let (user_part, host_port) = if let Some(at_pos) = jump_host.rfind('@') {
-        (Some(&jump_host[..at_pos]), &jump_host[at_pos + 1..])
-    } else {
-        (None, jump_host)
-    };
-
-    let (host, port) = if host_port.starts_with('[') {
-        // IPv6: [addr]:port
-        if let Some(bracket_end) = host_port.find(']') {
-            let after_bracket = &host_port[bracket_end + 1..];
-            if let Some(colon_port) = after_bracket.strip_prefix(':') {
-                (&host_port[..=bracket_end], Some(colon_port))
-            } else {
-                (host_port, None)
-            }
-        } else {
-            (host_port, None)
-        }
-    } else if let Some(colon_pos) = host_port.rfind(':') {
-        let maybe_port = &host_port[colon_pos + 1..];
-        if maybe_port.chars().all(|c| c.is_ascii_digit()) && !maybe_port.is_empty() {
-            (&host_port[..colon_pos], Some(maybe_port))
-        } else {
-            (host_port, None)
-        }
-    } else {
-        (host_port, None)
-    };
+    let (user, host, port) = split_hop(jump_host);
 
     if let Some(p) = port
         && p != "22"
@@ -1241,7 +1261,7 @@ pub fn append_proxy_command_destination(proxy_parts: &mut Vec<String>, jump_host
         proxy_parts.push(p.to_string());
     }
 
-    let destination = if let Some(user) = user_part {
+    let destination = if let Some(user) = user {
         format!("{user}@{host}")
     } else {
         host.to_string()
@@ -1812,7 +1832,11 @@ fn build_nested_proxy_command_inner(
         _ => Vec::new(),
     };
 
-    parts.extend(["ssh".to_string(), "-W".to_string(), "%h:%p".to_string()]);
+    parts.extend([
+        "ssh".to_string(),
+        "-W".to_string(),
+        PROXY_STDIO_FORWARD.to_string(),
+    ]);
 
     // A hop authenticated via forced SSH_ASKPASS (password, no controlling TTY)
     // must NOT let an unknown host key raise the "yes/no/[fingerprint]" prompt:
@@ -1856,7 +1880,7 @@ fn build_nested_proxy_command_inner(
             (hop_scope.0 + 1, hop_scope.1),
         );
         parts.push("-o".to_string());
-        parts.push(format!("ProxyCommand={}", shell_single_quote(&inner)));
+        parts.push(nested_proxy_command_option(&inner));
     }
 
     append_proxy_command_destination(&mut parts, hops[0]);
@@ -2120,14 +2144,31 @@ mod tests {
     fn test_proxy_destination_ipv6_with_port() {
         let mut parts = Vec::new();
         append_proxy_command_destination(&mut parts, "user@[::1]:2222");
-        assert_eq!(parts, vec!["-p", "2222", "user@[::1]"]);
+        assert_eq!(parts, vec!["-p", "2222", "user@::1"]);
     }
 
     #[test]
     fn test_proxy_destination_ipv6_no_port() {
         let mut parts = Vec::new();
         append_proxy_command_destination(&mut parts, "[fe80::1]");
-        assert_eq!(parts, vec!["[fe80::1]"]);
+        assert_eq!(parts, vec!["fe80::1"]);
+    }
+
+    #[test]
+    fn a_bare_ipv6_hop_keeps_its_last_group() {
+        // `rfind(':')` used to take the last group for a port.
+        assert_eq!(
+            split_hop("me@2001:db8::5"),
+            (Some("me"), "2001:db8::5", None)
+        );
+        assert_eq!(
+            split_hop("[2001:db8::5]:2222"),
+            (None, "2001:db8::5", Some("2222"))
+        );
+        assert_eq!(
+            split_hop("me@gw.example.com:22"),
+            (Some("me"), "gw.example.com", Some("22"))
+        );
     }
 
     #[test]
@@ -2289,7 +2330,7 @@ mod tests {
         );
         assert_eq!(
             cmd,
-            "ssh -W %h:%p -o StrictHostKeyChecking=yes bastion.example.com"
+            "ssh -W '[%h]:%p' -o StrictHostKeyChecking=yes bastion.example.com"
         );
         // A single hop must not wrap itself in a ProxyCommand.
         assert!(!cmd.contains("ProxyCommand"));
@@ -2302,8 +2343,8 @@ mod tests {
         let cmd = build_nested_proxy_command(&["near", "far"], None, None, HopHostKeys::KnownOnly);
         assert_eq!(
             cmd,
-            "ssh -W %h:%p -o StrictHostKeyChecking=yes \
-             -o ProxyCommand='ssh -W %h:%p -o StrictHostKeyChecking=yes far' near"
+            "ssh -W '[%h]:%p' -o StrictHostKeyChecking=yes \
+             -o ProxyCommand='ssh -W '\\''[%%h]:%%p'\\'' -o StrictHostKeyChecking=yes far' near"
         );
         assert!(!cmd.contains("accept-new"));
     }
@@ -2320,7 +2361,7 @@ mod tests {
         assert!(!cmd.contains("StrictHostKeyChecking"));
         assert_eq!(
             cmd,
-            "ssh -W %h:%p -o UserKnownHostsFile=/run/kh -i /home/me/.ssh/id_ed25519 \
+            "ssh -W '[%h]:%p' -o UserKnownHostsFile=/run/kh -i /home/me/.ssh/id_ed25519 \
              -o IdentitiesOnly=yes -p 2222 admin@bastion"
         );
     }
@@ -2331,7 +2372,42 @@ mod tests {
         // it is reached THROUGH `hops[1]` via the nested, single-quoted
         // ProxyCommand. Reversing this would break double-jump chains (#191).
         let cmd = build_nested_proxy_command(&["near", "far"], None, None, HopHostKeys::UserConfig);
-        assert_eq!(cmd, "ssh -W %h:%p -o ProxyCommand='ssh -W %h:%p far' near");
+        assert_eq!(
+            cmd,
+            "ssh -W '[%h]:%p' -o ProxyCommand='ssh -W '\\''[%%h]:%%p'\\'' far' near"
+        );
+    }
+
+    /// ssh expands `%` tokens in the whole ProxyCommand it runs, nested one included.
+    /// Each hop must still be told to forward to the hop it leads to.
+    #[test]
+    fn nested_proxy_forwards_each_hop_to_the_next_one() {
+        let expand = |command: &str, host: &str, port: &str| {
+            command
+                .replace("%%", "\u{0}")
+                .replace("%h", host)
+                .replace("%p", port)
+                .replace('\u{0}', "%")
+        };
+        let cmd = build_nested_proxy_command(&["near", "far"], None, None, HopHostKeys::UserConfig);
+        // What the ssh to the target runs.
+        let outer = expand(&cmd, "2001:db8::5", "22");
+        assert!(outer.starts_with("ssh -W '[2001:db8::5]:22' "), "{outer}");
+        // What the ssh to `near` runs, after the shell removed one quoting level.
+        let inner = outer
+            .split_once("ProxyCommand='")
+            .and_then(|(_, rest)| rest.strip_suffix("' near"))
+            .expect("nested command")
+            .replace("'\\''", "'");
+        assert_eq!(expand(&inner, "near", "2200"), "ssh -W '[near]:2200' far");
+    }
+
+    #[test]
+    fn an_ipv6_forward_target_is_bracketed() {
+        assert_eq!(
+            local_forward_args(5000, "2001:db8::5", 3389),
+            ["-L", "127.0.0.1:5000:[2001:db8::5]:3389"]
+        );
     }
 
     #[test]
@@ -2340,10 +2416,13 @@ mod tests {
         // command targets the hop closest to the client.
         let cmd =
             build_nested_proxy_command(&["h0", "h1", "h2"], None, None, HopHostKeys::UserConfig);
-        assert_eq!(
-            cmd,
-            "ssh -W %h:%p -o ProxyCommand='ssh -W %h:%p -o ProxyCommand='\\''ssh -W %h:%p h2'\\'' h1' h0"
-        );
+        let level = |inner: &str, hop: &str| {
+            format!(
+                "ssh -W '[%h]:%p' -o {} {hop}",
+                nested_proxy_command_option(inner)
+            )
+        };
+        assert_eq!(cmd, level(&level("ssh -W '[%h]:%p' h2", "h1"), "h0"));
     }
 
     #[test]
@@ -2511,21 +2590,21 @@ mod tests {
         // Issue #191, Req 2.1/2.3: a bastion whose password comes from a Variable
         // (or Vault) source is authenticated OUT-OF-BAND. The assembled first-hop
         // ProxyCommand is prefixed with `env SSH_ASKPASS=... SSH_ASKPASS_REQUIRE=
-        // force` and reaches the bastion via `ssh -W %h:%p`, so the target's
+        // force` and reaches the bastion via `ssh -W '[%h]:%p'`, so the target's
         // password is never fed to the bastion prompt. This mirrors the
         // assembly in `protocols_ssh.rs::build_ssh_command_args`.
         let script = std::path::Path::new("/run/user/1000/rustconn-jh-askpass.sh");
         let mut proxy_parts = askpass_proxy_prefix(script, 0, 1);
         proxy_parts.push("ssh".to_string());
         proxy_parts.push("-W".to_string());
-        proxy_parts.push("%h:%p".to_string());
+        proxy_parts.push(PROXY_STDIO_FORWARD.to_string());
         append_proxy_command_destination(&mut proxy_parts, "admin@bastion.example.com:2222");
         let proxy_cmd = proxy_parts.join(" ");
 
         assert_eq!(
             proxy_cmd,
             "env _RC_TGT_PW_FILE= SSH_ASKPASS=/run/user/1000/rustconn-jh-askpass.sh \
-             SSH_ASKPASS_REQUIRE=force ssh -W %h:%p -p 2222 admin@bastion.example.com"
+             SSH_ASKPASS_REQUIRE=force ssh -W '[%h]:%p' -p 2222 admin@bastion.example.com"
         );
         // The askpass prefix must precede the `ssh` invocation it scopes.
         let askpass_pos = proxy_cmd
@@ -2563,9 +2642,9 @@ mod tests {
         assert_eq!(
             cmd,
             "env _RC_TGT_PW_FILE= _RC_JH_PW_FILE= _RC_JH_PW_FILE_1= _RC_TUN_PW_FILE= SSH_ASKPASS= \
-             SSH_ASKPASS_REQUIRE= ssh -W %h:%p \
+             SSH_ASKPASS_REQUIRE= ssh -W '[%h]:%p' \
              -o ProxyCommand='env _RC_TGT_PW_FILE= _RC_JH_PW_FILE= _RC_JH_PW_FILE_1= _RC_TUN_PW_FILE= SSH_ASKPASS= \
-             SSH_ASKPASS_REQUIRE= ssh -W %h:%p far' near"
+             SSH_ASKPASS_REQUIRE= ssh -W '\\''[%%h]:%%p'\\'' far' near"
         );
     }
 
@@ -2590,9 +2669,9 @@ mod tests {
             cmd,
             "env _RC_TGT_PW_FILE= _RC_JH_PW_FILE_1= \
              SSH_ASKPASS=/run/user/1000/rustconn-jh-askpass.sh \
-             SSH_ASKPASS_REQUIRE=force ssh -W %h:%p -o StrictHostKeyChecking=accept-new \
+             SSH_ASKPASS_REQUIRE=force ssh -W '[%h]:%p' -o StrictHostKeyChecking=accept-new \
              -o ProxyCommand='env _RC_TGT_PW_FILE= _RC_JH_PW_FILE= _RC_JH_PW_FILE_1= _RC_TUN_PW_FILE= SSH_ASKPASS= \
-             SSH_ASKPASS_REQUIRE= ssh -W %h:%p far' near"
+             SSH_ASKPASS_REQUIRE= ssh -W '\\''[%%h]:%%p'\\'' far' near"
         );
     }
 
@@ -2616,10 +2695,10 @@ mod tests {
         assert_eq!(
             cmd,
             "env _RC_TGT_PW_FILE= _RC_JH_PW_FILE= _RC_JH_PW_FILE_1= _RC_TUN_PW_FILE= SSH_ASKPASS= \
-             SSH_ASKPASS_REQUIRE= ssh -W %h:%p \
+             SSH_ASKPASS_REQUIRE= ssh -W '[%h]:%p' \
              -o ProxyCommand='env _RC_TGT_PW_FILE= _RC_JH_PW_FILE= \
              SSH_ASKPASS=/run/user/1000/rustconn-jh-askpass-1.sh \
-             SSH_ASKPASS_REQUIRE=force ssh -W %h:%p -o StrictHostKeyChecking=accept-new far' near"
+             SSH_ASKPASS_REQUIRE=force ssh -W '\\''[%%h]:%%p'\\'' -o StrictHostKeyChecking=accept-new far' near"
         );
     }
 
@@ -2641,9 +2720,9 @@ mod tests {
             cmd,
             "env _RC_TGT_PW_FILE= _RC_JH_PW_FILE_1= \
              SSH_ASKPASS=/run/user/1000/rustconn-jh-askpass.sh \
-             SSH_ASKPASS_REQUIRE=force ssh -W %h:%p -o StrictHostKeyChecking=yes \
+             SSH_ASKPASS_REQUIRE=force ssh -W '[%h]:%p' -o StrictHostKeyChecking=yes \
              -o ProxyCommand='env _RC_TGT_PW_FILE= _RC_JH_PW_FILE= _RC_JH_PW_FILE_1= _RC_TUN_PW_FILE= SSH_ASKPASS= \
-             SSH_ASKPASS_REQUIRE= ssh -W %h:%p -o StrictHostKeyChecking=yes far' near"
+             SSH_ASKPASS_REQUIRE= ssh -W '\\''[%%h]:%%p'\\'' -o StrictHostKeyChecking=yes far' near"
         );
         assert!(!cmd.contains("accept-new"), "{cmd}");
     }

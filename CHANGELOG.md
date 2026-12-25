@@ -5,6 +5,15 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **A chain of two or more jump hosts reaches the right host in every mode** - with a jump host password, a PKCS#11 token or in Flatpak, RustConn builds a nested `ProxyCommand` instead of `-J`. The outer `ssh` expanded `%h:%p` in the nested part as well, so the first jump host was told to connect to the final target instead of to the next jump host. The chain failed, and the password stored for the second jump host could be offered to the target. The tokens of a nested command are now escaped, so each hop forwards to the next one. (`rustconn-core/src/ssh_tunnel.rs`, `rustconn-core/src/jump_route.rs`)
+- **A ProxyJump with several hosts keeps its order** - `gw,near` typed in the ProxyJump field (OpenSSH syntax, the first host is the one contacted first) was passed to `ssh -J` as `near,gw`, and as one invalid host name where a `ProxyCommand` was used. A ProxyJump set on a jump host itself was also placed on the wrong side of that jump host. (`rustconn-core/src/connection/jump_chain.rs`, `rustconn-core/src/jump_route.rs`, `rustconn/src/window/protocols_ssh.rs`)
+- **IPv6 works for jump hosts, tunnels and port forwards** - a jump host with an IPv6 address was passed to `ssh -J` without brackets ("Invalid -J argument") and to a `ProxyCommand` with them ("Could not resolve hostname"), and an IPv6 target behind a jump host or in a port forward gave "Bad stdio forwarding specification" or "Bad local forwarding specification". (`rustconn-core/src/ssh_tunnel.rs`, `rustconn-core/src/models/protocol.rs`)
+- **Proxmox folders use the whole jump host chain** - the discovery used only the nearest saved jump host and ignored the ones behind it. (`rustconn-core/src/proxmox.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
