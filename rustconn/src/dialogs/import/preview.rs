@@ -5,7 +5,7 @@
 //! lets the user untick single entries. Only the ticked ones are applied; no
 //! field of a saved connection is ever changed or merged.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
 
@@ -74,6 +74,11 @@ fn selected_count(preview: &ImportPreview) -> usize {
         .count()
 }
 
+/// The import button is live only once every row exists and at least one is ticked.
+fn import_enabled(built: bool, selected: usize) -> bool {
+    built && selected > 0
+}
+
 /// Rebuilds the review page for `result`, replacing whatever it showed.
 ///
 /// Rows appear a few at a time. The import button stays disabled until the
@@ -101,8 +106,11 @@ pub(super) fn populate(
     *parts.cell.borrow_mut() = Some(preview);
 
     let source = source_name.to_string();
+    // Set once the last row is in; `refresh` keeps Import locked until then.
+    let built = Rc::new(Cell::new(false));
     let refresh: Rc<dyn Fn()> = {
         let parts = parts.clone();
+        let built = built.clone();
         Rc::new(move || {
             let cell = parts.cell.borrow();
             let Some(preview) = cell.as_ref() else { return };
@@ -111,7 +119,9 @@ pub(super) fn populate(
                 "{} of {} connection(s) selected. They are added to the '{} Import' group.",
                 &[&selected.to_string(), &total.to_string(), &source],
             ));
-            parts.import_button.set_sensitive(selected > 0);
+            parts
+                .import_button
+                .set_sensitive(import_enabled(built.get(), selected));
         })
     };
     refresh();
@@ -262,11 +272,11 @@ pub(super) fn populate(
                 b.set_sensitive(true);
             }
             // Re-evaluates the button from the final selection.
-            import_button.set_sensitive(
-                cell.borrow()
-                    .as_ref()
-                    .is_some_and(|p| selected_count(p) > 0),
-            );
+            built.set(true);
+            import_button.set_sensitive(import_enabled(
+                true,
+                cell.borrow().as_ref().map_or(0, selected_count),
+            ));
             return gtk4::glib::ControlFlow::Break;
         }
         gtk4::glib::ControlFlow::Continue
@@ -373,7 +383,14 @@ pub(super) fn format_notes(
 mod tests {
     use rustconn_core::import::{ImportResult, ImportWarning, SkippedEntry};
 
-    use super::format_notes;
+    use super::{format_notes, import_enabled};
+
+    #[test]
+    fn import_stays_locked_until_the_list_is_built() {
+        assert!(!import_enabled(false, 5));
+        assert!(!import_enabled(true, 0));
+        assert!(import_enabled(true, 1));
+    }
 
     #[test]
     fn notes_split_unsupported_from_warnings() {
