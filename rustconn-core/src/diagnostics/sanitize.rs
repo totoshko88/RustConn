@@ -65,6 +65,26 @@ static LONG_TOKEN: LazyLock<Regex> =
 static ABS_PATH: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r#"~?(?:/[^\s/:'"]+){2,}"#).expect("static pattern"));
 
+/// Replaces `needle` where it is not part of a longer word, so the user "bob"
+/// does not turn "bobcat" into `<user>cat`.
+fn replace_word(text: &str, needle: &str, with: &str) -> String {
+    let word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    let mut before: Option<char> = None;
+    while let Some(at) = rest.find(needle) {
+        let end = at + needle.len();
+        let prev = rest[..at].chars().next_back().or(before);
+        let standalone = !prev.is_some_and(word) && !rest[end..].chars().next().is_some_and(word);
+        out.push_str(&rest[..at]);
+        out.push_str(if standalone { with } else { needle });
+        before = needle.chars().next_back();
+        rest = &rest[end..];
+    }
+    out.push_str(rest);
+    out
+}
+
 /// Replaces what looks like a credential, an identity or a path in `text`.
 ///
 /// Known literals (the user name, the home directory, this computer's name) go
@@ -76,7 +96,7 @@ pub fn scrub(text: &str, who: &Identity) -> String {
         out = out.replace(home, "~");
     }
     if let Some(user) = who.user.as_deref().filter(|u| u.chars().count() >= 2) {
-        out = out.replace(user, "<user>");
+        out = replace_word(&out, user, "<user>");
     }
     if let Some(host) = who.host.as_deref().filter(|h| h.chars().count() >= 2) {
         out = out.replace(host, "<this-host>");
@@ -193,6 +213,19 @@ mod tests {
             home: Some("/home/alice".into()),
             host: Some("alice-laptop".into()),
         }
+    }
+
+    #[test]
+    fn a_short_user_name_is_replaced_only_as_a_whole_word() {
+        let who = Identity {
+            user: Some("bob".into()),
+            ..Identity::default()
+        };
+        assert_eq!(
+            scrub("bob ran bobcat as bob, not xbob_", &who),
+            "<user> ran bobcat as <user>, not xbob_"
+        );
+        assert_eq!(scrub("bobbob", &who), "bobbob");
     }
 
     #[test]
