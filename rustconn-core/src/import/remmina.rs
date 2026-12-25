@@ -312,7 +312,8 @@ impl RemminaImporter {
         };
         let port = parsed_port.unwrap_or(22);
         // `host:abc` is not a port; parse_host_port leaves it inside the host.
-        let bad_port = parsed_port.is_none() && server.contains(':') && !server.starts_with('[');
+        // Several colons are an IPv6 address without a port.
+        let bad_port = parsed_port.is_none() && server.matches(':').count() == 1;
         if host.is_empty() || host.chars().any(char::is_whitespace) || bad_port {
             warn(result, connection);
             return;

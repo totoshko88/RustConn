@@ -110,8 +110,10 @@ impl SshConfigExporter {
 
             // ProxyCommand
             if let Some(ref proxy_cmd) = ssh_config.proxy_command {
-                let escaped_cmd = escape_value(proxy_cmd);
-                let _ = writeln!(output, "    ProxyCommand {escaped_cmd}");
+                // ssh hands the rest of the line to the shell as it is: quoted, the
+                // whole command would be the name of one program.
+                let command = single_line(proxy_cmd);
+                let _ = writeln!(output, "    ProxyCommand {}", command.trim());
             }
 
             // ControlMaster
@@ -251,11 +253,18 @@ const DANGEROUS_DIRECTIVES: &[&str] = &[
     "Match",
 ];
 
+/// Replaces control characters with spaces: a line break in a value would start a
+/// directive of its own, inside quotes too.
+fn single_line(value: &str) -> String {
+    value.replace(char::is_control, " ")
+}
+
 /// Escapes special characters in SSH config values.
 ///
 /// Values containing spaces or special characters are quoted.
 /// Quotes within values are escaped.
 fn escape_value(value: &str) -> String {
+    let value = single_line(value);
     // Check if value needs quoting
     let needs_quoting = value
         .chars()
@@ -266,7 +275,7 @@ fn escape_value(value: &str) -> String {
         let escaped = value.replace('\\', "\\\\").replace('"', "\\\"");
         format!("\"{escaped}\"")
     } else {
-        value.to_string()
+        value
     }
 }
 
@@ -398,6 +407,29 @@ mod tests {
         assert_eq!(
             escape_value("value\"with\"quotes"),
             "\"value\\\"with\\\"quotes\""
+        );
+    }
+
+    /// `ProxyCommand "nc -X 5 %h %p"` makes the shell look for a program with that
+    /// whole name.
+    #[test]
+    fn a_proxy_command_is_not_quoted() {
+        let mut conn = create_ssh_connection("server", "10.0.0.1", 22);
+        if let ProtocolConfig::Ssh(ref mut config) = conn.protocol_config {
+            config.proxy_command = Some("ssh -o \"X=a b\" -W %h:%p gw\nUser evil".to_string());
+        }
+        let entry = SshConfigExporter::format_host_entry(&conn);
+        assert!(
+            entry.contains("    ProxyCommand ssh -o \"X=a b\" -W %h:%p gw User evil\n"),
+            "{entry}"
+        );
+    }
+
+    #[test]
+    fn a_line_break_in_a_value_starts_no_directive() {
+        assert_eq!(
+            escape_value("web\nProxyCommand x"),
+            "\"web ProxyCommand x\""
         );
     }
 
