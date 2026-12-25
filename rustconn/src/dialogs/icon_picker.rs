@@ -292,6 +292,15 @@ fn build_popover(menu_button: &MenuButton, field: &gtk4::Editable) -> Popover {
     let search = SearchEntry::builder()
         .placeholder_text(i18n("Search"))
         .build();
+    // The entry consumes Escape, so the popover would stay open.
+    {
+        let popover = popover.downgrade();
+        search.connect_stop_search(move |_| {
+            if let Some(popover) = popover.upgrade() {
+                popover.popdown();
+            }
+        });
+    }
 
     let pick: std::rc::Rc<dyn Fn(&str)> = {
         let field = field.downgrade();

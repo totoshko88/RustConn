@@ -275,6 +275,7 @@ pub fn show_snippets_manager(
 
     // Search entry and sort order, side by side
     let search_entry = gtk4::SearchEntry::new();
+    crate::dialogs::widgets::close_dialog_on_escape(&search_entry);
     search_entry.set_placeholder_text(Some(&i18n("Search snippets…")));
     search_entry.set_hexpand(true);
     let sort_dropdown = build_sort_dropdown();
@@ -668,13 +669,7 @@ pub fn show_snippet_picker(
         populate_snippets_list(&state_clone, &list_clone, &query);
     });
 
-    // The search entry has focus on open and GtkSearchEntry binds Escape to
-    // `stop-search`, which consumes the key before adw::Dialog's own
-    // close-on-Escape sees it (#537). Close the dialog from that signal.
-    let dialog_for_esc = picker_dialog.clone();
-    search_entry.connect_stop_search(move |_| {
-        dialog_for_esc.close();
-    });
+    crate::dialogs::widgets::close_dialog_on_escape(&search_entry);
 
     // Connect row activation (double-click or Enter)
     let state_clone = state;

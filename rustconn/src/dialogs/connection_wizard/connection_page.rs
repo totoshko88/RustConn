@@ -1563,6 +1563,13 @@ impl ConnectionPage {
                 button.emit_clicked();
             }
         });
+        // The entry consumes Escape, so the popover would stay open.
+        let popover_stop = popover.downgrade();
+        search.connect_stop_search(move |_| {
+            if let Some(popover) = popover_stop.upgrade() {
+                popover.popdown();
+            }
+        });
         // Escape clears the text first and only then closes the popover; Down
         // moves to the first match (Tab does too).
         let keys = gtk4::EventControllerKey::new();

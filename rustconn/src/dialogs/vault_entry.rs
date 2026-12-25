@@ -470,6 +470,7 @@ pub fn present_chooser(
     search.update_property(&[gtk4::accessible::Property::Label(&i18n(
         "Search by name, user or host",
     ))]);
+    crate::dialogs::widgets::close_dialog_on_escape(&search);
     header.set_title_widget(Some(&search));
 
     let list = gtk4::ListBox::builder()

@@ -372,6 +372,7 @@ mod legacy {
             let search_entry = SearchEntry::builder()
                 .placeholder_text(i18n("Search shortcuts…"))
                 .build();
+            crate::dialogs::widgets::close_dialog_on_escape(&search_entry);
             content.append(&search_entry);
 
             let scrolled = ScrolledWindow::builder()

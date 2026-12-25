@@ -107,6 +107,7 @@ impl RecordingsDialog {
             .margin_end(12)
             .margin_bottom(6)
             .build();
+        crate::dialogs::widgets::close_dialog_on_escape(&search_entry);
         search_entry.set_tooltip_text(Some(&i18n("Filter recordings by name")));
         content.append(&search_entry);
 
