@@ -126,6 +126,11 @@ fn popover_content(details: Option<&ConnectionDetails>) -> gtk4::Widget {
         lists.append(&properties);
     }
 
+    let diagnose = gtk4::Button::with_label(&i18n("Diagnose Connection…"));
+    diagnose.set_action_name(Some("win.diagnose-connection"));
+    diagnose.set_action_target_value(Some(&details.id.to_string().to_variant()));
+    diagnose.set_halign(gtk4::Align::Start);
+
     let scrolled = gtk4::ScrolledWindow::builder()
         .hscrollbar_policy(gtk4::PolicyType::Never)
         .propagate_natural_width(true)
@@ -136,6 +141,7 @@ fn popover_content(details: Option<&ConnectionDetails>) -> gtk4::Widget {
         .child(&lists)
         .build();
     content.append(&scrolled);
+    content.append(&diagnose);
     content.upcast()
 }
 

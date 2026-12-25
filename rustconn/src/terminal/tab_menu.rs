@@ -1651,6 +1651,12 @@ impl TerminalNotebook {
                 Some(&connection_id.to_string().to_variant()),
             );
             edit_section.append_item(&edit);
+            let diagnose = gio::MenuItem::new(Some(&i18n("Diagnose Connection…")), None);
+            diagnose.set_action_and_target_value(
+                Some("win.diagnose-connection"),
+                Some(&connection_id.to_string().to_variant()),
+            );
+            edit_section.append_item(&diagnose);
             // Open SFTP for the tab's connection, as the sidebar menu does.
             // Same label, so the existing translations apply (issue #240).
             if state.offers_sftp {

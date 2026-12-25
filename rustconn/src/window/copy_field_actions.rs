@@ -111,6 +111,8 @@ pub(crate) fn fill_copy_submenu(submenu: &gio::Menu, entries: &[CopyMenuEntry]) 
 /// What the Connection Details popover shows for one connection (issue #521).
 #[derive(Debug, Clone)]
 pub(crate) struct ConnectionDetails {
+    /// The connection's id, for the actions the popover runs.
+    pub(crate) id: Uuid,
     /// The connection's name, the popover's heading.
     pub(crate) name: String,
     /// The protocol, translated, shown under the heading.
@@ -173,6 +175,7 @@ pub(crate) fn connection_details(
         })
         .collect();
     Some(ConnectionDetails {
+        id: connection.id,
         name: connection.name.clone(),
         // The protocol names are translated where they are words ("Serial").
         protocol: i18n(&connection.protocol.to_string()),

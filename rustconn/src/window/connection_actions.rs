@@ -208,6 +208,49 @@ impl MainWindow {
         });
         window.add_action(&refresh_action);
 
+        // Diagnose Connection: opens the diagnostics dialog for a connection.
+        // Every entry point (context menu, tab menu, Connection Details) runs
+        // this one action with the connection id as a string.
+        let diagnose_action =
+            gio::SimpleAction::new("diagnose-connection", Some(glib::VariantTy::STRING));
+        let window_weak = window.downgrade();
+        let state_clone = state.clone();
+        diagnose_action.connect_activate(move |_, param| {
+            let Some(win) = window_weak.upgrade() else {
+                return;
+            };
+            let Some(conn_id) = param
+                .and_then(glib::Variant::get::<String>)
+                .and_then(|s| Uuid::parse_str(&s).ok())
+            else {
+                return;
+            };
+            let handler: crate::dialogs::DiagnosticsActionHandler = {
+                let win = win.downgrade();
+                let state = state_clone.clone();
+                Rc::new(move |action| {
+                    let Some(win) = win.upgrade() else {
+                        return;
+                    };
+                    match action {
+                        rustconn_core::diagnostics::RecommendedAction::UnlockVault => {
+                            crate::secret_lock::present_unlock(&win, &state, None);
+                        }
+                        rustconn_core::diagnostics::RecommendedAction::EditConnection(_) => {
+                            let _ = gtk4::prelude::WidgetExt::activate_action(
+                                &win,
+                                "win.edit-connection-by-id",
+                                Some(&conn_id.to_string().to_variant()),
+                            );
+                        }
+                        _ => {}
+                    }
+                })
+            };
+            crate::dialogs::present_diagnostics(&win, &state_clone, conn_id, Some(handler));
+        });
+        window.add_action(&diagnose_action);
+
         // Sync Now action — exports Master groups, imports Import groups
         let sync_now_action = gio::SimpleAction::new("sync-now", None);
         let state_clone = state.clone();
