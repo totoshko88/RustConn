@@ -339,7 +339,13 @@ impl DiagnosticsEnv for SystemEnv {
     }
 
     async fn known_host(&self, host: &str, port: u16, limit: Duration) -> KnownHostState {
-        let Some(file) = known_hosts_file().filter(|f| f.exists()) else {
+        // `exists()` is a blocking stat; keep it off the runtime so a hung
+        // file system cannot hold the run past its cancel and deadline.
+        let file = tokio::task::spawn_blocking(|| known_hosts_file().filter(|f| f.exists()))
+            .await
+            .ok()
+            .flatten();
+        let Some(file) = file else {
             return KnownHostState::Unknown;
         };
         let Some(keygen) = crate::which::find_in_path("ssh-keygen") else {
@@ -370,24 +376,13 @@ impl DiagnosticsEnv for SystemEnv {
         }
     }
 
-    fn key_file(&self, path: &Path) -> KeyFileState {
-        let Ok(meta) = std::fs::metadata(path) else {
-            return KeyFileState::Missing;
-        };
-        if std::fs::File::open(path).is_err() {
-            return KeyFileState::Unreadable;
-        }
-        #[cfg(unix)]
-        let loose = {
-            use std::os::unix::fs::PermissionsExt;
-            meta.permissions().mode() & 0o077 != 0
-        };
-        #[cfg(not(unix))]
-        let loose = {
-            let _ = meta;
-            false
-        };
-        KeyFileState::Readable { loose }
+    async fn key_file(&self, path: &Path) -> KeyFileState {
+        let path = path.to_path_buf();
+        // Blocking file-system calls run off the runtime so `guarded` can
+        // still cancel or time out the check.
+        tokio::task::spawn_blocking(move || key_file_state(&path))
+            .await
+            .unwrap_or(KeyFileState::Unreadable)
     }
 
     async fn agent_state(&self, limit: Duration) -> AgentState {
@@ -398,6 +393,28 @@ impl DiagnosticsEnv for SystemEnv {
             _ => AgentState::Unavailable,
         }
     }
+}
+
+/// Looks at a key file without opening it, so a FIFO or device cannot block.
+fn key_file_state(path: &Path) -> KeyFileState {
+    let Ok(meta) = std::fs::metadata(path) else {
+        return KeyFileState::Missing;
+    };
+    // Not a regular file: not a usable key, and opening a FIFO would block.
+    if !meta.is_file() || std::fs::File::open(path).is_err() {
+        return KeyFileState::Unreadable;
+    }
+    #[cfg(unix)]
+    let loose = {
+        use std::os::unix::fs::PermissionsExt;
+        meta.permissions().mode() & 0o077 != 0
+    };
+    #[cfg(not(unix))]
+    let loose = {
+        let _ = meta;
+        false
+    };
+    KeyFileState::Readable { loose }
 }
 
 /// A TLS client that completes any handshake. The probe asks whether the
@@ -596,20 +613,42 @@ mod tests {
         );
     }
 
-    #[test]
-    fn key_files_are_looked_at_not_read() {
+    /// A FIFO without a writer would block `open`; it is reported, not opened.
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn a_fifo_key_path_does_not_block() {
+        let dir = tempfile::tempdir().unwrap();
+        let fifo = dir.path().join("k");
+        let made = std::process::Command::new("mkfifo").arg(&fifo).status();
+        if !made.is_ok_and(|s| s.success()) {
+            return;
+        }
+        let state = tokio::time::timeout(Duration::from_secs(5), SystemEnv::new().key_file(&fifo))
+            .await
+            .expect("key_file must not block on a FIFO");
+        assert_eq!(state, KeyFileState::Unreadable);
+    }
+
+    #[tokio::test]
+    async fn key_files_are_looked_at_not_read() {
         let dir = tempfile::tempdir().unwrap();
         let env = SystemEnv::new();
         let key = dir.path().join("id");
-        assert_eq!(env.key_file(&key), KeyFileState::Missing);
+        assert_eq!(env.key_file(&key).await, KeyFileState::Missing);
         std::fs::write(&key, b"not a key").unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&key, std::fs::Permissions::from_mode(0o600)).unwrap();
-            assert_eq!(env.key_file(&key), KeyFileState::Readable { loose: false });
+            assert_eq!(
+                env.key_file(&key).await,
+                KeyFileState::Readable { loose: false }
+            );
             std::fs::set_permissions(&key, std::fs::Permissions::from_mode(0o644)).unwrap();
-            assert_eq!(env.key_file(&key), KeyFileState::Readable { loose: true });
+            assert_eq!(
+                env.key_file(&key).await,
+                KeyFileState::Readable { loose: true }
+            );
         }
     }
 

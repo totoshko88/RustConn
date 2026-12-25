@@ -187,8 +187,9 @@ pub trait DiagnosticsEnv: Send + Sync {
     /// Whether `known_hosts` has `host:port`.
     async fn known_host(&self, host: &str, port: u16, limit: Duration) -> KnownHostState;
 
-    /// Looks at a key file.
-    fn key_file(&self, path: &Path) -> KeyFileState;
+    /// Looks at a key file. Async so a slow or hung file system cannot hold
+    /// the run past its cancel and deadline.
+    async fn key_file(&self, path: &Path) -> KeyFileState;
 
     /// Asks the agent.
     async fn agent_state(&self, limit: Duration) -> AgentState;
