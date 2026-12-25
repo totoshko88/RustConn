@@ -821,7 +821,7 @@ impl MainWindow {
         // The header goes in through the fullscreen chrome, which hides it — and
         // the tab bar it adopts in fullscreen — as one block (issue #354). It
         // must stay the first top bar, above the banners.
-        let fullscreen_chrome = fullscreen_header::Chrome::new(&header_bar);
+        let fullscreen_chrome = fullscreen_header::Chrome::new(&header_bar, &window);
         toolbar_view.add_top_bar(fullscreen_chrome.widget());
 
         // Persistent banner for config files startup could not read, or found
