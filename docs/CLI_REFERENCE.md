@@ -88,7 +88,7 @@ Without a terminal (cron, a systemd service, CI) the command fails with exit cod
 
 `completions`, `man-page`, `--help` and `--version` read none of your data and never ask. The lock belongs to a configuration directory, so `--config` with another directory follows that directory's lock.
 
-When App Lock also [encrypts the files](USER_GUIDE.md#app-lock), the same password opens them for that one command, and what it saves is encrypted again. Turning encryption on or off, like every App Lock setting, is done in the RustConn window.
+When App Lock also [encrypts the files](USER_GUIDE.md#app-lock), the same password opens them for that one command, and what it saves is encrypted again. Turning encryption on or off, like every App Lock setting, is done in the RustConn window. If the window turns encryption on, or sets another password, while a command runs, that command cannot save: it fails with `The configuration is encrypted` and writes nothing. Run it again.
 
 ---
 

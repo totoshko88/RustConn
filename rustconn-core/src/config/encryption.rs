@@ -79,6 +79,23 @@ fn unlocked() -> std::sync::MutexGuard<'static, BTreeMap<PathBuf, (DataKey, AppL
         .unwrap_or_else(std::sync::PoisonError::into_inner)
 }
 
+/// Something the user should hear about that is no reason to stop; see
+/// [`ConfigManager::take_notices`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// A data file (by name) was read as plaintext although the others are
+    /// encrypted. An interrupted switch-over does that, and so does whoever
+    /// replaced the file. The next save, or the next unlock, encrypts it.
+    PlainFile(String),
+    /// A copy RustConn once put aside (by name: `.bak`, `.unreadable-…`) could not
+    /// be decrypted while the encryption was turned off, so it stays encrypted
+    /// with a key that is now gone, and will not open again.
+    CopyLeftEncrypted(String),
+}
+
+/// The notices of each configuration directory not taken yet.
+static NOTICES: Mutex<BTreeMap<PathBuf, Vec<Notice>>> = Mutex::new(BTreeMap::new());
+
 /// Set when a save was refused; see [`take_refused_save`].
 static SAVE_REFUSED: AtomicBool = AtomicBool::new(false);
 
@@ -360,6 +377,32 @@ impl ConfigManager {
         unlocked().remove(self.config_dir());
     }
 
+    /// What happened since the last call that the user should be told, once. They
+    /// are kept until taken, and a repeat of one that is waiting is not added.
+    pub fn take_notices(&self) -> Vec<Notice> {
+        NOTICES
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .remove(self.config_dir())
+            .unwrap_or_default()
+    }
+
+    fn note(&self, notice: Notice) {
+        fn add(waiting: &mut Vec<Notice>, notice: Notice) {
+            if !waiting.contains(&notice) {
+                waiting.push(notice);
+            }
+        }
+        add(
+            NOTICES
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner)
+                .entry(self.config_dir().to_path_buf())
+                .or_default(),
+            notice,
+        );
+    }
+
     // ========== Reading and writing files ==========
 
     /// Reads a file of the configuration directory that may be encrypted; `None`
@@ -378,10 +421,30 @@ impl ConfigManager {
             Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
             Err(e) => return Err(unreadable(path, &e)),
         };
+        if key_id(&bytes).is_none() {
+            self.note_if_plain_among_encrypted(path);
+        }
         let mut plain = self.decrypt(path, bytes)?;
         String::from_utf8(std::mem::take(&mut *plain))
             .map(|text| Some(Zeroizing::new(text)))
             .map_err(|e| unreadable(path, &e.utf8_error()))
+    }
+
+    /// Notes `path`, a data file just read as plaintext, when the lock on disk says
+    /// the files are encrypted and this process has their key.
+    fn note_if_plain_among_encrypted(&self, path: &Path) {
+        let name = path.file_name().and_then(|name| name.to_str());
+        let Some(file) = data_file(path).filter(|file| Some(*file) == name) else {
+            return;
+        };
+        if unlocked().contains_key(self.config_dir())
+            && self
+                .read_app_lock()
+                .is_ok_and(|lock| lock.is_some_and(|lock| lock.encrypts()))
+        {
+            tracing::warn!(file, "A file is not encrypted; the next save encrypts it");
+            self.note(Notice::PlainFile(file.to_string()));
+        }
     }
 
     /// Writes a file of the configuration directory, encrypted when the App Lock
@@ -514,6 +577,7 @@ impl ConfigManager {
     /// first one that matters.
     fn sweep(&self, key: Option<&DataKey>) -> ConfigResult<()> {
         let mut failure = None;
+        let mut left_encrypted = Vec::new();
         for (path, needed) in self.private_files() {
             if let Err(e) = self.convert(&path, key) {
                 tracing::warn!(file = %path.display(), error = %e, "Could not change a file's encryption");
@@ -521,6 +585,8 @@ impl ConfigManager {
                 // RustConn needs it.
                 if needed || key.is_some() {
                     failure.get_or_insert(e);
+                } else if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
+                    left_encrypted.push(Notice::CopyLeftEncrypted(name.to_string()));
                 }
             }
         }
@@ -530,7 +596,14 @@ impl ConfigManager {
         {
             tracing::warn!(error = %e, "The language and renderer are not known before the next unlock");
         }
-        failure.map_or(Ok(()), Err)
+        if let Some(e) = failure {
+            return Err(e);
+        }
+        // Only now is the key about to go; until then they still open.
+        for notice in left_encrypted {
+            self.note(notice);
+        }
+        Ok(())
     }
 
     fn convert(&self, path: &Path, key: Option<&DataKey>) -> ConfigResult<()> {
@@ -799,6 +872,38 @@ mod tests {
         }
     }
 
+    /// `app_lock.toml` is read before the password is checked, so a hostile one
+    /// must cost nothing: no Argon2 with its values, no file touched.
+    #[test]
+    fn a_hostile_lock_file_is_refused_without_paying_its_cost() {
+        let (_, dir) = encrypted();
+        let lock_file = dir.path().join(APP_LOCK_FILE);
+        let good = read(dir.path(), APP_LOCK_FILE);
+        let before = read(dir.path(), "connections.toml");
+        let table = good.find("[kdf_params]").unwrap();
+        for costs in [
+            "m_cost = 4294967295\nt_cost = 1\np_cost = 1\n",
+            "m_cost = 64\nt_cost = 4294967295\np_cost = 1\n",
+            "m_cost = 64\nt_cost = 1\np_cost = 4294967295\n",
+        ] {
+            fs::write(
+                &lock_file,
+                format!("{}[kdf_params]\n{costs}", &good[..table]),
+            )
+            .unwrap();
+            let manager = restarted(dir.path());
+            let lock = manager.load_app_lock().unwrap().unwrap();
+            let started = std::time::Instant::now();
+            assert!(manager.unlock_app(&lock, &secret(ONE)).is_err(), "{costs}");
+            assert!(started.elapsed() < std::time::Duration::from_secs(1));
+            assert!(is_locked(&manager.load_connections()));
+            assert!(manager.save_connections(&[]).is_err());
+            assert_eq!(read(dir.path(), "connections.toml"), before);
+        }
+        fs::write(&lock_file, &good).unwrap();
+        assert!(unlock(&restarted(dir.path()), ONE));
+    }
+
     #[test]
     fn a_running_process_puts_a_lost_lock_file_back() {
         let (manager, dir) = encrypted();
@@ -929,6 +1034,34 @@ mod tests {
         assert_eq!(*manager.read_private_file(&copy).unwrap().unwrap(), newer);
     }
 
+    /// A plaintext file where the others are encrypted is accepted, so that an
+    /// interrupted switch-over stays readable. Whoever can write the directory could
+    /// also have put it there, so the user is told once per file.
+    #[test]
+    fn a_plain_file_among_encrypted_ones_is_noted() {
+        let (manager, dir) = encrypted();
+        assert!(manager.take_notices().is_empty());
+        fs::write(dir.path().join("connections.toml"), "connections = []\n").unwrap();
+        assert!(names(&manager).is_empty());
+        assert!(names(&manager).is_empty());
+        assert_eq!(
+            manager.take_notices(),
+            [Notice::PlainFile("connections.toml".to_string())]
+        );
+        assert!(manager.take_notices().is_empty());
+
+        // The next save puts it right, and nothing is noted for it again.
+        manager.save_connections(&[connection("b")]).unwrap();
+        assert_encrypted(dir.path(), "connections.toml");
+        assert_eq!(names(&manager), ["b"]);
+        assert!(manager.take_notices().is_empty());
+
+        // Without encryption, plaintext is what is expected.
+        manager.remove_app_lock().unwrap();
+        assert_eq!(names(&manager), ["b"]);
+        assert!(manager.take_notices().is_empty());
+    }
+
     #[test]
     fn a_damaged_copy_does_not_keep_the_encryption_on_but_a_damaged_file_does() {
         let (manager, dir) = encrypted();
@@ -940,10 +1073,17 @@ mod tests {
         assert!(manager.remove_app_lock().is_err());
         assert!(unlock(&restarted(dir.path()), ONE));
 
+        // The lock stays, and the copy still opens with it.
+        assert!(manager.take_notices().is_empty());
         fs::remove_file(dir.path().join("groups.toml")).unwrap();
         manager.remove_app_lock().unwrap();
         assert_eq!(names(&manager), ["a"]);
         assert_eq!(read(dir.path(), copy), damaged);
+        // Its key is gone with the lock, so the user hears that it stays shut.
+        assert_eq!(
+            manager.take_notices(),
+            [Notice::CopyLeftEncrypted(copy.to_string())]
+        );
         // The copy left behind does not look like a missing lock.
         assert!(manager.load_app_lock().unwrap().is_none());
         manager.save_connections(&[]).unwrap();
@@ -988,6 +1128,82 @@ mod tests {
         fs::write(&path, seal(&path, b"connections = []\n", &key).unwrap()).unwrap();
         assert!(reported());
         assert!(names(&manager).is_empty());
+    }
+
+    /// The merge reads what another writer saved, so it has to decrypt it; and a
+    /// process that cannot decrypt it must not fall back to its own copy.
+    #[test]
+    fn a_merged_save_keeps_the_other_writers_encrypted_change() {
+        let (manager, dir) = encrypted();
+        let base = crate::config::merge::shared_base(manager.load_connections().unwrap());
+        let mut theirs = manager.load_connections().unwrap();
+        theirs.push(connection("theirs"));
+        manager.save_connections(&theirs).unwrap();
+
+        let mut mine = base.lock().unwrap().clone();
+        mine.push(connection("mine"));
+        manager
+            .save_connections_merged(&base, || Some(mine.clone()))
+            .unwrap();
+        assert_encrypted(dir.path(), "connections.toml");
+        let mut merged = names(&manager);
+        merged.sort();
+        assert_eq!(merged, ["a", "mine", "theirs"]);
+
+        let before = read(dir.path(), "connections.toml");
+        let locked_out = restarted(dir.path());
+        let result = locked_out.save_connections_merged(&base, || Some(Vec::new()));
+        assert!(is_locked(&result));
+        assert_eq!(read(dir.path(), "connections.toml"), before);
+    }
+
+    /// Saves on other threads while the encryption is turned on, off and on
+    /// again: each save lands on one side of a switch, so none fails, none is
+    /// lost, and none is left in plain text after the last one.
+    #[test]
+    fn saves_racing_a_switch_over_are_neither_lost_nor_left_plain() {
+        use crate::models::ConnectionGroup;
+        let (manager, dir) = plain();
+        let stop = AtomicBool::new(false);
+        let save = |writer: usize| {
+            let manager = ConfigManager::with_config_dir(dir.path().to_path_buf());
+            let mut saved = 0;
+            while saved == 0 || !stop.load(Ordering::Acquire) {
+                saved = saved % 5 + 1;
+                match writer {
+                    0 => manager
+                        .save_connections(&(0..saved).map(|_| connection("c")).collect::<Vec<_>>()),
+                    1 => manager.save_groups(
+                        &(0..saved)
+                            .map(|_| ConnectionGroup::new("g".into()))
+                            .collect::<Vec<_>>(),
+                    ),
+                    _ => manager.save_history(&[]),
+                }
+                .unwrap();
+            }
+            saved
+        };
+        let counts = std::thread::scope(|scope| {
+            let writers = [0, 1, 2].map(|writer| scope.spawn(move || save(writer)));
+            for encrypt in [true, false, true] {
+                manager
+                    .set_app_lock(&secret(ONE), 0, true, encrypt)
+                    .unwrap();
+                std::thread::sleep(std::time::Duration::from_millis(20));
+            }
+            stop.store(true, Ordering::Release);
+            writers.map(|writer| writer.join().unwrap())
+        });
+
+        for name in ["connections.toml", "groups.toml", "history.toml"] {
+            assert_encrypted(dir.path(), name);
+        }
+        let manager = restarted(dir.path());
+        assert!(unlock(&manager, ONE));
+        assert_eq!(manager.load_connections().unwrap().len(), counts[0]);
+        assert_eq!(manager.load_groups().unwrap().len(), counts[1]);
+        assert!(manager.load_history().unwrap().is_empty());
     }
 
     fn backup_of(manager: &ConfigManager, dir: &Path) -> PathBuf {
