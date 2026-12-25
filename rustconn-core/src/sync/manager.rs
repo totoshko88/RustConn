@@ -662,10 +662,14 @@ impl SyncManager {
                 }
             };
 
-            // Compare exported_at with last_synced_at
+            // `exported_at` is when the Master wrote the file. The cloud client may
+            // bring it here after the last import, which then missed it, so the
+            // time it changed on this disk counts too.
             let needs_import = match group.last_synced_at {
                 None => true, // Never synced — always import
-                Some(last_synced) => export.exported_at > last_synced,
+                Some(last_synced) => {
+                    export.exported_at > last_synced || changed_since(&file_path, last_synced)
+                }
             };
 
             if !needs_import {
@@ -971,6 +975,15 @@ fn collect_group_tree(root_id: Uuid, groups: &[ConnectionGroup]) -> Vec<Connecti
     }
     result.extend(collect_subgroups(root_id, groups));
     result
+}
+
+/// Whether the file at `path` was put on this disk, or changed there, after `time`.
+///
+/// Reads the inode change time: a cloud client may give the file the modification
+/// time it had on the Master, but it cannot set this one.
+fn changed_since(path: &std::path::Path, time: DateTime<Utc>) -> bool {
+    use std::os::unix::fs::MetadataExt;
+    std::fs::metadata(path).is_ok_and(|meta| meta.ctime() > time.timestamp())
 }
 
 #[cfg(test)]
@@ -2070,6 +2083,49 @@ mod tests {
         // Set last_synced_at to the future so exported_at < last_synced_at
         group.last_synced_at = Some(Utc::now() + Duration::hours(1));
 
+        let reports = mgr.import_all_on_start(&[group], &[], &HashSet::new());
+        assert!(reports.is_empty());
+    }
+
+    #[test]
+    fn import_all_on_start_takes_an_older_export_that_arrived_late() {
+        let dir = TempDir::new().unwrap();
+        let mut mgr = SyncManager::new(test_settings(Some(dir.path().to_owned())));
+        let (mut group, _) = setup_import_scenario(&dir);
+        let path = dir.path().join(group.sync_file.as_ref().unwrap());
+        let mut export = GroupSyncExport::from_file(&path).unwrap();
+        // Exported two hours ago, last import an hour ago, delivered just now.
+        export.exported_at = Utc::now() - chrono::Duration::hours(2);
+        group.last_synced_at = Some(Utc::now() - chrono::Duration::hours(1));
+        export.to_file(&path).unwrap();
+
+        let reports = mgr.import_all_on_start(&[group], &[], &HashSet::new());
+        assert_eq!(reports.len(), 1);
+    }
+
+    /// A file that has not changed on this disk since the last import is not
+    /// imported again at every start; neither is one that is not there.
+    #[test]
+    fn a_file_that_has_not_changed_since_is_left_alone() {
+        let dir = TempDir::new().unwrap();
+        let mut mgr = SyncManager::new(test_settings(Some(dir.path().to_owned())));
+        let (mut group, _) = setup_import_scenario(&dir);
+        let path = dir.path().join(group.sync_file.as_ref().unwrap());
+        let mut export = GroupSyncExport::from_file(&path).unwrap();
+        export.exported_at = Utc::now() - chrono::Duration::hours(2);
+        export.to_file(&path).unwrap();
+
+        // Imported right after it was delivered: the same second still counts as
+        // unchanged.
+        let imported = Utc::now();
+        assert!(!changed_since(&path, imported));
+        assert!(changed_since(&path, imported - chrono::Duration::hours(1)));
+        assert!(!changed_since(
+            &dir.path().join("missing.rcn"),
+            imported - chrono::Duration::hours(1)
+        ));
+
+        group.last_synced_at = Some(imported);
         let reports = mgr.import_all_on_start(&[group], &[], &HashSet::new());
         assert!(reports.is_empty());
     }
