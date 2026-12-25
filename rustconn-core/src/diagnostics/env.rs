@@ -176,7 +176,7 @@ pub trait DiagnosticsEnv: Send + Sync {
     ) -> TestResult;
 
     /// Looks for a program.
-    fn component(&self, id: ComponentId) -> ComponentState;
+    async fn component(&self, id: ComponentId) -> ComponentState;
 
     /// How this program was installed, for the install hint.
     fn package_channel(&self) -> PackageChannel;

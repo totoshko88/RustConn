@@ -92,14 +92,23 @@ fn installed(binary: &str) -> bool {
     crate::which::find_in_path(binary).is_some() || crate::which::find_on_host(binary).is_some()
 }
 
+/// How long `--version` may take before the program is treated as silent.
+const VERSION_LIMIT: Duration = Duration::from_secs(3);
+
 /// The first line a program prints for `--version` style arguments, trimmed.
-fn version_line(binary: &str, args: &[&str]) -> Option<String> {
+///
+/// Runs on the runtime with a time limit and `kill_on_drop`, so a hung binary
+/// can neither outlive a Cancel nor block the run.
+async fn version_line(binary: &str, args: &[&str]) -> Option<String> {
     let path = crate::which::find_in_path(binary)?;
-    let out = std::process::Command::new(path)
+    let mut command = tokio::process::Command::new(path);
+    command
         .args(args)
         .stdin(Stdio::null())
-        .output()
-        .ok()?;
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .kill_on_drop(true);
+    let out = timeout(VERSION_LIMIT, command.output()).await.ok()?.ok()?;
     // `ssh -V` prints to standard error.
     let text = if out.stdout.is_empty() {
         out.stderr
@@ -113,20 +122,27 @@ fn version_line(binary: &str, args: &[&str]) -> Option<String> {
         .filter(|l| !l.is_empty())
 }
 
-fn freerdp_state() -> ComponentState {
+async fn freerdp_state() -> ComponentState {
     let candidates = binaries(ComponentId::FreeRdp);
+    // The selection takes a synchronous probe, so the versions are read first.
+    let mut versions: Vec<(&str, Option<String>)> = Vec::new();
+    for binary in candidates.iter().copied().filter(|b| installed(b)) {
+        versions.push((binary, version_line(binary, &["--version"]).await));
+    }
+    let line_of = |binary: &str| {
+        versions
+            .iter()
+            .find(|(b, _)| *b == binary)
+            .and_then(|(_, line)| line.clone())
+    };
     let selection = select_freerdp_client(candidates.iter().copied(), |binary| {
         if !installed(binary) {
             return FreeRdpProbe::Missing;
         }
-        let version =
-            version_line(binary, &["--version"]).and_then(|line| parse_freerdp_version(&line));
-        FreeRdpProbe::Installed(version)
+        FreeRdpProbe::Installed(line_of(binary).and_then(|line| parse_freerdp_version(&line)))
     });
     match selection {
-        FreeRdpSelection::Supported(binary) => {
-            ComponentState::Installed(version_line(&binary, &["--version"]))
-        }
+        FreeRdpSelection::Supported(binary) => ComponentState::Installed(line_of(&binary)),
         FreeRdpSelection::Unsupported(found) => ComponentState::Unsupported(
             found
                 .version
@@ -269,7 +285,7 @@ impl DiagnosticsEnv for SystemEnv {
             .await
     }
 
-    fn component(&self, id: ComponentId) -> ComponentState {
+    async fn component(&self, id: ComponentId) -> ComponentState {
         if let Some(state) = self.components.as_ref().and_then(|probe| probe(id)) {
             return state;
         }
@@ -288,10 +304,10 @@ impl DiagnosticsEnv for SystemEnv {
                     ComponentState::Missing
                 }
             }
-            ComponentId::FreeRdp => freerdp_state(),
+            ComponentId::FreeRdp => freerdp_state().await,
             ComponentId::Ssh => {
                 if installed("ssh") {
-                    ComponentState::Installed(version_line("ssh", &["-V"]))
+                    ComponentState::Installed(version_line("ssh", &["-V"]).await)
                 } else {
                     ComponentState::Missing
                 }

@@ -92,7 +92,7 @@ impl DiagnosticsEnv for Fake {
         self.note("probe");
         (self.probe)()
     }
-    fn component(&self, _: ComponentId) -> ComponentState {
+    async fn component(&self, _: ComponentId) -> ComponentState {
         self.components.clone()
     }
     fn package_channel(&self) -> PackageChannel {

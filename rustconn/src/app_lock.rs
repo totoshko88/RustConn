@@ -62,6 +62,7 @@ thread_local! {
     /// Wrong passwords typed since the lock window came up.
     static FAILURES: Cell<u32> = const { Cell::new(0) };
     /// Told when the windows were hidden or brought back.
+    static ON_LOCK: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
     static ON_CHANGE: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
@@ -126,6 +127,12 @@ impl Needs {
 /// hidden one until its next sync.
 pub fn on_change(callback: impl Fn() + 'static) {
     ON_CHANGE.set(Some(Rc::new(callback)));
+}
+
+/// Registers what runs when a lock engages, to drop the credentials the
+/// application state caches. This module cannot reach that state itself.
+pub fn on_lock(callback: impl Fn() + 'static) {
+    ON_LOCK.set(Some(Rc::new(callback)));
 }
 
 fn notify_change() {
@@ -256,7 +263,7 @@ pub fn lock() {
 }
 
 /// Does for every lock what a screen lock or a suspend already does: takes the SSH
-/// keys RustConn added out of the agent and stops the persistent Bitwarden CLI,
+/// keys RustConn added out of the agent, drops the cached credentials and stops the persistent Bitwarden CLI,
 /// so "Locked" also means that RustConn holds no key for a later session. Open
 /// sessions are not touched, and the next connection adds a key again.
 fn release_secrets() {
@@ -269,6 +276,9 @@ fn release_secrets() {
         });
     if let Err(e) = spawned {
         tracing::warn!(%e, "App Lock could not start the removal of the SSH keys");
+    }
+    if let Some(callback) = ON_LOCK.with_borrow(Clone::clone) {
+        callback();
     }
     if rustconn_core::secret::stop_serve_on_lock() {
         tracing::info!("App Lock stopped the persistent Bitwarden CLI");
