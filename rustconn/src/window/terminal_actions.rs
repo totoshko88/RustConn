@@ -108,8 +108,10 @@ impl MainWindow {
         let state_clone = state.clone();
         let sidebar_clone = sidebar.clone();
         let notebook_clone = terminal_notebook.clone();
+        let split_view_clone = self.split_view.clone();
         let monitoring_clone = self.monitoring.clone();
         let bridges_clone = self.session_split_bridges.clone();
+        let activity_clone = self.activity_coordinator.clone();
         command_palette_action.connect_activate(move |_, _| {
             if let Some(win) = window_weak.upgrade() {
                 Self::show_command_palette(
@@ -117,8 +119,10 @@ impl MainWindow {
                     &state_clone,
                     &sidebar_clone,
                     &notebook_clone,
+                    &split_view_clone,
                     &monitoring_clone,
                     &bridges_clone,
+                    &activity_clone,
                     "",
                 );
             }
@@ -132,8 +136,10 @@ impl MainWindow {
         let state_clone = state.clone();
         let sidebar_clone = sidebar.clone();
         let notebook_clone = terminal_notebook.clone();
+        let split_view_clone = self.split_view.clone();
         let monitoring_clone = self.monitoring.clone();
         let bridges_clone = self.session_split_bridges.clone();
+        let activity_clone = self.activity_coordinator.clone();
         command_palette_commands_action.connect_activate(move |_, _| {
             if let Some(win) = window_weak.upgrade() {
                 Self::show_command_palette(
@@ -141,8 +147,10 @@ impl MainWindow {
                     &state_clone,
                     &sidebar_clone,
                     &notebook_clone,
+                    &split_view_clone,
                     &monitoring_clone,
                     &bridges_clone,
+                    &activity_clone,
                     ">",
                 );
             }

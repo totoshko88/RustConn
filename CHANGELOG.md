@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Command palette Connect (button in header bar, Ctrl+P)**: picking a connection now starts it like a sidebar double-click: credentials are resolved first (vault, cache, password prompt), the row shows "connecting", and RDP connections open instead of silently doing nothing (#606)
+- **Command palette honours "double-click opens a new session"**: with the setting on, picking an already open connection opens another session like the sidebar does, instead of focusing the existing tab (#606)
 - **A custom Environment label drops bidi and zero-width characters** - a right-to-left override in the label could reorder the tab title, and a hidden character could keep `prod` from being read as Production. (`rustconn-core/src/models/environment.rs`)
 - **A test pins the `run-script` Production refusal** - without `--yes` and without a terminal, a run on a Production host (own label, group's, or the `prod` alias) is refused with exit 1 before anything starts. (`rustconn-cli/tests/integration_tests.rs`)
 - **A busy application state no longer switches the Production paste guard off on an open terminal** - the tab retitle that follows a saved connection or group removed the Production class when the state could not be read at that moment; the class is now left as it is until the next retitle. (`rustconn/src/terminal/split_title.rs`)
