@@ -448,6 +448,7 @@ fn test_preview_connection_fields() {
     let preview_conn = PreviewConnection {
         connection: conn.clone(),
         is_duplicate: true,
+        kind: rustconn_core::import::PreviewKind::PotentialDuplicate,
         existing_id: Some(existing_id),
         suggested_action: DuplicateAction::Update,
     };

@@ -75,7 +75,9 @@ pub use normalize::{
     ImportNormalizer, NormalizeOptions, is_valid_hostname, looks_like_hostname, parse_host_port,
     sanitize_imported_value,
 };
-pub use preview::{DuplicateAction, ImportPreview, MergeStrategy, PreviewConnection, PreviewGroup};
+pub use preview::{
+    DuplicateAction, ImportPreview, MergeStrategy, PreviewConnection, PreviewGroup, PreviewKind,
+};
 pub use putty::PuttyImporter;
 pub use rdm::RdmImporter;
 pub use rdp_file::{OpenedRdpFile, RdpFileImporter};
