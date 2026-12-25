@@ -135,8 +135,9 @@ pub(crate) struct ConnectionDetails {
     pub(crate) route: Option<String>,
     /// When the connection was last opened, as a Unix timestamp.
     pub(crate) last_connected: Option<i64>,
-    // The environment (plan 3.2) is added here by its own line, and shown
-    // beside the group path in `connection_details::summary_group`.
+    /// The environment in force (own value or the nearest group's), as the
+    /// `Environment: ...` words; `None` when nothing is set anywhere.
+    pub(crate) environment: Option<String>,
 }
 
 /// One row of the Connection Details popover.
@@ -214,6 +215,9 @@ pub(crate) fn connection_details(
             super::protocols::resolve_first_hop_id(state, connection),
         ),
         last_connected: connection.last_connected.map(|t| t.timestamp()),
+        environment: crate::environment_ui::display_name(
+            &rustconn_core::models::effective_environment(connection, &groups),
+        ),
         name: connection.name.clone(),
         // The protocol names are translated where they are words ("Serial").
         protocol: i18n(&connection.protocol.to_string()),

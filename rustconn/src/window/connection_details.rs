@@ -171,6 +171,9 @@ fn summary_group(details: &ConnectionDetails) -> adw::PreferencesGroup {
     if !details.tags.is_empty() {
         add(i18n("Tags"), &details.tags.join(", "));
     }
+    if let Some(environment) = &details.environment {
+        add(i18n("Environment"), environment);
+    }
     add(i18n("Credentials"), &details.credential_source);
     add(
         i18n("Route"),
