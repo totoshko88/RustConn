@@ -434,6 +434,24 @@ impl ConnectionManager {
     /// Returns an error if the connection doesn't exist, validation fails,
     /// or persistence fails.
     pub fn update_connection(&mut self, id: Uuid, mut updated: Connection) -> ConfigResult<()> {
+        updated.touch();
+        self.update_connection_from_sync(id, updated)
+    }
+
+    /// [`Self::update_connection`] for a version that Simple Sync brought: it keeps
+    /// the `updated_at` of the device that made the change.
+    ///
+    /// That time decides which version wins. Stamped with the time of the import,
+    /// an old version would replace a later change made on the other device.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::update_connection`].
+    pub fn update_connection_from_sync(
+        &mut self,
+        id: Uuid,
+        mut updated: Connection,
+    ) -> ConfigResult<()> {
         let existing = self
             .connections
             .get(&id)
@@ -487,8 +505,6 @@ impl ConnectionManager {
             // Staying in the same group — keep original position
             updated.sort_order = existing.sort_order;
         }
-
-        updated.touch();
 
         ConfigManager::validate_connection(&updated)?;
 
@@ -731,6 +747,8 @@ impl ConnectionManager {
             {
                 conn.group_id = None;
             }
+            // Newer than the deletion, or Simple Sync would delete it again.
+            conn.touch();
             let group_id = conn.group_id;
             self.connections.insert(id, conn);
             self.is_sorted = false;
@@ -1147,6 +1165,8 @@ impl ConnectionManager {
                 group.parent_id = None;
             }
 
+            // Newer than the deletion, or Simple Sync would delete it again.
+            group.touch();
             self.groups.insert(id, group);
             self.is_sorted = false;
             self.persist_groups()?;
@@ -2835,6 +2855,32 @@ mod tests {
         let group = manager.get_group(root).unwrap();
         assert!(group.last_synced_at.is_some());
         assert_eq!(group.sync_file.as_deref(), Some("team.rcn"));
+    }
+
+    #[tokio::test]
+    async fn a_synced_version_keeps_its_time_and_a_restored_entry_gets_a_new_one() {
+        let (mut manager, _temp) = create_test_manager();
+        let id = manager
+            .create_connection_from(Connection::new_ssh("srv".into(), "host".into(), 22))
+            .unwrap();
+        let mut remote = manager.get_connection(id).unwrap().clone();
+        remote.host = "other".into();
+        remote.updated_at = Utc::now() - chrono::Duration::hours(1);
+        manager
+            .update_connection_from_sync(id, remote.clone())
+            .unwrap();
+        let stored = manager.get_connection(id).unwrap();
+        assert_eq!(stored.host, "other");
+        assert_eq!(stored.updated_at, remote.updated_at);
+
+        let group = manager.create_group("g".to_string()).unwrap();
+        manager.delete_connection(id).unwrap();
+        manager.delete_group(group).unwrap();
+        let deleted_at = Utc::now();
+        manager.restore_connection(id).unwrap();
+        manager.restore_group(group).unwrap();
+        assert!(manager.get_connection(id).unwrap().updated_at >= deleted_at);
+        assert!(manager.get_group(group).unwrap().updated_at >= deleted_at);
     }
 
     #[tokio::test]

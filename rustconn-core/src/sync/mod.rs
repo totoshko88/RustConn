@@ -43,7 +43,9 @@ pub mod watcher;
 pub use credential_check::CredentialResolutionResult;
 // Re-export Simple Sync types.
 pub use full_export::FullSyncExport;
-pub use full_merge::{FullMergeEngine, FullMergeResult, LocalState, MergeAction};
+pub use full_merge::{
+    FullMergeEngine, FullMergeResult, LocalState, MergeAction, has_unpublished_changes,
+};
 pub use group_apply::GroupSyncPlan;
 pub use group_export::{
     GroupSyncExport, SyncConnection, SyncError, SyncGroup, collect_variable_templates,

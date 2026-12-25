@@ -418,21 +418,23 @@ fn persist_settings(
                     );
                 }
             });
-            // Simple Sync just turned on: publish the current store,
-            // then pull any existing remote data on idle so the
-            // device converges immediately.
+            // Simple Sync just turned on: on idle, take over what another
+            // device published, and only then publish the current store. The
+            // file is written whole, so the other order would erase it.
             if simple_sync_now && !simple_sync_was {
-                if let Err(e) = state_mut.simple_sync_export() {
-                    tracing::warn!(%e, "Initial Simple Sync export failed");
-                }
                 let state_idle = state.clone();
                 let sidebar_idle = sidebar.clone();
                 glib::idle_add_local_once(move || {
                     let outcome = state_idle.try_borrow_mut().ok().and_then(|mut s| {
                         let device_id = s.settings().sync.device_id;
-                        s.sync_manager()
-                            .should_import_simple_sync(device_id)
-                            .then(|| s.simple_sync_import_and_apply())
+                        if s.sync_manager().should_import_simple_sync(device_id) {
+                            // Publishes the merged store too.
+                            return Some(s.simple_sync_import_and_apply());
+                        }
+                        if let Err(e) = s.simple_sync_export() {
+                            tracing::warn!(%e, "Initial Simple Sync export failed");
+                        }
+                        None
                     });
                     if let Some(Ok(report)) = outcome
                         && !report.is_empty()

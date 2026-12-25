@@ -112,6 +112,17 @@ impl SnippetManager {
     /// Returns an error if the snippet doesn't exist, validation fails,
     /// or persistence fails.
     pub fn update_snippet(&mut self, id: Uuid, mut updated: Snippet) -> ConfigResult<()> {
+        updated.updated_at = chrono::Utc::now();
+        self.update_snippet_from_sync(id, updated)
+    }
+
+    /// [`Self::update_snippet`] for a version that Simple Sync brought: it keeps
+    /// the `updated_at` of the device that made the change.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::update_snippet`].
+    pub fn update_snippet_from_sync(&mut self, id: Uuid, mut updated: Snippet) -> ConfigResult<()> {
         if !self.snippets.contains_key(&id) {
             return Err(ConfigError::Validation {
                 field: "id".to_string(),
@@ -122,11 +133,10 @@ impl SnippetManager {
         // Preserve original ID
         updated.id = id;
 
-        // Preserve original creation timestamp and update modification time
+        // Preserve original creation timestamp
         if let Some(existing) = self.snippets.get(&id) {
             updated.created_at = existing.created_at;
         }
-        updated.updated_at = chrono::Utc::now();
 
         ConfigManager::validate_snippet(&updated)?;
 
