@@ -447,7 +447,20 @@ This is particularly useful during:
 
 `rustconn-cli` saves the same way. A command that changes connections or groups keeps the list it loaded as the base (`util::Loaded`, which only `connections_to_edit` and `groups_to_edit` make) and saves through `save_connections_merged` or `save_groups_merged`, so whatever another process saved between the command's read and its write is kept, also while `delete` waits for its confirmation. A command that changed nothing writes nothing. The commands that edit an entry bump its `updated_at`, as the GUI's edits do, so when both sides changed the same entry the later edit wins; `sync import` and `sync now` apply the same `GroupSyncPlan` as the GUI. `group delete` goes through `ConnectionManager`, whose `flush_persistence` saves merged too.
 
-Not covered: what a command looks up in the list it loaded does not reflect what another process changes before the save. A check against that list, such as `add` refusing a name that is taken or `import` skipping a duplicate, does not see an entry added elsewhere, so the file can end up with both. A group found in that list, such as the one that `add --group`, `update --group`, `move` or `group add-connection` names or the saved group that `import` places sessions in, is used even when another process deleted it meanwhile, so the saved connection points at a group that no longer exists. The other files that the GUI and `rustconn-cli` both write (snippets, templates, clusters, variables and the settings) are still replaced whole.
+Not covered: what a command looks up in the list it loaded does not reflect what another process changes before the save. A check against that list, such as `add` refusing a name that is taken or `import` skipping a duplicate, does not see an entry added elsewhere, so the file can end up with both. A group found in that list, such as the one that `add --group`, `update --group`, `move` or `group add-connection` names or the saved group that `import` places sessions in, is used even when another process deleted it meanwhile, so the saved connection points at a group that no longer exists. Snippets, templates and clusters are merged by id in the same way (`SharedBase` per file, a newer `updated_at` wins, a deletion made here is honoured, encrypted files stay encrypted), and the global variables inside `config.toml` are merged by name when `ConfigManager` saves the settings. Not merged: the other settings, and the variables that the Settings dialog saves, which still replace what is on disk.
+
+### Connection diagnostics
+
+`rustconn-core::diagnostics` answers "why does this connection not work" for the GUI dialog (`rustconn/src/dialogs/diagnostics.rs`) and for `rustconn-cli diagnose`. A run is five steps (Configuration, Required components, Credentials, Local checks, Route checks) that never stop at the first failure and never change anything: no connection, `known_hosts`, vault or setting, and no password is read, since the credential step only asks whether an entry exists.
+
+- `model.rs` holds the data, with no finished sentences and no type that can carry a secret. `classify.rs` turns what the system said into a status and a next step. `runner.rs` runs the steps with cancellation and time limits. `text.rs` and `sanitize.rs` build the English report, which names hosts `target` and `jump-1` and holds no user name unless the caller asks for details (a user name is replaced only as a whole word).
+- `env.rs` is the `DiagnosticsEnv` trait: everything a run looks at on the system (DNS, files, vault state, programs, dials). `system.rs` is the real implementation, read-only, and tests use a fake, so classification is tested without a network. The `--version` calls of client programs are asynchronous with a 3 s limit and `kill_on_drop`, so Cancel works during them.
+- The route step uses `testing::plan_probe` and the `ssh -W` probe through jump hosts that the connection test already runs.
+- Both front ends call the same runner: the GUI keeps it off the GTK main thread and reports through a channel, the CLI prints the table or JSON, and exit code `2` means a failed check or a cancelled run.
+
+### Environment labels
+
+`models/environment.rs` holds `Environment` (Inherit, Production, Staging, Development, Other with a label of up to 24 characters). A connection's effective environment is its own, or that of the nearest group that has one. A custom label is normalised (bidi and zero-width characters dropped) and read against one alias list (`prod`, `prd`, `live`, `stage`, `dev`), whole label only; the GUI badge, the `env:` search and the guardrails all use it. The guardrails sit in the core where a caller could skip them: `RemoteHost::production` and `RunOptions::production_confirmed` make the core refuse to start a production script run that was not confirmed, and `broadcast_needs_production_confirmation` (any production session) decides Tab Broadcast. The GUI-side checks (multi-line paste, broadcast, the `PROD` pill) read the same value.
 
 ## Thread Safety Patterns
 
@@ -1557,6 +1570,8 @@ rustconn-core/src/
 ├── error.rs               # Error types
 ├── models/                # Data models (incl. smart_folder.rs, highlight.rs, dynamic_folder.rs)
 ├── config/                # Settings persistence, keybindings, App Lock and its file encryption
+│   └── merge.rs           # Id-based three-way merge for the files the GUI and rustconn-cli both write
+├── diagnostics/           # Connection diagnostics: model, classify, runner, sanitize, text, system (see below)
 ├── connection/            # Connection management
 │   ├── mod.rs             # Module exports
 │   ├── manager.rs         # ConnectionManager with debounced persistence

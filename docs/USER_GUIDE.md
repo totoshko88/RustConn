@@ -912,6 +912,24 @@ When a connection fails before it has a session tab, RustConn opens a tab for th
 
 RustConn keeps the credentials it resolved for a connection for a few minutes, so a reconnect does not ask the vault again. When the password changed on the server and in your vault, choose **Refresh Credentials and Reconnect** to make the next attempt read the vault again: in the connection's context menu under **Troubleshoot** (for a connection with no live session), or in the right-click menu of a disconnected tab. RustConn drops its cached copy of that connection's credentials and connects through the normal credential resolution, so a locked vault asks to be unlocked as usual. Other connections keep their cache, apart from one extra vault lookup. The saved connection is not changed, and the log records only that a refresh happened, never a user name or a secret.
 
+### Diagnose Connection
+
+When a connection will not open, **Diagnose Connection…** looks for the reason. Open it from **Troubleshoot ▸ Diagnose Connection…** in a connection's right-click menu, from the right-click menu of a tab, or from the **Diagnose** button of Connection Details. The same checks run from a terminal as [`rustconn-cli diagnose`](CLI_REFERENCE.md#diagnose--find-out-why-a-connection-does-not-work).
+
+The run starts when the dialog opens and does not block the main window. It goes through five steps, each an expander that opens by itself when it holds a warning or a failure, and the verdict sits above them in one sentence with the next thing to do:
+
+1. **Configuration**: the host and port, the jump hosts and where they are set, and settings that a probe cannot see through (ProxyCommand, RD Gateway, SOCKS).
+2. **Required components**: the client program the protocol needs and how to install it for the way RustConn was installed.
+3. **Credentials**: where the credentials come from. A vault is only asked whether it is reachable and has an entry; no password is read, and a credential script is never run.
+4. **Local checks**: DNS, `known_hosts`, and for SSH the key file and the agent.
+5. **Route checks**: a dial to the target and the first bytes it sends, or the first jump host and then the target through it, in batch mode, which never sends a password.
+
+A failed check does not stop the run, so everything that is wrong is listed; a check that needs what a failed one did not give is skipped and says so. Every row names its outcome in words as well as an icon. Diagnosing changes nothing: no connection, `known_hosts`, vault entry or setting. If a vault is locked or the connection has a problem you can fix in place, the dialog offers **Unlock** and **Edit Connection**.
+
+- **Cancel**, or closing the dialog, stops the run; the button reads "Cancelling…" until it has stopped. A client program that hangs on `--version` is given 3 seconds.
+- **Run Again** repeats the checks, for example after you start the VPN.
+- **Copy Report** copies the report as English text. By default it is safe to paste into an issue: hosts are called `target` and `jump-1`, and it holds no user name, path or identifier. The switch **Include host names and details** adds host names and key file names to the report; it still holds no user name, path or secret.
+
 ### Auto-reconnect on Session Failure
 
 When a terminal session such as SSH disconnects unexpectedly (server reboot, network failure), RustConn automatically probes the host with exponential backoff and reconnects when the server comes back online. The connection's **Automatic Reconnection** settings (Edit connection → **Advanced**) set the number of attempts and the first and largest delay; without them RustConn makes 3 attempts, waiting 1 s and doubling up to 30 s. The reconnect banner is still shown for manual reconnect if auto-reconnect gives up. When reconnecting would be wrong (a refused SSH login, a session that crashed right after starting, expired cloud credentials) it is skipped, see [Session Reconnect](#session-reconnect).
@@ -2859,11 +2877,11 @@ Override terminal colors (background, foreground, cursor) on a per-connection ba
 
 ### Environment Labels
 
-Mark a connection or a group as **Production**, **Staging**, **Development** or **Other** with a label of your own (up to 24 characters). Set it in the **Environment** row of the connection editor's Basic tab, in **Group Details** of the group dialog, or with `rustconn-cli ... --environment`. **Inherit** (the default) takes the label of the nearest group that has one, so a group marked Production marks everything beneath it.
+Mark a connection or a group as **Production**, **Staging**, **Development** or **Other** with a label of your own (up to 24 characters). Case and hidden characters do not matter, but only the whole label counts as a known environment: `prod`, `prd` and `live` mean **Production**, `stage` means **Staging** and `dev` means **Development**, so those turn the guardrails on (or give the same badge) just as the fixed choices do. A label such as `prod-eu` or `Prod EU` is only a custom label with no guardrails; the editor hints at this, so pick **Production** for such hosts. Set it in the **Environment** row of the connection editor's Basic tab, in **Group Details** of the group dialog, or with `rustconn-cli ... --environment`. **Inherit** (the default) takes the label of the nearest group that has one, so a group marked Production marks everything beneath it.
 
 The label is always text, never colour alone: the sidebar tooltip and the screen reader description say `Environment: Production`, and the tab title and the split pane header start with a short word such as `PROD · name`. In the sidebar search, `env:prod` finds connections by their effective environment, inherited or own.
 
-Production adds guardrails: Tab Broadcast to two or more production tabs asks first, running a script on hosts that include a production one asks first, and a multi-line paste into a production terminal always asks, whatever **Confirm multi-line paste** says in Settings. `rustconn-cli run-script` and `run-command` name the production hosts in their prompt, and `--yes` skips it as before. Nothing parses the commands you type.
+Production adds guardrails: Tab Broadcast asks first when any of its sessions is production (or when more than five sessions would receive the input), and adding a tab to a broadcast that is already on asks again only if that tab brings the first production session or takes the set past five; running a script on hosts that include a production one asks first; and a multi-line paste into a production terminal always asks, whatever **Confirm multi-line paste** says in Settings. `rustconn-cli run-script` and `run-command` name the production hosts in their prompt, and `--yes` skips it as before. Nothing parses the commands you type. A Production row in the sidebar also shows a `PROD` pill after its name.
 
 The label is saved in the connections file only when it is set, and Group Sync and native exports carry it. A build older than 0.30.0 ignores the label and drops it the next time it saves.
 
