@@ -149,9 +149,9 @@ msgstr "Chyba inicializace"
 #: rustconn/src/app.rs:946
 msgid "{} synced change could not be applied"
 msgid_plural "{} synced changes could not be applied"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "Nelze použít {} synchronizovanou změnu"
+msgstr[1] "Nelze použít {} synchronizované změny"
+msgstr[2] "Nelze použít {} synchronizovaných změn"
 
 #: rustconn/src/app.rs:1185
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
@@ -436,7 +436,7 @@ msgstr "Zámek aplikace"
 
 #: rustconn/src/dialogs/app_lock.rs:40
 msgid "A password is needed to start and to unlock RustConn"
-msgstr ""
+msgstr "K spuštění a odemknutí RustConn je potřeba heslo"
 
 #: rustconn/src/dialogs/app_lock.rs:42
 msgid "Change…"
@@ -468,11 +468,11 @@ msgstr "Hesla se neshodují"
 
 #: rustconn/src/dialogs/app_lock.rs:212
 msgid "Saving…"
-msgstr ""
+msgstr "Ukládání…"
 
 #: rustconn/src/dialogs/app_lock.rs:246
 msgid "Make a Settings Backup Now"
-msgstr ""
+msgstr "Zálohovat nastavení hned"
 
 #: rustconn/src/dialogs/app_lock.rs:248
 msgid ""
@@ -480,6 +480,9 @@ msgid ""
 "keeps a copy of it. Make one with Backup Settings in Settings > Interface, "
 "and keep it away from this computer."
 msgstr ""
+"Klíč k zašifrovaným souborům je v app_lock.toml a záloha nastavení obsahuje "
+"jeho kopii. Vytvořte ji pomocí Zálohovat nastavení v Nastavení > Rozhraní a "
+"uložte ji mimo tento počítač."
 
 #: rustconn/src/dialogs/app_lock.rs:256
 msgid "Some Files Are Not Encrypted Yet"
@@ -519,13 +522,15 @@ msgstr ""
 
 #: rustconn/src/dialogs/app_lock.rs:303
 msgid "Leave the new password empty to keep the current one."
-msgstr ""
+msgstr "Nechte nové heslo prázdné, chcete-li ponechat stávající."
 
 #: rustconn/src/dialogs/app_lock.rs:309
 msgid ""
 "A new password does not change the key of the files. If the old password has "
 "leaked, turn encryption off and on again."
 msgstr ""
+"Nové heslo nemění klíč souborů. Pokud staré heslo uniklo, vypněte šifrování "
+"a znovu ho zapněte."
 
 #: rustconn/src/dialogs/app_lock.rs:323
 msgid "Lock after inactivity"
@@ -544,6 +549,8 @@ msgid ""
 "Also when the computer suspends. This sandbox may not report either; see the "
 "User Guide"
 msgstr ""
+"Také při uspání počítače. Tento sandbox nemusí hlásit ani jedno; viz "
+"Uživatelská příručka"
 
 #: rustconn/src/dialogs/app_lock.rs:341
 msgid "Also when the computer suspends"
@@ -2979,27 +2986,27 @@ msgstr "Zahodit"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:45
 msgid "Search settings"
-msgstr ""
+msgstr "Hledat v nastavení"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:48
 msgid "Search the settings of this connection"
-msgstr ""
+msgstr "Prohledat nastavení tohoto připojení"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:64
 msgid "Search Settings (Ctrl+F)"
-msgstr ""
+msgstr "Hledat v nastavení (Ctrl+F)"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:66
 msgid "Search Settings"
-msgstr ""
+msgstr "Hledat v nastavení"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:128
 msgid "{} found"
-msgstr ""
+msgstr "Nalezeno: {}"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:152
 msgid "{} of {}"
-msgstr ""
+msgstr "{} z {}"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:105
 #: rustconn/src/window/edit_group.rs:1794
@@ -3104,7 +3111,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/general_tab.rs:228
 msgid "Inherit takes the environment of the group"
-msgstr ""
+msgstr "Zdědit převezme prostředí skupiny"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:249
 #: rustconn/src/dialogs/connection/ssh.rs:380
@@ -6151,12 +6158,12 @@ msgstr "Některá hesla nebyla zkopírována"
 
 #: rustconn/src/dialogs/diagnostics.rs:117
 msgid "Diagnose Connection"
-msgstr ""
+msgstr "Diagnostikovat připojení"
 
 #: rustconn/src/dialogs/diagnostics.rs:124
 #: rustconn/src/dialogs/diagnostics.rs:125
 msgid "Copy Report"
-msgstr ""
+msgstr "Kopírovat zprávu"
 
 #: rustconn/src/dialogs/diagnostics.rs:138
 #: rustconn/src/dialogs/diagnostics.rs:276
@@ -6173,29 +6180,31 @@ msgstr "Kontrola…"
 
 #: rustconn/src/dialogs/diagnostics.rs:162
 msgid "Include host names and details"
-msgstr ""
+msgstr "Zahrnout názvy hostitelů a podrobnosti"
 
 #: rustconn/src/dialogs/diagnostics.rs:164
 msgid ""
 "Adds host names and key file names to the copied report. Check it before you "
 "share it."
 msgstr ""
+"Přidá do zkopírované zprávy názvy hostitelů a názvy souborů klíčů. Před "
+"sdílením ji zkontrolujte."
 
 #: rustconn/src/dialogs/diagnostics.rs:168
 msgid "Report"
-msgstr ""
+msgstr "Zpráva"
 
 #: rustconn/src/dialogs/diagnostics.rs:263
 msgid "Run Again"
-msgstr ""
+msgstr "Spustit znovu"
 
 #: rustconn/src/dialogs/diagnostics.rs:329
 msgid "Checking: {}"
-msgstr ""
+msgstr "Kontrola: {}"
 
 #: rustconn/src/dialogs/diagnostics.rs:342
 msgid "The checks could not run."
-msgstr ""
+msgstr "Kontroly se nepodařilo spustit."
 
 #: rustconn/src/dialogs/diagnostics.rs:357
 #: rustconn/src/dialogs/diagnostics_text.rs:43
@@ -6206,54 +6215,56 @@ msgstr "Zrušeno"
 
 #: rustconn/src/dialogs/diagnostics.rs:361
 msgid "No problems found"
-msgstr ""
+msgstr "Nenalezeny žádné problémy"
 
 #: rustconn/src/dialogs/diagnostics.rs:365
 msgid "The connection may have problems"
-msgstr ""
+msgstr "Připojení může mít problémy"
 
 #: rustconn/src/dialogs/diagnostics.rs:369
 msgid "The connection will probably fail"
-msgstr ""
+msgstr "Připojení pravděpodobně selže"
 
 #: rustconn/src/dialogs/diagnostics.rs:389
 msgid "What finished before you cancelled is listed below."
-msgstr ""
+msgstr "Níže je uvedeno to, co skončilo před zrušením."
 
 #: rustconn/src/dialogs/diagnostics.rs:391
 msgid ""
 "No problem was found in the checks that ran. That does not promise the "
 "connection will succeed."
 msgstr ""
+"V provedených kontrolách nebyl nalezen žádný problém. To nezaručuje, že se "
+"připojení podaří."
 
 #: rustconn/src/dialogs/diagnostics.rs:426
 msgid "Report copied"
-msgstr ""
+msgstr "Zpráva zkopírována"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:18
 msgid "Configuration"
-msgstr ""
+msgstr "Konfigurace"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:19
 msgid "Required components"
-msgstr ""
+msgstr "Požadované součásti"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:20
 #: rustconn/src/window/connection_details.rs:177
 msgid "Credentials"
-msgstr ""
+msgstr "Přihlašovací údaje"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:21
 msgid "Local checks"
-msgstr ""
+msgstr "Místní kontroly"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:22
 msgid "Route checks"
-msgstr ""
+msgstr "Kontroly trasy"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:29
 msgid "Passed"
-msgstr ""
+msgstr "Prošlo"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:30
 #: rustconn/src/dialogs/key_setup.rs:529 rustconn/src/toast.rs:133
@@ -6269,417 +6280,423 @@ msgstr "Nezdařilo se"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:39
 msgid "Not applicable"
-msgstr ""
+msgstr "Netýká se"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:40
 msgid "Not available for this route yet"
-msgstr ""
+msgstr "Pro tuto trasu zatím není k dispozici"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:41
 msgid "Blocked by an earlier failure"
-msgstr ""
+msgstr "Zablokováno předchozí chybou"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:42
 msgid "Needs an interactive login"
-msgstr ""
+msgstr "Vyžaduje interaktivní přihlášení"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:44
 msgid "Ran out of time"
-msgstr ""
+msgstr "Vypršel časový limit"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:50
 msgid "OpenSSH client"
-msgstr ""
+msgstr "Klient OpenSSH"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:51
 msgid "Embedded RDP client"
-msgstr ""
+msgstr "Vestavěný klient RDP"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:52
 msgid "FreeRDP 3 client"
-msgstr ""
+msgstr "Klient FreeRDP 3"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:54
 msgid "Web browser"
-msgstr ""
+msgstr "Webový prohlížeč"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:55
 msgid "Embedded web view"
-msgstr ""
+msgstr "Vestavěné webové zobrazení"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:56
 msgid "kubectl"
-msgstr ""
+msgstr "kubectl"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:57
 msgid "AWS CLI"
-msgstr ""
+msgstr "AWS CLI"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:64
 msgid "Host and port"
-msgstr ""
+msgstr "Hostitel a port"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:65
 msgid "Jump hosts"
-msgstr ""
+msgstr "Přestupní hostitelé"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:66
 msgid "Route settings"
-msgstr ""
+msgstr "Nastavení trasy"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:68
 msgid "Credential source"
-msgstr ""
+msgstr "Zdroj přihlašovacích údajů"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:69
 msgid "Secret backend"
-msgstr ""
+msgstr "Úložiště tajných údajů"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:70
 msgid "Key file"
-msgstr ""
+msgstr "Soubor klíče"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:71
 msgid "SSH agent"
-msgstr ""
+msgstr "Agent SSH"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:72
 msgid "DNS, {}"
-msgstr ""
+msgstr "DNS, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:74
 msgid "TCP, {}"
-msgstr ""
+msgstr "TCP, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:75
 msgid "Banner, {}"
-msgstr ""
+msgstr "Banner, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:76
 msgid "TLS handshake"
-msgstr ""
+msgstr "Handshake TLS"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:77
 msgid "Route to the target"
-msgstr ""
+msgstr "Trasa k cíli"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:90
 msgid "host and port are set"
-msgstr ""
+msgstr "hostitel a port jsou nastaveny"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:91
 msgid "the host is empty or the port is not valid"
-msgstr ""
+msgstr "hostitel je prázdný nebo port není platný"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:92
 msgid "the host uses a variable, which this check does not expand"
-msgstr ""
+msgstr "hostitel používá proměnnou, kterou tato kontrola nerozbaluje"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:93
 msgid "no jump host, direct connection"
-msgstr ""
+msgstr "žádný přestupní hostitel, přímé připojení"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:94
 msgid "connects through jump hosts"
-msgstr ""
+msgstr "připojuje se přes přestupní hostitele"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:96
 msgid ""
 "the route is set by a ProxyCommand or ProxyJump option, which is not followed"
 msgstr ""
+"trasa je nastavena volbou ProxyCommand nebo ProxyJump, která se nesleduje"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:99
 msgid ""
 "an RD Gateway, a SOCKS proxy or an SSH tunnel is on the route, which is not "
 "followed"
-msgstr ""
+msgstr "na trase je RD Gateway, proxy SOCKS nebo tunel SSH, které se nesledují"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:101
 msgid "the jump host chain cannot be used"
-msgstr ""
+msgstr "řetězec přestupních hostitelů nelze použít"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:102
 msgid "certificate checking is turned off"
-msgstr ""
+msgstr "kontrola certifikátů je vypnuta"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:103
 msgid "installed"
-msgstr ""
+msgstr "nainstalováno"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:104
 msgid "not installed"
-msgstr ""
+msgstr "není nainstalováno"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:105
 msgid "installed, but not usable for this connection"
-msgstr ""
+msgstr "nainstalováno, ale nelze použít pro toto připojení"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:106
 msgid "asked for when connecting"
-msgstr ""
+msgstr "dotaz při připojování"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:107
 msgid "no credentials are stored for this connection"
-msgstr ""
+msgstr "pro toto připojení nejsou uloženy žádné přihlašovací údaje"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:108
 msgid "the credential variable is defined"
-msgstr ""
+msgstr "proměnná přihlašovacích údajů je definována"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:109
 msgid "the credential variable is not defined"
-msgstr ""
+msgstr "proměnná přihlašovacích údajů není definována"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:110
 msgid "a credential script is set; diagnostics does not run it"
-msgstr ""
+msgstr "je nastaven skript přihlašovacích údajů; diagnostika ho nespouští"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:111
 msgid "the secret backend answers and has an entry"
-msgstr ""
+msgstr "úložiště tajných údajů odpovídá a obsahuje záznam"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:113
 msgid ""
 "the secret backend answers; whether it has an entry cannot be told without "
 "reading it"
 msgstr ""
+"úložiště tajných údajů odpovídá; zda obsahuje záznam, nelze zjistit bez jeho "
+"přečtení"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:115
 msgid "the secret backend has no entry for this connection"
-msgstr ""
+msgstr "úložiště tajných údajů nemá pro toto připojení záznam"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:116
 msgid "the secret backend is locked"
-msgstr ""
+msgstr "úložiště tajných údajů je uzamčeno"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:117
 msgid "the secret backend client is not installed"
-msgstr ""
+msgstr "klient úložiště tajných údajů není nainstalován"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:118
 msgid "the secret backend does not answer"
-msgstr ""
+msgstr "úložiště tajných údajů neodpovídá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:119
 msgid "the state of the secret backend could not be checked here"
-msgstr ""
+msgstr "stav úložiště tajných údajů zde nelze zjistit"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:120
 msgid "the key file is there and its permissions are fine"
-msgstr ""
+msgstr "soubor klíče existuje a má správná oprávnění"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:121
 msgid "the key file does not exist"
-msgstr ""
+msgstr "soubor klíče neexistuje"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:122
 msgid "the key file cannot be read"
-msgstr ""
+msgstr "soubor klíče nelze přečíst"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:123
 msgid "other users can read the key file"
-msgstr ""
+msgstr "soubor klíče mohou číst ostatní uživatelé"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:124
 msgid "the SSH agent answers"
-msgstr ""
+msgstr "agent SSH odpovídá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:125
 msgid "the SSH agent is not running or does not answer"
-msgstr ""
+msgstr "agent SSH neběží nebo neodpovídá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:126
 msgid "the SSH agent has no keys loaded"
-msgstr ""
+msgstr "agent SSH nemá načtené žádné klíče"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:127
 msgid "the name resolves"
-msgstr ""
+msgstr "jméno se překládá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:128
 msgid "the name does not resolve"
-msgstr ""
+msgstr "jméno se nepřekládá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:129
 msgid "name resolution timed out"
-msgstr ""
+msgstr "vypršel čas překladu jména"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:130
 msgid "the host is an address, nothing to resolve"
-msgstr ""
+msgstr "hostitel je adresa, není co překládat"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:131
 msgid "the jump host resolves this name"
-msgstr ""
+msgstr "přestupní hostitel tohle jméno překládá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:132
 msgid "the host is in known_hosts"
-msgstr ""
+msgstr "hostitel je v known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:134
 msgid ""
 "the host is not in known_hosts; the first connection will ask to confirm its "
 "key"
 msgstr ""
+"hostitel není v known_hosts; první připojení požádá o potvrzení jeho klíče"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:136
 msgid "known_hosts could not be read"
-msgstr ""
+msgstr "soubor known_hosts nelze přečíst"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:137
 msgid "TCP connection works"
-msgstr ""
+msgstr "připojení TCP funguje"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:138
 msgid "TCP connection works but is slow"
-msgstr ""
+msgstr "připojení TCP funguje, ale je pomalé"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:139
 msgid "connection refused, nothing listens on this port"
-msgstr ""
+msgstr "připojení odmítnuto, na tomto portu nic nenaslouchá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:140
 msgid "no answer in time"
-msgstr ""
+msgstr "žádná odpověď v čase"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:141
 msgid "no route to the host"
-msgstr ""
+msgstr "žádná trasa k hostiteli"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:142
 msgid "the connection failed"
-msgstr ""
+msgstr "připojení se nezdařilo"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:143
 msgid "the server answered with the expected banner"
-msgstr ""
+msgstr "server odpověděl očekávaným bannerem"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:144
 msgid "the server did not answer with the expected banner"
-msgstr ""
+msgstr "server neodpověděl očekávaným bannerem"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:145
 msgid "the server sent no banner"
-msgstr ""
+msgstr "server neposlal žádný banner"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:146
 msgid "TLS handshake works (the certificate is not checked here)"
-msgstr ""
+msgstr "handshake TLS funguje (certifikát se zde nekontroluje)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:147
 msgid "TLS handshake failed"
-msgstr ""
+msgstr "handshake TLS se nezdařil"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:148
 msgid "the target answers"
-msgstr ""
+msgstr "cíl odpovídá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:149
 msgid "the jump host does not answer"
-msgstr ""
+msgstr "přestupní hostitel neodpovídá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:150
 msgid "the jump host answers, but the target does not"
-msgstr ""
+msgstr "přestupní hostitel odpovídá, ale cíl ne"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:151
 msgid "the jump host refused the login"
-msgstr ""
+msgstr "přestupní hostitel odmítl přihlášení"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:152
 msgid "the jump host key does not match known_hosts"
-msgstr ""
+msgstr "klíč přestupního hostitele neodpovídá known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:154
 msgid ""
 "the jump host needs a password, passphrase or confirmation, which a probe "
 "does not give"
 msgstr ""
+"přestupní hostitel vyžaduje heslo, přístupovou frázi nebo potvrzení, což "
+"sonda neposkytuje"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:156
 msgid "a program the probe needs is not installed"
-msgstr ""
+msgstr "program, který sonda potřebuje, není nainstalován"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:157
 msgid "this route cannot be checked by diagnostics yet"
-msgstr ""
+msgstr "diagnostika zatím tuto trasu nemůže zkontrolovat"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:158
 msgid "the connection settings cannot be probed"
-msgstr ""
+msgstr "nastavení připojení nelze prověřit"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:159
 msgid "gateway answers"
-msgstr ""
+msgstr "brána odpovídá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:160
 msgid "gateway does not answer"
-msgstr ""
+msgstr "brána neodpovídá"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:161
 msgid "not run"
-msgstr ""
+msgstr "nespuštěno"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:168
 msgid "Unlock the secret backend."
-msgstr ""
+msgstr "Odemkněte úložiště tajných údajů."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:171
 msgid "in the Flatpak runtime or on the host"
-msgstr ""
+msgstr "v prostředí Flatpak nebo na hostiteli"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:172
 msgid "on the host (the snap needs it outside)"
-msgstr ""
+msgstr "na hostiteli (snap ho potřebuje vně)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:173
 msgid "with your package manager"
-msgstr ""
+msgstr "pomocí správce balíčků"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:175
 msgid "Install the {} {}."
-msgstr ""
+msgstr "Nainstalujte {} {}."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:179
 msgid "host"
-msgstr ""
+msgstr "hostitele"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:180
 msgid "port"
-msgstr ""
+msgstr "port"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:181
 msgid "key file"
-msgstr ""
+msgstr "soubor klíče"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:182
 msgid "jump host"
-msgstr ""
+msgstr "přestupního hostitele"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:183
 msgid "credential source"
-msgstr ""
+msgstr "zdroj přihlašovacích údajů"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:185
 msgid "Check the {} of the connection."
-msgstr ""
+msgstr "Zkontrolujte {} připojení."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:187
 msgid "Start the SSH agent and load the key."
-msgstr ""
+msgstr "Spusťte agenta SSH a načtěte klíč."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:188
 msgid "Review the changed host key."
-msgstr ""
+msgstr "Zkontrolujte změněný klíč hostitele."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:190
 msgid ""
 "Check the network, a firewall or a VPN between this computer and the host."
-msgstr ""
+msgstr "Zkontrolujte síť, firewall nebo VPN mezi tímto počítačem a hostitelem."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:192
 msgid "Run the checks again."
-msgstr ""
+msgstr "Spusťte kontroly znovu."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:201
 #: rustconn/src/terminal/tab_menu.rs:1648
@@ -7344,6 +7361,10 @@ msgid ""
 "allow access to org.freedesktop.secrets in a sandbox, and import again. The "
 "connections ask for a password on connect."
 msgstr ""
+"Hesla Remmina nebyla importována: služba Secret Service (GNOME Keyring, "
+"KWallet nebo KeePassXC) není pro RustConn dosažitelná. Spusťte ji nebo "
+"odemkněte, případně povolte přístup k org.freedesktop.secrets v sandboxu, a "
+"importujte znovu. Připojení se budou při připojování ptát na heslo."
 
 #: rustconn/src/dialogs/import/mod.rs:491
 msgid "Connection {} has no name. It was imported as it is; give it a name."
@@ -7414,7 +7435,7 @@ msgstr "Ve vybraném zdroji nebyla nalezena žádná připojení."
 
 #: rustconn/src/dialogs/import/mod.rs:641
 msgid "Review Import"
-msgstr ""
+msgstr "Zkontrolovat import"
 
 #: rustconn/src/dialogs/import/mod.rs:716
 #: rustconn/src/dialogs/import/mod.rs:885
@@ -7455,54 +7476,59 @@ msgstr "Dotazování démona libvirt…"
 
 #: rustconn/src/dialogs/import/preview.rs:50
 msgid "Add ({})"
-msgstr ""
+msgstr "Přidat ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:51
 msgid "Potential duplicate ({})"
-msgstr ""
+msgstr "Možný duplikát ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:52
 msgid "Skip exact duplicate ({})"
-msgstr ""
+msgstr "Přeskočit přesný duplikát ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:58
 msgid "Nothing saved looks like these. They are ticked."
-msgstr ""
+msgstr "Nic uloženého se jim nepodobá. Jsou zaškrtnuté."
 
 #: rustconn/src/dialogs/import/preview.rs:60
 msgid ""
 "A saved connection has the same name, or the same host and port. Tick an "
 "entry to add it as a separate connection."
 msgstr ""
+"Uložené připojení má stejný název nebo stejného hostitele a port. "
+"Zaškrtnutím položky ji přidáte jako samostatné připojení."
 
 #: rustconn/src/dialogs/import/preview.rs:63
 msgid ""
 "Already saved with the same name, host, port, protocol and user. They are "
 "not ticked."
 msgstr ""
+"Již uloženo se stejným názvem, hostitelem, portem, protokolem a uživatelem. "
+"Nejsou zaškrtnuté."
 
 #: rustconn/src/dialogs/import/preview.rs:111
 msgid ""
 "{} of {} connection(s) selected. They are added to the '{} Import' group."
-msgstr ""
+msgstr "Vybráno {} z {} připojení. Budou přidána do skupiny „{} Import“."
 
 #: rustconn/src/dialogs/import/preview.rs:165
 msgid "Select None"
-msgstr ""
+msgstr "Zrušit výběr"
 
 #: rustconn/src/dialogs/import/preview.rs:295
 msgid "Matches saved connection '{}'"
-msgstr ""
+msgstr "Odpovídá uloženému připojení „{}“"
 
 #: rustconn/src/dialogs/import/preview.rs:334
 msgid "Not imported ({}):"
-msgstr ""
+msgstr "Neimportováno ({}):"
 
 #: rustconn/src/dialogs/import/preview.rs:367
 msgid ""
 "Clusters, variables and templates are never part of an import and are "
 "skipped."
 msgstr ""
+"Clustery, proměnné a šablony nejsou nikdy součástí importu a přeskakují se."
 
 #: rustconn/src/dialogs/import/sources.rs:29
 msgid "Select Import Source"
@@ -8565,7 +8591,7 @@ msgstr "Přidat připojení {} k tomuto hostiteli"
 #: rustconn/src/dialogs/network_scan.rs:425
 #: rustconn/src/dialogs/network_scan.rs:428
 msgid "Add a connection to this host"
-msgstr ""
+msgstr "Přidat připojení k tomuto hostiteli"
 
 #: rustconn/src/dialogs/password.rs:56
 msgid "Authentication Required"
@@ -8581,7 +8607,7 @@ msgstr "Načítání přihlašovacích údajů…"
 
 #: rustconn/src/dialogs/password.rs:155
 msgid "Domain (optional)"
-msgstr ""
+msgstr "Doména (volitelné)"
 
 #: rustconn/src/dialogs/password.rs:171
 msgid "Save Credentials"
@@ -9981,22 +10007,25 @@ msgstr ""
 msgid ""
 "Gateway, bastion or proxy host that every inheriting connection goes through"
 msgstr ""
+"Brána, bastion nebo proxy hostitel, přes který procházejí všechna dědící "
+"připojení"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:18
 msgid "Load a private key (and its certificate, if present) from a file"
-msgstr ""
+msgstr "Načíst soukromý klíč (a jeho certifikát, pokud existuje) ze souboru"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:23
 msgid "Full session transcript, a recording of the terminal"
-msgstr ""
+msgstr "Úplný přepis relace, záznam terminálu"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:28
 msgid "Light, dark or follow the system appearance"
-msgstr ""
+msgstr "Světlý, tmavý nebo podle vzhledu systému"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:33
 msgid "Show a preview and ask before pasting multiline text from the clipboard"
 msgstr ""
+"Zobrazit náhled a zeptat se před vložením víceřádkového textu ze schránky"
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:99
 #: rustconn/src/secret_popover.rs:101
@@ -11140,17 +11169,18 @@ msgstr "Odebrat klíč z SSH agenta"
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:821
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:867
 msgid "Could Not Remove the Key"
-msgstr ""
+msgstr "Klíč se nepodařilo odebrat"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:822
 msgid ""
 "Could not find the key file for this entry, so it was not removed from the "
 "agent."
 msgstr ""
+"Soubor klíče pro tuto položku nebyl nalezen, proto nebyl z agenta odebrán."
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:868
 msgid "ssh-add could not remove the key: {}"
-msgstr ""
+msgstr "ssh-add nemohl klíč odebrat: {}"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:51
 msgid "Font"
@@ -11781,6 +11811,9 @@ msgid ""
 "running a command. Connecting and disconnected tabs and idle local shells "
 "close without asking"
 msgstr ""
+"Ptát se před zavřením karty s aktivní relací nebo místního shellu, ve kterém "
+"běží příkaz. Karty při připojování, odpojené karty a nečinné místní shelly "
+"se zavřou bez dotazu"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:555
 msgid "Behavior when opening a connection from the sidebar"
@@ -13182,11 +13215,11 @@ msgstr "Načíst heslo z trezoru"
 
 #: rustconn/src/dialogs/variables.rs:256
 msgid "Description (optional)"
-msgstr ""
+msgstr "Popis (volitelné)"
 
 #: rustconn/src/dialogs/variables.rs:262
 msgid "KeePass entry"
-msgstr ""
+msgstr "Záznam KeePass"
 
 #: rustconn/src/dialogs/variables.rs:264
 msgid ""
@@ -13199,7 +13232,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variables.rs:273
 msgid "Vault entry"
-msgstr ""
+msgstr "Záznam v trezoru"
 
 #: rustconn/src/dialogs/variables.rs:275
 msgid ""
@@ -14410,32 +14443,32 @@ msgstr "Data relace vymazána"
 
 #: rustconn/src/environment_ui.rs:30 rustconn/src/environment_ui.rs:81
 msgid "Production"
-msgstr ""
+msgstr "Produkce"
 
 #: rustconn/src/environment_ui.rs:31 rustconn/src/environment_ui.rs:82
 msgid "Staging"
-msgstr ""
+msgstr "Staging"
 
 #: rustconn/src/environment_ui.rs:32 rustconn/src/environment_ui.rs:83
 msgid "Development"
-msgstr ""
+msgstr "Vývoj"
 
 #: rustconn/src/environment_ui.rs:58
 msgid "Environment: {}"
-msgstr ""
+msgstr "Prostředí: {}"
 
 #: rustconn/src/environment_ui.rs:84
 msgid "Other"
-msgstr ""
+msgstr "Jiné"
 
 #: rustconn/src/environment_ui.rs:87
 #: rustconn/src/window/connection_details.rs:175
 msgid "Environment"
-msgstr ""
+msgstr "Prostředí"
 
 #: rustconn/src/environment_ui.rs:92
 msgid "Environment Label"
-msgstr ""
+msgstr "Štítek prostředí"
 
 #: rustconn/src/i18n_markers.rs:30
 msgid "Cloud CLI"
@@ -15172,7 +15205,7 @@ msgstr "Nástroje"
 
 #: rustconn/src/sidebar_ui.rs:499 rustconn/src/terminal/tab_menu.rs:1654
 msgid "Diagnose Connection…"
-msgstr ""
+msgstr "Diagnostikovat připojení…"
 
 #: rustconn/src/sidebar_ui.rs:503 rustconn/src/smart_folder_ui.rs:471
 msgid "Check if Online"
@@ -15180,11 +15213,11 @@ msgstr "Zkontrolovat dostupnost"
 
 #: rustconn/src/sidebar_ui.rs:511 rustconn/src/terminal/tab_menu.rs:1505
 msgid "Refresh Credentials and Reconnect"
-msgstr ""
+msgstr "Obnovit přihlašovací údaje a připojit znovu"
 
 #: rustconn/src/sidebar_ui.rs:517
 msgid "Troubleshoot"
-msgstr ""
+msgstr "Řešení potíží"
 
 #: rustconn/src/sidebar_ui.rs:528
 msgid "Open Browser via Tunnel"
@@ -15716,15 +15749,15 @@ msgstr "„{}“ je připojena. Zavřením této karty se relace ukončí."
 #: rustconn/src/terminal/split_close.rs:130
 #: rustconn/src/terminal/split_close.rs:137
 msgid "Close Terminal With a Running Task?"
-msgstr ""
+msgstr "Zavřít terminál s běžícím úkolem?"
 
 #: rustconn/src/terminal/split_close.rs:132
 msgid "'{}' is still running '{}'. Closing this tab ends it."
-msgstr ""
+msgstr "„{}“ stále provádí „{}“. Zavřením této karty se to ukončí."
 
 #: rustconn/src/terminal/split_close.rs:139
 msgid "'{}' is still running a task. Closing this tab ends it."
-msgstr ""
+msgstr "„{}“ stále provádí úkol. Zavřením této karty se ukončí."
 
 #: rustconn/src/terminal/split_close.rs:405
 msgid ""
@@ -15735,6 +15768,7 @@ msgstr ""
 #: rustconn/src/terminal/split_close.rs:414
 msgid "These terminals are still running a task: {}. Closing them ends it."
 msgstr ""
+"Tyto terminály stále provádějí úkol: {}. Jejich zavřením se úkol ukončí."
 
 #: rustconn/src/terminal/split_close.rs:427
 msgid ""
@@ -15746,7 +15780,7 @@ msgstr ""
 
 #: rustconn/src/terminal/split_close.rs:509
 msgid "Close Terminals With Running Tasks?"
-msgstr ""
+msgstr "Zavřít terminály s běžícími úkoly?"
 
 #: rustconn/src/terminal/split_close.rs:511
 msgid "Close Connected Tabs?"
@@ -16427,15 +16461,15 @@ msgstr "Tato relace nemá uložené připojení"
 
 #: rustconn/src/window/connection_details.rs:179
 msgid "Route"
-msgstr ""
+msgstr "Trasa"
 
 #: rustconn/src/window/connection_details.rs:206
 msgid "Diagnose…"
-msgstr ""
+msgstr "Diagnostikovat…"
 
 #: rustconn/src/window/connection_details.rs:212
 msgid "Edit…"
-msgstr ""
+msgstr "Upravit…"
 
 #: rustconn/src/window/connection_dialogs.rs:150
 #: rustconn/src/window/templates.rs:412
@@ -16597,31 +16631,31 @@ msgstr "Dotkněte se hardwarového klíče pro odemknutí databáze hesel"
 
 #: rustconn/src/window/copy_field_actions.rs:237
 msgid "No password stored"
-msgstr ""
+msgstr "Není uloženo žádné heslo"
 
 #: rustconn/src/window/copy_field_actions.rs:238
 msgid "Secret vault"
-msgstr ""
+msgstr "Trezor tajných údajů"
 
 #: rustconn/src/window/copy_field_actions.rs:239
 msgid "Asked on each connection"
-msgstr ""
+msgstr "Dotaz při každém připojení"
 
 #: rustconn/src/window/copy_field_actions.rs:240
 msgid "Inherited from a group"
-msgstr ""
+msgstr "Zděděno ze skupiny"
 
 #: rustconn/src/window/copy_field_actions.rs:241
 msgid "Global variable"
-msgstr ""
+msgstr "Globální proměnná"
 
 #: rustconn/src/window/copy_field_actions.rs:262
 msgid "{} (from group {})"
-msgstr ""
+msgstr "{} (ze skupiny {})"
 
 #: rustconn/src/window/copy_field_actions.rs:266
 msgid "Inherited from a group, none set"
-msgstr ""
+msgstr "Zděděno ze skupiny, nic není nastaveno"
 
 #: rustconn/src/window/copy_field_actions.rs:330
 msgid "Port ({})"
@@ -16713,7 +16747,7 @@ msgstr "Relaci se nepodařilo přesunout zpět do hlavního okna."
 
 #: rustconn/src/window/detach_actions.rs:1055
 msgid "This action is not available right now"
-msgstr ""
+msgstr "Tato akce teď není k dispozici"
 
 #: rustconn/src/window/detach_actions.rs:1206
 #: rustconn/src/window/detach_actions.rs:1230
@@ -17072,7 +17106,7 @@ msgstr "Upravit skupinu"
 
 #: rustconn/src/window/edit_group.rs:131
 msgid "Inherit takes the environment of the parent group"
-msgstr ""
+msgstr "Zdědit převezme prostředí nadřazené skupiny"
 
 #: rustconn/src/window/edit_group.rs:231
 msgid "Moving a group moves all its content"
@@ -17424,7 +17458,7 @@ msgstr ""
 
 #: rustconn/src/window/group_broadcast.rs:296
 msgid "{} of them are production sessions."
-msgstr ""
+msgstr "{} z nich jsou produkční relace."
 
 #: rustconn/src/window/group_broadcast.rs:300
 msgid "Broadcast to all these tabs?"
@@ -18603,7 +18637,7 @@ msgstr "{} se nepodařilo spustit: {}"
 
 #: rustconn/src/window/remote_script.rs:190
 msgid "This is a production host and the run was not confirmed for production"
-msgstr ""
+msgstr "Toto je produkční hostitel a spuštění nebylo pro produkci potvrzeno"
 
 #: rustconn/src/window/remote_script.rs:192
 msgid "A session script needs an SSH connection, not WinRM"
@@ -18792,7 +18826,7 @@ msgstr[2] ""
 
 #: rustconn/src/window/remote_script.rs:1382
 msgid "Production hosts: {}"
-msgstr ""
+msgstr "Produkční hostitelé: {}"
 
 #: rustconn/src/window/remote_script.rs:1387
 msgid "Run ‘{}’?"
@@ -18800,7 +18834,7 @@ msgstr "Spustit „{}“?"
 
 #: rustconn/src/window/remote_script.rs:1389
 msgid "Run ‘{}’ on production?"
-msgstr ""
+msgstr "Spustit „{}“ v produkci?"
 
 #: rustconn/src/window/remote_script.rs:1808
 msgid "Asked by {} — the answer is used for every host that asks it."

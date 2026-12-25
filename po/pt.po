@@ -152,8 +152,8 @@ msgstr "Erro de Inicialização"
 #: rustconn/src/app.rs:946
 msgid "{} synced change could not be applied"
 msgid_plural "{} synced changes could not be applied"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Não foi possível aplicar {} alteração sincronizada"
+msgstr[1] "Não foi possível aplicar {} alterações sincronizadas"
 
 #: rustconn/src/app.rs:1185
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
@@ -439,6 +439,7 @@ msgstr "Bloqueio da aplicação"
 #: rustconn/src/dialogs/app_lock.rs:40
 msgid "A password is needed to start and to unlock RustConn"
 msgstr ""
+"É necessária uma palavra-passe para iniciar e para desbloquear o RustConn"
 
 #: rustconn/src/dialogs/app_lock.rs:42
 msgid "Change…"
@@ -470,11 +471,11 @@ msgstr "As palavras-passe não coincidem"
 
 #: rustconn/src/dialogs/app_lock.rs:212
 msgid "Saving…"
-msgstr ""
+msgstr "A guardar…"
 
 #: rustconn/src/dialogs/app_lock.rs:246
 msgid "Make a Settings Backup Now"
-msgstr ""
+msgstr "Fazer agora uma cópia de segurança das definições"
 
 #: rustconn/src/dialogs/app_lock.rs:248
 msgid ""
@@ -482,6 +483,9 @@ msgid ""
 "keeps a copy of it. Make one with Backup Settings in Settings > Interface, "
 "and keep it away from this computer."
 msgstr ""
+"A chave dos ficheiros cifrados está em app_lock.toml, e uma cópia de "
+"segurança das definições guarda uma cópia dela. Faça uma com Cópia de "
+"segurança em Definições > Interface e guarde-a longe deste computador."
 
 #: rustconn/src/dialogs/app_lock.rs:256
 msgid "Some Files Are Not Encrypted Yet"
@@ -522,13 +526,15 @@ msgstr ""
 
 #: rustconn/src/dialogs/app_lock.rs:303
 msgid "Leave the new password empty to keep the current one."
-msgstr ""
+msgstr "Deixe a nova palavra-passe vazia para manter a atual."
 
 #: rustconn/src/dialogs/app_lock.rs:309
 msgid ""
 "A new password does not change the key of the files. If the old password has "
 "leaked, turn encryption off and on again."
 msgstr ""
+"Uma nova palavra-passe não altera a chave dos ficheiros. Se a palavra-passe "
+"antiga foi divulgada, desative a cifragem e volte a ativá-la."
 
 #: rustconn/src/dialogs/app_lock.rs:323
 msgid "Lock after inactivity"
@@ -547,6 +553,8 @@ msgid ""
 "Also when the computer suspends. This sandbox may not report either; see the "
 "User Guide"
 msgstr ""
+"Também quando o computador é suspenso. Esta sandbox pode não comunicar "
+"nenhum dos dois; consulte o Guia do Utilizador"
 
 #: rustconn/src/dialogs/app_lock.rs:341
 msgid "Also when the computer suspends"
@@ -2998,27 +3006,27 @@ msgstr "Descartar"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:45
 msgid "Search settings"
-msgstr ""
+msgstr "Pesquisar nas definições"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:48
 msgid "Search the settings of this connection"
-msgstr ""
+msgstr "Pesquisar nas definições desta ligação"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:64
 msgid "Search Settings (Ctrl+F)"
-msgstr ""
+msgstr "Pesquisar nas definições (Ctrl+F)"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:66
 msgid "Search Settings"
-msgstr ""
+msgstr "Pesquisar nas definições"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:128
 msgid "{} found"
-msgstr ""
+msgstr "{} encontrados"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:152
 msgid "{} of {}"
-msgstr ""
+msgstr "{} de {}"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:105
 #: rustconn/src/window/edit_group.rs:1794
@@ -3122,7 +3130,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/general_tab.rs:228
 msgid "Inherit takes the environment of the group"
-msgstr ""
+msgstr "Herdar usa o ambiente do grupo"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:249
 #: rustconn/src/dialogs/connection/ssh.rs:380
@@ -6185,12 +6193,12 @@ msgstr "Algumas palavras-passe não foram copiadas"
 
 #: rustconn/src/dialogs/diagnostics.rs:117
 msgid "Diagnose Connection"
-msgstr ""
+msgstr "Diagnosticar ligação"
 
 #: rustconn/src/dialogs/diagnostics.rs:124
 #: rustconn/src/dialogs/diagnostics.rs:125
 msgid "Copy Report"
-msgstr ""
+msgstr "Copiar relatório"
 
 #: rustconn/src/dialogs/diagnostics.rs:138
 #: rustconn/src/dialogs/diagnostics.rs:276
@@ -6207,29 +6215,31 @@ msgstr "A verificar…"
 
 #: rustconn/src/dialogs/diagnostics.rs:162
 msgid "Include host names and details"
-msgstr ""
+msgstr "Incluir nomes de anfitrião e detalhes"
 
 #: rustconn/src/dialogs/diagnostics.rs:164
 msgid ""
 "Adds host names and key file names to the copied report. Check it before you "
 "share it."
 msgstr ""
+"Adiciona ao relatório copiado os nomes de anfitrião e de ficheiros de chave. "
+"Verifique-o antes de o partilhar."
 
 #: rustconn/src/dialogs/diagnostics.rs:168
 msgid "Report"
-msgstr ""
+msgstr "Relatório"
 
 #: rustconn/src/dialogs/diagnostics.rs:263
 msgid "Run Again"
-msgstr ""
+msgstr "Executar novamente"
 
 #: rustconn/src/dialogs/diagnostics.rs:329
 msgid "Checking: {}"
-msgstr ""
+msgstr "A verificar: {}"
 
 #: rustconn/src/dialogs/diagnostics.rs:342
 msgid "The checks could not run."
-msgstr ""
+msgstr "Não foi possível executar as verificações."
 
 #: rustconn/src/dialogs/diagnostics.rs:357
 #: rustconn/src/dialogs/diagnostics_text.rs:43
@@ -6240,54 +6250,56 @@ msgstr "Cancelado"
 
 #: rustconn/src/dialogs/diagnostics.rs:361
 msgid "No problems found"
-msgstr ""
+msgstr "Nenhum problema encontrado"
 
 #: rustconn/src/dialogs/diagnostics.rs:365
 msgid "The connection may have problems"
-msgstr ""
+msgstr "A ligação pode ter problemas"
 
 #: rustconn/src/dialogs/diagnostics.rs:369
 msgid "The connection will probably fail"
-msgstr ""
+msgstr "A ligação provavelmente falhará"
 
 #: rustconn/src/dialogs/diagnostics.rs:389
 msgid "What finished before you cancelled is listed below."
-msgstr ""
+msgstr "O que terminou antes de cancelar está listado abaixo."
 
 #: rustconn/src/dialogs/diagnostics.rs:391
 msgid ""
 "No problem was found in the checks that ran. That does not promise the "
 "connection will succeed."
 msgstr ""
+"Não foi encontrado nenhum problema nas verificações executadas. Isso não "
+"garante que a ligação funcione."
 
 #: rustconn/src/dialogs/diagnostics.rs:426
 msgid "Report copied"
-msgstr ""
+msgstr "Relatório copiado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:18
 msgid "Configuration"
-msgstr ""
+msgstr "Configuração"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:19
 msgid "Required components"
-msgstr ""
+msgstr "Componentes necessários"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:20
 #: rustconn/src/window/connection_details.rs:177
 msgid "Credentials"
-msgstr ""
+msgstr "Credenciais"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:21
 msgid "Local checks"
-msgstr ""
+msgstr "Verificações locais"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:22
 msgid "Route checks"
-msgstr ""
+msgstr "Verificações da rota"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:29
 msgid "Passed"
-msgstr ""
+msgstr "Aprovado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:30
 #: rustconn/src/dialogs/key_setup.rs:529 rustconn/src/toast.rs:133
@@ -6303,417 +6315,428 @@ msgstr "Falhou"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:39
 msgid "Not applicable"
-msgstr ""
+msgstr "Não aplicável"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:40
 msgid "Not available for this route yet"
-msgstr ""
+msgstr "Ainda não disponível para esta rota"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:41
 msgid "Blocked by an earlier failure"
-msgstr ""
+msgstr "Bloqueado por uma falha anterior"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:42
 msgid "Needs an interactive login"
-msgstr ""
+msgstr "Requer um início de sessão interativo"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:44
 msgid "Ran out of time"
-msgstr ""
+msgstr "Tempo esgotado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:50
 msgid "OpenSSH client"
-msgstr ""
+msgstr "Cliente OpenSSH"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:51
 msgid "Embedded RDP client"
-msgstr ""
+msgstr "Cliente RDP integrado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:52
 msgid "FreeRDP 3 client"
-msgstr ""
+msgstr "Cliente FreeRDP 3"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:54
 msgid "Web browser"
-msgstr ""
+msgstr "Navegador web"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:55
 msgid "Embedded web view"
-msgstr ""
+msgstr "Vista web integrada"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:56
 msgid "kubectl"
-msgstr ""
+msgstr "kubectl"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:57
 msgid "AWS CLI"
-msgstr ""
+msgstr "AWS CLI"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:64
 msgid "Host and port"
-msgstr ""
+msgstr "Anfitrião e porta"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:65
 msgid "Jump hosts"
-msgstr ""
+msgstr "Anfitriões de salto"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:66
 msgid "Route settings"
-msgstr ""
+msgstr "Definições da rota"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:68
 msgid "Credential source"
-msgstr ""
+msgstr "Origem das credenciais"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:69
 msgid "Secret backend"
-msgstr ""
+msgstr "Backend de segredos"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:70
 msgid "Key file"
-msgstr ""
+msgstr "Ficheiro de chave"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:71
 msgid "SSH agent"
-msgstr ""
+msgstr "Agente SSH"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:72
 msgid "DNS, {}"
-msgstr ""
+msgstr "DNS, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:74
 msgid "TCP, {}"
-msgstr ""
+msgstr "TCP, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:75
 msgid "Banner, {}"
-msgstr ""
+msgstr "Banner, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:76
 msgid "TLS handshake"
-msgstr ""
+msgstr "Handshake TLS"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:77
 msgid "Route to the target"
-msgstr ""
+msgstr "Rota até ao destino"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:90
 msgid "host and port are set"
-msgstr ""
+msgstr "o anfitrião e a porta estão definidos"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:91
 msgid "the host is empty or the port is not valid"
-msgstr ""
+msgstr "o anfitrião está vazio ou a porta não é válida"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:92
 msgid "the host uses a variable, which this check does not expand"
-msgstr ""
+msgstr "o anfitrião usa uma variável, que esta verificação não expande"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:93
 msgid "no jump host, direct connection"
-msgstr ""
+msgstr "sem anfitrião de salto, ligação direta"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:94
 msgid "connects through jump hosts"
-msgstr ""
+msgstr "liga através de anfitriões de salto"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:96
 msgid ""
 "the route is set by a ProxyCommand or ProxyJump option, which is not followed"
 msgstr ""
+"a rota é definida por uma opção ProxyCommand ou ProxyJump, que não é seguida"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:99
 msgid ""
 "an RD Gateway, a SOCKS proxy or an SSH tunnel is on the route, which is not "
 "followed"
 msgstr ""
+"na rota existe um RD Gateway, um proxy SOCKS ou um túnel SSH, que não é "
+"seguido"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:101
 msgid "the jump host chain cannot be used"
-msgstr ""
+msgstr "a cadeia de anfitriões de salto não pode ser usada"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:102
 msgid "certificate checking is turned off"
-msgstr ""
+msgstr "a verificação de certificados está desativada"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:103
 msgid "installed"
-msgstr ""
+msgstr "instalado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:104
 msgid "not installed"
-msgstr ""
+msgstr "não instalado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:105
 msgid "installed, but not usable for this connection"
-msgstr ""
+msgstr "instalado, mas não utilizável para esta ligação"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:106
 msgid "asked for when connecting"
-msgstr ""
+msgstr "pedido ao ligar"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:107
 msgid "no credentials are stored for this connection"
-msgstr ""
+msgstr "não existem credenciais guardadas para esta ligação"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:108
 msgid "the credential variable is defined"
-msgstr ""
+msgstr "a variável de credenciais está definida"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:109
 msgid "the credential variable is not defined"
-msgstr ""
+msgstr "a variável de credenciais não está definida"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:110
 msgid "a credential script is set; diagnostics does not run it"
-msgstr ""
+msgstr "está definido um script de credenciais; o diagnóstico não o executa"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:111
 msgid "the secret backend answers and has an entry"
-msgstr ""
+msgstr "o backend de segredos responde e tem uma entrada"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:113
 msgid ""
 "the secret backend answers; whether it has an entry cannot be told without "
 "reading it"
 msgstr ""
+"o backend de segredos responde; não é possível saber se tem uma entrada sem "
+"a ler"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:115
 msgid "the secret backend has no entry for this connection"
-msgstr ""
+msgstr "o backend de segredos não tem nenhuma entrada para esta ligação"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:116
 msgid "the secret backend is locked"
-msgstr ""
+msgstr "o backend de segredos está bloqueado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:117
 msgid "the secret backend client is not installed"
-msgstr ""
+msgstr "o cliente do backend de segredos não está instalado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:118
 msgid "the secret backend does not answer"
-msgstr ""
+msgstr "o backend de segredos não responde"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:119
 msgid "the state of the secret backend could not be checked here"
-msgstr ""
+msgstr "não foi possível verificar aqui o estado do backend de segredos"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:120
 msgid "the key file is there and its permissions are fine"
-msgstr ""
+msgstr "o ficheiro de chave existe e as suas permissões estão corretas"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:121
 msgid "the key file does not exist"
-msgstr ""
+msgstr "o ficheiro de chave não existe"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:122
 msgid "the key file cannot be read"
-msgstr ""
+msgstr "não é possível ler o ficheiro de chave"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:123
 msgid "other users can read the key file"
-msgstr ""
+msgstr "outros utilizadores podem ler o ficheiro de chave"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:124
 msgid "the SSH agent answers"
-msgstr ""
+msgstr "o agente SSH responde"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:125
 msgid "the SSH agent is not running or does not answer"
-msgstr ""
+msgstr "o agente SSH não está em execução ou não responde"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:126
 msgid "the SSH agent has no keys loaded"
-msgstr ""
+msgstr "o agente SSH não tem chaves carregadas"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:127
 msgid "the name resolves"
-msgstr ""
+msgstr "o nome é resolvido"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:128
 msgid "the name does not resolve"
-msgstr ""
+msgstr "o nome não é resolvido"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:129
 msgid "name resolution timed out"
-msgstr ""
+msgstr "a resolução do nome excedeu o tempo limite"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:130
 msgid "the host is an address, nothing to resolve"
-msgstr ""
+msgstr "o anfitrião é um endereço, não há nada a resolver"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:131
 msgid "the jump host resolves this name"
-msgstr ""
+msgstr "o anfitrião de salto resolve este nome"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:132
 msgid "the host is in known_hosts"
-msgstr ""
+msgstr "o anfitrião está em known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:134
 msgid ""
 "the host is not in known_hosts; the first connection will ask to confirm its "
 "key"
 msgstr ""
+"o anfitrião não está em known_hosts; a primeira ligação pedirá confirmação "
+"da sua chave"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:136
 msgid "known_hosts could not be read"
-msgstr ""
+msgstr "não foi possível ler known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:137
 msgid "TCP connection works"
-msgstr ""
+msgstr "a ligação TCP funciona"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:138
 msgid "TCP connection works but is slow"
-msgstr ""
+msgstr "a ligação TCP funciona, mas é lenta"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:139
 msgid "connection refused, nothing listens on this port"
-msgstr ""
+msgstr "ligação recusada, nada está à escuta nesta porta"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:140
 msgid "no answer in time"
-msgstr ""
+msgstr "sem resposta a tempo"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:141
 msgid "no route to the host"
-msgstr ""
+msgstr "sem rota para o anfitrião"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:142
 msgid "the connection failed"
-msgstr ""
+msgstr "a ligação falhou"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:143
 msgid "the server answered with the expected banner"
-msgstr ""
+msgstr "o servidor respondeu com o banner esperado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:144
 msgid "the server did not answer with the expected banner"
-msgstr ""
+msgstr "o servidor não respondeu com o banner esperado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:145
 msgid "the server sent no banner"
-msgstr ""
+msgstr "o servidor não enviou nenhum banner"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:146
 msgid "TLS handshake works (the certificate is not checked here)"
-msgstr ""
+msgstr "o handshake TLS funciona (aqui o certificado não é verificado)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:147
 msgid "TLS handshake failed"
-msgstr ""
+msgstr "o handshake TLS falhou"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:148
 msgid "the target answers"
-msgstr ""
+msgstr "o destino responde"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:149
 msgid "the jump host does not answer"
-msgstr ""
+msgstr "o anfitrião de salto não responde"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:150
 msgid "the jump host answers, but the target does not"
-msgstr ""
+msgstr "o anfitrião de salto responde, mas o destino não"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:151
 msgid "the jump host refused the login"
-msgstr ""
+msgstr "o anfitrião de salto recusou o início de sessão"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:152
 msgid "the jump host key does not match known_hosts"
-msgstr ""
+msgstr "a chave do anfitrião de salto não corresponde a known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:154
 msgid ""
 "the jump host needs a password, passphrase or confirmation, which a probe "
 "does not give"
 msgstr ""
+"o anfitrião de salto precisa de uma palavra-passe, frase de acesso ou "
+"confirmação, que uma sonda não fornece"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:156
 msgid "a program the probe needs is not installed"
-msgstr ""
+msgstr "um programa de que a sonda precisa não está instalado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:157
 msgid "this route cannot be checked by diagnostics yet"
-msgstr ""
+msgstr "esta rota ainda não pode ser verificada pelo diagnóstico"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:158
 msgid "the connection settings cannot be probed"
-msgstr ""
+msgstr "as definições da ligação não podem ser sondadas"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:159
 msgid "gateway answers"
-msgstr ""
+msgstr "o gateway responde"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:160
 msgid "gateway does not answer"
-msgstr ""
+msgstr "o gateway não responde"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:161
 msgid "not run"
-msgstr ""
+msgstr "não executado"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:168
 msgid "Unlock the secret backend."
-msgstr ""
+msgstr "Desbloqueie o backend de segredos."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:171
 msgid "in the Flatpak runtime or on the host"
-msgstr ""
+msgstr "no runtime do Flatpak ou no anfitrião"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:172
 msgid "on the host (the snap needs it outside)"
-msgstr ""
+msgstr "no anfitrião (o snap precisa dele fora)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:173
 msgid "with your package manager"
-msgstr ""
+msgstr "com o seu gestor de pacotes"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:175
 msgid "Install the {} {}."
-msgstr ""
+msgstr "Instale {} {}."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:179
 msgid "host"
-msgstr ""
+msgstr "anfitrião"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:180
 msgid "port"
-msgstr ""
+msgstr "porta"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:181
 msgid "key file"
-msgstr ""
+msgstr "ficheiro de chave"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:182
 msgid "jump host"
-msgstr ""
+msgstr "anfitrião de salto"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:183
 msgid "credential source"
-msgstr ""
+msgstr "origem das credenciais"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:185
 msgid "Check the {} of the connection."
-msgstr ""
+msgstr "Verifique {} da ligação."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:187
 msgid "Start the SSH agent and load the key."
-msgstr ""
+msgstr "Inicie o agente SSH e carregue a chave."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:188
 msgid "Review the changed host key."
-msgstr ""
+msgstr "Reveja a chave de anfitrião alterada."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:190
 msgid ""
 "Check the network, a firewall or a VPN between this computer and the host."
 msgstr ""
+"Verifique a rede, uma firewall ou uma VPN entre este computador e o "
+"anfitrião."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:192
 msgid "Run the checks again."
-msgstr ""
+msgstr "Execute as verificações novamente."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:201
 #: rustconn/src/terminal/tab_menu.rs:1648
@@ -7381,6 +7404,11 @@ msgid ""
 "allow access to org.freedesktop.secrets in a sandbox, and import again. The "
 "connections ask for a password on connect."
 msgstr ""
+"As palavras-passe do Remmina não foram importadas: o Secret Service (GNOME "
+"Keyring, KWallet ou KeePassXC) não está acessível a partir do RustConn. "
+"Inicie-o ou desbloqueie-o, ou permita o acesso a org.freedesktop.secrets "
+"numa sandbox, e importe novamente. As ligações pedirão uma palavra-passe ao "
+"ligar."
 
 #: rustconn/src/dialogs/import/mod.rs:491
 msgid "Connection {} has no name. It was imported as it is; give it a name."
@@ -7451,7 +7479,7 @@ msgstr "Nenhuma conexão encontrada na fonte selecionada."
 
 #: rustconn/src/dialogs/import/mod.rs:641
 msgid "Review Import"
-msgstr ""
+msgstr "Rever importação"
 
 #: rustconn/src/dialogs/import/mod.rs:716
 #: rustconn/src/dialogs/import/mod.rs:885
@@ -7492,54 +7520,62 @@ msgstr "A consultar o daemon libvirt…"
 
 #: rustconn/src/dialogs/import/preview.rs:50
 msgid "Add ({})"
-msgstr ""
+msgstr "Adicionar ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:51
 msgid "Potential duplicate ({})"
-msgstr ""
+msgstr "Possível duplicado ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:52
 msgid "Skip exact duplicate ({})"
-msgstr ""
+msgstr "Ignorar duplicado exato ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:58
 msgid "Nothing saved looks like these. They are ticked."
 msgstr ""
+"Nada do que está guardado se parece com estas entradas. Estão marcadas."
 
 #: rustconn/src/dialogs/import/preview.rs:60
 msgid ""
 "A saved connection has the same name, or the same host and port. Tick an "
 "entry to add it as a separate connection."
 msgstr ""
+"Uma ligação guardada tem o mesmo nome, ou o mesmo anfitrião e porta. Marque "
+"uma entrada para a adicionar como ligação separada."
 
 #: rustconn/src/dialogs/import/preview.rs:63
 msgid ""
 "Already saved with the same name, host, port, protocol and user. They are "
 "not ticked."
 msgstr ""
+"Já guardadas com o mesmo nome, anfitrião, porta, protocolo e utilizador. Não "
+"estão marcadas."
 
 #: rustconn/src/dialogs/import/preview.rs:111
 msgid ""
 "{} of {} connection(s) selected. They are added to the '{} Import' group."
 msgstr ""
+"{} de {} ligação(ões) selecionada(s). São adicionadas ao grupo '{} Import'."
 
 #: rustconn/src/dialogs/import/preview.rs:165
 msgid "Select None"
-msgstr ""
+msgstr "Desselecionar tudo"
 
 #: rustconn/src/dialogs/import/preview.rs:295
 msgid "Matches saved connection '{}'"
-msgstr ""
+msgstr "Corresponde à ligação guardada '{}'"
 
 #: rustconn/src/dialogs/import/preview.rs:334
 msgid "Not imported ({}):"
-msgstr ""
+msgstr "Não importadas ({}):"
 
 #: rustconn/src/dialogs/import/preview.rs:367
 msgid ""
 "Clusters, variables and templates are never part of an import and are "
 "skipped."
 msgstr ""
+"Clusters, variáveis e modelos nunca fazem parte de uma importação e são "
+"ignorados."
 
 #: rustconn/src/dialogs/import/sources.rs:29
 msgid "Select Import Source"
@@ -8613,7 +8649,7 @@ msgstr "Adicionar uma ligação {} a este anfitrião"
 #: rustconn/src/dialogs/network_scan.rs:425
 #: rustconn/src/dialogs/network_scan.rs:428
 msgid "Add a connection to this host"
-msgstr ""
+msgstr "Adicionar uma ligação a este anfitrião"
 
 #: rustconn/src/dialogs/password.rs:56
 msgid "Authentication Required"
@@ -8629,7 +8665,7 @@ msgstr "A resolver credenciais…"
 
 #: rustconn/src/dialogs/password.rs:155
 msgid "Domain (optional)"
-msgstr ""
+msgstr "Domínio (opcional)"
 
 #: rustconn/src/dialogs/password.rs:171
 msgid "Save Credentials"
@@ -10044,22 +10080,28 @@ msgstr ""
 msgid ""
 "Gateway, bastion or proxy host that every inheriting connection goes through"
 msgstr ""
+"Anfitrião gateway, bastion ou proxy por onde passam todas as ligações que o "
+"herdam"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:18
 msgid "Load a private key (and its certificate, if present) from a file"
 msgstr ""
+"Carregar uma chave privada (e o respetivo certificado, se existir) a partir "
+"de um ficheiro"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:23
 msgid "Full session transcript, a recording of the terminal"
-msgstr ""
+msgstr "Transcrição completa da sessão, uma gravação do terminal"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:28
 msgid "Light, dark or follow the system appearance"
-msgstr ""
+msgstr "Claro, escuro ou seguir a aparência do sistema"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:33
 msgid "Show a preview and ask before pasting multiline text from the clipboard"
 msgstr ""
+"Mostrar uma pré-visualização e perguntar antes de colar texto de várias "
+"linhas da área de transferência"
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:99
 #: rustconn/src/secret_popover.rs:101
@@ -11206,17 +11248,19 @@ msgstr "Remover chave do agente SSH"
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:821
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:867
 msgid "Could Not Remove the Key"
-msgstr ""
+msgstr "Não foi possível remover a chave"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:822
 msgid ""
 "Could not find the key file for this entry, so it was not removed from the "
 "agent."
 msgstr ""
+"Não foi possível encontrar o ficheiro de chave desta entrada, por isso não "
+"foi removida do agente."
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:868
 msgid "ssh-add could not remove the key: {}"
-msgstr ""
+msgstr "O ssh-add não conseguiu remover a chave: {}"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:51
 msgid "Font"
@@ -11855,6 +11899,9 @@ msgid ""
 "running a command. Connecting and disconnected tabs and idle local shells "
 "close without asking"
 msgstr ""
+"Perguntar antes de fechar um separador com uma sessão ativa, ou um shell "
+"local que está a executar um comando. Os separadores a ligar ou desligados e "
+"os shells locais inativos fecham sem perguntar"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:555
 msgid "Behavior when opening a connection from the sidebar"
@@ -13257,11 +13304,11 @@ msgstr "Carregar palavra-passe do cofre"
 
 #: rustconn/src/dialogs/variables.rs:256
 msgid "Description (optional)"
-msgstr ""
+msgstr "Descrição (opcional)"
 
 #: rustconn/src/dialogs/variables.rs:262
 msgid "KeePass entry"
-msgstr ""
+msgstr "Entrada do KeePass"
 
 #: rustconn/src/dialogs/variables.rs:264
 msgid ""
@@ -13275,7 +13322,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variables.rs:273
 msgid "Vault entry"
-msgstr ""
+msgstr "Entrada do cofre"
 
 #: rustconn/src/dialogs/variables.rs:275
 msgid ""
@@ -14501,32 +14548,32 @@ msgstr "Dados de sessão limpos"
 
 #: rustconn/src/environment_ui.rs:30 rustconn/src/environment_ui.rs:81
 msgid "Production"
-msgstr ""
+msgstr "Produção"
 
 #: rustconn/src/environment_ui.rs:31 rustconn/src/environment_ui.rs:82
 msgid "Staging"
-msgstr ""
+msgstr "Pré-produção"
 
 #: rustconn/src/environment_ui.rs:32 rustconn/src/environment_ui.rs:83
 msgid "Development"
-msgstr ""
+msgstr "Desenvolvimento"
 
 #: rustconn/src/environment_ui.rs:58
 msgid "Environment: {}"
-msgstr ""
+msgstr "Ambiente: {}"
 
 #: rustconn/src/environment_ui.rs:84
 msgid "Other"
-msgstr ""
+msgstr "Outro"
 
 #: rustconn/src/environment_ui.rs:87
 #: rustconn/src/window/connection_details.rs:175
 msgid "Environment"
-msgstr ""
+msgstr "Ambiente"
 
 #: rustconn/src/environment_ui.rs:92
 msgid "Environment Label"
-msgstr ""
+msgstr "Etiqueta de ambiente"
 
 #: rustconn/src/i18n_markers.rs:30
 msgid "Cloud CLI"
@@ -15264,7 +15311,7 @@ msgstr "Ferramentas"
 
 #: rustconn/src/sidebar_ui.rs:499 rustconn/src/terminal/tab_menu.rs:1654
 msgid "Diagnose Connection…"
-msgstr ""
+msgstr "Diagnosticar ligação…"
 
 #: rustconn/src/sidebar_ui.rs:503 rustconn/src/smart_folder_ui.rs:471
 msgid "Check if Online"
@@ -15272,11 +15319,11 @@ msgstr "Verificar disponibilidade"
 
 #: rustconn/src/sidebar_ui.rs:511 rustconn/src/terminal/tab_menu.rs:1505
 msgid "Refresh Credentials and Reconnect"
-msgstr ""
+msgstr "Atualizar credenciais e religar"
 
 #: rustconn/src/sidebar_ui.rs:517
 msgid "Troubleshoot"
-msgstr ""
+msgstr "Resolução de problemas"
 
 #: rustconn/src/sidebar_ui.rs:528
 msgid "Open Browser via Tunnel"
@@ -15811,15 +15858,16 @@ msgstr "«{}» está ligada. Fechar este separador termina a sessão."
 #: rustconn/src/terminal/split_close.rs:130
 #: rustconn/src/terminal/split_close.rs:137
 msgid "Close Terminal With a Running Task?"
-msgstr ""
+msgstr "Fechar o terminal com uma tarefa em execução?"
 
 #: rustconn/src/terminal/split_close.rs:132
 msgid "'{}' is still running '{}'. Closing this tab ends it."
-msgstr ""
+msgstr "'{}' ainda está a executar '{}'. Fechar este separador termina-a."
 
 #: rustconn/src/terminal/split_close.rs:139
 msgid "'{}' is still running a task. Closing this tab ends it."
 msgstr ""
+"'{}' ainda está a executar uma tarefa. Fechar este separador termina-a."
 
 #: rustconn/src/terminal/split_close.rs:405
 msgid ""
@@ -15831,6 +15879,7 @@ msgstr ""
 #: rustconn/src/terminal/split_close.rs:414
 msgid "These terminals are still running a task: {}. Closing them ends it."
 msgstr ""
+"Estes terminais ainda estão a executar uma tarefa: {}. Fechá-los termina-a."
 
 #: rustconn/src/terminal/split_close.rs:427
 msgid ""
@@ -15842,7 +15891,7 @@ msgstr ""
 
 #: rustconn/src/terminal/split_close.rs:509
 msgid "Close Terminals With Running Tasks?"
-msgstr ""
+msgstr "Fechar os terminais com tarefas em execução?"
 
 #: rustconn/src/terminal/split_close.rs:511
 msgid "Close Connected Tabs?"
@@ -16521,15 +16570,15 @@ msgstr "Esta sessão não tem uma ligação guardada"
 
 #: rustconn/src/window/connection_details.rs:179
 msgid "Route"
-msgstr ""
+msgstr "Rota"
 
 #: rustconn/src/window/connection_details.rs:206
 msgid "Diagnose…"
-msgstr ""
+msgstr "Diagnosticar…"
 
 #: rustconn/src/window/connection_details.rs:212
 msgid "Edit…"
-msgstr ""
+msgstr "Editar…"
 
 #: rustconn/src/window/connection_dialogs.rs:150
 #: rustconn/src/window/templates.rs:412
@@ -16692,31 +16741,31 @@ msgstr ""
 
 #: rustconn/src/window/copy_field_actions.rs:237
 msgid "No password stored"
-msgstr ""
+msgstr "Nenhuma palavra-passe guardada"
 
 #: rustconn/src/window/copy_field_actions.rs:238
 msgid "Secret vault"
-msgstr ""
+msgstr "Cofre de segredos"
 
 #: rustconn/src/window/copy_field_actions.rs:239
 msgid "Asked on each connection"
-msgstr ""
+msgstr "Pedida em cada ligação"
 
 #: rustconn/src/window/copy_field_actions.rs:240
 msgid "Inherited from a group"
-msgstr ""
+msgstr "Herdada de um grupo"
 
 #: rustconn/src/window/copy_field_actions.rs:241
 msgid "Global variable"
-msgstr ""
+msgstr "Variável global"
 
 #: rustconn/src/window/copy_field_actions.rs:262
 msgid "{} (from group {})"
-msgstr ""
+msgstr "{} (do grupo {})"
 
 #: rustconn/src/window/copy_field_actions.rs:266
 msgid "Inherited from a group, none set"
-msgstr ""
+msgstr "Herdada de um grupo, nenhuma definida"
 
 #: rustconn/src/window/copy_field_actions.rs:330
 msgid "Port ({})"
@@ -16810,7 +16859,7 @@ msgstr "Não foi possível mover a sessão de volta para a janela principal."
 
 #: rustconn/src/window/detach_actions.rs:1055
 msgid "This action is not available right now"
-msgstr ""
+msgstr "Esta ação não está disponível neste momento"
 
 #: rustconn/src/window/detach_actions.rs:1206
 #: rustconn/src/window/detach_actions.rs:1230
@@ -17183,7 +17232,7 @@ msgstr "Editar grupo"
 
 #: rustconn/src/window/edit_group.rs:131
 msgid "Inherit takes the environment of the parent group"
-msgstr ""
+msgstr "Herdar usa o ambiente do grupo principal"
 
 #: rustconn/src/window/edit_group.rs:231
 msgid "Moving a group moves all its content"
@@ -17533,7 +17582,7 @@ msgstr ""
 
 #: rustconn/src/window/group_broadcast.rs:296
 msgid "{} of them are production sessions."
-msgstr ""
+msgstr "{} destas são sessões de produção."
 
 #: rustconn/src/window/group_broadcast.rs:300
 msgid "Broadcast to all these tabs?"
@@ -18732,6 +18781,7 @@ msgstr "Não foi possível iniciar {}: {}"
 #: rustconn/src/window/remote_script.rs:190
 msgid "This is a production host and the run was not confirmed for production"
 msgstr ""
+"Este é um anfitrião de produção e a execução não foi confirmada para produção"
 
 #: rustconn/src/window/remote_script.rs:192
 msgid "A session script needs an SSH connection, not WinRM"
@@ -18916,7 +18966,7 @@ msgstr[1] ""
 
 #: rustconn/src/window/remote_script.rs:1382
 msgid "Production hosts: {}"
-msgstr ""
+msgstr "Anfitriões de produção: {}"
 
 #: rustconn/src/window/remote_script.rs:1387
 msgid "Run ‘{}’?"
@@ -18924,7 +18974,7 @@ msgstr "Executar «{}»?"
 
 #: rustconn/src/window/remote_script.rs:1389
 msgid "Run ‘{}’ on production?"
-msgstr ""
+msgstr "Executar ‘{}’ em produção?"
 
 #: rustconn/src/window/remote_script.rs:1808
 msgid "Asked by {} — the answer is used for every host that asks it."

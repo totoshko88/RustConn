@@ -158,9 +158,9 @@ msgstr "Помилка ініціялізації"
 #: rustconn/src/app.rs:946
 msgid "{} synced change could not be applied"
 msgid_plural "{} synced changes could not be applied"
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
+msgstr[0] "{} синхронізовану зміну не вдалося застосувати"
+msgstr[1] "{} синхронізовані зміни не вдалося застосувати"
+msgstr[2] "{} синхронізованих змін не вдалося застосувати"
 
 #: rustconn/src/app.rs:1185
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
@@ -443,7 +443,7 @@ msgstr "Блокування застосунку"
 
 #: rustconn/src/dialogs/app_lock.rs:40
 msgid "A password is needed to start and to unlock RustConn"
-msgstr ""
+msgstr "Пароль потрібен для запуску та розблокування RustConn"
 
 #: rustconn/src/dialogs/app_lock.rs:42
 msgid "Change…"
@@ -475,11 +475,11 @@ msgstr "Паролі не збігаються"
 
 #: rustconn/src/dialogs/app_lock.rs:212
 msgid "Saving…"
-msgstr ""
+msgstr "Збереження…"
 
 #: rustconn/src/dialogs/app_lock.rs:246
 msgid "Make a Settings Backup Now"
-msgstr ""
+msgstr "Зроби резервну копію устав зараз"
 
 #: rustconn/src/dialogs/app_lock.rs:248
 msgid ""
@@ -487,6 +487,9 @@ msgid ""
 "keeps a copy of it. Make one with Backup Settings in Settings > Interface, "
 "and keep it away from this computer."
 msgstr ""
+"Ключ до зашифрованих файлів лежить в app_lock.toml, а резервна копія устав "
+"зберігає його копію. Створи її через «Резервуй устави» в Устави > Інтерфейс "
+"і тримай подалі від цього комп’ютера."
 
 #: rustconn/src/dialogs/app_lock.rs:256
 msgid "Some Files Are Not Encrypted Yet"
@@ -526,13 +529,15 @@ msgstr ""
 
 #: rustconn/src/dialogs/app_lock.rs:303
 msgid "Leave the new password empty to keep the current one."
-msgstr ""
+msgstr "Залиш новий пароль порожнім, щоб зберегти поточний."
 
 #: rustconn/src/dialogs/app_lock.rs:309
 msgid ""
 "A new password does not change the key of the files. If the old password has "
 "leaked, turn encryption off and on again."
 msgstr ""
+"Новий пароль не змінює ключ файлів. Якщо старий пароль витік, вимкни "
+"шифрування й увімкни знову."
 
 #: rustconn/src/dialogs/app_lock.rs:323
 msgid "Lock after inactivity"
@@ -551,6 +556,8 @@ msgid ""
 "Also when the computer suspends. This sandbox may not report either; see the "
 "User Guide"
 msgstr ""
+"Також коли комп’ютер переходить у режим сну. Ця пісочниця може не "
+"повідомляти про жодну з подій; див. Посібник користувача"
 
 #: rustconn/src/dialogs/app_lock.rs:341
 msgid "Also when the computer suspends"
@@ -2987,27 +2994,27 @@ msgstr "Відкинь"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:45
 msgid "Search settings"
-msgstr ""
+msgstr "Шукай в уставах"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:48
 msgid "Search the settings of this connection"
-msgstr ""
+msgstr "Шукай в уставах цієї з’єднки"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:64
 msgid "Search Settings (Ctrl+F)"
-msgstr ""
+msgstr "Шукай в уставах (Ctrl+F)"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:66
 msgid "Search Settings"
-msgstr ""
+msgstr "Шукай в уставах"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:128
 msgid "{} found"
-msgstr ""
+msgstr "Знайдено: {}"
 
 #: rustconn/src/dialogs/connection/dialog/search.rs:152
 msgid "{} of {}"
-msgstr ""
+msgstr "{} з {}"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:105
 #: rustconn/src/window/edit_group.rs:1794
@@ -3112,7 +3119,7 @@ msgstr "Показуй це з'єднок, коли обирають промі�
 
 #: rustconn/src/dialogs/connection/general_tab.rs:228
 msgid "Inherit takes the environment of the group"
-msgstr ""
+msgstr "«Успадкувати» бере середовище групи"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:249
 #: rustconn/src/dialogs/connection/ssh.rs:380
@@ -6163,12 +6170,12 @@ msgstr "Частину паролів не скопійовано"
 
 #: rustconn/src/dialogs/diagnostics.rs:117
 msgid "Diagnose Connection"
-msgstr ""
+msgstr "Діагностуй з’єднку"
 
 #: rustconn/src/dialogs/diagnostics.rs:124
 #: rustconn/src/dialogs/diagnostics.rs:125
 msgid "Copy Report"
-msgstr ""
+msgstr "Скопіюй звіт"
 
 #: rustconn/src/dialogs/diagnostics.rs:138
 #: rustconn/src/dialogs/diagnostics.rs:276
@@ -6185,29 +6192,31 @@ msgstr "Перевірка…"
 
 #: rustconn/src/dialogs/diagnostics.rs:162
 msgid "Include host names and details"
-msgstr ""
+msgstr "Додай назви гостів і подробиці"
 
 #: rustconn/src/dialogs/diagnostics.rs:164
 msgid ""
 "Adds host names and key file names to the copied report. Check it before you "
 "share it."
 msgstr ""
+"Додає до скопійованого звіту назви гостів і назви файлів ключів. Перевір "
+"звіт, перш ніж ділитися ним."
 
 #: rustconn/src/dialogs/diagnostics.rs:168
 msgid "Report"
-msgstr ""
+msgstr "Звіт"
 
 #: rustconn/src/dialogs/diagnostics.rs:263
 msgid "Run Again"
-msgstr ""
+msgstr "Запусти знову"
 
 #: rustconn/src/dialogs/diagnostics.rs:329
 msgid "Checking: {}"
-msgstr ""
+msgstr "Перевірка: {}"
 
 #: rustconn/src/dialogs/diagnostics.rs:342
 msgid "The checks could not run."
-msgstr ""
+msgstr "Не вдалося виконати перевірки."
 
 #: rustconn/src/dialogs/diagnostics.rs:357
 #: rustconn/src/dialogs/diagnostics_text.rs:43
@@ -6218,54 +6227,56 @@ msgstr "Скасовано"
 
 #: rustconn/src/dialogs/diagnostics.rs:361
 msgid "No problems found"
-msgstr ""
+msgstr "Проблем не знайдено"
 
 #: rustconn/src/dialogs/diagnostics.rs:365
 msgid "The connection may have problems"
-msgstr ""
+msgstr "З’єднка може мати проблеми"
 
 #: rustconn/src/dialogs/diagnostics.rs:369
 msgid "The connection will probably fail"
-msgstr ""
+msgstr "З’єднка, імовірно, не вдасться"
 
 #: rustconn/src/dialogs/diagnostics.rs:389
 msgid "What finished before you cancelled is listed below."
-msgstr ""
+msgstr "Нижче перелічено те, що завершилося до скасування."
 
 #: rustconn/src/dialogs/diagnostics.rs:391
 msgid ""
 "No problem was found in the checks that ran. That does not promise the "
 "connection will succeed."
 msgstr ""
+"У перевірках, що виконалися, проблем не знайдено. Це не гарантує, що "
+"з’єднування вдасться."
 
 #: rustconn/src/dialogs/diagnostics.rs:426
 msgid "Report copied"
-msgstr ""
+msgstr "Звіт скопійовано"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:18
 msgid "Configuration"
-msgstr ""
+msgstr "Конфігурація"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:19
 msgid "Required components"
-msgstr ""
+msgstr "Потрібні компоненти"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:20
 #: rustconn/src/window/connection_details.rs:177
 msgid "Credentials"
-msgstr ""
+msgstr "Облікові дані"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:21
 msgid "Local checks"
-msgstr ""
+msgstr "Локальні перевірки"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:22
 msgid "Route checks"
-msgstr ""
+msgstr "Перевірки маршруту"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:29
 msgid "Passed"
-msgstr ""
+msgstr "Пройдено"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:30
 #: rustconn/src/dialogs/key_setup.rs:529 rustconn/src/toast.rs:133
@@ -6281,417 +6292,424 @@ msgstr "Невдало"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:39
 msgid "Not applicable"
-msgstr ""
+msgstr "Не застосовується"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:40
 msgid "Not available for this route yet"
-msgstr ""
+msgstr "Ще недоступно для цього маршруту"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:41
 msgid "Blocked by an earlier failure"
-msgstr ""
+msgstr "Заблоковано попередньою помилкою"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:42
 msgid "Needs an interactive login"
-msgstr ""
+msgstr "Потрібен інтерактивний вхід"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:44
 msgid "Ran out of time"
-msgstr ""
+msgstr "Вичерпано час"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:50
 msgid "OpenSSH client"
-msgstr ""
+msgstr "Клієнт OpenSSH"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:51
 msgid "Embedded RDP client"
-msgstr ""
+msgstr "Вбудований клієнт RDP"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:52
 msgid "FreeRDP 3 client"
-msgstr ""
+msgstr "Клієнт FreeRDP 3"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:54
 msgid "Web browser"
-msgstr ""
+msgstr "Вебпереглядач"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:55
 msgid "Embedded web view"
-msgstr ""
+msgstr "Вбудований вебперегляд"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:56
 msgid "kubectl"
-msgstr ""
+msgstr "kubectl"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:57
 msgid "AWS CLI"
-msgstr ""
+msgstr "AWS CLI"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:64
 msgid "Host and port"
-msgstr ""
+msgstr "Гост і порт"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:65
 msgid "Jump hosts"
-msgstr ""
+msgstr "Проміжні гости"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:66
 msgid "Route settings"
-msgstr ""
+msgstr "Устави маршруту"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:68
 msgid "Credential source"
-msgstr ""
+msgstr "Джерело облікових даних"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:69
 msgid "Secret backend"
-msgstr ""
+msgstr "Бекенд секретів"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:70
 msgid "Key file"
-msgstr ""
+msgstr "Файл ключа"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:71
 msgid "SSH agent"
-msgstr ""
+msgstr "Агент SSH"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:72
 msgid "DNS, {}"
-msgstr ""
+msgstr "DNS, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:74
 msgid "TCP, {}"
-msgstr ""
+msgstr "TCP, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:75
 msgid "Banner, {}"
-msgstr ""
+msgstr "Банер, {}"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:76
 msgid "TLS handshake"
-msgstr ""
+msgstr "Рукостискання TLS"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:77
 msgid "Route to the target"
-msgstr ""
+msgstr "Маршрут до цілі"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:90
 msgid "host and port are set"
-msgstr ""
+msgstr "гост і порт задано"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:91
 msgid "the host is empty or the port is not valid"
-msgstr ""
+msgstr "гост порожній або порт недійсний"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:92
 msgid "the host uses a variable, which this check does not expand"
-msgstr ""
+msgstr "гост використовує змінницю, яку ця перевірка не розгортає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:93
 msgid "no jump host, direct connection"
-msgstr ""
+msgstr "нема проміжного госта, пряма з’єднка"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:94
 msgid "connects through jump hosts"
-msgstr ""
+msgstr "з’єднується через проміжні гости"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:96
 msgid ""
 "the route is set by a ProxyCommand or ProxyJump option, which is not followed"
 msgstr ""
+"маршрут задано параметром ProxyCommand або ProxyJump, який не відстежується"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:99
 msgid ""
 "an RD Gateway, a SOCKS proxy or an SSH tunnel is on the route, which is not "
 "followed"
 msgstr ""
+"на маршруті є RD Gateway, проксі SOCKS або тунель SSH, які не відстежуються"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:101
 msgid "the jump host chain cannot be used"
-msgstr ""
+msgstr "ланцюжок проміжних гостів непридатний до використання"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:102
 msgid "certificate checking is turned off"
-msgstr ""
+msgstr "перевірку сертифіката вимкнено"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:103
 msgid "installed"
-msgstr ""
+msgstr "установлено"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:104
 msgid "not installed"
-msgstr ""
+msgstr "не установлено"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:105
 msgid "installed, but not usable for this connection"
-msgstr ""
+msgstr "установлено, але непридатне для цієї з’єднки"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:106
 msgid "asked for when connecting"
-msgstr ""
+msgstr "запитується під час з’єднування"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:107
 msgid "no credentials are stored for this connection"
-msgstr ""
+msgstr "для цієї з’єднки не збережено облікових даних"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:108
 msgid "the credential variable is defined"
-msgstr ""
+msgstr "змінницю облікових даних визначено"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:109
 msgid "the credential variable is not defined"
-msgstr ""
+msgstr "змінницю облікових даних не визначено"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:110
 msgid "a credential script is set; diagnostics does not run it"
-msgstr ""
+msgstr "задано скрипт облікових даних; діагностика його не запускає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:111
 msgid "the secret backend answers and has an entry"
-msgstr ""
+msgstr "бекенд секретів відповідає і має запис"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:113
 msgid ""
 "the secret backend answers; whether it has an entry cannot be told without "
 "reading it"
 msgstr ""
+"бекенд секретів відповідає; чи є в ньому запис, не дізнатися без читання"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:115
 msgid "the secret backend has no entry for this connection"
-msgstr ""
+msgstr "у бекенді секретів нема запису для цієї з’єднки"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:116
 msgid "the secret backend is locked"
-msgstr ""
+msgstr "бекенд секретів заблоковано"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:117
 msgid "the secret backend client is not installed"
-msgstr ""
+msgstr "клієнт бекенда секретів не установлено"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:118
 msgid "the secret backend does not answer"
-msgstr ""
+msgstr "бекенд секретів не відповідає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:119
 msgid "the state of the secret backend could not be checked here"
-msgstr ""
+msgstr "стан бекенда секретів тут перевірити не вдалося"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:120
 msgid "the key file is there and its permissions are fine"
-msgstr ""
+msgstr "файл ключа на місці, його права доступу в порядку"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:121
 msgid "the key file does not exist"
-msgstr ""
+msgstr "файла ключа не існує"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:122
 msgid "the key file cannot be read"
-msgstr ""
+msgstr "файл ключа неможливо прочитати"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:123
 msgid "other users can read the key file"
-msgstr ""
+msgstr "інші користувачі можуть читати файл ключа"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:124
 msgid "the SSH agent answers"
-msgstr ""
+msgstr "агент SSH відповідає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:125
 msgid "the SSH agent is not running or does not answer"
-msgstr ""
+msgstr "агент SSH не запущено або він не відповідає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:126
 msgid "the SSH agent has no keys loaded"
-msgstr ""
+msgstr "в агенті SSH не завантажено ключів"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:127
 msgid "the name resolves"
-msgstr ""
+msgstr "ім’я розпізнається"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:128
 msgid "the name does not resolve"
-msgstr ""
+msgstr "ім’я не розпізнається"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:129
 msgid "name resolution timed out"
-msgstr ""
+msgstr "час розпізнавання імені вичерпано"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:130
 msgid "the host is an address, nothing to resolve"
-msgstr ""
+msgstr "гост є адресою, розпізнавати нічого"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:131
 msgid "the jump host resolves this name"
-msgstr ""
+msgstr "проміжний гост розпізнає це ім’я"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:132
 msgid "the host is in known_hosts"
-msgstr ""
+msgstr "гост є в known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:134
 msgid ""
 "the host is not in known_hosts; the first connection will ask to confirm its "
 "key"
 msgstr ""
+"госта нема в known_hosts; під час першого з’єднування буде запитано "
+"підтвердження його ключа"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:136
 msgid "known_hosts could not be read"
-msgstr ""
+msgstr "не вдалося прочитати known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:137
 msgid "TCP connection works"
-msgstr ""
+msgstr "з’єднка TCP працює"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:138
 msgid "TCP connection works but is slow"
-msgstr ""
+msgstr "з’єднка TCP працює, але повільно"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:139
 msgid "connection refused, nothing listens on this port"
-msgstr ""
+msgstr "з’єднку відхилено, на цьому порту ніхто не слухає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:140
 msgid "no answer in time"
-msgstr ""
+msgstr "не відповіло вчасно"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:141
 msgid "no route to the host"
-msgstr ""
+msgstr "нема маршруту до госта"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:142
 msgid "the connection failed"
-msgstr ""
+msgstr "з’єднка не вдалася"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:143
 msgid "the server answered with the expected banner"
-msgstr ""
+msgstr "сервер відповів очікуваним банером"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:144
 msgid "the server did not answer with the expected banner"
-msgstr ""
+msgstr "сервер не відповів очікуваним банером"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:145
 msgid "the server sent no banner"
-msgstr ""
+msgstr "сервер не надіслав банера"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:146
 msgid "TLS handshake works (the certificate is not checked here)"
-msgstr ""
+msgstr "рукостискання TLS працює (сертифікат тут не перевіряється)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:147
 msgid "TLS handshake failed"
-msgstr ""
+msgstr "рукостискання TLS не вдалося"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:148
 msgid "the target answers"
-msgstr ""
+msgstr "ціль відповідає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:149
 msgid "the jump host does not answer"
-msgstr ""
+msgstr "проміжний гост не відповідає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:150
 msgid "the jump host answers, but the target does not"
-msgstr ""
+msgstr "проміжний гост відповідає, а ціль ні"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:151
 msgid "the jump host refused the login"
-msgstr ""
+msgstr "проміжний гост відхилив вхід"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:152
 msgid "the jump host key does not match known_hosts"
-msgstr ""
+msgstr "ключ проміжного госта не збігається з known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:154
 msgid ""
 "the jump host needs a password, passphrase or confirmation, which a probe "
 "does not give"
 msgstr ""
+"проміжний гост потребує пароля, парольної фрази або підтвердження, яких "
+"перевірка не надає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:156
 msgid "a program the probe needs is not installed"
-msgstr ""
+msgstr "потрібна для перевірки програма не установлена"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:157
 msgid "this route cannot be checked by diagnostics yet"
-msgstr ""
+msgstr "діагностика ще не може перевірити цей маршрут"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:158
 msgid "the connection settings cannot be probed"
-msgstr ""
+msgstr "устави з’єднки неможливо перевірити"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:159
 msgid "gateway answers"
-msgstr ""
+msgstr "шлюз відповідає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:160
 msgid "gateway does not answer"
-msgstr ""
+msgstr "шлюз не відповідає"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:161
 msgid "not run"
-msgstr ""
+msgstr "не запускалося"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:168
 msgid "Unlock the secret backend."
-msgstr ""
+msgstr "Розблокуй бекенд секретів."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:171
 msgid "in the Flatpak runtime or on the host"
-msgstr ""
+msgstr "у середовищі виконання Flatpak або на хості"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:172
 msgid "on the host (the snap needs it outside)"
-msgstr ""
+msgstr "на хості (snap потребує його ззовні)"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:173
 msgid "with your package manager"
-msgstr ""
+msgstr "через менеджер пакунків"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:175
 msgid "Install the {} {}."
-msgstr ""
+msgstr "Установи {} {}."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:179
 msgid "host"
-msgstr ""
+msgstr "гост"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:180
 msgid "port"
-msgstr ""
+msgstr "порт"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:181
 msgid "key file"
-msgstr ""
+msgstr "файл ключа"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:182
 msgid "jump host"
-msgstr ""
+msgstr "проміжний гост"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:183
 msgid "credential source"
-msgstr ""
+msgstr "джерело облікових даних"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:185
 msgid "Check the {} of the connection."
-msgstr ""
+msgstr "Перевір в з’єднці: {}."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:187
 msgid "Start the SSH agent and load the key."
-msgstr ""
+msgstr "Запусти агент SSH і завантаж ключ."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:188
 msgid "Review the changed host key."
-msgstr ""
+msgstr "Перевір змінений ключ госта."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:190
 msgid ""
 "Check the network, a firewall or a VPN between this computer and the host."
-msgstr ""
+msgstr "Перевір мережу, брандмауер або VPN між цим комп’ютером і гостом."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:192
 msgid "Run the checks again."
-msgstr ""
+msgstr "Запусти перевірки знову."
 
 #: rustconn/src/dialogs/diagnostics_text.rs:201
 #: rustconn/src/terminal/tab_menu.rs:1648
@@ -7354,6 +7372,10 @@ msgid ""
 "allow access to org.freedesktop.secrets in a sandbox, and import again. The "
 "connections ask for a password on connect."
 msgstr ""
+"Паролі Remmina не імпортовано: Secret Service (GNOME Keyring, KWallet або "
+"KeePassXC) недоступна для RustConn. Запусти або розблокуй її чи дозволь "
+"доступ до org.freedesktop.secrets у пісочниці й імпортуй знову. З’єднки "
+"запитуватимуть пароль під час з’єднування."
 
 #: rustconn/src/dialogs/import/mod.rs:491
 msgid "Connection {} has no name. It was imported as it is; give it a name."
@@ -7423,7 +7445,7 @@ msgstr "У вибраному джерелі з'єднків не знайден
 
 #: rustconn/src/dialogs/import/mod.rs:641
 msgid "Review Import"
-msgstr ""
+msgstr "Перегляд імпорту"
 
 #: rustconn/src/dialogs/import/mod.rs:716
 #: rustconn/src/dialogs/import/mod.rs:885
@@ -7464,54 +7486,59 @@ msgstr "Запит до демона libvirt…"
 
 #: rustconn/src/dialogs/import/preview.rs:50
 msgid "Add ({})"
-msgstr ""
+msgstr "Додати ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:51
 msgid "Potential duplicate ({})"
-msgstr ""
+msgstr "Можливий дублікат ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:52
 msgid "Skip exact duplicate ({})"
-msgstr ""
+msgstr "Пропустити точний дублікат ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:58
 msgid "Nothing saved looks like these. They are ticked."
-msgstr ""
+msgstr "Збережене не схоже на ці записи. Їх позначено."
 
 #: rustconn/src/dialogs/import/preview.rs:60
 msgid ""
 "A saved connection has the same name, or the same host and port. Tick an "
 "entry to add it as a separate connection."
 msgstr ""
+"Збережена з’єднка має те саме ім’я або той самий гост і порт. Познач запис, "
+"щоб додати його як окрему з’єднку."
 
 #: rustconn/src/dialogs/import/preview.rs:63
 msgid ""
 "Already saved with the same name, host, port, protocol and user. They are "
 "not ticked."
 msgstr ""
+"Уже збережено з тим самим ім’ям, гостом, портом, протоколом і користувачем. "
+"Їх не позначено."
 
 #: rustconn/src/dialogs/import/preview.rs:111
 msgid ""
 "{} of {} connection(s) selected. They are added to the '{} Import' group."
-msgstr ""
+msgstr "Вибрано {} з {} з’єднок. Їх буде додано до групи «{} Import»."
 
 #: rustconn/src/dialogs/import/preview.rs:165
 msgid "Select None"
-msgstr ""
+msgstr "Зніми вибір"
 
 #: rustconn/src/dialogs/import/preview.rs:295
 msgid "Matches saved connection '{}'"
-msgstr ""
+msgstr "Збігається зі збереженою з’єднкою «{}»"
 
 #: rustconn/src/dialogs/import/preview.rs:334
 msgid "Not imported ({}):"
-msgstr ""
+msgstr "Не імпортовано ({}):"
 
 #: rustconn/src/dialogs/import/preview.rs:367
 msgid ""
 "Clusters, variables and templates are never part of an import and are "
 "skipped."
 msgstr ""
+"Кластери, змінниці та шаблони ніколи не входять в імпорт і пропускаються."
 
 #: rustconn/src/dialogs/import/sources.rs:29
 msgid "Select Import Source"
@@ -8572,7 +8599,7 @@ msgstr "Додай з'єднок {} до цього госта"
 #: rustconn/src/dialogs/network_scan.rs:425
 #: rustconn/src/dialogs/network_scan.rs:428
 msgid "Add a connection to this host"
-msgstr ""
+msgstr "Додай з’єднку до цього госта"
 
 #: rustconn/src/dialogs/password.rs:56
 msgid "Authentication Required"
@@ -8588,7 +8615,7 @@ msgstr "Отримання облікових відомостей…"
 
 #: rustconn/src/dialogs/password.rs:155
 msgid "Domain (optional)"
-msgstr ""
+msgstr "Домен (необов’язково)"
 
 #: rustconn/src/dialogs/password.rs:171
 msgid "Save Credentials"
@@ -9985,22 +10012,25 @@ msgstr ""
 msgid ""
 "Gateway, bastion or proxy host that every inheriting connection goes through"
 msgstr ""
+"Шлюз, бастіон або проксі-гост, через який ідуть усі успадковані з’єднки"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:18
 msgid "Load a private key (and its certificate, if present) from a file"
-msgstr ""
+msgstr "Завантаж приватний ключ (і його сертифікат, якщо є) з файла"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:23
 msgid "Full session transcript, a recording of the terminal"
-msgstr ""
+msgstr "Повний запис сеансу, запис термінала"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:28
 msgid "Light, dark or follow the system appearance"
-msgstr ""
+msgstr "Світла, темна або за системним виглядом"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:33
 msgid "Show a preview and ask before pasting multiline text from the clipboard"
 msgstr ""
+"Показуй перегляд і питай перед вставленням багаторядкового тексту з буфера "
+"обміну"
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:99
 #: rustconn/src/secret_popover.rs:101
@@ -11141,17 +11171,19 @@ msgstr "Вилучи ключ з SSH-агента"
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:821
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:867
 msgid "Could Not Remove the Key"
-msgstr ""
+msgstr "Не вдалося вилучити ключ"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:822
 msgid ""
 "Could not find the key file for this entry, so it was not removed from the "
 "agent."
 msgstr ""
+"Не вдалося знайти файл ключа для цього запису, тому його не вилучено з "
+"агента."
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:868
 msgid "ssh-add could not remove the key: {}"
-msgstr ""
+msgstr "ssh-add не зміг вилучити ключ: {}"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:51
 msgid "Font"
@@ -11788,6 +11820,9 @@ msgid ""
 "running a command. Connecting and disconnected tabs and idle local shells "
 "close without asking"
 msgstr ""
+"Питай перед закриттям вкладинки з живим сеансом або локальною оболонкою, що "
+"виконує команду. З’єднувані й відключені вкладинки та бездіяльні локальні "
+"оболонки закриваються без питання"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:555
 msgid "Behavior when opening a connection from the sidebar"
@@ -13192,11 +13227,11 @@ msgstr "Завантаж пароля зі сховища"
 
 #: rustconn/src/dialogs/variables.rs:256
 msgid "Description (optional)"
-msgstr ""
+msgstr "Опис (необов’язково)"
 
 #: rustconn/src/dialogs/variables.rs:262
 msgid "KeePass entry"
-msgstr ""
+msgstr "Запис KeePass"
 
 #: rustconn/src/dialogs/variables.rs:264
 msgid ""
@@ -13209,7 +13244,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/variables.rs:273
 msgid "Vault entry"
-msgstr ""
+msgstr "Запис сховища"
 
 #: rustconn/src/dialogs/variables.rs:275
 msgid ""
@@ -14418,32 +14453,32 @@ msgstr "Дані сеансу очищено"
 
 #: rustconn/src/environment_ui.rs:30 rustconn/src/environment_ui.rs:81
 msgid "Production"
-msgstr ""
+msgstr "Продакшн"
 
 #: rustconn/src/environment_ui.rs:31 rustconn/src/environment_ui.rs:82
 msgid "Staging"
-msgstr ""
+msgstr "Стейджинг"
 
 #: rustconn/src/environment_ui.rs:32 rustconn/src/environment_ui.rs:83
 msgid "Development"
-msgstr ""
+msgstr "Розробка"
 
 #: rustconn/src/environment_ui.rs:58
 msgid "Environment: {}"
-msgstr ""
+msgstr "Середовище: {}"
 
 #: rustconn/src/environment_ui.rs:84
 msgid "Other"
-msgstr ""
+msgstr "Інше"
 
 #: rustconn/src/environment_ui.rs:87
 #: rustconn/src/window/connection_details.rs:175
 msgid "Environment"
-msgstr ""
+msgstr "Середовище"
 
 #: rustconn/src/environment_ui.rs:92
 msgid "Environment Label"
-msgstr ""
+msgstr "Мітка середовища"
 
 #: rustconn/src/i18n_markers.rs:30
 msgid "Cloud CLI"
@@ -15179,7 +15214,7 @@ msgstr "Інструменти"
 
 #: rustconn/src/sidebar_ui.rs:499 rustconn/src/terminal/tab_menu.rs:1654
 msgid "Diagnose Connection…"
-msgstr ""
+msgstr "Діагностуй з’єднку…"
 
 #: rustconn/src/sidebar_ui.rs:503 rustconn/src/smart_folder_ui.rs:471
 msgid "Check if Online"
@@ -15187,11 +15222,11 @@ msgstr "Перевір доступність"
 
 #: rustconn/src/sidebar_ui.rs:511 rustconn/src/terminal/tab_menu.rs:1505
 msgid "Refresh Credentials and Reconnect"
-msgstr ""
+msgstr "Онови облікові дані й перез’єднайся"
 
 #: rustconn/src/sidebar_ui.rs:517
 msgid "Troubleshoot"
-msgstr ""
+msgstr "Усунення неполадок"
 
 #: rustconn/src/sidebar_ui.rs:528
 msgid "Open Browser via Tunnel"
@@ -15725,15 +15760,15 @@ msgstr "«{}» з'єднано. Закриття цієї вкладинки з�
 #: rustconn/src/terminal/split_close.rs:130
 #: rustconn/src/terminal/split_close.rs:137
 msgid "Close Terminal With a Running Task?"
-msgstr ""
+msgstr "Закрити термінал із запущеним завданням?"
 
 #: rustconn/src/terminal/split_close.rs:132
 msgid "'{}' is still running '{}'. Closing this tab ends it."
-msgstr ""
+msgstr "«{}» досі виконує «{}». Закриття цієї вкладинки завершить його."
 
 #: rustconn/src/terminal/split_close.rs:139
 msgid "'{}' is still running a task. Closing this tab ends it."
-msgstr ""
+msgstr "«{}» досі виконує завдання. Закриття цієї вкладинки завершить його."
 
 #: rustconn/src/terminal/split_close.rs:405
 msgid ""
@@ -15742,7 +15777,7 @@ msgstr "Ці вкладинки мають активні з'єднки: {}. Ї�
 
 #: rustconn/src/terminal/split_close.rs:414
 msgid "These terminals are still running a task: {}. Closing them ends it."
-msgstr ""
+msgstr "Ці термінали досі виконують завдання: {}. Закриття завершить його."
 
 #: rustconn/src/terminal/split_close.rs:427
 msgid ""
@@ -15754,7 +15789,7 @@ msgstr ""
 
 #: rustconn/src/terminal/split_close.rs:509
 msgid "Close Terminals With Running Tasks?"
-msgstr ""
+msgstr "Закрити термінали із запущеними завданнями?"
 
 #: rustconn/src/terminal/split_close.rs:511
 msgid "Close Connected Tabs?"
@@ -16433,15 +16468,15 @@ msgstr "У цього сеансу нема збереженого з'єднан
 
 #: rustconn/src/window/connection_details.rs:179
 msgid "Route"
-msgstr ""
+msgstr "Маршрут"
 
 #: rustconn/src/window/connection_details.rs:206
 msgid "Diagnose…"
-msgstr ""
+msgstr "Діагностуй…"
 
 #: rustconn/src/window/connection_details.rs:212
 msgid "Edit…"
-msgstr ""
+msgstr "Редагуй…"
 
 #: rustconn/src/window/connection_dialogs.rs:150
 #: rustconn/src/window/templates.rs:412
@@ -16602,31 +16637,31 @@ msgstr "Торкнися апаратного ключа, щоб розблок�
 
 #: rustconn/src/window/copy_field_actions.rs:237
 msgid "No password stored"
-msgstr ""
+msgstr "Пароль не збережено"
 
 #: rustconn/src/window/copy_field_actions.rs:238
 msgid "Secret vault"
-msgstr ""
+msgstr "Сховище секретів"
 
 #: rustconn/src/window/copy_field_actions.rs:239
 msgid "Asked on each connection"
-msgstr ""
+msgstr "Запитується під час кожного з’єднування"
 
 #: rustconn/src/window/copy_field_actions.rs:240
 msgid "Inherited from a group"
-msgstr ""
+msgstr "Успадковано від групи"
 
 #: rustconn/src/window/copy_field_actions.rs:241
 msgid "Global variable"
-msgstr ""
+msgstr "Глобальна змінниця"
 
 #: rustconn/src/window/copy_field_actions.rs:262
 msgid "{} (from group {})"
-msgstr ""
+msgstr "{} (з групи {})"
 
 #: rustconn/src/window/copy_field_actions.rs:266
 msgid "Inherited from a group, none set"
-msgstr ""
+msgstr "Успадковується від групи, нічого не задано"
 
 #: rustconn/src/window/copy_field_actions.rs:330
 msgid "Port ({})"
@@ -16717,7 +16752,7 @@ msgstr "Не вдалося перемістити сеанс назад до г
 
 #: rustconn/src/window/detach_actions.rs:1055
 msgid "This action is not available right now"
-msgstr ""
+msgstr "Ця дія зараз недоступна"
 
 #: rustconn/src/window/detach_actions.rs:1206
 #: rustconn/src/window/detach_actions.rs:1230
@@ -17079,7 +17114,7 @@ msgstr "Редагуй групу"
 
 #: rustconn/src/window/edit_group.rs:131
 msgid "Inherit takes the environment of the parent group"
-msgstr ""
+msgstr "«Успадкувати» бере середовище батьківської групи"
 
 #: rustconn/src/window/edit_group.rs:231
 msgid "Moving a group moves all its content"
@@ -17428,7 +17463,7 @@ msgstr ""
 
 #: rustconn/src/window/group_broadcast.rs:296
 msgid "{} of them are production sessions."
-msgstr ""
+msgstr "{} із них — продакшн-сеанси."
 
 #: rustconn/src/window/group_broadcast.rs:300
 msgid "Broadcast to all these tabs?"
@@ -18618,7 +18653,7 @@ msgstr "Не вдалося запустити {}: {}"
 
 #: rustconn/src/window/remote_script.rs:190
 msgid "This is a production host and the run was not confirmed for production"
-msgstr ""
+msgstr "Це продакшн-гост, і запуск не підтверджено для продакшну"
 
 #: rustconn/src/window/remote_script.rs:192
 msgid "A session script needs an SSH connection, not WinRM"
@@ -18807,7 +18842,7 @@ msgstr[2] ""
 
 #: rustconn/src/window/remote_script.rs:1382
 msgid "Production hosts: {}"
-msgstr ""
+msgstr "Продакшн-гости: {}"
 
 #: rustconn/src/window/remote_script.rs:1387
 msgid "Run ‘{}’?"
@@ -18815,7 +18850,7 @@ msgstr "Запустити «{}»?"
 
 #: rustconn/src/window/remote_script.rs:1389
 msgid "Run ‘{}’ on production?"
-msgstr ""
+msgstr "Запустити «{}» у продакшні?"
 
 #: rustconn/src/window/remote_script.rs:1808
 msgid "Asked by {} — the answer is used for every host that asks it."
