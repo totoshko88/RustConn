@@ -19335,7 +19335,7 @@ msgstr "Кейбір қойындыларды бөлуге қосу мүмкін
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Осы бөлуге Production сеансын қосар алдында Broadcast өшіріңіз."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

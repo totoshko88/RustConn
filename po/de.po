@@ -19629,7 +19629,7 @@ msgstr "Einige Tabs konnten der Teilung nicht hinzugefügt werden."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Schalten Sie das Broadcasting aus, bevor Sie dieser Teilung eine Production-Sitzung hinzufügen."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

@@ -18711,7 +18711,7 @@ msgstr "部分标签页无法添加到拆分视图。"
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "请先关闭广播，再向此分屏添加 Production 会话。"
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

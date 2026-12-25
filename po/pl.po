@@ -19427,7 +19427,7 @@ msgstr "Nie udało się dodać niektórych kart do podziału."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Wyłącz Broadcast przed dodaniem sesji Production do tego podziału."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

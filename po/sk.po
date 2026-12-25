@@ -19381,7 +19381,7 @@ msgstr "Niektoré karty sa nepodarilo pridať do rozdelenia."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Pred pridaním relácie Production do tohto rozdelenia vypnite Broadcast."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

@@ -19344,7 +19344,7 @@ msgstr "Nogle faner kunne ikke føjes til opdelingen."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Slå Broadcast fra, før du føjer en Production-session til denne opdeling."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

@@ -19604,7 +19604,7 @@ msgstr "Certains onglets n’ont pas pu être ajoutés au fractionnement."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Désactivez la diffusion avant d’ajouter une session Production à cette division."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

@@ -19482,7 +19482,7 @@ msgstr "Não foi possível adicionar alguns separadores à divisão."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Desative o Broadcast antes de adicionar uma sessão Production a esta divisão."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

@@ -19326,7 +19326,7 @@ msgstr "Bəzi tabları bölməyə əlavə etmək alınmadı."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Bu bölməyə Production sessiyası əlavə etməzdən əvvəl Broadcast-ı söndürün."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

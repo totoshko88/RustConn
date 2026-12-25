@@ -19251,7 +19251,7 @@ msgstr "Không thể thêm một số thẻ vào chế độ chia."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Hãy tắt Broadcast trước khi thêm phiên Production vào phần chia này."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

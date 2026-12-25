@@ -19525,7 +19525,7 @@ msgstr "Sommige tabbladen konden niet aan de splitsing worden toegevoegd."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Zet Broadcast uit voordat u een Production-sessie aan deze splitsing toevoegt."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

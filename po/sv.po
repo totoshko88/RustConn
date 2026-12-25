@@ -19362,7 +19362,7 @@ msgstr "Vissa flikar kunde inte läggas till i delningen."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Stäng av Broadcast innan du lägger till en Production-session i den här delningen."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""

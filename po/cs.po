@@ -19343,7 +19343,7 @@ msgstr "Některé záložky se nepodařilo přidat do rozdělení."
 
 #: rustconn/src/window/split_view_actions.rs:256
 msgid "Turn off Broadcast before adding a Production session to this split."
-msgstr ""
+msgstr "Před přidáním relace Production do tohoto rozdělení vypněte Broadcast."
 
 #: rustconn/src/window/split_view_actions.rs:665
 msgid ""
