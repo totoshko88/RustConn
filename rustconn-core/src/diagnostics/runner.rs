@@ -823,6 +823,11 @@ fn endpoint_of(c: &Connection) -> Endpoint {
         }
         _ => {}
     }
+    // Before `web_endpoint`, which cannot parse `https://x:${PORT}/` and would
+    // call a variable in the URL an invalid endpoint.
+    if c.host.contains("${") {
+        return Endpoint::Variable;
+    }
     let (host, port) = if c.protocol == ProtocolType::Web {
         match web_endpoint(&c.host, c.port) {
             Ok(ok) => ok,
@@ -833,9 +838,6 @@ fn endpoint_of(c: &Connection) -> Endpoint {
     };
     if host.is_empty() || port == 0 {
         return Endpoint::Invalid;
-    }
-    if host.contains("${") || c.host.contains("${") {
-        return Endpoint::Variable;
     }
     Endpoint::Ok(host, port)
 }

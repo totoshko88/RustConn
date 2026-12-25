@@ -758,6 +758,14 @@ async fn a_slow_key_file_cannot_hold_the_run_past_its_deadline() {
     assert_eq!(key.skip, Some(SkipReason::TimedOut));
 }
 
+#[tokio::test]
+async fn a_variable_in_a_web_url_is_a_warning_not_an_invalid_endpoint() {
+    let mut c = Connection::new_ssh("w".into(), "https://x:${PORT}/".into(), 443);
+    c.protocol = crate::models::ProtocolType::Web;
+    let report = simple(&c, &Fake::healthy()).await;
+    assert_eq!(status_of(&report, CheckId::Endpoint), CheckStatus::Warning);
+}
+
 // ------------------------------------------------------------ report ---
 
 /// Values that must never show up in a report.
