@@ -34,6 +34,10 @@ use crate::secret::remmina_keyring::{self, RemminaLookup};
 /// connection is imported without its password.
 const KEYRING_LOOKUP_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
+/// `secret-tool` could not start or did not answer in time, as opposed to
+/// running and finding no entry.
+struct ToolUnavailable;
+
 /// Importer for Remmina connection files.
 ///
 /// Remmina stores each connection in a separate .remmina file
@@ -89,66 +93,108 @@ impl RemminaImporter {
     ///
     /// The lookup goes through `oo7`, which needs no extra binary and works in a
     /// Flatpak or Snap sandbox that may reach the Secret Service. Only when no
-    /// Secret Service answers does it try `secret-tool`; if that yields nothing
-    /// either, a warning is added to `result` once and later lookups are skipped.
+    /// Secret Service answers does it try `secret-tool`. Later lookups are
+    /// skipped, with one warning added to `result`, once the keyring has failed
+    /// (a timeout or error) or `secret-tool` cannot be started. A file that
+    /// simply has no stored password does not stop the lookups for the others.
     fn get_password_from_keyring(
         &self,
         file_path: &str,
         result: &mut ImportResult,
     ) -> Option<SecretString> {
+        self.lookup_password(
+            file_path,
+            result,
+            || remmina_keyring::lookup(file_path, KEYRING_LOOKUP_TIMEOUT),
+            Self::secret_tool_lookup,
+        )
+    }
+
+    /// [`Self::get_password_from_keyring`] over injectable lookups, so the
+    /// decision of when to stop asking is testable without a keyring.
+    fn lookup_password(
+        &self,
+        file_path: &str,
+        result: &mut ImportResult,
+        oo7_lookup: impl FnOnce() -> RemminaLookup,
+        mut tool_lookup: impl FnMut(&str) -> Result<Option<Vec<u8>>, ToolUnavailable>,
+    ) -> Option<SecretString> {
         if self.keyring_down.load(Ordering::Relaxed) {
             return None;
         }
-        match remmina_keyring::lookup(file_path, KEYRING_LOOKUP_TIMEOUT) {
+        match oo7_lookup() {
             RemminaLookup::Found(password) => return Some(password),
-            RemminaLookup::NotFound | RemminaLookup::Failed => return None,
+            RemminaLookup::NotFound => return None,
+            RemminaLookup::Failed => {
+                // A timeout would otherwise repeat for every file (up to 30 s each).
+                self.mark_keyring_down(
+                    result,
+                    "Remmina passwords not imported: the Secret Service failed or timed out",
+                );
+                return None;
+            }
             RemminaLookup::Unavailable => {}
         }
 
         for name in remmina_keyring::candidate_filenames(file_path) {
-            if let Some(password) =
-                Self::secret_tool_lookup(&name).and_then(Self::password_from_lookup_output)
-            {
-                return Some(password);
+            match tool_lookup(&name) {
+                Ok(Some(stdout)) => {
+                    if let Some(password) = Self::password_from_lookup_output(stdout) {
+                        return Some(password);
+                    }
+                }
+                // `secret-tool` ran and has no entry for this file: ask again for the next one.
+                Ok(None) => {}
+                Err(ToolUnavailable) => {
+                    self.mark_keyring_down(
+                        result,
+                        "Remmina passwords not imported: no Secret Service reachable and secret-tool could not run \
+                         (in a sandbox the app needs access to org.freedesktop.secrets)",
+                    );
+                    return None;
+                }
             }
-        }
-
-        if !self.keyring_down.swap(true, Ordering::Relaxed) {
-            tracing::warn!(
-                flatpak = crate::flatpak::is_flatpak(),
-                snap = crate::snap::is_snap(),
-                "Remmina passwords not imported: no Secret Service reachable and secret-tool found nothing \
-                 (in a sandbox the app needs access to org.freedesktop.secrets)"
-            );
-            result.add_warning(ImportWarning::RemminaKeyringUnavailable);
         }
         None
     }
 
+    /// Stops further lookups and adds the keyring warning, once per importer.
+    fn mark_keyring_down(&self, result: &mut ImportResult, reason: &'static str) {
+        if !self.keyring_down.swap(true, Ordering::Relaxed) {
+            tracing::warn!(
+                flatpak = crate::flatpak::is_flatpak(),
+                snap = crate::snap::is_snap(),
+                "{reason}"
+            );
+            result.add_warning(ImportWarning::RemminaKeyringUnavailable);
+        }
+    }
+
     /// stdout of a successful `secret-tool lookup filename <filename> key
-    /// password`, or `None` if it failed, could not start, or ran past
-    /// [`KEYRING_LOOKUP_TIMEOUT`].
+    /// password`: `Ok(None)` when it ran but found nothing (or failed), and
+    /// `Err` when it could not start or ran past [`KEYRING_LOOKUP_TIMEOUT`].
     ///
     /// The deadline exists because a locked keyring makes `secret-tool` wait on
     /// an unlock prompt, and without one the import waited with it for as long
     /// as the prompt stayed open.
-    fn secret_tool_lookup(filename: &str) -> Option<Vec<u8>> {
+    fn secret_tool_lookup(filename: &str) -> Result<Option<Vec<u8>>, ToolUnavailable> {
         let child = Command::new("secret-tool")
             .args(["lookup", "filename", filename, "key", "password"])
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .ok()?;
+            .map_err(|_| ToolUnavailable)?;
         let output = crate::proc::wait_bounded(child, KEYRING_LOOKUP_TIMEOUT, "secret-tool lookup")
-            .ok()?
-            .output()?;
+            .map_err(|_| ToolUnavailable)?
+            .output()
+            .ok_or(ToolUnavailable)?;
         if output.status.success() {
-            Some(output.stdout)
+            Ok(Some(output.stdout))
         } else {
             // A failed lookup prints no password, but wipe whatever it printed.
             drop(Zeroizing::new(output.stdout));
-            None
+            Ok(None)
         }
     }
 
@@ -737,6 +783,78 @@ fn remmina_audio_mode(sound: &str) -> RdpAudioMode {
 mod tests {
     use super::*;
     use secrecy::ExposeSecret;
+
+    fn warnings_of(r: &ImportResult) -> usize {
+        r.warnings
+            .iter()
+            .filter(|w| matches!(w, ImportWarning::RemminaKeyringUnavailable))
+            .count()
+    }
+
+    /// The first file has no stored password, the second has: `secret-tool`
+    /// runs, so the empty answer must not stop the later lookup or warn.
+    #[test]
+    fn an_empty_secret_tool_answer_does_not_stop_later_lookups() {
+        let importer = RemminaImporter::new();
+        let mut result = ImportResult::new();
+        let none = importer.lookup_password(
+            "/a.remmina",
+            &mut result,
+            || RemminaLookup::Unavailable,
+            |_| Ok(None),
+        );
+        assert!(none.is_none());
+        let found = importer.lookup_password(
+            "/b.remmina",
+            &mut result,
+            || RemminaLookup::Unavailable,
+            |_| Ok(Some(b"pw\n".to_vec())),
+        );
+        assert_eq!(found.unwrap().expose_secret(), "pw");
+        assert_eq!(warnings_of(&result), 0);
+    }
+
+    /// A `secret-tool` that cannot start disables lookups with one warning.
+    #[test]
+    fn a_missing_secret_tool_disables_lookups_with_one_warning() {
+        let importer = RemminaImporter::new();
+        let mut result = ImportResult::new();
+        let mut calls = 0;
+        for _ in 0..3 {
+            let _ = importer.lookup_password(
+                "/a.remmina",
+                &mut result,
+                || RemminaLookup::Unavailable,
+                |_| {
+                    calls += 1;
+                    Err(ToolUnavailable)
+                },
+            );
+        }
+        assert_eq!(calls, 1);
+        assert_eq!(warnings_of(&result), 1);
+    }
+
+    /// A failed or timed-out keyring is not asked again for later files.
+    #[test]
+    fn a_failed_keyring_is_asked_once_and_warns_once() {
+        let importer = RemminaImporter::new();
+        let mut result = ImportResult::new();
+        let mut asked = 0;
+        for _ in 0..3 {
+            let _ = importer.lookup_password(
+                "/a.remmina",
+                &mut result,
+                || {
+                    asked += 1;
+                    RemminaLookup::Failed
+                },
+                |_| Ok(None),
+            );
+        }
+        assert_eq!(asked, 1);
+        assert_eq!(warnings_of(&result), 1);
+    }
 
     /// `secret-tool` may end its output with a newline; that one character is
     /// not part of the password, but spaces at either end are.
