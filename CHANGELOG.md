@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Buttons keep their width when tabs and header share a row** - in the compact interface, **Select Tab…** and **Local Shell** in an empty split pane, and **Retry** in the tab of a failed connection, were narrower than in the normal one. (`rustconn/assets/style.css`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
