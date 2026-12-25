@@ -144,6 +144,7 @@ rustconn/src/dialogs/variables.rs
 rustconn/src/dialogs/variable_setup.rs
 rustconn/src/dialogs/vault_entry.rs
 rustconn/src/dialogs/widgets.rs
+rustconn/src/environment_ui.rs
 rustconn/src/dialogs/backend_missing.rs
 rustconn/src/dialogs/bitwarden_unlock.rs
 rustconn/src/dialogs/cluster.rs

@@ -47,6 +47,8 @@ pub(super) struct SessionTitles {
     pub(super) header: String,
     /// The session's tab group.
     pub(super) group: Option<String>,
+    /// The session's effective environment is Production.
+    pub(super) production: bool,
 }
 
 /// What a split tab currently derives its title from, per owner session.
@@ -138,7 +140,9 @@ impl TabChrome {
                 info.title_host = Some(resolved);
             }
         }
+        let production = context.as_ref().is_some_and(|c| c.production);
         Some(SessionTitles {
+            production,
             tab: session_tab_name(&name, custom_label, context.as_ref()),
             header: tooltip_header(
                 &session_tooltip_name(&name, context.as_ref()),
@@ -535,6 +539,7 @@ impl TerminalNotebook {
             tab: name,
             header: own_header,
             group,
+            ..
         }) = self.tab_chrome().session_titles(owner)
         else {
             return;
@@ -1042,6 +1047,8 @@ mod tests {
                 format: TabTitleFormat::Host,
                 folders: Vec::new(),
                 host: Some(provider_host.borrow().clone()),
+                environment: None,
+                production: false,
             })
         }));
         let tab = |chrome: &super::TabChrome| chrome.session_titles(session_id).map(|t| t.tab);

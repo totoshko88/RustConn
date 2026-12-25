@@ -2851,6 +2851,16 @@ Override terminal colors (background, foreground, cursor) on a per-connection ba
 
 ## Organization
 
+### Environment Labels
+
+Mark a connection or a group as **Production**, **Staging**, **Development** or **Other** with a label of your own (up to 24 characters). Set it in the **Environment** row of the connection editor's Basic tab, in **Group Details** of the group dialog, or with `rustconn-cli ... --environment`. **Inherit** (the default) takes the label of the nearest group that has one, so a group marked Production marks everything beneath it.
+
+The label is always text, never colour alone: the sidebar tooltip and the screen reader description say `Environment: Production`, and the tab title and the split pane header start with a short word such as `PROD · name`. In the sidebar search, `env:prod` finds connections by their effective environment, inherited or own.
+
+Production adds guardrails: Tab Broadcast to two or more production tabs asks first, running a script on hosts that include a production one asks first, and a multi-line paste into a production terminal always asks, whatever **Confirm multi-line paste** says in Settings. `rustconn-cli run-script` and `run-command` name the production hosts in their prompt, and `--yes` skips it as before. Nothing parses the commands you type.
+
+The label is saved in the connections file only when it is set, and Group Sync and native exports carry it. A build older than 0.30.0 ignores the label and drops it the next time it saves.
+
 ### Groups
 
 #### Create Group

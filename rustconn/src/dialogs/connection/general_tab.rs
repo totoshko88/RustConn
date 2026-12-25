@@ -50,6 +50,9 @@ pub(super) struct BasicTabWidgets {
     /// Connection-level like the two above, but only an SSH connection can be a
     /// gateway, so it is shown for SSH alone.
     pub offer_as_jump_host_row: adw::SwitchRow,
+    /// Environment label (Production, Staging, ...); `Inherit` takes the
+    /// group's.
+    pub environment_rows: crate::environment_ui::EnvironmentRows,
     pub username_entry: Entry,
     /// Row carrying the Username title — see [`Self::host_row`].
     pub username_row: adw::ActionRow,
@@ -221,6 +224,12 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         .active(true)
         .build();
     connection_group.add(&offer_as_jump_host_row);
+    let environment_rows = crate::environment_ui::EnvironmentRows::new(&i18n(
+        "Inherit takes the environment of the group",
+    ));
+    for row in environment_rows.widgets() {
+        connection_group.add(row);
+    }
     // Update port description when port changes
     let port_desc_clone = port_desc.clone();
     port_spin.connect_value_changed(move |spin| {
@@ -518,6 +527,7 @@ pub(super) fn create_basic_tab() -> BasicTabWidgets {
         network_mode_row,
         fallback_jump_hosts,
         offer_as_jump_host_row,
+        environment_rows,
         username_entry,
         username_row,
         domain_entry,

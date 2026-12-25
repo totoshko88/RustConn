@@ -63,6 +63,7 @@ impl ConnectionDialog {
         network_mode_row: &adw::ComboRow,
         fallback_jump_hosts: &crate::dialogs::widgets::FallbackJumpHostsEditor,
         offer_as_jump_host_row: &adw::SwitchRow,
+        environment_rows: &crate::environment_ui::EnvironmentRows,
         ssh_jump_host_dropdown: &DropDown,
         ssh_proxy_entry: &Entry,
         ssh_proxy_command_entry: &Entry,
@@ -317,6 +318,7 @@ impl ConnectionDialog {
         let network_mode_row = network_mode_row.clone();
         let fallback_jump_hosts = fallback_jump_hosts.clone();
         let offer_as_jump_host_row = offer_as_jump_host_row.clone();
+        let environment_rows = environment_rows.clone();
         let ssh_jump_host_dropdown = ssh_jump_host_dropdown.clone();
         let ssh_proxy_entry = ssh_proxy_entry.clone();
         let ssh_proxy_command_entry = ssh_proxy_command_entry.clone();
@@ -591,6 +593,7 @@ impl ConnectionDialog {
                 network_mode_row: &network_mode_row,
                 fallback_jump_hosts: &fallback_jump_hosts,
                 offer_as_jump_host_row: &offer_as_jump_host_row,
+                environment_rows: &environment_rows,
                 ssh_jump_host_dropdown: &ssh_jump_host_dropdown,
                 ssh_proxy_entry: &ssh_proxy_entry,
                 ssh_proxy_command_entry: &ssh_proxy_command_entry,

@@ -78,7 +78,9 @@ impl MainWindow {
                 if !types::protocol_matches_filter(&protocol, &protocol_names) {
                     continue;
                 }
-                items.push(sorting::build_connection_item(sidebar, conn, false));
+                items.push(sorting::build_connection_item(
+                    sidebar, conn, &groups, false,
+                ));
             }
         } else {
             // Use cached search engine from sidebar (avoids per-keystroke allocation
@@ -110,7 +112,9 @@ impl MainWindow {
                     // Same builder as the tree rows, so the context menu sees the
                     // real state. `result.score` already orders the rows; the name
                     // stays untouched so Rename and Delete never see a prefix.
-                    items.push(sorting::build_connection_item(sidebar, conn, false));
+                    items.push(sorting::build_connection_item(
+                        sidebar, conn, &groups, false,
+                    ));
                 }
             }
         }

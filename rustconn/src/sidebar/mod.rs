@@ -2337,6 +2337,10 @@ mod imp {
         /// notes badge in the sidebar row.
         #[property(get, set)]
         description: RefCell<String>,
+        /// Effective environment (own or inherited) in its stored form, empty
+        /// when none; the row's tooltip and accessible description name it.
+        #[property(get, set)]
+        environment: RefCell<String>,
         pub(super) children: RefCell<Option<gio::ListStore>>,
     }
 
@@ -2365,6 +2369,7 @@ mod imp {
                 // shows a (blue, index 0) split marker before joining a split.
                 split_color: RefCell::new(-1),
                 description: RefCell::default(),
+                environment: RefCell::default(),
                 children: RefCell::default(),
             }
         }

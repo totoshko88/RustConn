@@ -48,6 +48,7 @@ impl ConnectionDialog {
         let network_mode_row = basic.network_mode_row.clone();
         let fallback_jump_hosts = basic.fallback_jump_hosts.clone();
         let offer_as_jump_host_row = basic.offer_as_jump_host_row.clone();
+        let environment_rows = basic.environment_rows.clone();
         let username_entry = basic.username_entry.clone();
         let username_row = basic.username_row.clone();
         let domain_entry = basic.domain_entry.clone();
@@ -646,6 +647,7 @@ impl ConnectionDialog {
             &network_mode_row,
             &fallback_jump_hosts,
             &offer_as_jump_host_row,
+            &environment_rows,
             &ssh_jump_host_dropdown,
             &ssh_proxy_entry,
             &ssh_proxy_command_entry,
@@ -931,6 +933,7 @@ impl ConnectionDialog {
             network_mode_row,
             fallback_jump_hosts,
             offer_as_jump_host_row,
+            environment_rows,
             dynamic_banner,
             ssh_jump_host_dropdown,
             ssh_jump_host_row,

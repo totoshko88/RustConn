@@ -84,6 +84,7 @@ pub mod embedded_vnc;
 pub mod embedded_vnc_types;
 #[cfg(feature = "web-embedded")]
 pub mod embedded_web;
+mod environment_ui;
 pub mod external_session;
 pub mod fontawesome;
 mod frame_viewport;

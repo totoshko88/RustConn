@@ -1381,12 +1381,17 @@ impl MainWindow {
                     // few hundred folders; pass a borrowed slice if it grows.
                     let groups = state_ref.list_groups_owned();
                     let host = protocols::tab_title_host(&state_ref, connection);
-                    Some(rustconn_core::tab_title::TabTitleContext::for_connection(
+                    let mut context = rustconn_core::tab_title::TabTitleContext::for_connection(
                         state_ref.settings().ui.tab_title_format,
                         connection.group_id,
                         &groups,
                         Some(&host),
-                    ))
+                    );
+                    let environment =
+                        rustconn_core::models::effective_environment(connection, &groups);
+                    context.environment = crate::environment_ui::short_badge(&environment);
+                    context.production = environment.is_production();
+                    Some(context)
                 });
         }
 
