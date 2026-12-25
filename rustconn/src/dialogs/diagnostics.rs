@@ -380,6 +380,9 @@ impl View {
         };
         self.summary_icon.set_icon_name(Some(icon));
         self.summary_title.set_label(&title);
+        // The title is not a live region; tell a screen reader the run ended.
+        self.summary_title
+            .announce(&title, gtk4::AccessibleAnnouncementPriority::Medium);
         let detail = match report.primary_check() {
             Some(check) => {
                 let mut line = format!(
