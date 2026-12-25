@@ -807,21 +807,16 @@ pub fn show_variable_input_dialog(
     content.set_margin_start(12);
     content.set_margin_end(12);
 
-    let grid = gtk4::Grid::builder()
-        .row_spacing(8)
-        .column_spacing(12)
-        .build();
+    let grid = adw::PreferencesGroup::new();
 
-    let mut entries: Vec<(String, gtk4::Entry)> = Vec::new();
+    let mut entries: Vec<(String, adw::EntryRow)> = Vec::new();
     let variables = rustconn_core::snippet::SnippetManager::extract_variables(&snippet.command);
 
-    for (i, var_name) in variables.iter().enumerate() {
-        let label = Label::builder()
-            .label(format!("{var_name}:"))
-            .halign(gtk4::Align::End)
+    for var_name in &variables {
+        let entry = adw::EntryRow::builder()
+            .title(var_name.as_str())
+            .use_markup(false)
             .build();
-
-        let entry = gtk4::Entry::builder().hexpand(true).build();
 
         // Set default value if available (prefilled from Global Variables takes priority)
         if let Some(prefilled_value) = prefilled.get(var_name) {
@@ -832,20 +827,14 @@ pub fn show_variable_input_dialog(
             entry.set_text(default);
         }
 
-        // Set placeholder from snippet variable description
+        // The variable description (a placeholder before) is the row tooltip
         if let Some(var_def) = snippet.variables.iter().find(|v| &v.name == var_name)
             && let Some(ref desc) = var_def.description
         {
-            entry.set_placeholder_text(Some(desc));
+            entry.set_tooltip_text(Some(desc));
         }
 
-        #[expect(
-            clippy::cast_possible_wrap,
-            reason = "value range fits the target signed type by construction in this code path"
-        )]
-        let row_idx = i as i32;
-        grid.attach(&label, 0, row_idx, 1, 1);
-        grid.attach(&entry, 1, row_idx, 1, 1);
+        grid.add(&entry);
         entries.push((var_name.clone(), entry));
     }
 

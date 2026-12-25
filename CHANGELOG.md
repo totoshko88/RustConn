@@ -65,6 +65,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Snippet variable prompt uses libadwaita rows** - the Enter Variable Values dialog shows one `AdwEntryRow` per variable instead of a label-and-entry grid; the variable description is now the row tooltip. (`rustconn/src/window/snippets.rs`)
 - **Snippet dialog variable rows use libadwaita rows** - the per-variable Name, Description and Default fields are an `AdwActionRow` and `AdwEntryRow` rows instead of a label-and-entry grid; the saved data is unchanged. (`rustconn/src/dialogs/snippet.rs`)
 - **Global Variables dialog uses libadwaita rows** - each variable's fields are `AdwEntryRow`, `AdwPasswordEntryRow` and `AdwSwitchRow` rows instead of a label-and-entry grid; validation, the secret toggle and Load from vault are unchanged. (`rustconn/src/dialogs/variables.rs`)
 - **Settings search finds rows by their synonyms** - `AdwPreferencesDialog` matches only a row's title and subtitle, so the subtitles of Global Jump Host (gateway, bastion, proxy), Add SSH Key (private key, certificate), Terminal Output (recording), Theme (dark, light, appearance) and Confirm multi-line paste (multiline, clipboard) now name those words. (`rustconn/src/dialogs/settings/search_hints.rs`)
