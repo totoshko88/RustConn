@@ -805,19 +805,14 @@ fn create_loaded_key_row(
     let status_label_clone = ssh_agent_status_label.clone();
     let socket_label_clone = ssh_agent_socket_label.clone();
     let comment = key.comment.clone();
+    let fingerprint = key.fingerprint.clone();
 
     remove_button.connect_clicked(move |button| {
         // The comment is the key file path only when ssh-add recorded it so.
         // Never guess a file: `ssh-add -d` on the wrong one removes another key.
         let key_path = if !comment.is_empty() && comment.contains('/') {
             std::path::PathBuf::from(&comment)
-        } else if let Some(key_file) = SshAgentManager::list_key_files()
-            .ok()
-            .and_then(|files| {
-                files
-                    .into_iter()
-                    .find(|f| !comment.is_empty() && f.to_string_lossy().contains(&comment))
-            })
+        } else if let Some(key_file) = SshAgentManager::find_key_file_by_fingerprint(&fingerprint)
         {
             key_file
         } else {

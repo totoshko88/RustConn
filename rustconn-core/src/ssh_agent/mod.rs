@@ -1231,6 +1231,18 @@ impl SshAgentManager {
         list_key_files_in(&PathBuf::from(home).join(".ssh"))
     }
 
+    /// Finds the private key file in `~/.ssh/` whose public key has `fingerprint`.
+    ///
+    /// The agent lists keys by fingerprint and comment, and the comment is not
+    /// always the file path, but `ssh-add -d` needs the file. Each candidate
+    /// from [`Self::list_key_files`] is fingerprinted in-process (no
+    /// `ssh-keygen -lf`). Returns `None` when no file matches or `~/.ssh`
+    /// cannot be read.
+    #[must_use]
+    pub fn find_key_file_by_fingerprint(fingerprint: &str) -> Option<PathBuf> {
+        find_key_file_by_fingerprint_in(&Self::list_key_files().ok()?, fingerprint)
+    }
+
     /// Gets the public key for a specific fingerprint from the SSH agent.
     ///
     /// Asks the agent for its identities over the socket and fingerprints each
@@ -1358,6 +1370,25 @@ impl SshAgentManager {
 
         Ok(path)
     }
+}
+
+/// The first of `files` whose public key has `fingerprint` (`SHA256:...`).
+///
+/// A key file names its public half itself (OpenSSH format, or a legacy PEM
+/// without a passphrase). For an encrypted legacy PEM the `<file>.pub` beside
+/// it is used, but only when the key file does not answer.
+fn find_key_file_by_fingerprint_in(files: &[PathBuf], fingerprint: &str) -> Option<PathBuf> {
+    files
+        .iter()
+        .find(|path| {
+            let blob = keyfile::key_file_blobs(path).key_file.or_else(|| {
+                let mut pub_path = path.as_os_str().to_os_string();
+                pub_path.push(".pub");
+                keyfile::pub_file_blob(Path::new(&pub_path))
+            });
+            blob.is_some_and(|b| keyfile::sha256_fingerprint(&b) == fingerprint)
+        })
+        .cloned()
 }
 
 /// Checks if a file contains a private key by reading its header.
@@ -1973,5 +2004,63 @@ mod native_path_tests {
         let status = manager.get_status().unwrap();
         assert!(!status.running);
         assert!(started.elapsed() < AGENT_COMMAND_TIMEOUT + std::time::Duration::from_secs(2));
+    }
+}
+
+#[cfg(test)]
+mod find_key_file_tests {
+    use super::*;
+
+    fn ed25519_blob(tag: u8) -> Vec<u8> {
+        let mut blob = Vec::new();
+        for part in [&b"ssh-ed25519"[..], &[tag; 32][..]] {
+            blob.extend_from_slice(&u32::try_from(part.len()).unwrap().to_be_bytes());
+            blob.extend_from_slice(part);
+        }
+        blob
+    }
+
+    #[test]
+    fn finds_the_openssh_key_file_whose_fingerprint_matches() {
+        let dir = tempfile::tempdir().unwrap();
+        let (a, b) = (dir.path().join("id_a"), dir.path().join("id_b"));
+        std::fs::write(&a, keyfile::openssh_key_fixture("none", &ed25519_blob(1))).unwrap();
+        std::fs::write(&b, keyfile::openssh_key_fixture("none", &ed25519_blob(2))).unwrap();
+        let wanted = keyfile::sha256_fingerprint(&ed25519_blob(2));
+
+        let found = find_key_file_by_fingerprint_in(&[a, b.clone()], &wanted);
+        assert_eq!(found, Some(b));
+    }
+
+    #[test]
+    fn falls_back_to_the_pub_file_beside_a_key_that_does_not_answer() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = dir.path().join("id_rsa");
+        std::fs::write(&key, "not a readable key").unwrap();
+        let blob = ed25519_blob(7);
+        std::fs::write(
+            dir.path().join("id_rsa.pub"),
+            format!(
+                "ssh-ed25519 {} me@host\n",
+                data_encoding::BASE64.encode(&blob)
+            ),
+        )
+        .unwrap();
+
+        let found = find_key_file_by_fingerprint_in(
+            std::slice::from_ref(&key),
+            &keyfile::sha256_fingerprint(&blob),
+        );
+        assert_eq!(found, Some(key));
+    }
+
+    #[test]
+    fn finds_nothing_for_an_unknown_fingerprint() {
+        let dir = tempfile::tempdir().unwrap();
+        let key = dir.path().join("id_a");
+        std::fs::write(&key, keyfile::openssh_key_fixture("none", &ed25519_blob(1))).unwrap();
+
+        assert_eq!(find_key_file_by_fingerprint_in(&[key], "SHA256:nope"), None);
+        assert_eq!(find_key_file_by_fingerprint_in(&[], "SHA256:nope"), None);
     }
 }

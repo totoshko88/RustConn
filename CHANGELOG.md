@@ -5,6 +5,13 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.0] - Unreleased
+
+### Fixed
+
+- **Remove from agent no longer guesses a key file (Settings > SSH Agent)** - the button for a loaded key fell back to `~/.ssh/id_rsa` when it could not find the key file, and a key with an empty comment matched the first file in `~/.ssh`, so `ssh-add -d` could run on another key. The file is now found by the key's fingerprint: each key file in `~/.ssh` (or the `.pub` beside it) is fingerprinted and compared with the loaded key. When no file matches, an alert says so and nothing is removed. (`rustconn/src/dialogs/settings/ssh_agent_tab.rs`, `rustconn-core/src/ssh_agent/mod.rs`)
+- **An error from Remove from agent is shown** - a failed `ssh-add -d` was only written to the log, and the row stayed with no explanation. It now opens an alert with the error. (`rustconn/src/dialogs/settings/ssh_agent_tab.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added
