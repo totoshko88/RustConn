@@ -55,7 +55,10 @@ pub fn present_diagnostics(
     on_action: Option<ActionHandler>,
 ) {
     let snapshot = {
-        let mut state = state.borrow_mut();
+        // Another handler may hold the state; do not panic on a RefCell borrow.
+        let Ok(mut state) = state.try_borrow_mut() else {
+            return;
+        };
         let Some(connection) = state.get_connection(connection_id).cloned() else {
             return;
         };
