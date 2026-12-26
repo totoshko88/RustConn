@@ -447,6 +447,9 @@ pub(super) fn cmd_import(
 
     ask_until_stored(&mut existing_connections[initial_count..], &credentials);
 
+    // Before anything is written, snippets included.
+    back_up_before_update(&config_manager, updated)?;
+
     // Merge snippets (native format only)
     let mut new_snippets = 0;
     if !import_result.snippets.is_empty() {
@@ -470,7 +473,6 @@ pub(super) fn cmd_import(
             .map(|_| ())?;
     }
 
-    back_up_before_update(&config_manager, updated)?;
     let loaded_connections =
         loaded_connections.save_and_keep(&config_manager, &existing_connections)?;
     loaded_groups.save(&config_manager, &existing_groups)?;
