@@ -898,26 +898,31 @@ fn is_https(c: &Connection) -> bool {
 
 /// Splits `[user@]host[:port]` into host and port (22 when absent).
 fn hop_endpoint(spec: &str) -> (String, u16) {
-    let host_port = spec.rsplit_once('@').map_or(spec, |(_, rest)| rest);
-    if let Some(bracketed) = host_port.strip_prefix('[')
-        && let Some((host, after)) = bracketed.split_once(']')
-    {
-        let port = after
-            .strip_prefix(':')
-            .and_then(|p| p.parse().ok())
-            .unwrap_or(22);
-        return (host.to_string(), port);
-    }
-    match host_port.rsplit_once(':') {
-        Some((host, port)) if port.chars().all(|c| c.is_ascii_digit()) && !port.is_empty() => {
-            (host.to_string(), port.parse().unwrap_or(22))
-        }
-        _ => (host_port.to_string(), 22),
-    }
+    let (_, host, port) = crate::ssh_tunnel::split_hop(spec);
+    (
+        host.to_string(),
+        port.and_then(|p| p.parse().ok()).unwrap_or(22),
+    )
 }
 
 /// Network settings with nothing set, for callers that have none.
 #[must_use]
 pub fn no_network() -> NetworkSettings {
     NetworkSettings::default()
+}
+
+#[cfg(test)]
+mod hop_endpoint_tests {
+    use super::hop_endpoint;
+
+    #[test]
+    fn splits_user_host_and_port_of_every_form() {
+        assert_eq!(hop_endpoint("me@host:2222"), ("host".into(), 2222));
+        assert_eq!(hop_endpoint("host"), ("host".into(), 22));
+        assert_eq!(
+            hop_endpoint("me@[2001:db8::5]:2200"),
+            ("2001:db8::5".into(), 2200)
+        );
+        assert_eq!(hop_endpoint("me@2001:db8::5"), ("2001:db8::5".into(), 22));
+    }
 }
