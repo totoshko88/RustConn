@@ -864,6 +864,7 @@ impl TerminalNotebook {
         term_notebook.setup_tab_context_menu();
         term_notebook.setup_tab_overview_cleanup();
         term_notebook.attach_tab_bar_ctrl_d();
+        term_notebook.attach_welcome_ctrl_d();
         // The section starts empty; without this first fill, the Record Script
         // item that would change the state is itself never shown.
         term_notebook.rebuild_script_menu_section();
