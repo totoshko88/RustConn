@@ -721,6 +721,18 @@ mod tests {
         assert_eq!(loaded, settings);
     }
 
+    /// A settings file from before 0.30.1 that names other keys but not the
+    /// exceptions gets the one-entry default, not the old three.
+    #[test]
+    fn settings_without_the_passthrough_key_get_the_one_entry_default() {
+        let old = "[overrides]\n\"win.new-tab\" = \"<Control>t\"\n";
+        let settings: KeybindingSettings = toml::from_str(old).unwrap();
+        assert_eq!(settings.overrides.len(), 1);
+        assert_eq!(settings.passthrough_exceptions.len(), 1);
+        assert_eq!(settings.passthrough_exceptions, ["win.toggle-passthrough"]);
+        assert!(!settings.keeps_quit_and_fullscreen());
+    }
+
     #[test]
     fn the_passthrough_notice_is_due_once_and_only_when_something_changed() {
         let mut settings = KeybindingSettings::default();
