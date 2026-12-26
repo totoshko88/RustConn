@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **`rustconn-cli sync inventory --remove-stale` no longer removes a connection whose entry it skipped** - an entry with a protocol the sync does not accept (`mosh`, `sftp`, `web`, `winrm` or a typo) was counted as skipped and then treated as gone from the inventory, so the connection an earlier sync had made from it was removed. It is now left as it was. (`rustconn-core/src/sync/inventory.rs`)
+
 ## [0.30.0] - 2026-12-26
 
 ### Added

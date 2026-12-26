@@ -272,6 +272,35 @@ fn test_sync_skips_unknown_protocol() {
 }
 
 #[test]
+fn test_sync_remove_stale_keeps_connection_of_skipped_entry() {
+    let mk = |protocol: &str| Inventory {
+        connections: vec![InventoryEntry {
+            name: "srv".to_string(),
+            host: "10.0.1.1".to_string(),
+            protocol: protocol.to_string(),
+            port: None,
+            username: None,
+            group: None,
+            tags: Vec::new(),
+            description: None,
+            icon: None,
+        }],
+    };
+
+    let mut connections = Vec::new();
+    let mut groups = Vec::new();
+
+    sync_inventory(&mk("ssh"), "s", &mut connections, &mut groups, true);
+    let id = connections[0].id;
+
+    let result = sync_inventory(&mk("ftp"), "s", &mut connections, &mut groups, true);
+    assert_eq!(result.skipped, 1);
+    assert_eq!(result.removed, 0);
+    assert_eq!(connections.len(), 1);
+    assert_eq!(connections[0].id, id);
+}
+
+#[test]
 fn test_sync_updates_changed_port() {
     let mk = |port: u16| Inventory {
         connections: vec![InventoryEntry {
