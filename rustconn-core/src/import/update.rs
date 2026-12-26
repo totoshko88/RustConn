@@ -23,6 +23,10 @@ const HIDDEN_KEYS: [&str; 5] = [
     "remote_app_args",
 ];
 
+/// Settings that are maps of named options, not structs. The import adds to them key by
+/// key and keeps the saved options it does not name.
+const MAP_KEYS: [&str; 1] = ["custom_options"];
+
 /// What stands for a value that is not shown.
 const MASK: &str = "****";
 
@@ -244,8 +248,14 @@ fn merge_protocol(
         {
             continue;
         }
-        // A nested object is one setting: half of each would make no sense.
-        if let Value::Object(value) = &mut value {
+        if MAP_KEYS.contains(&key.as_str()) {
+            if let (Value::Object(file), Some(Value::Object(own))) = (&value, merged.get(&key)) {
+                let mut both = own.clone();
+                both.extend(file.clone());
+                value = Value::Object(both);
+            }
+        // Any other nested object is one setting: half of each would make no sense.
+        } else if let Value::Object(value) = &mut value {
             for login in LOGIN_KEYS {
                 match merged.get(&key).and_then(|saved| saved.get(login)) {
                     Some(own) => value.insert(login.to_owned(), own.clone()),
@@ -387,6 +397,36 @@ mod tests {
             config.key_path = Some(key.into());
         }
         conn
+    }
+
+    #[test]
+    fn map_settings_merge_by_key_and_keep_the_saved_only_keys() {
+        let options = |pairs: &[(&str, &str)]| {
+            pairs
+                .iter()
+                .map(|(k, v)| ((*k).to_owned(), (*v).to_owned()))
+                .collect::<std::collections::HashMap<_, _>>()
+        };
+        let mut saved = ssh("Web", "web.example.com");
+        let mut file = ssh("web", "web.example.com");
+        if let ProtocolConfig::Ssh(config) = &mut saved.protocol_config {
+            config.custom_options =
+                options(&[("ServerAliveInterval", "30"), ("Compression", "no")]);
+        }
+        if let ProtocolConfig::Ssh(config) = &mut file.protocol_config {
+            config.custom_options = options(&[("Compression", "yes"), ("username", "x")]);
+        }
+
+        let update = update(file, &saved, false).unwrap();
+
+        assert_eq!(
+            ssh_config(&update.connection).custom_options,
+            options(&[
+                ("ServerAliveInterval", "30"),
+                ("Compression", "yes"),
+                ("username", "x")
+            ])
+        );
     }
 
     #[test]
