@@ -1489,9 +1489,12 @@ fn parse_line(line: &str, line_no: usize) -> Result<ScriptStep, ScriptParseError
         });
     };
 
+    // `""` counts as missing: an empty regex matches at once and an empty name
+    // names nothing. Only the default of `ask` may be empty.
     let arg = |i: usize| -> Result<String, ScriptParseError> {
         tokens
             .get(i)
+            .filter(|token| !token.is_empty())
             .cloned()
             .ok_or_else(|| ScriptParseError::MissingArgument {
                 line: line_no,
@@ -2471,6 +2474,44 @@ mod tests {
             ["ask", "Name", "default", "", "v"]
         );
         assert_eq!(tokenize("  a  'b c' "), ["a", "b c"]);
+    }
+
+    #[test]
+    fn an_empty_required_argument_is_missing() {
+        for source in [
+            "stop \"\"",
+            "expect \"\"",
+            "capture \"x\" \"\"",
+            "run \"\"",
+            "ask \"\" name",
+        ] {
+            assert!(
+                matches!(
+                    parse_program(source),
+                    Err(ScriptParseError::MissingArgument { line: 1, .. })
+                ),
+                "{source}"
+            );
+        }
+        // The target of a jump has to exist, so an empty one never passes.
+        assert!(matches!(
+            parse_program(":ok\nif_goto x \"p\" ok else \"\""),
+            Err(ScriptParseError::UndefinedLabel { label }) if label.is_empty()
+        ));
+    }
+
+    #[test]
+    fn ask_keeps_an_empty_default() {
+        let program = parse_program("ask \"P\" default \"\" var").unwrap();
+        assert_eq!(
+            program.steps,
+            [ScriptStep::Ask {
+                prompt: "P".to_string(),
+                echo: true,
+                default: Some(String::new()),
+                variable: "var".to_string(),
+            }]
+        );
     }
 
     #[test]
