@@ -9608,7 +9608,7 @@ msgstr "Передача клавіатури"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Залишати скорочення виходу та повного екрана в передачі клавіатури"
+msgstr "Залишай скорочення виходу та повного екрана в передачі клавіатури"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""
@@ -11714,12 +11714,12 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:426
 msgid "Remember keyboard passthrough"
-msgstr "Запам'ятовувати наскрізне введення"
+msgstr "Запам'ятовуй передачу клавіатури"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:428
 msgid "Restore the passthrough state (Ctrl+Shift+Backspace) on the next start"
 msgstr ""
-"Відновлювати стан наскрізного введення (Ctrl+Shift+Backspace) при наступному "
+"Відновлюй стан передачі клавіатури (Ctrl+Shift+Backspace) під час наступного "
 "запуску"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:434
@@ -17493,7 +17493,7 @@ msgstr "Вийди з повноекранного режиму"
 
 #: rustconn/src/window/fullscreen_header.rs:137
 msgid "Minimize"
-msgstr "Згорнути"
+msgstr "Згорни"
 
 #. Translators: {} is a key combination such as Shift+Ctrl+Backspace.
 #: rustconn/src/window/fullscreen_header.rs:185
@@ -17501,18 +17501,18 @@ msgid ""
 "Move the pointer to the top edge to leave fullscreen, or press {} to turn "
 "keyboard passthrough off"
 msgstr ""
-"Щоб вийти з повноекранного режиму, підведіть вказівник до верхнього краю або "
-"натисніть {}, щоб вимкнути передачу клавіатури"
+"Щоб вийти з повноекранного режиму, підведи вказівник до верхнього краю або "
+"натисни {}, щоб вимкнути передачу клавіатури"
 
 #: rustconn/src/window/fullscreen_header.rs:188
 msgid "Move the pointer to the top edge to leave fullscreen"
 msgstr ""
-"Щоб вийти з повноекранного режиму, підведіть вказівник до верхнього краю"
+"Щоб вийти з повноекранного режиму, підведи вказівник до верхнього краю"
 
 #: rustconn/src/window/fullscreen_header.rs:247
 #: rustconn/src/window/fullscreen_header.rs:249
 msgid "Keep Header Bar Visible"
-msgstr "Не ховати панель заголовка"
+msgstr "Не ховай панель заголовка"
 
 #: rustconn/src/window/group_broadcast.rs:314
 msgid ""
@@ -17810,11 +17810,11 @@ msgstr "Залиш у RustConn"
 
 #: rustconn/src/window/navigation_actions.rs:319
 msgid "Keyboard passthrough enabled — shortcuts disabled"
-msgstr "Прохідний режим клавіатури увімкнено — скорочення вимкнено"
+msgstr "Передачу клавіатури увімкнено — скорочення вимкнено"
 
 #: rustconn/src/window/navigation_actions.rs:321
 msgid "Keyboard passthrough disabled — shortcuts restored"
-msgstr "Прохідний режим клавіатури вимкнено — скорочення відновлено"
+msgstr "Передачу клавіатури вимкнено — скорочення відновлено"
 
 #: rustconn/src/window/navigation_actions.rs:428
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
@@ -19549,11 +19549,11 @@ msgstr "Дублюй натискання клавіш на всі вкладк�
 
 #: rustconn/src/window/ui.rs:263
 msgid "Passthrough"
-msgstr "Прохідний режим"
+msgstr "Передача клавіатури"
 
 #: rustconn/src/window/ui.rs:271 rustconn/src/window/ui.rs:274
 msgid "Keyboard passthrough active — click to disable"
-msgstr "Прохідний режим клавіатури активний — натисни, щоб вимкнути"
+msgstr "Передача клавіатури активна — натисни, щоб вимкнути"
 
 #: rustconn/src/window/ui.rs:357
 msgid "Snippets"
