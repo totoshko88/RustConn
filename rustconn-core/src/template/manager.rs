@@ -84,6 +84,21 @@ impl TemplateManager {
         id: Uuid,
         mut updated: ConnectionTemplate,
     ) -> ConfigResult<()> {
+        updated.touch();
+        self.update_template_from_sync(id, updated)
+    }
+
+    /// [`Self::update_template`] for a version that Simple Sync brought: it keeps
+    /// the `updated_at` of the device that made the change.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::update_template`].
+    pub fn update_template_from_sync(
+        &mut self,
+        id: Uuid,
+        mut updated: ConnectionTemplate,
+    ) -> ConfigResult<()> {
         if !self.templates.contains_key(&id) {
             return Err(ConfigError::Validation {
                 field: "id".to_string(),
@@ -95,7 +110,6 @@ impl TemplateManager {
         if let Some(existing) = self.templates.get(&id) {
             updated.created_at = existing.created_at;
         }
-        updated.touch();
 
         ConfigManager::validate_template(&updated)?;
         self.templates.insert(id, updated);
