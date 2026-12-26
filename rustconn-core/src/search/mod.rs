@@ -301,6 +301,7 @@ impl SearchEngine {
             "vnc" => Ok(ProtocolType::Vnc),
             "spice" => Ok(ProtocolType::Spice),
             "telnet" => Ok(ProtocolType::Telnet),
+            "winrm" => Ok(ProtocolType::WinRm),
             "zerotrust" | "zt" => Ok(ProtocolType::ZeroTrust),
             "serial" => Ok(ProtocolType::Serial),
             "sftp" => Ok(ProtocolType::Sftp),
@@ -310,8 +311,8 @@ impl SearchEngine {
             _ => Err(SearchError::InvalidOperator {
                 operator: "protocol".to_string(),
                 reason: format!(
-                    "unknown protocol '{value}', expected ssh, rdp, vnc, \
-                     spice, telnet, zerotrust, serial, sftp, kubernetes, mosh, or web"
+                    "unknown protocol '{value}', expected ssh, rdp, vnc, spice, \
+                     telnet, winrm, zerotrust, serial, sftp, kubernetes, mosh, or web"
                 ),
             }),
         }
@@ -1114,6 +1115,16 @@ mod tests {
         let query = SearchEngine::parse_query("protocol:ssh tag:prod server").unwrap();
         assert_eq!(query.text, "server");
         assert_eq!(query.filters.len(), 2);
+    }
+
+    #[test]
+    fn test_parse_query_with_winrm_protocol_filter() {
+        let query = SearchEngine::parse_query("group:servers protocol:winrm").unwrap();
+        assert_eq!(query.text, "");
+        assert!(matches!(
+            query.filters[1],
+            SearchFilter::Protocol(ProtocolType::WinRm)
+        ));
     }
 
     #[test]
