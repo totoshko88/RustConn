@@ -60,7 +60,7 @@ use gtk4::{gdk, glib};
 use libadwaita as adw;
 
 use crate::embedded_toolbar_overflow::contains_active_menu;
-use crate::i18n::i18n;
+use crate::i18n::{i18n, i18n_f};
 use crate::terminal::TerminalNotebook;
 use crate::window::panel_layout::PanelLayout;
 
@@ -164,11 +164,28 @@ pub fn add_window_buttons(header_bar: &adw::HeaderBar, window: &adw::Application
 
 /// How to leave fullscreen while no shortcut does it: keyboard passthrough sends F11
 /// to the session, unless it is one of the exceptions. `None` when one does.
+///
+/// Names the live Toggle Keyboard Passthrough accelerator as the way out without a
+/// pointer: it stays a passthrough exception, and turning passthrough off gives F11
+/// back.
 pub fn pointer_hint(window: &impl IsA<gtk4::Window>) -> Option<String> {
     let app = window.application()?;
-    app.accels_for_action("win.toggle-fullscreen")
-        .is_empty()
-        .then(|| i18n("Move the pointer to the top edge to leave fullscreen"))
+    if !app.accels_for_action("win.toggle-fullscreen").is_empty() {
+        return None;
+    }
+    let toggle_key = app
+        .accels_for_action("win.toggle-passthrough")
+        .first()
+        .and_then(|accel| gtk4::accelerator_parse(accel.as_str()))
+        .map(|(key, mods)| gtk4::accelerator_get_label(key, mods));
+    Some(match toggle_key {
+        Some(key) => i18n_f(
+            // Translators: {} is a key combination such as Shift+Ctrl+Backspace.
+            "Move the pointer to the top edge to leave fullscreen, or press {} to turn keyboard passthrough off",
+            &[key.as_str()],
+        ),
+        None => i18n("Move the pointer to the top edge to leave fullscreen"),
+    })
 }
 
 /// Whether a `gtk-decoration-layout` string such as
