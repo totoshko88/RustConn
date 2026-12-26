@@ -765,4 +765,36 @@ mod tests {
             assert!(!is_ctrl_d(gdk::Key::d, M::CONTROL_MASK | extra));
         }
     }
+
+    // The Welcome page is rebuilt each time the last tab closes; each one must
+    // get the Ctrl+D controller, or the key is lost while focus is in the page.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn every_welcome_page_gets_the_ctrl_d_controller() {
+        use gtk4::prelude::*;
+        use libadwaita as adw;
+
+        use crate::terminal::{TabPageContainer, TerminalNotebook};
+
+        if adw::init().is_err() {
+            return;
+        }
+        let has_controller = |widget: &gtk4::Widget| {
+            let list = widget.observe_controllers();
+            (0..list.n_items())
+                .filter_map(|n| list.item(n).and_downcast::<gtk4::EventController>())
+                .any(|c| c.name().as_deref() == Some(super::CTRL_D_CLOSE))
+        };
+        let notebook = TerminalNotebook::new(true);
+        let tab_view = &notebook.tab_view;
+        let first = tab_view.nth_page(0).child();
+        assert!(TabPageContainer::is_welcome(&first));
+        assert!(has_controller(&first), "startup Welcome page");
+
+        tab_view.close_page(&tab_view.nth_page(0));
+        TerminalNotebook::append_welcome_page(tab_view);
+        let again = tab_view.nth_page(tab_view.n_pages() - 1).child();
+        assert!(TabPageContainer::is_welcome(&again));
+        assert!(has_controller(&again), "re-created Welcome page");
+    }
 }
