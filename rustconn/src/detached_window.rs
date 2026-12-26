@@ -194,16 +194,16 @@ impl DetachedSessionWindow {
 
         // The header is hidden in fullscreen, so say how to get out. A toast, not
         // a banner: it is a hint, not a state.
-        // ponytail: names F11 as shipped; a rebinding is not followed.
         {
             let toast_overlay = toast_overlay.downgrade();
             window.connect_fullscreened_notify(move |win| {
                 if win.is_fullscreen()
                     && let Some(overlay) = toast_overlay.upgrade()
                 {
-                    overlay.add_toast(crate::toast::plain_toast(&i18n(
-                        "Press F11 to leave fullscreen",
-                    )));
+                    let hint = fullscreen_header::pointer_hint(win)
+                        // ponytail: names F11 as shipped; a rebinding is not followed.
+                        .unwrap_or_else(|| i18n("Press F11 to leave fullscreen"));
+                    overlay.add_toast(crate::toast::plain_toast(&hint));
                 }
             });
         }

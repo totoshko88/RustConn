@@ -3,6 +3,65 @@
 //! Extracted from `window/mod.rs` to reduce module complexity.
 
 use super::*;
+use crate::i18n::i18n;
+
+/// Says once that keyboard passthrough now sends Ctrl+Q and F11 to the session, with
+/// a button that keeps them in RustConn as before 0.30.1.
+fn show_passthrough_notice(
+    window: &adw::ApplicationWindow,
+    state: &SharedAppState,
+    overlay: &crate::toast::ToastOverlay,
+) {
+    if !with_state(state, |s| {
+        s.settings().keybindings.needs_passthrough_notice()
+    }) {
+        return;
+    }
+    update_keybindings(state, |keybindings| {
+        keybindings.passthrough_notice_shown = true;
+    });
+    let title = i18n("Ctrl+Q and F11 now go to the session");
+    let toast = crate::toast::plain_toast(&title);
+    // A toast's own title is cut off in a narrow window, next to a button.
+    let label = gtk4::Label::builder()
+        .label(&title)
+        .css_classes(["heading"])
+        .wrap(true)
+        .natural_wrap_mode(gtk4::NaturalWrapMode::None)
+        .xalign(0.0)
+        .build();
+    toast.set_custom_title(Some(&label));
+    toast.set_timeout(0);
+    toast.set_button_label(Some(&i18n("Keep in RustConn")));
+    let window = window.downgrade();
+    let state = state.clone();
+    toast.connect_button_clicked(move |_| {
+        update_keybindings(&state, |keybindings| {
+            keybindings.set_keeps_quit_and_fullscreen(true);
+        });
+        if crate::app::passthrough_active()
+            && let Some(app) = window
+                .upgrade()
+                .and_then(|w| w.application())
+                .and_downcast::<adw::Application>()
+        {
+            crate::app::set_passthrough(&app, &state, true);
+        }
+    });
+    overlay.widget().add_toast(toast);
+}
+
+/// Changes the keybinding settings and saves them.
+fn update_keybindings(
+    state: &SharedAppState,
+    change: impl FnOnce(&mut rustconn_core::config::keybindings::KeybindingSettings),
+) {
+    let mut state = state.borrow_mut();
+    change(&mut state.settings_mut().keybindings);
+    if let Err(e) = state.save_settings() {
+        tracing::warn!(error = %e, "Failed to save the keyboard passthrough settings");
+    }
+}
 
 impl MainWindow {
     pub(crate) fn setup_navigation_actions(
@@ -197,8 +256,8 @@ impl MainWindow {
         window.add_action(&show_welcome_action);
 
         // Toggle keyboard passthrough mode (stateful)
-        // When enabled, all keybindings except quit/fullscreen/passthrough-toggle
-        // are disabled so keys pass through to VTE terminal or embedded viewer.
+        // When enabled, all keybindings except the toggle itself are disabled so
+        // keys pass through to VTE terminal or embedded viewer.
         let toggle_passthrough_action =
             gio::SimpleAction::new_stateful("toggle-passthrough", None, &false.to_variant());
         let window_weak = window.downgrade();
@@ -247,19 +306,45 @@ impl MainWindow {
                     crate::i18n::i18n("Keyboard passthrough disabled — shortcuts restored")
                 };
                 toast_overlay_clone.show_toast(&message);
+                if win.is_fullscreen()
+                    && let Some(hint) = super::fullscreen_header::pointer_hint(&win)
+                {
+                    toast_overlay_clone.show_toast(&hint);
+                }
+                // Last: it stays until it is dismissed, and holds back the toasts
+                // queued after it.
+                if new_state {
+                    show_passthrough_notice(&win, &state_clone, &toast_overlay_clone);
+                }
             }
         });
         window.add_action(&toggle_passthrough_action);
 
+        // Fullscreen hides the header, and in passthrough F11 does not bring it back.
+        let toast_for_fullscreen = self.toast_overlay.clone();
+        window.connect_fullscreened_notify(move |win| {
+            if win.is_fullscreen()
+                && let Some(hint) = super::fullscreen_header::pointer_hint(win)
+            {
+                let toast = crate::toast::plain_toast(&hint);
+                // Shown even while the passthrough notice waits to be dismissed.
+                toast.set_priority(adw::ToastPriority::High);
+                toast_for_fullscreen.widget().add_toast(toast);
+            }
+        });
+
         // Restore saved passthrough state from the previous session. If the
         // user had passthrough active at last close, re-engage it now so the
-        // mode survives a restart (issue #274 follow-up). The action is
-        // already on the window so we can activate it normally.
-        {
-            let saved_passthrough = with_state(state, |s| s.settings().ui.keyboard_passthrough);
-            if saved_passthrough {
-                toggle_passthrough_action.activate(None);
-            }
+        // mode survives a restart (issue #274 follow-up). Only once the window is
+        // up: the shortcuts are registered after this, which undid it, and a toast
+        // added earlier never times out.
+        if with_state(state, |s| s.settings().ui.keyboard_passthrough) {
+            let pending = std::cell::Cell::new(Some(toggle_passthrough_action));
+            window.connect_map(move |_| {
+                if let Some(action) = pending.take() {
+                    glib::idle_add_local_once(move || action.activate(None));
+                }
+            });
         }
 
         // Toggle cluster broadcast mode (stateful, per active tab's cluster).

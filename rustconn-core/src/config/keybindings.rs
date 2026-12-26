@@ -23,10 +23,15 @@ pub struct KeybindingSettings {
     /// Actions that remain active even in passthrough mode.
     ///
     /// When passthrough is enabled, all keybindings are disabled except those
-    /// listed here. Defaults to the passthrough toggle itself, quit, and fullscreen.
+    /// listed here. Defaults to the passthrough toggle alone.
     #[serde(default = "default_passthrough_exceptions")]
     #[serde(skip_serializing_if = "is_default_passthrough_exceptions")]
     pub passthrough_exceptions: Vec<String>,
+
+    /// Whether the notice that Quit and Fullscreen go to the session in passthrough
+    /// mode was shown. It is shown once.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub passthrough_notice_shown: bool,
 }
 
 impl Default for KeybindingSettings {
@@ -34,18 +39,23 @@ impl Default for KeybindingSettings {
         Self {
             overrides: HashMap::new(),
             passthrough_exceptions: default_passthrough_exceptions(),
+            passthrough_notice_shown: false,
         }
     }
 }
 
+/// The actions that stayed active in passthrough mode by default up to 0.30, next
+/// to the toggle.
+const QUIT_AND_FULLSCREEN: [&str; 2] = ["app.quit", "win.toggle-fullscreen"];
+
 /// Default actions that remain active in passthrough mode.
+///
+/// Only the toggle itself: Ctrl+Q and F11 belong to the session too, and
+/// both stay reachable from the window's own controls. See
+/// [`KeybindingSettings::set_keeps_quit_and_fullscreen`] to keep them.
 #[must_use]
 pub fn default_passthrough_exceptions() -> Vec<String> {
-    vec![
-        "win.toggle-passthrough".into(),
-        "app.quit".into(),
-        "win.toggle-fullscreen".into(),
-    ]
+    vec!["win.toggle-passthrough".into()]
 }
 
 /// Returns `true` if the list matches the default passthrough exceptions (for serde skip).
@@ -186,6 +196,36 @@ impl KeybindingSettings {
     /// Resets a single action to its default binding.
     pub fn reset(&mut self, action: &str) {
         self.overrides.remove(action);
+    }
+
+    /// Whether Quit and Fullscreen keep their shortcuts in passthrough mode.
+    #[must_use]
+    pub fn keeps_quit_and_fullscreen(&self) -> bool {
+        QUIT_AND_FULLSCREEN
+            .iter()
+            .all(|action| self.passthrough_exceptions.iter().any(|e| e == action))
+    }
+
+    /// Adds Quit and Fullscreen to [`Self::passthrough_exceptions`], or takes them
+    /// out. A list that already matches `keep` is left as it is, one that names only
+    /// one of the two included.
+    pub fn set_keeps_quit_and_fullscreen(&mut self, keep: bool) {
+        if self.keeps_quit_and_fullscreen() == keep {
+            return;
+        }
+        self.passthrough_exceptions
+            .retain(|e| !QUIT_AND_FULLSCREEN.contains(&e.as_str()));
+        if keep {
+            self.passthrough_exceptions
+                .extend(QUIT_AND_FULLSCREEN.map(String::from));
+        }
+    }
+
+    /// Whether to show the notice now that passthrough mode is on. The caller sets
+    /// [`Self::passthrough_notice_shown`] once it did.
+    #[must_use]
+    pub fn needs_passthrough_notice(&self) -> bool {
+        !self.passthrough_notice_shown && !self.keeps_quit_and_fullscreen()
     }
 
     /// Resets all overrides.
@@ -653,11 +693,52 @@ pub fn is_valid_accelerator(accel: &str) -> bool {
 mod tests {
     use super::*;
 
-    /// Keyboard passthrough keeps its toggle, quit and fullscreen active, also
-    /// for a settings file that never named the exceptions.
+    /// Keyboard passthrough sends every shortcut to the session but its own
+    /// toggle, also for a settings file that never named the exceptions.
     #[test]
-    fn passthrough_keeps_toggle_quit_and_fullscreen() {
+    fn passthrough_keeps_only_its_toggle() {
         let settings: KeybindingSettings = toml::from_str("").unwrap();
+        assert_eq!(settings.passthrough_exceptions, ["win.toggle-passthrough"]);
+        assert!(
+            default_keybindings()
+                .iter()
+                .any(|def| def.action == "win.toggle-passthrough")
+        );
+    }
+
+    /// The list a user wrote out while it was the default is theirs: it survives a
+    /// load and a save, and still keeps Quit and Fullscreen.
+    #[test]
+    fn an_explicit_list_with_quit_and_fullscreen_survives_a_round_trip() {
+        let written = "passthrough_exceptions = [\"win.toggle-passthrough\", \"app.quit\", \"win.toggle-fullscreen\"]\n";
+        let settings: KeybindingSettings = toml::from_str(written).unwrap();
+        assert!(settings.keeps_quit_and_fullscreen());
+
+        let saved = toml::to_string(&settings).unwrap();
+        assert!(saved.contains("app.quit"), "{saved}");
+        let loaded: KeybindingSettings = toml::from_str(&saved).unwrap();
+        assert_eq!(loaded, settings);
+    }
+
+    #[test]
+    fn the_passthrough_notice_is_due_once_and_only_when_something_changed() {
+        let mut settings = KeybindingSettings::default();
+        assert!(settings.needs_passthrough_notice());
+        settings.set_keeps_quit_and_fullscreen(true);
+        assert!(!settings.needs_passthrough_notice());
+
+        settings.set_keeps_quit_and_fullscreen(false);
+        settings.passthrough_notice_shown = true;
+        let saved = toml::to_string(&settings).unwrap();
+        let loaded: KeybindingSettings = toml::from_str(&saved).unwrap();
+        assert!(!loaded.needs_passthrough_notice(), "{saved}");
+    }
+
+    #[test]
+    fn quit_and_fullscreen_are_added_and_taken_out_together() {
+        let mut settings = KeybindingSettings::default();
+        assert!(!settings.keeps_quit_and_fullscreen());
+        settings.set_keeps_quit_and_fullscreen(true);
         assert_eq!(
             settings.passthrough_exceptions,
             [
@@ -666,11 +747,14 @@ mod tests {
                 "win.toggle-fullscreen"
             ]
         );
-        assert!(
-            default_keybindings()
-                .iter()
-                .any(|def| def.action == "win.toggle-passthrough")
-        );
+        settings.set_keeps_quit_and_fullscreen(false);
+        assert_eq!(settings, KeybindingSettings::default());
+
+        // A list of the user's own is not touched by a value it already has.
+        settings.passthrough_exceptions = vec!["app.quit".into(), "app.lock".into()];
+        let own = settings.clone();
+        settings.set_keeps_quit_and_fullscreen(false);
+        assert_eq!(settings, own);
     }
 
     #[test]
