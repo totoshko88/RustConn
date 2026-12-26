@@ -216,9 +216,10 @@ impl TerminalNotebook {
             {
                 window.disconnect(handler);
             }
-            if let Some(viewer) = viewer.upgrade()
-                && !passthrough.get()
-            {
+            // In passthrough too: the next session to get the focus asks again,
+            // and once this window has no focused session nothing else would give
+            // the shortcuts of a detached window's surface back.
+            if let Some(viewer) = viewer.upgrade() {
                 set_system_shortcuts_inhibited(&viewer, false);
             }
             if !passthrough.get() {
