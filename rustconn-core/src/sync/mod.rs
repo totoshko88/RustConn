@@ -58,6 +58,6 @@ pub use inventory::{
 };
 pub use manager::{GroupSyncState, SyncManager, SyncReport};
 pub use settings::{SyncMode, SyncSettings};
-pub use tombstone::{SyncEntityType, Tombstone, cleanup_tombstones};
+pub use tombstone::{SyncEntityType, Tombstone, adopt_remote_tombstones, cleanup_tombstones};
 pub use variable_template::VariableTemplate;
 pub use watcher::SyncFileWatcher;

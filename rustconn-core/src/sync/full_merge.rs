@@ -344,6 +344,49 @@ mod tests {
         assert!(!has_unpublished_changes(&local, &remote));
     }
 
+    /// Device A keeps tombstones 90 days, device B 30. A 60-day-old tombstone
+    /// must not make the two devices rewrite the shared file at every import.
+    #[test]
+    fn mixed_retention_devices_settle_without_ping_pong() {
+        use super::super::tombstone::adopt_remote_tombstones;
+        let old = Tombstone::with_deleted_at(
+            SyncEntityType::Connection,
+            Uuid::new_v4(),
+            Utc::now() - Duration::days(60),
+        );
+        let (mut a, mut b) = (vec![old.clone()], vec![]);
+        let (ret_a, ret_b) = (90, 30);
+        let mut file = vec![old];
+        let mut exports = 0;
+        for round in 0..6 {
+            let (own, ret) = if round % 2 == 0 {
+                (&mut b, ret_b)
+            } else {
+                (&mut a, ret_a)
+            };
+            let changed = adopt_remote_tombstones(own, &file, ret);
+            let mut local = empty_local();
+            local.tombstones.clone_from(own);
+            let mut remote = empty_remote(Uuid::new_v4());
+            remote.tombstones.clone_from(&file);
+            if changed || has_unpublished_changes(&local, &remote) {
+                exports += 1;
+                file.clone_from(own);
+            }
+        }
+        // B imports (nothing to publish), A imports and publishes its tombstone
+        // once; afterwards nobody rewrites the file again.
+        assert!(exports <= 1, "ping-pong: {exports} exports in 6 imports");
+        // A real unpublished deletion on B is still published.
+        let fresh = Tombstone::new(SyncEntityType::Connection, Uuid::new_v4());
+        b.push(fresh);
+        let mut local = empty_local();
+        local.tombstones.clone_from(&b);
+        let mut remote = empty_remote(Uuid::new_v4());
+        remote.tombstones.clone_from(&file);
+        assert!(has_unpublished_changes(&local, &remote));
+    }
+
     #[test]
     fn new_remote_connection_creates_locally() {
         let local = empty_local();

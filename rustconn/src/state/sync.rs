@@ -487,18 +487,11 @@ impl AppState {
         // without the deletions another device recorded, a third device would
         // never learn of them. Carrying the union forward guarantees
         // propagation; retention cleanup bounds the set.
-        let tomb_before = self.tombstones.len();
-        self.merge_remote_tombstones(&remote.tombstones);
-        let added_tombstones = self.tombstones.len() != tomb_before;
-
-        let pruned = rustconn_core::sync::cleanup_tombstones(
-            &self.tombstones,
+        let tombstones_changed = rustconn_core::sync::adopt_remote_tombstones(
+            &mut self.tombstones,
+            &remote.tombstones,
             self.retention_days_for_sync(),
         );
-        let pruned_tombstones = pruned.len() != self.tombstones.len();
-        self.tombstones = pruned;
-
-        let tombstones_changed = added_tombstones || pruned_tombstones;
         if tombstones_changed {
             self.persist_tombstones();
         }
@@ -527,24 +520,6 @@ impl AppState {
     /// Tombstone retention window (days) from sync settings.
     fn retention_days_for_sync(&self) -> u32 {
         self.settings.sync.tombstone_retention_days
-    }
-
-    /// Merges remote tombstones into the local set, de-duplicating by
-    /// `(entity_type, id)` and keeping the latest `deleted_at`.
-    fn merge_remote_tombstones(&mut self, remote: &[Tombstone]) {
-        for rt in remote {
-            if let Some(existing) = self
-                .tombstones
-                .iter_mut()
-                .find(|t| t.entity_type == rt.entity_type && t.id == rt.id)
-            {
-                if rt.deleted_at > existing.deleted_at {
-                    existing.deleted_at = rt.deleted_at;
-                }
-            } else {
-                self.tombstones.push(rt.clone());
-            }
-        }
     }
 
     /// Applies a [`FullMergeResult`] to local data using `remote` as the source

@@ -4124,6 +4124,23 @@ fn import_update_changes_only_the_same_connection_and_says_what() {
     let again = import(&["--update"]);
     assert!(again.contains("already up to date"), "{again}");
     assert!(again.contains("Saved connections updated: 0"), "{again}");
+
+    // The copy of the first update stays, and a later update says so.
+    assert!(
+        done.contains("Copy of the connections before the update:"),
+        "{done}"
+    );
+    let backup = config_dir.join("connections.toml.pre-import-update.bak");
+    let first_copy = std::fs::read(&backup).expect("copy of the first update");
+    std::fs::write(
+        &file,
+        "Host web\n  HostName 10.0.0.1\n  User root\n  ForwardX11 yes\n",
+    )
+    .expect("write");
+    let later = import(&["--update"]);
+    assert!(later.contains("Saved connections updated: 1"), "{later}");
+    assert!(later.contains("Kept the older copy"), "{later}");
+    assert_eq!(std::fs::read(&backup).expect("copy"), first_copy);
 }
 
 /// The list of changes never prints a password that stands in the client arguments,

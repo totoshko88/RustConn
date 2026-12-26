@@ -3,6 +3,7 @@
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
+use rustconn_core::config::BackupStatus;
 use rustconn_core::import::{
     ImportPreview, ImportResult, MergeStrategy, NotUpdated, PreviewConnection, PreviewKind,
 };
@@ -549,9 +550,9 @@ fn exact_match(matches: &[PreviewConnection], id: Uuid) -> Option<Uuid> {
         .and_then(|entry| entry.existing_id)
 }
 
-/// Keeps a copy of `connections.toml` before the first `--update` rewrites it, so a
-/// wrong update can be undone by hand. A copy that already exists is the older
-/// state and is kept as it is.
+/// Keeps a copy of `connections.toml` before an `--update` rewrites it, so a wrong
+/// update can be undone by hand. A copy that already exists is the older state and
+/// is kept as it is; the message says which of the two this run has.
 fn back_up_before_update(
     config_manager: &rustconn_core::config::ConfigManager,
     updated: usize,
@@ -559,13 +560,20 @@ fn back_up_before_update(
     if updated == 0 {
         return Ok(());
     }
-    let backup = config_manager
-        .backup_connections_file("pre-import-update")
+    let (backup, status) = config_manager
+        .backup_connections_file_status("pre-import-update")
         .map_err(|e| CliError::Config(format!("Failed to back up the connections: {e}")))?;
-    println!(
-        "  Copy of the connections before the update: {}",
-        backup.display()
-    );
+    match status {
+        BackupStatus::Created => println!(
+            "  Copy of the connections before the update: {}",
+            backup.display()
+        ),
+        BackupStatus::KeptOlder => println!(
+            "  Kept the older copy of the connections, from before an earlier update: {}",
+            backup.display()
+        ),
+        BackupStatus::NothingToBackUp => {}
+    }
     Ok(())
 }
 
