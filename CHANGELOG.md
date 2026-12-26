@@ -5,6 +5,17 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **Keyboard passthrough captures everything but Ctrl+Shift+Backspace** - Ctrl+Q and F11 now reach the session too, and terminals and embedded web pages ask the desktop for Alt+Tab and Super as RDP and VNC sessions do. Ctrl+Shift+C and Ctrl+Shift+V still copy and paste in a terminal, which could only receive them as Ctrl+C and Ctrl+V. **Keep Quit and Fullscreen shortcuts in passthrough**, in **Settings > Interface > Keyboard Shortcuts**, brings the old behaviour back, and a message with the same choice is shown once, the first time passthrough is on. In fullscreen, a message says how to leave it while F11 goes to the session. **API change:** `rustconn_core::default_passthrough_exceptions` returns the toggle alone, and `KeybindingSettings` gains the public field `passthrough_notice_shown`. (`rustconn-core/src/config/keybindings.rs`, `rustconn/src/terminal/`, `rustconn/src/window/navigation_actions.rs`, `rustconn/src/dialogs/settings/keybindings_tab.rs`)
+- **The sidebar opens over the session in fullscreen** - it used to take its width from the session, which resized a remote desktop. It closes on a click beside it, on Escape and when you pick a tab or a connection, not when a session reconnects or opens by itself, and leaving fullscreen puts it back as it was. (`rustconn/src/window/fullscreen_header.rs`)
+
+### Fixed
+
+- **Remembered keyboard passthrough takes the shortcuts at the start too** - with **Remember keyboard passthrough** on, RustConn started with the Passthrough button shown but every shortcut still active, until passthrough was turned off and on again. (`rustconn/src/window/navigation_actions.rs`)
+
 ## [0.30.0] - 2026-12-26
 
 ### Added

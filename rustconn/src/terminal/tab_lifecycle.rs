@@ -347,6 +347,7 @@ impl TerminalNotebook {
         // suspend/restore (and the `terminal_passthrough_ctrl` setting) is
         // decided by the listener wired via `set_on_terminal_focus`.
         self.attach_focus_passthrough(&terminal);
+        self.attach_passthrough_inhibit(&terminal);
 
         // A new tab has no history above its first connection.
         self.arm_automation(session_id, &terminal, automation, global_variables, None);
@@ -793,6 +794,7 @@ impl TerminalNotebook {
         widget.connect_committed(self.established_marker(session_id));
         // #197: suspend single-Ctrl accelerators while the viewer has focus.
         self.attach_focus_passthrough(widget.widget());
+        self.attach_passthrough_inhibit(widget.widget());
 
         let container = GtkBox::new(Orientation::Vertical, 0);
         container.set_hexpand(true);

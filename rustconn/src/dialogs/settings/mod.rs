@@ -200,6 +200,7 @@ pub struct SettingsDialog {
     // Keybinding settings
     keybindings_overrides: Rc<RefCell<rustconn_core::config::keybindings::KeybindingSettings>>,
     keybindings_accel_labels: keybindings_tab::AccelLabels,
+    keybindings_keep_row: adw::SwitchRow,
     keybindings_page: adw::PreferencesPage,
     // Global highlight rules
     highlight_rules_list: HighlightRulesList,
@@ -354,8 +355,12 @@ impl SettingsDialog {
         let clients_page = create_clients_page();
         mark("clients_page");
 
-        let (keybindings_page, keybindings_overrides, keybindings_accel_labels) =
-            create_keybindings_page();
+        let (
+            keybindings_page,
+            keybindings_overrides,
+            keybindings_accel_labels,
+            keybindings_keep_row,
+        ) = create_keybindings_page();
         mark("keybindings_page");
 
         let monitoring_widgets = MonitoringPageWidgets::new();
@@ -838,6 +843,7 @@ impl SettingsDialog {
             monitoring_widgets,
             keybindings_overrides,
             keybindings_accel_labels,
+            keybindings_keep_row,
             keybindings_page,
             highlight_rules_list,
             highlight_rules,
@@ -1482,6 +1488,7 @@ impl SettingsDialog {
         load_keybinding_settings(
             &self.keybindings_accel_labels,
             &self.keybindings_overrides,
+            &self.keybindings_keep_row,
             &settings.keybindings,
         );
 

@@ -42,12 +42,15 @@
 //! buttons, the counterparts of those on Remote Desktop Connection's connection
 //! bar. The merged row has no window controls in fullscreen, and a header bar
 //! has only those of the desktop's button layout, which on GNOME is Close alone,
-//! so Minimize is added wherever there is no native one; and leaving does not
-//! depend on knowing F11 or finding the menu entry.
+//! so Minimize is added wherever there is no native one; and leaving must not
+//! depend on F11, which keyboard passthrough sends to the session.
 //!
 //! The sidebar has a header bar of its own, which this revealer does not hold,
 //! so entering fullscreen hides the sidebar too and leaving it brings the
-//! sidebar back only if it was shown before. F9 still reveals it meanwhile.
+//! sidebar back only if it was shown before. Meanwhile the header's sidebar
+//! button and F9 still show it, laid over the session instead of beside it, for
+//! the same reason the chrome overlays it; it closes on a click beside it, on
+//! Escape and when the user picks a tab or a connection.
 
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
@@ -159,6 +162,15 @@ pub fn add_window_buttons(header_bar: &adw::HeaderBar, window: &adw::Application
     header_bar.connect_visible_notify(move |_| update());
 }
 
+/// How to leave fullscreen while no shortcut does it: keyboard passthrough sends F11
+/// to the session, unless it is one of the exceptions. `None` when one does.
+pub fn pointer_hint(window: &impl IsA<gtk4::Window>) -> Option<String> {
+    let app = window.application()?;
+    app.accels_for_action("win.toggle-fullscreen")
+        .is_empty()
+        .then(|| i18n("Move the pointer to the top edge to leave fullscreen"))
+}
+
 /// Whether a `gtk-decoration-layout` string such as
 /// `appmenu:minimize,maximize,close` has a minimize button.
 fn layout_has_minimize(layout: &str) -> bool {
@@ -258,19 +270,88 @@ impl Chrome {
 /// action, so every path into fullscreen is covered — `win.toggle-fullscreen`,
 /// F11 and a window-manager fullscreen alike. The current state is applied once
 /// here as well, in case the window is already fullscreen.
+///
+/// `collapsing_tiers` comes from [`add_collapsing_tiers`].
 pub(super) fn install(
     window: &adw::ApplicationWindow,
     toolbar_view: &adw::ToolbarView,
     split_view: &adw::OverlaySplitView,
+    collapsing_tiers: [adw::Breakpoint; COLLAPSING_TIERS.len()],
     chrome: Chrome,
     menu_button: &gtk4::MenuButton,
     notebook: &TerminalNotebook,
 ) {
     let sidebar = Sidebar {
         split_view: split_view.downgrade(),
+        collapsing_tiers,
         shown_before: Cell::new(None),
     };
     let state = install_chrome(window, toolbar_view, chrome, menu_button, Some(sidebar));
+
+    watch_user_input(window);
+
+    // A breakpoint that starts or stops applying resets `collapsed`, and the
+    // window gets its fullscreen size only after `fullscreened` changed.
+    {
+        let state = Rc::clone(&state);
+        window.connect_current_breakpoint_notify(move |window| {
+            if let Some(sidebar) = &state.sidebar {
+                sidebar.sync(window);
+            }
+        });
+    }
+
+    // Opening the sidebar over the session takes the keyboard along, so its rows
+    // can be reached and Escape closes it instead of going to the session;
+    // closing it gives the keyboard back to the session. Not to whatever had it
+    // when the sidebar opened: a click on the header's sidebar button takes it.
+    let session_focus = Rc::new(glib::WeakRef::<gtk4::Widget>::new());
+    {
+        let session_focus = Rc::clone(&session_focus);
+        let content = split_view.content().map(|content| content.downgrade());
+        let chrome = state.revealer.downgrade();
+        window.connect_focus_widget_notify(move |window| {
+            let within = |focus: &gtk4::Widget, widget: Option<gtk4::Widget>| {
+                widget.is_some_and(|widget| focus.is_ancestor(&widget))
+            };
+            if let Some(focus) = GtkWindowExt::focus(window)
+                && within(&focus, content.as_ref().and_then(glib::WeakRef::upgrade))
+                && !within(&focus, chrome.upgrade().map(Cast::upcast))
+            {
+                session_focus.set(Some(&focus));
+            }
+        });
+    }
+    {
+        let state = Rc::clone(&state);
+        split_view.connect_show_sidebar_notify(move |split_view| {
+            let Some(window) = state.window.upgrade() else {
+                return;
+            };
+            if !window.is_fullscreen() {
+                return;
+            }
+            let focus = GtkWindowExt::focus(&window);
+            let within = |widget: Option<gtk4::Widget>| {
+                widget
+                    .zip(focus.as_ref())
+                    .is_some_and(|(widget, focus)| focus.is_ancestor(&widget))
+            };
+            let in_sidebar = within(split_view.sidebar());
+            if split_view.shows_sidebar() {
+                if !in_sidebar {
+                    let _ = WidgetExt::activate_action(&window, "win.focus-sidebar", None);
+                }
+            } else if (in_sidebar
+                || focus.is_none()
+                || within(Some(state.revealer.clone().upcast())))
+                && let Some(session) = session_focus.upgrade()
+                && session.is_mapped()
+            {
+                session.grab_focus();
+            }
+        });
+    }
 
     // The tab context menu is the tab view's own popover, not a menu button,
     // so `contains_active_menu` cannot see it. The view announces it instead:
@@ -288,12 +369,112 @@ pub(super) fn install(
 
     // A tab switch shows the chrome for a moment. Switching from the keyboard
     // in fullscreen would otherwise give no sign of which tab is now selected.
+    // The sidebar goes away with it when the user picked the tab, not when a
+    // session reconnects or opens by itself.
     notebook.tab_view().connect_selected_page_notify(move |_| {
         if state.is_fullscreen() {
+            if let Some(sidebar) = &state.sidebar
+                && user_is_acting()
+            {
+                sidebar.hide();
+            }
             state.show(true);
             state.schedule_hide(TAB_SWITCH_LINGER);
         }
     });
+}
+
+/// The widest widths, in sp, of the window's breakpoints that lay the sidebar over
+/// the content: medium, narrow and phone.
+const COLLAPSING_TIERS: [f64; 3] = [820.0, 600.0, 480.0];
+
+/// Adds those breakpoints to `window`, with what each does to the sidebar and to
+/// the header bar's `title`.
+///
+/// Fullscreen lays the sidebar over the content as well, so [`install`] has to know
+/// them all: a tier that collapses the sidebar belongs in [`COLLAPSING_TIERS`]. They
+/// are added widest first, because the last one whose condition holds applies.
+pub(super) fn add_collapsing_tiers(
+    window: &adw::ApplicationWindow,
+    split_view: &adw::OverlaySplitView,
+    title: Option<&gtk4::Widget>,
+) -> [adw::Breakpoint; COLLAPSING_TIERS.len()] {
+    COLLAPSING_TIERS.map(|width| {
+        let tier = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+            adw::BreakpointConditionLengthType::MaxWidth,
+            width,
+            adw::LengthUnit::Sp,
+        ));
+        tier.add_setter(split_view, "collapsed", Some(&true.to_value()));
+        tier.add_setter(split_view, "pin-sidebar", Some(&false.to_value()));
+        tier.add_setter(split_view, "show-sidebar", Some(&false.to_value()));
+        if let Some(title) = title {
+            tier.add_setter(title, "visible", Some(&false.to_value()));
+        }
+        window.add_breakpoint(tier.clone());
+        tier
+    })
+}
+
+thread_local! {
+    /// Set while a click or key press in the main window is handled.
+    static USER_INPUT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Whether what runs now follows directly from a click or key press in the main
+/// window, and not from a session, a timer or another process.
+fn user_is_acting() -> bool {
+    USER_INPUT.get()
+}
+
+/// Keeps [`user_is_acting`] up to date for `window`.
+fn watch_user_input(window: &adw::ApplicationWindow) {
+    let input = gtk4::EventControllerLegacy::new();
+    input.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    input.connect_event(|_, event| {
+        if matches!(
+            event.event_type(),
+            gdk::EventType::ButtonPress
+                | gdk::EventType::ButtonRelease
+                | gdk::EventType::KeyPress
+                | gdk::EventType::KeyRelease
+                | gdk::EventType::TouchBegin
+                | gdk::EventType::TouchEnd
+        ) {
+            USER_INPUT.set(true);
+            // Runs before anything else the main loop has to do next.
+            glib::idle_add_local_full(glib::Priority::HIGH, || {
+                USER_INPUT.set(false);
+                glib::ControlFlow::Break
+            });
+        }
+        glib::Propagation::Proceed
+    });
+    // The controller added last sees an event first, and the one that makes
+    // shortcuts work in a non-Latin layout is added once the window is built.
+    let window = window.downgrade();
+    glib::idle_add_local_once(move || {
+        if let Some(window) = window.upgrade() {
+            window.add_controller(input);
+        }
+    });
+}
+
+/// Closes the sidebar that `widget` is in when it lies over a fullscreen session and
+/// the user has just picked a connection: its session is what they want to see.
+pub(super) fn close_sidebar_for_session(widget: &impl IsA<gtk4::Widget>) {
+    let fullscreen = widget
+        .root()
+        .and_downcast::<gtk4::Window>()
+        .is_some_and(|window| window.is_fullscreen());
+    if fullscreen
+        && user_is_acting()
+        && let Some(split_view) = widget
+            .ancestor(adw::OverlaySplitView::static_type())
+            .and_downcast::<adw::OverlaySplitView>()
+    {
+        split_view.set_show_sidebar(false);
+    }
 }
 
 /// Wires the fullscreen chrome behaviour onto a detached session window, which
@@ -448,27 +629,90 @@ fn install_chrome(
     state
 }
 
-/// The main window's sidebar, which fullscreen hides.
+/// How the sidebar is laid out, and what fullscreen has to put back later.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct SidebarLayout {
+    /// Laid over the session instead of beside it.
+    collapsed: bool,
+    shown: bool,
+    /// Whether the sidebar was shown when fullscreen began; `None` once that
+    /// has been put back, and while a collapsing tier hides the sidebar itself,
+    /// because the tier puts its own value back when it stops applying.
+    shown_before: Option<bool>,
+}
+
+impl SidebarLayout {
+    /// The layout after a change of `fullscreen` or `narrow`, the latter being
+    /// whether one of the window's collapsing tiers applies.
+    ///
+    /// `collapsed` belongs to those tiers as well, so it is derived from both on
+    /// every change of either: a narrow window keeps its overlaid sidebar, and a
+    /// wide one always gets the sidebar beside the session back.
+    fn next(self, fullscreen: bool, narrow: bool) -> Self {
+        if fullscreen {
+            // Beside the session means fullscreen has just begun, or a tier that
+            // stopped applying has put its own values back.
+            if !self.collapsed || self.shown_before.is_none() {
+                return Self {
+                    collapsed: true,
+                    shown: false,
+                    shown_before: self
+                        .shown_before
+                        .or_else(|| (!narrow).then_some(self.shown)),
+                };
+            }
+            self
+        } else if narrow {
+            // What fullscreen has to put back is kept until the window grows.
+            Self {
+                collapsed: true,
+                ..self
+            }
+        } else {
+            Self {
+                collapsed: false,
+                shown: self.shown_before.unwrap_or(self.shown),
+                shown_before: None,
+            }
+        }
+    }
+}
+
+/// The main window's sidebar, which fullscreen lays over the session.
 struct Sidebar {
     /// The window's split view; weak, it is the window's own descendant.
     split_view: glib::WeakRef<adw::OverlaySplitView>,
-    /// Whether the sidebar was shown when fullscreen began; `None` outside
-    /// fullscreen.
+    /// The window's breakpoints that collapse the split view.
+    collapsing_tiers: [adw::Breakpoint; COLLAPSING_TIERS.len()],
+    /// See [`SidebarLayout::shown_before`].
     shown_before: Cell<Option<bool>>,
 }
 
 impl Sidebar {
-    /// Hides the sidebar in fullscreen, and shows it again on the way out if it
-    /// was shown before.
-    fn apply_fullscreen(&self, fullscreen: bool) {
+    /// Brings the split view in line with the window's fullscreen state and
+    /// current breakpoint.
+    fn sync(&self, window: &adw::ApplicationWindow) {
         let Some(split_view) = self.split_view.upgrade() else {
             return;
         };
-        if fullscreen {
-            self.shown_before.set(Some(split_view.shows_sidebar()));
+        let narrow = window
+            .current_breakpoint()
+            .is_some_and(|tier| self.collapsing_tiers.contains(&tier));
+        let layout = SidebarLayout {
+            collapsed: split_view.is_collapsed(),
+            shown: split_view.shows_sidebar(),
+            shown_before: self.shown_before.get(),
+        }
+        .next(window.is_fullscreen(), narrow);
+        self.shown_before.set(layout.shown_before);
+        // In this order: collapsing can change whether the sidebar is shown.
+        split_view.set_collapsed(layout.collapsed);
+        split_view.set_show_sidebar(layout.shown);
+    }
+
+    fn hide(&self) {
+        if let Some(split_view) = self.split_view.upgrade() {
             split_view.set_show_sidebar(false);
-        } else if self.shown_before.take() == Some(true) {
-            split_view.set_show_sidebar(true);
         }
     }
 }
@@ -528,8 +772,11 @@ impl State {
             self.toolbar_view.set_extend_content_to_top_edge(false);
             self.toolbar_view.set_top_bar_style(adw::ToolbarStyle::Flat);
         }
-        if let Some(sidebar) = &self.sidebar {
-            sidebar.apply_fullscreen(fullscreen);
+        if let (Some(sidebar), Some(window)) = (&self.sidebar, self.window.upgrade()) {
+            sidebar.sync(&window);
+            if fullscreen {
+                sidebar.hide();
+            }
         }
     }
 
@@ -639,7 +886,131 @@ impl State {
 
 #[cfg(test)]
 mod tests {
-    use super::layout_has_minimize;
+    use std::time::{Duration, Instant};
+
+    use adw::prelude::*;
+    use gtk4::glib;
+    use libadwaita as adw;
+
+    use super::{
+        COLLAPSING_TIERS, Chrome, SidebarLayout, USER_INPUT, add_collapsing_tiers, install,
+        layout_has_minimize,
+    };
+    use crate::terminal::TerminalNotebook;
+
+    /// The sidebar beside the session, as in a wide window.
+    const fn beside(shown: bool) -> SidebarLayout {
+        SidebarLayout {
+            collapsed: false,
+            shown,
+            shown_before: None,
+        }
+    }
+
+    #[test]
+    fn fullscreen_puts_the_sidebar_back_as_it_was() {
+        for shown in [true, false] {
+            let fullscreen = beside(shown).next(true, false);
+            assert_eq!(
+                fullscreen,
+                SidebarLayout {
+                    collapsed: true,
+                    shown: false,
+                    shown_before: Some(shown),
+                }
+            );
+            // Opened over the session meanwhile, by the user.
+            let opened = SidebarLayout {
+                shown: true,
+                ..fullscreen
+            };
+            assert_eq!(opened.next(true, false), opened);
+            assert_eq!(opened.next(false, false), beside(shown));
+        }
+    }
+
+    #[test]
+    fn a_tier_that_starts_in_fullscreen_keeps_the_overlay() {
+        for shown in [true, false] {
+            let fullscreen = beside(shown).next(true, false);
+            assert_eq!(fullscreen.next(true, true), fullscreen);
+        }
+    }
+
+    #[test]
+    fn a_tier_that_stops_in_fullscreen_keeps_the_overlay() {
+        for shown in [true, false] {
+            // A narrow window, whose tier has hidden the sidebar.
+            let narrow = SidebarLayout {
+                collapsed: true,
+                ..beside(false)
+            };
+            let fullscreen = narrow.next(true, true);
+            assert_eq!(fullscreen.shown_before, None);
+            // The tier stops applying and puts back the values it replaced.
+            let put_back = SidebarLayout {
+                collapsed: false,
+                shown,
+                ..fullscreen
+            };
+            let wide = put_back.next(true, false);
+            assert!(wide.collapsed && !wide.shown);
+            assert_eq!(wide.next(false, false), beside(shown));
+        }
+    }
+
+    #[test]
+    fn a_tier_in_fullscreen_does_not_bring_back_a_hidden_sidebar() {
+        // The tier stops applying and shows the sidebar, as when the window was
+        // built.
+        let put_back = SidebarLayout {
+            collapsed: false,
+            shown: true,
+            ..beside(false).next(true, false)
+        };
+        assert_eq!(put_back.next(true, false).next(false, false), beside(false));
+    }
+
+    #[test]
+    fn a_narrow_window_keeps_its_overlay_until_it_grows() {
+        for shown in [true, false] {
+            let narrow = beside(shown).next(true, false).next(false, true);
+            assert!(narrow.collapsed && !narrow.shown);
+            assert_eq!(narrow.shown_before, Some(shown));
+            assert_eq!(narrow.next(false, false), beside(shown));
+        }
+    }
+
+    #[test]
+    fn a_window_narrow_throughout_fullscreen_gets_the_tier_value_back() {
+        for shown in [true, false] {
+            let narrow = SidebarLayout {
+                collapsed: true,
+                ..beside(false)
+            };
+            let left = narrow.next(true, true).next(false, true);
+            assert_eq!(left, narrow);
+            // The window grows: the tier puts back the values it replaced.
+            let put_back = SidebarLayout {
+                collapsed: false,
+                shown,
+                ..left
+            };
+            assert_eq!(put_back.next(false, false), beside(shown));
+        }
+    }
+
+    #[test]
+    fn nothing_changes_outside_fullscreen() {
+        for shown in [true, false] {
+            assert_eq!(beside(shown).next(false, false), beside(shown));
+            let narrow = SidebarLayout {
+                collapsed: true,
+                ..beside(shown)
+            };
+            assert_eq!(narrow.next(false, true), narrow);
+        }
+    }
 
     #[test]
     fn minimize_is_found_on_either_side_of_the_layout() {
@@ -647,5 +1018,234 @@ mod tests {
         assert!(layout_has_minimize("close,minimize:"));
         assert!(!layout_has_minimize("appmenu:close"));
         assert!(!layout_has_minimize(""));
+    }
+
+    /// The window's sidebar, breakpoints and fullscreen chrome, wired as in
+    /// `construct.rs`.
+    struct Fixture {
+        window: adw::ApplicationWindow,
+        split_view: adw::OverlaySplitView,
+        /// The tier a wide window takes when its condition is made to hold.
+        tier: adw::Breakpoint,
+        notebook: TerminalNotebook,
+        header_button: gtk4::Button,
+    }
+
+    /// The width of `tier`, below that of the wide window.
+    const TIER_WIDTH: f64 = COLLAPSING_TIERS[0];
+    /// Wider than any screen, so that the tier applies in fullscreen too.
+    const ANY_WIDTH: f64 = 100_000.0;
+
+    impl Fixture {
+        fn new(app: &adw::Application, width: i32) -> Self {
+            let header_bar = adw::HeaderBar::new();
+            let header_button = gtk4::Button::new();
+            header_bar.pack_start(&header_button);
+            let menu_button = gtk4::MenuButton::new();
+            let notebook = TerminalNotebook::new(false);
+            let toolbar_view = adw::ToolbarView::new();
+            let split_view = adw::OverlaySplitView::builder()
+                .sidebar(&gtk4::Label::new(Some("sidebar")))
+                .content(&toolbar_view)
+                .pin_sidebar(true)
+                .build();
+            let window = adw::ApplicationWindow::builder()
+                .application(app)
+                .default_width(width)
+                .default_height(500)
+                .width_request(360)
+                .height_request(200)
+                .content(&split_view)
+                .build();
+            let chrome = Chrome::new(&header_bar, &window);
+            toolbar_view.add_top_bar(chrome.widget());
+            toolbar_view.set_content(Some(notebook.widget()));
+
+            let tiers = add_collapsing_tiers(&window, &split_view, None);
+            let tier = tiers[0].clone();
+            install(
+                &window,
+                &toolbar_view,
+                &split_view,
+                tiers,
+                chrome,
+                &menu_button,
+                &notebook,
+            );
+            window.present();
+            Self {
+                window,
+                split_view,
+                tier,
+                notebook,
+                header_button,
+            }
+        }
+
+        /// Runs the main loop until `ready` has held for a while, so that a
+        /// change that arrives late is seen too. Gives up after two seconds.
+        fn settle(ready: impl Fn() -> bool) -> bool {
+            let context = glib::MainContext::default();
+            let deadline = Instant::now() + Duration::from_secs(2);
+            let mut since = None;
+            while Instant::now() < deadline {
+                context.iteration(false);
+                std::thread::sleep(Duration::from_millis(5));
+                if !ready() {
+                    since = None;
+                } else if since.get_or_insert_with(Instant::now).elapsed()
+                    > Duration::from_millis(200)
+                {
+                    return true;
+                }
+            }
+            false
+        }
+
+        fn is_narrow(&self) -> bool {
+            self.window.current_breakpoint().is_some()
+        }
+
+        fn set_fullscreen(&self, fullscreen: bool) {
+            let done = || self.window.is_fullscreen() == fullscreen;
+            self.window.set_fullscreened(fullscreen);
+            if !Self::settle(done) {
+                // Without a window manager, as under a bare Xvfb, a window takes
+                // the state only when it is shown.
+                self.window.set_visible(false);
+                self.window.set_fullscreened(fullscreen);
+                self.window.present();
+                assert!(Self::settle(done), "fullscreen is {fullscreen}");
+            }
+        }
+
+        /// Makes the widest tier apply up to `max_width`.
+        fn set_tier(&self, max_width: f64) {
+            self.tier
+                .set_condition(Some(&max_width_condition(max_width)));
+        }
+
+        /// The sidebar is laid over the content in fullscreen and in a narrow
+        /// window, and nowhere else.
+        fn assert_sidebar(&self, step: &str, narrow: bool, shown: bool) {
+            let collapsed = narrow || self.window.is_fullscreen();
+            let expected = (narrow, collapsed, shown);
+            let actual = || {
+                (
+                    self.is_narrow(),
+                    self.split_view.is_collapsed(),
+                    self.split_view.shows_sidebar(),
+                )
+            };
+            Self::settle(|| actual() == expected);
+            assert_eq!(actual(), expected, "{step}: (narrow, collapsed, shown)");
+        }
+    }
+
+    fn max_width_condition(width: f64) -> adw::BreakpointCondition {
+        adw::BreakpointCondition::new_length(
+            adw::BreakpointConditionLengthType::MaxWidth,
+            width,
+            adw::LengthUnit::Sp,
+        )
+    }
+
+    /// `SidebarLayout` against the real split view: which values a breakpoint
+    /// puts back, and that the window gets its fullscreen size after its
+    /// fullscreen state.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn the_sidebar_follows_fullscreen_and_the_breakpoints() {
+        if adw::init().is_err() {
+            return;
+        }
+        let app = adw::Application::builder()
+            .application_id("io.github.totoshko88.RustConn.Test.FullscreenSidebar")
+            .flags(gtk4::gio::ApplicationFlags::NON_UNIQUE)
+            .build();
+        let _ = app.register(None::<&gtk4::gio::Cancellable>);
+
+        for shown in [true, false] {
+            // A tier starts and stops while a wide window is fullscreen.
+            let wide = Fixture::new(&app, 1000);
+            wide.split_view.set_show_sidebar(shown);
+            wide.assert_sidebar("a wide window", false, shown);
+            wide.set_fullscreen(true);
+            wide.assert_sidebar("fullscreen", false, false);
+            wide.split_view.set_show_sidebar(true);
+            wide.assert_sidebar("opened", false, true);
+            wide.set_tier(ANY_WIDTH);
+            wide.assert_sidebar("the tier starts", true, false);
+            wide.set_tier(TIER_WIDTH);
+            wide.assert_sidebar("the tier stops", false, false);
+            wide.set_fullscreen(false);
+            wide.assert_sidebar("fullscreen left", false, shown);
+            wide.window.destroy();
+        }
+
+        // A tab that is selected without the user leaves an open sidebar alone.
+        let wide = Fixture::new(&app, 1000);
+        wide.set_fullscreen(true);
+        let tabs = wide.notebook.tab_view();
+        let pages = ["a", "b"].map(|title| tabs.append(&gtk4::Label::new(Some(title))));
+        for by_user in [false, true] {
+            tabs.set_selected_page(&pages[0]);
+            wide.split_view.set_show_sidebar(true);
+            USER_INPUT.set(by_user);
+            tabs.set_selected_page(&pages[1]);
+            USER_INPUT.set(false);
+            wide.assert_sidebar("another tab", false, !by_user);
+        }
+
+        // Closing the sidebar gives the keyboard back to the session, although the
+        // header's sidebar button took it to open the sidebar.
+        let session = gtk4::Button::new();
+        tabs.set_selected_page(&tabs.append(&session));
+        let has_focus =
+            |widget: &gtk4::Widget| GtkWindowExt::focus(&wide.window).as_ref() == Some(widget);
+        Fixture::settle(|| session.is_mapped());
+        session.grab_focus();
+        assert!(has_focus(session.upcast_ref()));
+        wide.header_button.grab_focus();
+        assert!(has_focus(wide.header_button.upcast_ref()));
+        wide.split_view.set_show_sidebar(true);
+        wide.assert_sidebar("opened", false, true);
+        wide.split_view.set_show_sidebar(false);
+        assert!(
+            has_focus(session.upcast_ref()),
+            "the session has the keyboard"
+        );
+        wide.window.destroy();
+
+        // Fullscreen makes a narrow window wide, so its tier stops and starts
+        // again by itself, each time after the state has changed.
+        let narrow = Fixture::new(&app, 700);
+        narrow.assert_sidebar("a narrow window", true, false);
+        narrow.set_fullscreen(true);
+        if narrow.is_narrow() {
+            // No window manager, so the size did not change.
+            narrow.set_tier(600.0);
+        }
+        narrow.assert_sidebar("fullscreen and wide", false, false);
+        narrow.split_view.set_show_sidebar(true);
+        narrow.assert_sidebar("opened", false, true);
+        narrow.set_fullscreen(false);
+        narrow.set_tier(TIER_WIDTH);
+        narrow.assert_sidebar("narrow again", true, false);
+        narrow.set_tier(600.0);
+        narrow.assert_sidebar("grown", false, true);
+        narrow.window.destroy();
+
+        // On a small screen the window stays narrow in fullscreen.
+        let small = Fixture::new(&app, 700);
+        small.set_tier(ANY_WIDTH);
+        small.assert_sidebar("a narrow window", true, false);
+        small.set_fullscreen(true);
+        small.assert_sidebar("fullscreen and narrow", true, false);
+        small.set_fullscreen(false);
+        small.assert_sidebar("still narrow", true, false);
+        small.set_tier(600.0);
+        small.assert_sidebar("grown after all", false, true);
+        small.window.destroy();
     }
 }
