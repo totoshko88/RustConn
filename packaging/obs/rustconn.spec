@@ -420,7 +420,7 @@ done
 - Fixed: Simple Sync reports changes it could not apply and rolls back variables when the settings cannot be saved
 - Fixed: Remove from agent no longer guesses a key file
 - Fixed: A crash after the only tab of a window is dragged out, and banners covering the tab bar or a fullscreen session (PR #611, #612, #615, @roms2000)
-- Fixed: The command palette Connect resolves credentials and opens RDP (issue #606, reported by runguyenhuu)
+- Fixed: The command palette Connect resolves credentials and opens RDP, and Enter runs the selected result (issue #606, reported by runguyenhuu)
 - Fixed: Keyboard passthrough lets no application shortcut back in, Ctrl+W stays with the shell after it is turned off, and the header bar keeps its height (PR #614, #623, #628, #632, @roms2000)
 - Fixed: Broadcast no longer mirrors text RustConn sends itself, a split with Broadcast on refuses its first Production session, and safe paste inserts the text shown in its dialog
 - Fixed: rustconn-cli tables no longer crash on non-Latin names, and Test Script always masks the password (PR #620, @roms2000)

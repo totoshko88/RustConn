@@ -158,8 +158,8 @@ mod tray_impl {
 
     /// Sends `msg` to the GTK main loop together with the click's activation token.
     ///
-    /// ksni waits up to its `xdg_token_timeout` (20 ms by default) for a token
-    /// that arrives after the click before it calls back; GNOME never sends one.
+    /// ksni 0.4 waits up to 20 ms (its default) for a token that arrives after
+    /// the click before it calls back; GNOME never sends one.
     fn forward(
         sender: &async_channel::Sender<TrayMessage>,
         msg: TrayMessage,

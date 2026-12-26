@@ -186,28 +186,34 @@ impl CommandPaletteDialog {
             });
         }
 
-        // Enter on search entry → activate selected row
+        // Enter on the search entry → activate the selected row. The entry's
+        // text field takes Enter itself and emits `activate`, so a key
+        // controller on the entry never sees it.
         {
             let list_box_clone = list_box.clone();
             let items_clone = palette.items.clone();
             let on_action = palette.on_action.clone();
             let dialog_clone = dialog.clone();
-            let entry_clone = search_entry.clone();
+            search_entry.connect_activate(move |entry| {
+                Self::activate_selected(
+                    &list_box_clone,
+                    &items_clone,
+                    &on_action,
+                    &dialog_clone,
+                    entry,
+                );
+            });
+        }
+
+        // Escape closes; Up and Down move the selection in the list.
+        {
+            let list_box_clone = list_box.clone();
+            let dialog_clone = dialog.clone();
             let key_controller = EventControllerKey::new();
             key_controller.connect_key_pressed(move |_, keyval, _, _| {
                 match keyval {
                     gtk4::gdk::Key::Escape => {
                         dialog_clone.close();
-                        gtk4::glib::Propagation::Stop
-                    }
-                    gtk4::gdk::Key::Return | gtk4::gdk::Key::KP_Enter => {
-                        Self::activate_selected(
-                            &list_box_clone,
-                            &items_clone,
-                            &on_action,
-                            &dialog_clone,
-                            &entry_clone,
-                        );
                         gtk4::glib::Propagation::Stop
                     }
                     gtk4::gdk::Key::Down => {
@@ -717,6 +723,68 @@ fn command_label_markers() -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Opens a palette over two saved connections and returns what Enter in
+    /// its search entry (the entry's `activate` signal) asks the window to do.
+    fn action_on_enter(
+        select_index: Option<i32>,
+    ) -> (Option<CommandPaletteAction>, Vec<uuid::Uuid>) {
+        if adw::init().is_err() {
+            return (None, Vec::new());
+        }
+        let window = adw::ApplicationWindow::builder().build();
+        window.present();
+        let palette = CommandPaletteDialog::new(Some(&window));
+        let first = Connection::new_ssh("alpha".into(), "10.0.0.1".into(), 22);
+        let second = Connection::new_ssh("beta".into(), "10.0.0.2".into(), 22);
+        palette.set_connections(vec![first, second]);
+        let seen: Rc<RefCell<Option<CommandPaletteAction>>> = Rc::new(RefCell::new(None));
+        let sink = Rc::clone(&seen);
+        palette.connect_on_action(move |action| *sink.borrow_mut() = Some(action));
+        // A typed query, as in the report: both names contain "a".
+        palette.present_with_prefix("a");
+        // The rows in the order the palette lists them.
+        let ids: Vec<uuid::Uuid> = palette
+            .items
+            .borrow()
+            .iter()
+            .filter_map(|item| match item.action {
+                CommandPaletteAction::Connect(id) => Some(id),
+                _ => None,
+            })
+            .collect();
+        if let Some(index) = select_index {
+            let row = palette.list_box.row_at_index(index);
+            palette.list_box.select_row(row.as_ref());
+        }
+        // What GtkSearchEntry emits for Return, KP_Enter and ISO_Enter.
+        palette.search_entry.emit_activate();
+        let action = seen.borrow_mut().take();
+        (action, ids)
+    }
+
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn enter_in_the_search_runs_the_selected_connection() {
+        let (action, ids) = action_on_enter(Some(1));
+        assert_eq!(ids.len(), 2, "the palette did not list both connections");
+        assert!(
+            matches!(action, Some(CommandPaletteAction::Connect(id)) if id == ids[1]),
+            "Enter did not run the selected row: {action:?}"
+        );
+    }
+
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn enter_without_moving_runs_the_first_row() {
+        // The palette still selects its first row when it opens, so Enter
+        // straight away connects to the top match.
+        let (action, ids) = action_on_enter(None);
+        assert!(
+            matches!(action, Some(CommandPaletteAction::Connect(id)) if Some(&id) == ids.first()),
+            "Enter did not run the first row: {action:?}"
+        );
+    }
 
     #[test]
     fn every_palette_command_label_has_a_marker() {
