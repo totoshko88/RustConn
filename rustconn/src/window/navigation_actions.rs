@@ -5,8 +5,9 @@
 use super::*;
 use crate::i18n::i18n;
 
-/// Says once that keyboard passthrough now sends Ctrl+Q and F11 to the session, with
-/// a button that keeps them in RustConn as before 0.30.1.
+/// Says once that keyboard passthrough now sends the Quit and Fullscreen shortcuts to
+/// the session, with a button that keeps them in RustConn as before 0.30.1. The keys
+/// are not named, because both can be rebound.
 fn show_passthrough_notice(
     window: &adw::ApplicationWindow,
     state: &SharedAppState,
@@ -31,7 +32,7 @@ fn show_passthrough_notice(
     update_keybindings(state, |keybindings| {
         keybindings.passthrough_notice_shown = true;
     });
-    let title = i18n("Ctrl+Q and F11 now go to the session");
+    let title = i18n("Quit and Fullscreen shortcuts now go to the session");
     let toast = crate::toast::plain_toast(&title);
     // A toast's own title is cut off in a narrow window, next to a button.
     let label = gtk4::Label::builder()
