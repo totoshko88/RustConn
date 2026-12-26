@@ -179,10 +179,12 @@ impl MainWindow {
 
         let id_str = conn_item.id();
         if let Ok(conn_id) = Uuid::parse_str(&id_str) {
-            fullscreen_header::close_sidebar_for_session(sidebar.widget());
             if Self::show_running_session(notebook, session_split_bridges, conn_id) {
+                fullscreen_header::close_sidebar_for_session(sidebar.widget());
                 return;
             }
+            // `start_connection` asks nothing, so it cannot be cancelled.
+            fullscreen_header::close_sidebar_for_session(sidebar.widget());
             Self::start_connection(state, notebook, sidebar, monitoring, conn_id);
         }
     }
@@ -270,8 +272,6 @@ impl MainWindow {
             {
                 let id_str = conn_item.id();
                 if let Ok(conn_id) = Uuid::parse_str(&id_str) {
-                    // Also when its session runs in the tab already shown.
-                    fullscreen_header::close_sidebar_for_session(sidebar.widget());
                     // Issue #242: the preference restores the pre-0.18.3
                     // behavior for users who keep several concurrent sessions
                     // on one host. Read into a `bool` so no state borrow is
@@ -282,10 +282,14 @@ impl MainWindow {
                     if shows_running_first(force_new, always_new)
                         && Self::show_running_session(notebook, session_split_bridges, conn_id)
                     {
+                        // Also when its session runs in the tab already shown.
+                        fullscreen_header::close_sidebar_for_session(sidebar.widget());
                         return;
                     }
 
                     // force_new, zero live sessions, or the R7.6 race: launch new.
+                    // The credential flow closes the sidebar once the session
+                    // starts, so a cancelled prompt leaves it open.
                     Self::launch_connection(
                         state, sidebar, notebook, split_view, monitoring, conn_id, activity,
                     );
