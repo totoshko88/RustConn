@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Fullscreen no longer hides the first line of a session** - a banner that stays on screen, such as an active group broadcast, covered the top of the terminal or remote desktop, and a strip about 7 px high stayed there even without one. The session now starts below the banner, and at the very top of the screen when there is none. (`rustconn/src/window/fullscreen_header.rs`, `rustconn/src/window/construct.rs`)
+
 ## [0.29.3] - 2026-12-24
 
 ### Added

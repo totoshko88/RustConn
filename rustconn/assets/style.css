@@ -1105,8 +1105,8 @@ window.compact .monitoring-bar {
 }
 
 /* NOTE: Do NOT set `min-height` on `banner`. The FIVE AdwBanners
- * (config, sync, secret, touch, group-broadcast — all added as content
- * top-bars in window/mod.rs) are always present but collapsed (revealed =
+ * (config, sync, secret, touch, group-broadcast — all at the head of the
+ * content panel in window/construct.rs) are always present but collapsed (revealed =
  * false) by default. A `min-height` on the banner node forces GTK to allocate
  * that height even while the banner is hidden, producing a phantom band
  * (5 banners × 28px) below the header — which looks like a multiplied header.
