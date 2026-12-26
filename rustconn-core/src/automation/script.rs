@@ -474,6 +474,9 @@ pub struct ScriptEngine {
     log_tail: String,
     /// Start of a multi-byte character cut off at the end of a chunk.
     log_partial: Vec<u8>,
+    /// The start of a character whose other bytes are in the next chunk of session
+    /// output.
+    output_partial: Vec<u8>,
 }
 
 impl ScriptEngine {
@@ -515,6 +518,7 @@ impl ScriptEngine {
             pager_armed: false,
             log_tail: String::new(),
             log_partial: Vec::new(),
+            output_partial: Vec::new(),
         }
     }
 
@@ -872,7 +876,10 @@ impl ScriptEngine {
         if self.canceled || self.finished {
             return false;
         }
-        self.buffer.push_str(&String::from_utf8_lossy(data));
+        let mut bytes = std::mem::take(&mut self.output_partial);
+        bytes.extend_from_slice(data);
+        self.output_partial = split_incomplete_char(&mut bytes);
+        self.buffer.push_str(&String::from_utf8_lossy(&bytes));
         let satisfied = match self.pending {
             PendingKind::Expect => self
                 .expect_pattern
@@ -920,12 +927,7 @@ impl ScriptEngine {
         };
         let mut bytes = std::mem::take(&mut self.log_partial);
         bytes.extend_from_slice(data);
-        // A character split between two chunks must not become U+FFFD.
-        if let Err(error) = std::str::from_utf8(&bytes)
-            && error.error_len().is_none()
-        {
-            self.log_partial = bytes.split_off(error.valid_up_to());
-        }
+        self.log_partial = split_incomplete_char(&mut bytes);
         let mut text = std::mem::take(&mut self.log_tail);
         text.push_str(&String::from_utf8_lossy(&bytes));
         let text = regex.replace_all(&text, "").into_owned();
@@ -1261,7 +1263,8 @@ impl ScriptEngine {
     /// Tries to satisfy the current `readline` step against the buffer.
     fn try_satisfy_readline(&mut self) -> bool {
         if let Some(pos) = self.buffer.find('\n') {
-            let line = self.buffer[..pos].to_string();
+            // A terminal line ends in CR LF.
+            let line = self.buffer[..pos].trim_end_matches('\r').to_string();
             self.buffer.drain(..=pos);
             if let Some(variable) = self.readline_var.clone() {
                 self.set_var(variable, line);
@@ -1297,6 +1300,7 @@ impl Drop for ScriptEngine {
             value.zeroize();
         }
         self.buffer.zeroize();
+        self.output_partial.zeroize();
     }
 }
 
@@ -1377,15 +1381,44 @@ pub fn parse_program(source: &str) -> Result<ScriptProgram, ScriptParseError> {
     Ok(ScriptProgram { steps, labels })
 }
 
+/// Takes the unfinished character at the end of `bytes` off, to go in front of the
+/// next chunk. Decoded on its own, each part would become U+FFFD.
+fn split_incomplete_char(bytes: &mut Vec<u8>) -> Vec<u8> {
+    // Only the last three bytes can start a character that is not complete, and an
+    // invalid byte before them must not hide it.
+    let tail = bytes.len().saturating_sub(3);
+    for start in tail..bytes.len() {
+        if let Err(error) = std::str::from_utf8(&bytes[start..])
+            && error.valid_up_to() == 0
+            && error.error_len().is_none()
+        {
+            return bytes.split_off(start);
+        }
+    }
+    Vec::new()
+}
+
 /// Strips a `#` comment and trailing whitespace.
 ///
 /// A `#` only starts a comment at the beginning of the line or after
-/// whitespace, so `expect /#/` and `expect "#"` are patterns, not comments.
+/// whitespace, so `expect /#/` and `expect "#"` are patterns, not comments. Inside
+/// a quoted argument it never does: `print "Step # 1"`. As in [`tokenize`], a quote
+/// opens an argument only at its start, so the one in `don't` is plain text.
 fn strip_comment(line: &str) -> &str {
     let mut previous_is_space = true;
+    let mut quoted: Option<char> = None;
     for (i, c) in line.char_indices() {
-        if c == '#' && previous_is_space {
+        if quoted.is_some() {
+            if quoted == Some(c) {
+                quoted = None;
+            }
+        } else if previous_is_space && c == '#' {
             return &line[..i];
+        } else if previous_is_space
+            && matches!(c, '"' | '\'')
+            && line[i + c.len_utf8()..].contains(c)
+        {
+            quoted = Some(c);
         }
         previous_is_space = c.is_whitespace();
     }
@@ -1417,37 +1450,28 @@ fn valid_label(label: &str) -> bool {
             .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
 }
 
-/// Splits a line into whitespace-separated tokens, respecting quotes.
+/// Splits a line into whitespace-separated tokens, respecting quotes. `""` is an
+/// empty token.
 fn tokenize(line: &str) -> Vec<String> {
     let mut tokens = Vec::new();
-    let mut current = String::new();
+    let mut current: Option<String> = None;
     let mut quoted: Option<char> = None;
 
     for c in line.chars() {
-        match quoted {
-            Some(q) => {
-                if c == q {
-                    quoted = None;
-                } else {
-                    current.push(c);
-                }
-            }
-            None => {
-                if (c == '"' || c == '\'') && current.is_empty() {
-                    quoted = Some(c);
-                } else if c.is_whitespace() {
-                    if !current.is_empty() {
-                        tokens.push(std::mem::take(&mut current));
-                    }
-                } else {
-                    current.push(c);
-                }
-            }
+        if quoted == Some(c) {
+            quoted = None;
+        } else if quoted.is_some() {
+            current.get_or_insert_default().push(c);
+        } else if matches!(c, '"' | '\'') && current.is_none() {
+            quoted = Some(c);
+            current = Some(String::new());
+        } else if c.is_whitespace() {
+            tokens.extend(current.take());
+        } else {
+            current.get_or_insert_default().push(c);
         }
     }
-    if !current.is_empty() {
-        tokens.push(current);
-    }
+    tokens.extend(current);
     tokens
 }
 
@@ -1465,9 +1489,12 @@ fn parse_line(line: &str, line_no: usize) -> Result<ScriptStep, ScriptParseError
         });
     };
 
+    // `""` counts as missing: an empty regex matches at once and an empty name
+    // names nothing. Only the default of `ask` may be empty.
     let arg = |i: usize| -> Result<String, ScriptParseError> {
         tokens
             .get(i)
+            .filter(|token| !token.is_empty())
             .cloned()
             .ok_or_else(|| ScriptParseError::MissingArgument {
                 line: line_no,
@@ -2408,6 +2435,86 @@ mod tests {
     }
 
     #[test]
+    fn readline_drops_the_carriage_return() {
+        let mut host = FakeHost::default();
+        let mut engine = ScriptEngine::parse("readline line\nprint \"[$line]\"\n").unwrap();
+        engine.pump(&mut host);
+        assert!(engine.on_output(b"10.2.1\r\n"));
+        engine.pump(&mut host);
+        assert_eq!(host.events, ["print:[10.2.1]"]);
+    }
+
+    #[test]
+    fn expect_matches_a_character_split_between_chunks() {
+        let mut host = FakeHost::default();
+        let mut engine = ScriptEngine::parse("expect \"terminé\"\nprint ok\n").unwrap();
+        engine.pump(&mut host);
+        assert!(!engine.on_output(b"termin\xC3"));
+        assert!(engine.on_output(b"\xA9\r\n"));
+        engine.pump(&mut host);
+        assert_eq!(host.events, ["print:ok"]);
+    }
+
+    #[test]
+    fn a_hash_inside_quotes_is_not_a_comment() {
+        assert_eq!(
+            strip_comment("print \"Step # 1\" # say it"),
+            "print \"Step # 1\" "
+        );
+        // An apostrophe that opens nothing does not hide the comment.
+        assert_eq!(strip_comment("send don't # why"), "send don't ");
+        assert_eq!(strip_comment("send 'tis # why"), "send 'tis ");
+        assert_eq!(strip_comment("expect /#/"), "expect /#/");
+    }
+
+    #[test]
+    fn an_empty_quoted_argument_is_kept() {
+        assert_eq!(
+            tokenize("ask \"Name\" default \"\" v"),
+            ["ask", "Name", "default", "", "v"]
+        );
+        assert_eq!(tokenize("  a  'b c' "), ["a", "b c"]);
+    }
+
+    #[test]
+    fn an_empty_required_argument_is_missing() {
+        for source in [
+            "stop \"\"",
+            "expect \"\"",
+            "capture \"x\" \"\"",
+            "run \"\"",
+            "ask \"\" name",
+        ] {
+            assert!(
+                matches!(
+                    parse_program(source),
+                    Err(ScriptParseError::MissingArgument { line: 1, .. })
+                ),
+                "{source}"
+            );
+        }
+        // The target of a jump has to exist, so an empty one never passes.
+        assert!(matches!(
+            parse_program(":ok\nif_goto x \"p\" ok else \"\""),
+            Err(ScriptParseError::UndefinedLabel { label }) if label.is_empty()
+        ));
+    }
+
+    #[test]
+    fn ask_keeps_an_empty_default() {
+        let program = parse_program("ask \"P\" default \"\" var").unwrap();
+        assert_eq!(
+            program.steps,
+            [ScriptStep::Ask {
+                prompt: "P".to_string(),
+                echo: true,
+                default: Some(String::new()),
+                variable: "var".to_string(),
+            }]
+        );
+    }
+
+    #[test]
     fn readline_stores_line() {
         let mut host = FakeHost::default();
         let mut engine = ScriptEngine::parse("readline line\nprint $line\n").unwrap();
@@ -2416,7 +2523,7 @@ mod tests {
         engine.on_output(b"first\r\n");
         engine.pump(&mut host);
         assert!(engine.is_finished());
-        assert_eq!(engine.variable("line"), Some("first\r"));
+        assert_eq!(engine.variable("line"), Some("first"));
     }
 
     #[test]
