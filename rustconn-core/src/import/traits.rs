@@ -934,4 +934,24 @@ mod skip_existing_tests {
         assert_eq!(result.connections.len(), 1);
         assert_eq!(result.connections[0].jump_host_id(), Some(existing_id));
     }
+
+    /// A batch import must carry the passwords and snippets of every file.
+    #[test]
+    fn merge_keeps_snippets_and_credentials() {
+        let conn = Connection::new_ssh("web".into(), "w".into(), 22);
+        let mut first = ImportResult::new();
+        first
+            .credentials
+            .insert(conn.id, Credentials::with_username("u"));
+        first.connections.push(conn.clone());
+        let mut second = ImportResult::new();
+        second
+            .snippets
+            .push(Snippet::new("ls".into(), "ls -l".into()));
+
+        first.merge(second);
+
+        assert_eq!(first.snippets.len(), 1);
+        assert!(first.credentials.contains_key(&conn.id));
+    }
 }
