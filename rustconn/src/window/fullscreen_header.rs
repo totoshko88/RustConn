@@ -10,12 +10,11 @@
 //! header, as one block, which is what GNOME Web does with its fullscreen tab
 //! bar.
 //!
-//! The banners stacked under the chrome in the same toolbar view stay where they
-//! are, because two of them must never be missed — the group broadcast banner
-//! (#329: keystrokes are reaching tabs the user cannot see) and the hardware-key
-//! touch cue (#350: without it an unlock looks hung). That is why this hides its
-//! own revealer rather than calling `set_reveal_top_bars(false)`, which takes
-//! every top bar with it.
+//! The banners head the content instead of following the chrome as top bars.
+//! They stay in fullscreen, because two of them must never be missed — the group
+//! broadcast banner (#329: keystrokes are reaching tabs the user cannot see) and
+//! the hardware-key touch cue (#350: without it an unlock looks hung) — and the
+//! session starts below them. Revealed chrome pushes them down over the session.
 //!
 //! The chrome comes back without leaving fullscreen in three ways:
 //!
@@ -63,6 +62,7 @@ use libadwaita as adw;
 use crate::embedded_toolbar_overflow::contains_active_menu;
 use crate::i18n::i18n;
 use crate::terminal::TerminalNotebook;
+use crate::window::panel_layout::PanelLayout;
 
 /// How close to the top edge, in logical pixels, the pointer has to come to
 /// reveal the chrome. Small on purpose: the top rows of a remote desktop are
@@ -186,6 +186,8 @@ pub struct Chrome {
     rows: gtk4::Box,
     pin_button: gtk4::ToggleButton,
     macos_spacer: gtk4::Box,
+    /// Filled by [`fill_panel`].
+    banners: gtk4::Box,
 }
 
 /// Height of the empty row above the chrome in fullscreen on macOS, in logical
@@ -202,8 +204,8 @@ pub struct Chrome {
 const MACOS_SYSTEM_STRIP_PX: i32 = 30;
 
 impl Chrome {
-    /// Wraps `header_bar` in the revealer that is added to the toolbar view as
-    /// its first top bar.
+    /// Wraps `header_bar` in the revealer that [`fill_panel`] adds to the toolbar
+    /// view as its only top bar.
     ///
     /// Wrapping does not change the header's look: libadwaita styles a header
     /// bar or a tab bar anywhere inside a toolbar view's top bar, not only as its
@@ -250,6 +252,7 @@ impl Chrome {
             rows,
             pin_button,
             macos_spacer,
+            banners: gtk4::Box::new(gtk4::Orientation::Vertical, 0),
         }
     }
 
@@ -510,6 +513,7 @@ fn install_chrome(
         rows: chrome.rows,
         pin_button: chrome.pin_button.clone(),
         macos_spacer: chrome.macos_spacer,
+        banners: chrome.banners,
         drop_motion,
         // Starts "far below the top bars", so chrome opened with F10 before the
         // pointer has moved hides when its menu closes instead of staying up
@@ -717,11 +721,45 @@ impl Sidebar {
     }
 }
 
+/// Puts `chrome`, the banners and the session into the panel.
+///
+/// The chrome is the only top bar. In fullscreen the content extends under the top
+/// bars, so a banner among them would cover the first lines of the session, and
+/// from the second visible one on libadwaita pads them, which leaves a strip over
+/// the session even with every banner hidden. The banners head the content instead,
+/// and move down with the chrome while it lies over the content; the session stays
+/// where it is (see [`PanelLayout`]).
+pub fn fill_panel(
+    toolbar_view: &adw::ToolbarView,
+    chrome: &Chrome,
+    banners: &[&adw::Banner],
+    session: &impl IsA<gtk4::Widget>,
+) {
+    toolbar_view.add_top_bar(chrome.widget());
+    for banner in banners {
+        chrome.banners.append(*banner);
+    }
+    let (panel, layout) = PanelLayout::panel(session, &chrome.banners);
+    toolbar_view.set_content(Some(&panel));
+
+    let follow_chrome = move |toolbar_view: &adw::ToolbarView| {
+        layout.set_offset(if toolbar_view.is_extend_content_to_top_edge() {
+            toolbar_view.top_bar_height()
+        } else {
+            0
+        });
+    };
+    toolbar_view.connect_top_bar_height_notify(follow_chrome.clone());
+    toolbar_view.connect_extend_content_to_top_edge_notify(follow_chrome);
+}
+
 /// Everything the fullscreen chrome handlers share.
 struct State {
     window: glib::WeakRef<adw::ApplicationWindow>,
     /// The empty row above the chrome, visible only in fullscreen on macOS.
     macos_spacer: gtk4::Box,
+    /// The banners at the head of the content.
+    banners: gtk4::Box,
     /// Keeps the chrome shown while active; visible only while fullscreen.
     pin_button: gtk4::ToggleButton,
     toolbar_view: adw::ToolbarView,
@@ -799,10 +837,11 @@ impl State {
         }
     }
 
-    /// Whether the last pointer position is below everything stacked at the top
-    /// of the window — the chrome while it is shown, plus any revealed banner.
+    /// Whether the last pointer position is below the chrome, if it is shown, and
+    /// below the banners under it, which would move away from the pointer.
     fn pointer_below(&self) -> bool {
-        self.last_pointer_y.get() > f64::from(self.toolbar_view.top_bar_height())
+        let chrome = self.toolbar_view.top_bar_height() + self.banners.height();
+        self.last_pointer_y.get() > f64::from(chrome)
     }
 
     /// Whether the chrome must stay up regardless of where the pointer is:
@@ -886,17 +925,9 @@ impl State {
 
 #[cfg(test)]
 mod tests {
-    use std::time::{Duration, Instant};
+    use std::time::Instant;
 
-    use adw::prelude::*;
-    use gtk4::glib;
-    use libadwaita as adw;
-
-    use super::{
-        COLLAPSING_TIERS, Chrome, SidebarLayout, USER_INPUT, add_collapsing_tiers, install,
-        layout_has_minimize,
-    };
-    use crate::terminal::TerminalNotebook;
+    use super::*;
 
     /// The sidebar beside the session, as in a wide window.
     const fn beside(shown: bool) -> SidebarLayout {
@@ -1247,5 +1278,120 @@ mod tests {
         small.set_tier(600.0);
         small.assert_sidebar("grown after all", false, true);
         small.window.destroy();
+    }
+
+    /// Runs the main loop until `done`, for at most two seconds.
+    fn settle(done: impl Fn() -> bool) {
+        let start = std::time::Instant::now();
+        while !done() && start.elapsed() < Duration::from_secs(2) {
+            glib::MainContext::default().iteration(false);
+        }
+    }
+
+    /// The bytes of the pixels in `widget`'s top row.
+    fn top_row(widget: &impl IsA<gtk4::Widget>) -> Vec<u8> {
+        let (width, height) = (widget.width(), widget.height());
+        let snapshot = gtk4::Snapshot::new();
+        gtk4::WidgetPaintable::new(Some(widget)).snapshot(
+            &snapshot,
+            f64::from(width),
+            f64::from(height),
+        );
+        let node = snapshot.to_node().expect("the widget draws something");
+        let renderer = widget.native().and_then(|native| native.renderer());
+        let texture = renderer
+            .expect("the widget is realized")
+            .render_texture(node, None);
+        let stride = usize::try_from(texture.width()).unwrap() * 4;
+        let mut data = vec![0; stride * usize::try_from(texture.height()).unwrap()];
+        texture.download(&mut data, stride);
+        data.truncate(stride);
+        data
+    }
+
+    /// In fullscreen the session starts at the top of the panel and nothing is
+    /// drawn over it; a banner that is shown pushes it down.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn folded_chrome_leaves_nothing_over_the_session() {
+        if adw::init().is_err() {
+            return;
+        }
+        let provider = gtk4::CssProvider::new();
+        provider.load_from_string(concat!(
+            include_str!("../../assets/style.css"),
+            ".test-session { background: white; }"
+        ));
+        gtk4::style_context_add_provider_for_display(
+            &gdk::Display::default().unwrap(),
+            &provider,
+            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
+        gtk4::Settings::default()
+            .unwrap()
+            .set_gtk_enable_animations(false);
+
+        let window = adw::ApplicationWindow::builder()
+            .default_width(400)
+            .default_height(300)
+            .build();
+        let chrome = Chrome::new(&adw::HeaderBar::new(), &window);
+        let revealer = chrome.widget().clone();
+        let hidden_banner = crate::toast::plain_banner("hidden");
+        let banner = crate::toast::plain_banner("shown later");
+        let session = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        session.add_css_class("test-session");
+        let toolbar_view = adw::ToolbarView::new();
+        fill_panel(&toolbar_view, &chrome, &[&hidden_banner, &banner], &session);
+        // As `State::apply_fullscreen` does.
+        toolbar_view.set_top_bar_style(adw::ToolbarStyle::Raised);
+        toolbar_view.set_extend_content_to_top_edge(true);
+        window.set_content(Some(&toolbar_view));
+        window.present();
+        let session_top = || {
+            session
+                .compute_bounds(&toolbar_view)
+                .map(|bounds| bounds.y())
+        };
+
+        settle(|| toolbar_view.top_bar_height() > 0);
+        let shown = toolbar_view.top_bar_height();
+        assert!(shown > 0);
+
+        revealer.set_reveal_child(false);
+        settle(|| toolbar_view.top_bar_height() == 0);
+        assert_eq!(toolbar_view.top_bar_height(), 0);
+        assert_eq!(session_top(), Some(0.0));
+        assert!(
+            top_row(&toolbar_view).iter().all(|&byte| byte == u8::MAX),
+            "something is drawn over the first line"
+        );
+
+        banner.set_revealed(true);
+        settle(|| session_top() > Some(0.0));
+        assert!(session_top() > Some(0.0), "the banner covers the session");
+        assert_eq!(toolbar_view.top_bar_height(), 0);
+
+        // The chrome slides in: the banner moves below it and can be clicked, and
+        // the session keeps its place and size.
+        let bounds = |widget: &gtk4::Widget| widget.compute_bounds(&toolbar_view).unwrap();
+        let (session, banner) = (session.upcast_ref(), banner.upcast_ref());
+        let session_before = bounds(session);
+        for chrome_height in [shown, 0] {
+            revealer.set_reveal_child(chrome_height > 0);
+            #[expect(clippy::cast_precision_loss, reason = "a position in a window")]
+            let expected = chrome_height as f32;
+            settle(|| Some(bounds(banner).y()) == Some(expected));
+            assert_eq!(Some(bounds(banner).y()), Some(expected));
+            assert_eq!(toolbar_view.top_bar_height(), chrome_height);
+            assert_eq!(bounds(session), session_before);
+            let center = bounds(banner).center();
+            let hit = toolbar_view.pick(
+                f64::from(center.x()),
+                f64::from(center.y()),
+                gtk4::PickFlags::DEFAULT,
+            );
+            assert!(hit.is_some_and(|hit| hit == *banner || hit.is_ancestor(banner)));
+        }
     }
 }
