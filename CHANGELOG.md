@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **Remembered keyboard passthrough takes the shortcuts at the start too** - with **Remember keyboard passthrough** on, RustConn started with the Passthrough button shown but every shortcut still active, until passthrough was turned off and on again. (`rustconn/src/window/navigation_actions.rs`)
+- **Fullscreen no longer hides the first line of a session in the main window** - a banner that stays on screen, such as an active group broadcast, covered the top of the terminal or remote desktop, and a strip about 7 px high stayed there even without one. The session now starts below the banner, and at the very top of the screen when there is none. (`rustconn/src/window/fullscreen_header.rs`, `rustconn/src/window/construct.rs`)
 
 ## [0.30.0] - 2026-12-26
 

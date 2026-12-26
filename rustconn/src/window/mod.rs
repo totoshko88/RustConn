@@ -32,6 +32,7 @@ mod mc_launch;
 mod navigation_actions;
 mod network_monitor;
 mod operations;
+mod panel_layout;
 mod prompt_autofill;
 pub(crate) mod protocols;
 mod protocols_ssh;
