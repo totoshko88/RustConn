@@ -798,15 +798,8 @@ impl MainWindow {
         // (NOT a window-level full-width bar).
         let toolbar_view = adw::ToolbarView::new();
         // The header goes in through the fullscreen chrome, which hides it — and
-        // the tab bar it adopts in fullscreen — as one block (issue #354). It
-        // must stay the only top bar, so that nothing is left over the session.
+        // the tab bar it adopts in fullscreen — as one block (issue #354).
         let fullscreen_chrome = fullscreen_header::Chrome::new(&header_bar);
-        toolbar_view.add_top_bar(fullscreen_chrome.widget());
-
-        // The banners head the body rather than follow the header as top bars:
-        // in fullscreen the body extends under the top bars, and a banner there
-        // covered the first lines of the session for as long as it was shown.
-        let panel_body = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
 
         // Persistent banner for config files startup could not read, or found
         // written by a newer RustConn (GNOME HIG: a state that needs attention
@@ -818,7 +811,6 @@ impl MainWindow {
         config_banner.connect_button_clicked(|banner| {
             banner.set_revealed(false);
         });
-        panel_body.append(&config_banner);
 
         // Persistent banner for cloud sync failures (GNOME HIG: a state
         // that needs attention belongs in a banner, not a transient toast).
@@ -829,7 +821,6 @@ impl MainWindow {
         sync_banner.connect_button_clicked(|banner| {
             banner.set_revealed(false);
         });
-        panel_body.append(&sync_banner);
 
         // Persistent banner warning that the preferred secret backend cannot
         // store passwords (GNOME HIG: keyring-unavailable is a state that
@@ -850,7 +841,6 @@ impl MainWindow {
                 banner.set_revealed(false);
             }
         });
-        panel_body.append(&secret_banner);
 
         // Persistent banner shown at startup when the previous run left a Rust
         // panic crash log (W5). GNOME HIG: a past failure the user should know
@@ -910,7 +900,6 @@ impl MainWindow {
         } else {
             crash_banner.set_revealed(false);
         }
-        panel_body.append(&crash_banner);
 
         // Persistent banner shown while a `keepassxc-cli` run blocks on a
         // hardware-key touch (issue #350). GTK widgets are !Send, so the
@@ -921,7 +910,6 @@ impl MainWindow {
         let touch_banner = crate::toast::plain_banner(&crate::i18n::i18n(
             "Touch your hardware key to unlock the password database",
         ));
-        panel_body.append(&touch_banner);
         {
             // true = a touch-waiting run started, false = it ended. One run can
             // be challenged twice (open + save), and several may overlap, so we
@@ -963,12 +951,21 @@ impl MainWindow {
                 gio::prelude::ActionGroupExt::activate_action(&win, "toggle-group-broadcast", None);
             }
         });
-        panel_body.append(&group_broadcast_banner);
 
-        // The content panel's body is the banners and the terminal container.
-        terminal_container.set_vexpand(true);
-        panel_body.append(&terminal_container);
-        toolbar_view.set_content(Some(&panel_body));
+        // The banners from top to bottom, then the terminal container.
+        fullscreen_header::fill_panel(
+            &toolbar_view,
+            &fullscreen_chrome,
+            &[
+                &config_banner,
+                &sync_banner,
+                &secret_banner,
+                &crash_banner,
+                &touch_banner,
+                &group_broadcast_banner,
+            ],
+            &terminal_container,
+        );
 
         // The content toolbar view IS the split's content side; the sidebar
         // side carries its own headerbar. The split then wraps in the toast

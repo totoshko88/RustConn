@@ -64,10 +64,6 @@ use crate::terminal::TerminalNotebook;
 /// would cover them with the chrome every time the user aimed there.
 const REVEAL_EDGE_PX: f64 = 2.0;
 
-/// Set on the toolbar view while the chrome is folded away. The style sheet then
-/// drops the padding and shadow libadwaita keeps around empty top bars.
-const CHROME_HIDDEN_CLASS: &str = "chrome-hidden";
-
 /// A pointer that leaves the window no lower than this, in logical pixels,
 /// left through the top edge, and reveals the chrome as reaching the edge does.
 const LEAVE_TOP_PX: f64 = 24.0;
@@ -109,8 +105,8 @@ pub(super) struct Chrome {
 const MACOS_SYSTEM_STRIP_PX: i32 = 30;
 
 impl Chrome {
-    /// Wraps `header_bar` in the revealer that is added to the toolbar view as
-    /// its first top bar.
+    /// Wraps `header_bar` in the revealer that [`fill_panel`] adds to the toolbar
+    /// view as its only top bar.
     ///
     /// Wrapping does not change the header's look: libadwaita styles a header
     /// bar or a tab bar anywhere inside a toolbar view's top bar, not only as its
@@ -223,7 +219,6 @@ pub(super) fn install(
         hide_timer: RefCell::new(None),
     });
 
-    mark_hidden_chrome(toolbar_view, &state.revealer);
     state.apply_fullscreen(window.is_fullscreen());
     {
         let state = Rc::downgrade(&state);
@@ -355,24 +350,26 @@ pub(super) fn install(
     }
 }
 
-/// Keeps [`CHROME_HIDDEN_CLASS`] on `toolbar_view` while `revealer` is folded:
-/// from the end of the slide out to the start of the next slide in.
-fn mark_hidden_chrome(toolbar_view: &adw::ToolbarView, revealer: &gtk4::Revealer) {
-    let update = {
-        let toolbar_view = toolbar_view.downgrade();
-        move |revealer: &gtk4::Revealer| {
-            let Some(toolbar_view) = toolbar_view.upgrade() else {
-                return;
-            };
-            if revealer.reveals_child() || revealer.is_child_revealed() {
-                toolbar_view.remove_css_class(CHROME_HIDDEN_CLASS);
-            } else {
-                toolbar_view.add_css_class(CHROME_HIDDEN_CLASS);
-            }
-        }
-    };
-    revealer.connect_reveal_child_notify(update.clone());
-    revealer.connect_child_revealed_notify(update);
+/// Puts `chrome`, the banners and the session into the panel.
+///
+/// The chrome is the only top bar. In fullscreen the content extends under the top
+/// bars, so a banner among them would cover the first lines of the session, and
+/// from the second visible one on libadwaita pads them, which leaves a strip over
+/// the session even with every banner hidden. The banners head the content instead.
+pub(super) fn fill_panel(
+    toolbar_view: &adw::ToolbarView,
+    chrome: &Chrome,
+    banners: &[&adw::Banner],
+    session: &impl IsA<gtk4::Widget>,
+) {
+    toolbar_view.add_top_bar(chrome.widget());
+    let body = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+    for banner in banners {
+        body.append(*banner);
+    }
+    session.set_vexpand(true);
+    body.append(session);
+    toolbar_view.set_content(Some(&body));
 }
 
 /// Everything the fullscreen chrome handlers share.
@@ -556,6 +553,37 @@ impl State {
 mod tests {
     use super::*;
 
+    /// Runs the main loop until `done`, for at most two seconds.
+    fn settle(done: impl Fn() -> bool) {
+        let start = std::time::Instant::now();
+        while !done() && start.elapsed() < Duration::from_secs(2) {
+            glib::MainContext::default().iteration(false);
+        }
+    }
+
+    /// The bytes of the pixels in `widget`'s top row.
+    fn top_row(widget: &impl IsA<gtk4::Widget>) -> Vec<u8> {
+        let (width, height) = (widget.width(), widget.height());
+        let snapshot = gtk4::Snapshot::new();
+        gtk4::WidgetPaintable::new(Some(widget)).snapshot(
+            &snapshot,
+            f64::from(width),
+            f64::from(height),
+        );
+        let node = snapshot.to_node().expect("the widget draws something");
+        let renderer = widget.native().and_then(|native| native.renderer());
+        let texture = renderer
+            .expect("the widget is realized")
+            .render_texture(node, None);
+        let stride = usize::try_from(texture.width()).unwrap() * 4;
+        let mut data = vec![0; stride * usize::try_from(texture.height()).unwrap()];
+        texture.download(&mut data, stride);
+        data.truncate(stride);
+        data
+    }
+
+    /// In fullscreen the session starts at the top of the panel and nothing is
+    /// drawn over it; a banner that is shown pushes it down.
     #[test]
     #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
     fn folded_chrome_leaves_nothing_over_the_session() {
@@ -563,44 +591,62 @@ mod tests {
             return;
         }
         let provider = gtk4::CssProvider::new();
-        provider.load_from_string(include_str!("../../assets/style.css"));
-        if let Some(display) = gdk::Display::default() {
-            gtk4::style_context_add_provider_for_display(
-                &display,
-                &provider,
-                gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
-            );
-        }
-        let revealer = gtk4::Revealer::builder()
-            .transition_duration(0)
-            .reveal_child(true)
-            .child(&adw::HeaderBar::new())
-            .build();
+        provider.load_from_string(concat!(
+            include_str!("../../assets/style.css"),
+            ".test-session { background: white; }"
+        ));
+        gtk4::style_context_add_provider_for_display(
+            &gdk::Display::default().unwrap(),
+            &provider,
+            gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
+        );
+        gtk4::Settings::default()
+            .unwrap()
+            .set_gtk_enable_animations(false);
+
+        let chrome = Chrome::new(&adw::HeaderBar::new());
+        let revealer = chrome.widget().clone();
+        let hidden_banner = crate::toast::plain_banner("hidden");
+        let banner = crate::toast::plain_banner("shown later");
+        let session = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        session.add_css_class("test-session");
         let toolbar_view = adw::ToolbarView::new();
-        toolbar_view.add_top_bar(&revealer);
-        toolbar_view.set_content(Some(&gtk4::Label::new(Some("content"))));
+        fill_panel(&toolbar_view, &chrome, &[&hidden_banner, &banner], &session);
+        // As `State::apply_fullscreen` does.
         toolbar_view.set_top_bar_style(adw::ToolbarStyle::Raised);
         toolbar_view.set_extend_content_to_top_edge(true);
-        mark_hidden_chrome(&toolbar_view, &revealer);
-        let window = gtk4::Window::builder().child(&toolbar_view).build();
+        let window = gtk4::Window::builder()
+            .child(&toolbar_view)
+            .default_width(400)
+            .default_height(300)
+            .build();
         window.present();
-
-        let settle = |done: &dyn Fn() -> bool| {
-            let start = std::time::Instant::now();
-            while !done() && start.elapsed() < Duration::from_secs(2) {
-                glib::MainContext::default().iteration(false);
-            }
+        let session_top = || {
+            session
+                .compute_bounds(&toolbar_view)
+                .map(|bounds| bounds.y())
         };
-        settle(&|| toolbar_view.top_bar_height() > 0);
+
+        settle(|| toolbar_view.top_bar_height() > 0);
         let shown = toolbar_view.top_bar_height();
         assert!(shown > 0);
 
         revealer.set_reveal_child(false);
-        settle(&|| toolbar_view.top_bar_height() == 0);
+        settle(|| toolbar_view.top_bar_height() == 0);
+        assert_eq!(toolbar_view.top_bar_height(), 0);
+        assert_eq!(session_top(), Some(0.0));
+        assert!(
+            top_row(&toolbar_view).iter().all(|&byte| byte == u8::MAX),
+            "something is drawn over the first line"
+        );
+
+        banner.set_revealed(true);
+        settle(|| session_top() > Some(0.0));
+        assert!(session_top() > Some(0.0), "the banner covers the session");
         assert_eq!(toolbar_view.top_bar_height(), 0);
 
         revealer.set_reveal_child(true);
-        settle(&|| toolbar_view.top_bar_height() == shown);
+        settle(|| toolbar_view.top_bar_height() == shown);
         assert_eq!(toolbar_view.top_bar_height(), shown);
     }
 }

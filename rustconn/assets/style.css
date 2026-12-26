@@ -1359,16 +1359,3 @@ flowbox.layout-only > flowboxchild:hover,
 flowbox.layout-only > flowboxchild:active {
     background: none;
 }
-
-/* Folded fullscreen chrome (window/fullscreen_header.rs). libadwaita keeps 3px
- * of padding on each side of the top bars, and the shadow of the raised style,
- * even when nothing in them has a height: a strip over the first line of the
- * session. */
-toolbarview.chrome-hidden > .top-bar {
-    box-shadow: none;
-}
-
-toolbarview.chrome-hidden > .top-bar .collapse-spacing {
-    padding-top: 0;
-    padding-bottom: 0;
-}
