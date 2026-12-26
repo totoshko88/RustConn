@@ -420,6 +420,11 @@ impl ConnectionManager {
         self.connections.insert(id, connection);
         self.is_sorted = false;
         self.persist_connections()?;
+        // The entry is back, by a sync or an import. Its old copy could otherwise
+        // be restored over it.
+        if self.trash_connections.remove(&id).is_some() {
+            self.persist_trash()?;
+        }
         self.notify_sync_export(self.connections.get(&id).and_then(|c| c.group_id));
 
         Ok(id)
@@ -928,6 +933,10 @@ impl ConnectionManager {
         self.groups.insert(id, group);
         self.is_sorted = false;
         self.persist_groups()?;
+        // As in `insert_connection`.
+        if self.trash_groups.remove(&id).is_some() {
+            self.persist_trash()?;
+        }
         self.notify_sync_export(Some(id));
 
         Ok(id)
@@ -2964,6 +2973,43 @@ mod tests {
         assert!(reloaded.list_groups().iter().all(|g| g.id != group));
         assert!(reloaded.get_trash_connection(conn).is_some());
         assert!(reloaded.get_trash_group(group).is_some());
+    }
+
+    /// Another device restores an entry this one has in the trash, and Simple Sync
+    /// creates it here again. Left in the trash, the old copy could be restored
+    /// over the current one and, dated now, win on every other device.
+    #[tokio::test]
+    async fn an_entry_that_comes_back_leaves_the_trash() {
+        let temp = TempDir::new().unwrap();
+        let cfg = || ConfigManager::with_config_dir(temp.path().to_path_buf());
+        let mut manager = ConnectionManager::new(cfg()).unwrap();
+        let conn = Connection::new_ssh("old".into(), "old.example.com".into(), 22);
+        let conn_id = manager.create_connection_from(conn.clone()).unwrap();
+        let group = ConnectionGroup::new("old".into());
+        let group_id = manager.create_group_from(group.clone()).unwrap();
+        manager.delete_connection(conn_id).unwrap();
+        manager.delete_group(group_id).unwrap();
+        manager.flush_persistence().await.unwrap();
+
+        let name = "current".to_string();
+        manager
+            .create_connection_from(Connection {
+                name: name.clone(),
+                ..conn
+            })
+            .unwrap();
+        manager
+            .create_group_from(ConnectionGroup { name, ..group })
+            .unwrap();
+        manager.flush_persistence().await.unwrap();
+
+        let mut reloaded = ConnectionManager::new(cfg()).unwrap();
+        for manager in [&mut manager, &mut reloaded] {
+            assert!(manager.restore_connection(conn_id).is_err());
+            assert!(manager.restore_group(group_id).is_err());
+            assert_eq!(manager.get_connection(conn_id).unwrap().name, "current");
+            assert_eq!(manager.get_group(group_id).unwrap().name, "current");
+        }
     }
 
     #[tokio::test]
