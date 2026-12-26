@@ -17,6 +17,7 @@ mod kubernetes;
 mod mosh;
 mod rdp;
 mod registry;
+mod sensitive_args;
 mod serial;
 mod sftp;
 mod spice;
@@ -74,6 +75,7 @@ pub use kubernetes::{
 pub use mosh::MoshProtocol;
 pub use rdp::RdpProtocol;
 pub use registry::ProtocolRegistry;
+pub use sensitive_args::{is_sensitive_arg, mask_sensitive_args};
 pub use serial::SerialProtocol;
 pub use sftp::SftpProtocol;
 pub use spice::SpiceProtocol;

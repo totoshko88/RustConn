@@ -393,7 +393,12 @@ impl ImportResult {
 
     /// Drops the connections for which `saved` names an already saved one, and
     /// points every jump host reference to a dropped connection at that one.
-    pub fn skip_saved(&mut self, saved: impl Fn(&Connection) -> Option<Uuid>) {
+    ///
+    /// Returns the saved id for the id of each dropped connection.
+    pub fn skip_saved(
+        &mut self,
+        saved: impl Fn(&Connection) -> Option<Uuid>,
+    ) -> HashMap<Uuid, Uuid> {
         let remap: HashMap<Uuid, Uuid> = self
             .connections
             .iter()
@@ -401,6 +406,7 @@ impl ImportResult {
             .collect();
         self.connections.retain(|c| !remap.contains_key(&c.id));
         self.remap_jump_hosts(&remap);
+        remap
     }
 
     /// Gives a new id to each connection whose id `is_used` reports as taken.
@@ -408,7 +414,9 @@ impl ImportResult {
     /// A native export carries the ids of the connections it was made from, so a
     /// copy imported next to them would replace them. The jump host references and
     /// the credentials of a renewed connection follow it.
-    pub fn renew_used_ids(&mut self, is_used: impl Fn(Uuid) -> bool) {
+    ///
+    /// Returns the new id for each id that was taken.
+    pub fn renew_used_ids(&mut self, is_used: impl Fn(Uuid) -> bool) -> HashMap<Uuid, Uuid> {
         let mut remap = HashMap::new();
         for conn in &mut self.connections {
             if is_used(conn.id) {
@@ -418,11 +426,12 @@ impl ImportResult {
             }
         }
         self.remap_jump_hosts(&remap);
-        for (old, new) in remap {
-            if let Some(credentials) = self.credentials.remove(&old) {
-                self.credentials.insert(new, credentials);
+        for (old, new) in &remap {
+            if let Some(credentials) = self.credentials.remove(old) {
+                self.credentials.insert(*new, credentials);
             }
         }
+        remap
     }
 
     /// Replaces the ids in every jump host reference by those `remap` gives.

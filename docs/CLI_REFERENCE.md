@@ -974,7 +974,7 @@ A format that cannot hold some connections skips them and prints one line,
 ### import — Import connections
 
 ```bash
-rustconn-cli import -f <format> [<file>] [--auto] [--dry-run]
+rustconn-cli import -f <format> [<file>] [--auto] [--update] [--dry-run]
 ```
 
 ```bash
@@ -993,16 +993,24 @@ rustconn-cli import -f putty sessions.reg          # PuTTY / KiTTY Registry expo
 rustconn-cli import -f mremoteng confCons.xml
 rustconn-cli import -f ssh-config --auto             # Auto-detect sources
 rustconn-cli import -f ssh-config --dry-run file     # Preview without saving
+rustconn-cli import -f native --update --dry-run backup.rcn  # List the updates
 ```
 
 | Flag | Description |
 |------|-------------|
 | `--auto` | Auto-detect available import sources (Asbru-CM, Remmina, SSH config) and import all found |
+| `--update` | Also update the saved connections that the import holds; see below for what it leaves alone |
 | `--dry-run` | Show what would be imported without saving changes |
+
+`--update` changes a saved connection only if the import holds an exact duplicate: the same name, host, port, protocol and user, as on the **Review Import** page. It prints every change, `before → after`, with or without `--dry-run`. Passwords and tokens in client arguments are masked, and commands and SSH options are not shown: such a change reads `changed, value hidden`. It cannot be undone, so list the changes with `--dry-run` first.
+
+- **Updated:** the protocol settings, a jump host included, and the description. A setting that the import leaves out, or that is at its default there, replaces nothing. Tags are added to the saved ones.
+- **Not updated, only listed:** a connection with only the name or only the address in common. So **a server whose address, port or user changed is not updated**, and the imported entry is added as without `--update`. Also a connection whose address is part of the protocol settings (Zero Trust, Kubernetes, Serial), and one that a dynamic folder or Group Sync supplies.
+- **Never changed:** the name, group, user names, stored password and where it is stored, environment, variables, tasks, automation, and everything else. Saved groups and snippets are not changed either.
 
 An entry that fails validation (no name or host, port 0, a jump host missing from the import, a group with no name, a snippet with no name or command) is still imported unchanged and printed as a warning. The warnings carry no host, user or password.
 
-The `--auto` flag scans default locations (`~/.config/asbru/` and the older `~/.config/pac/`, `~/.local/share/remmina/`, `~/.ssh/config` and `~/.ssh/config.d/`) and imports from all detected sources. `-f` is still required with `--auto`, but its value is not used. Duplicates (same name + host) are skipped, with or without `--auto`.
+The `--auto` flag scans default locations (`~/.config/asbru/` and the older `~/.config/pac/`, `~/.local/share/remmina/`, `~/.ssh/config` and `~/.ssh/config.d/`) and imports from all detected sources. `-f` is still required with `--auto`, but its value is not used. Duplicates (same name + host) are skipped, with or without `--auto`, unless `--update` updates them.
 
 Imported groups are merged into the saved ones, with or without `--auto`. An imported group becomes the saved group with the same id (a native export imported again) or, failing that, the saved group with the same name under the same parent: two top-level groups match by name, two subgroups only inside the same group, so the SecureCRT folders `SiteA/Routers` and `SiteB/Routers` stay two groups. Any other group is added; `New groups added` counts only these. A matched group is not changed, and its settings apply to the imported connections placed in it as to its other members: an imported connection with no jump host of its own goes through the group's jump host unless its **Network Mode** is *Direct* (see [Network Mode and Where a Jump Host Comes From](USER_GUIDE.md#network-mode-and-where-a-jump-host-comes-from) and [SSH Key Inheritance](USER_GUIDE.md#ssh-key-inheritance)). The summary lists, under `Saved groups that received imported connections`, each saved group that imported connections went to, by its path and with how many it received. A connection placed in a group that the import added inside a saved group counts for that saved group, since it inherits from it too. `--dry-run` prints the same list and saves nothing, so you can see which saved groups, and so which jump hosts, the sessions of a file would join before you import it.
 

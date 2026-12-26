@@ -756,6 +756,14 @@ pub enum Commands {
         #[arg(long, conflicts_with = "file")]
         auto: bool,
 
+        /// Also update the saved connections that the import holds
+        ///
+        /// Only those with the same name, host, port, protocol and user, and only
+        /// their protocol settings, description and tags. A server whose address or
+        /// user changed is not updated, only listed. Prints every change.
+        #[arg(long)]
+        update: bool,
+
         /// Show what would be imported without saving
         #[arg(long)]
         dry_run: bool,
