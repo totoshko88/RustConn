@@ -2402,6 +2402,34 @@ mod tests {
         assert_eq!(expand(&inner, "near", "2200"), "ssh -W '[near]:2200' far");
     }
 
+    /// Three hops: every `ssh` along the chain must be told the next hop, not the target.
+    #[test]
+    fn nested_proxy_forwards_three_hops_in_order() {
+        let expand = |command: &str, host: &str, port: &str| {
+            command
+                .replace("%%", "\u{0}")
+                .replace("%h", host)
+                .replace("%p", port)
+                .replace('\u{0}', "%")
+        };
+        // What the shell leaves of the nested command of `outer` for `hop`.
+        let unwrap = |outer: &str, hop: &str| {
+            outer
+                .split_once("ProxyCommand='")
+                .and_then(|(_, rest)| rest.strip_suffix(&format!("' {hop}")))
+                .expect("nested command")
+                .replace("'\\''", "'")
+        };
+        let cmd =
+            build_nested_proxy_command(&["h0", "h1", "h2"], None, None, HopHostKeys::UserConfig);
+        let first = expand(&cmd, "target", "22");
+        assert!(first.starts_with("ssh -W '[target]:22' "), "{first}");
+        let second = expand(&unwrap(&first, "h0"), "h0", "2200");
+        assert!(second.starts_with("ssh -W '[h0]:2200' "), "{second}");
+        let third = expand(&unwrap(&second, "h1"), "h1", "2201");
+        assert_eq!(third, "ssh -W '[h1]:2201' h2");
+    }
+
     #[test]
     fn an_ipv6_forward_target_is_bracketed() {
         assert_eq!(
