@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`rustconn-cli import --update` updates the connections you already have** - a saved connection that the import holds as an exact duplicate (same name, host, port, protocol and user) gets its protocol settings, jump host included, its description and its tags; a setting at its default in the file replaces nothing. Every change is printed as `before → after`, also with `--dry-run`, with passwords in arguments and commands masked. A server whose address or user changed is not updated, only listed, and user names, stored passwords and groups are never changed. In the core, `PreviewConnection::update` does this for one entry of the import preview, a potential duplicate included once the caller says the user confirmed it. **API change:** `ImportResult::skip_saved` and `ImportResult::renew_used_ids` now return the ids they replaced. (`rustconn-core/src/import/update.rs`, `rustconn-core/src/import/traits.rs`, `rustconn-cli/src/commands/export_import.rs`)
+
 ## [0.30.0] - 2026-12-26
 
 ### Added
