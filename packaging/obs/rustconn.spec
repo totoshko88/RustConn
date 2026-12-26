@@ -410,7 +410,9 @@ done
 - Fixed: a remembered keyboard passthrough takes the shortcuts at start, and fullscreen no longer hides the first line of a session (PR #628, #630, @roms2000)
 - Fixed: sync inventory --remove-stale keeps the connection of a skipped entry, and the search finds protocol:winrm (PR #642, #643, @omarmohelal)
 - Changed: keyboard passthrough captures everything but its own toggle, with a switch in Settings to keep Quit and Fullscreen (PR #628, @roms2000)
+- Fixed: the Ukrainian translation uses one name for keyboard passthrough
 - Changed: the toolchain is Rust 1.101.0 (MSRV 1.95), and the CI actions taiki-e/install-action 2.91.7 and softprops/action-gh-release 3.1.0
+- Dependencies: async-trait 0.1.95, curve25519-dalek 5.1.1, proc-macro2 1.0.112, zocket 0.2.2
 * Sat Dec 26 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.0-0
 - Version bump to 0.30.0
 - Added: App Lock, an optional password for the RustConn windows and rustconn-cli, with an option to encrypt the connections and settings on disk (PR #609, #610, @alsoGAMER)
