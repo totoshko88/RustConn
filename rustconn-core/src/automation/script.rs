@@ -2456,6 +2456,49 @@ mod tests {
     }
 
     #[test]
+    fn split_incomplete_char_holds_back_a_three_byte_tail() {
+        // "€" is E2 82 AC.
+        let mut bytes = b"ab\xE2\x82".to_vec();
+        assert_eq!(split_incomplete_char(&mut bytes), b"\xE2\x82");
+        assert_eq!(bytes, b"ab");
+        let mut bytes = b"ab\xE2".to_vec();
+        assert_eq!(split_incomplete_char(&mut bytes), b"\xE2");
+        assert_eq!(bytes, b"ab");
+    }
+
+    #[test]
+    fn split_incomplete_char_holds_back_a_four_byte_tail() {
+        // U+1F600 is F0 9F 98 80.
+        for tail in [&b"\xF0"[..], b"\xF0\x9F", b"\xF0\x9F\x98"] {
+            let mut bytes = [&b"ab"[..], tail].concat();
+            assert_eq!(split_incomplete_char(&mut bytes), tail);
+            assert_eq!(bytes, b"ab");
+        }
+    }
+
+    #[test]
+    fn split_incomplete_char_is_not_hidden_by_an_invalid_byte_before_it() {
+        let mut bytes = b"a\xFF\xE2\x82".to_vec();
+        assert_eq!(split_incomplete_char(&mut bytes), b"\xE2\x82");
+        assert_eq!(bytes, b"a\xFF");
+        // Complete characters and a lone invalid byte are left in place.
+        let mut whole = "a\u{20AC}\u{1F600}".as_bytes().to_vec();
+        assert!(split_incomplete_char(&mut whole).is_empty());
+        let mut invalid = b"ab\xFF".to_vec();
+        assert!(split_incomplete_char(&mut invalid).is_empty());
+        assert_eq!(invalid, b"ab\xFF");
+    }
+
+    #[test]
+    fn expect_matches_a_three_byte_character_split_between_chunks() {
+        let mut host = FakeHost::default();
+        let mut engine = ScriptEngine::parse("expect \"1€\"\nprint ok\n").unwrap();
+        engine.pump(&mut host);
+        assert!(!engine.on_output(b"1\xE2\x82"));
+        assert!(engine.on_output(b"\xAC\r\n"));
+    }
+
+    #[test]
     fn a_hash_inside_quotes_is_not_a_comment() {
         assert_eq!(
             strip_comment("print \"Step # 1\" # say it"),
