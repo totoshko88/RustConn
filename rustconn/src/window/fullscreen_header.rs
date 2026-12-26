@@ -3,7 +3,7 @@
 //!
 //! Fullscreen hides the window's chrome — the header bar and the tab bar — so
 //! an embedded RDP or VNC session is not cut by fixed strips of application
-//! controls. Both live in one [`gtk4::Revealer`], the first top bar of the main
+//! controls. Both live in one [`gtk4::Revealer`], the only top bar of the main
 //! [`adw::ToolbarView`]: in fullscreen `TabDock` (`tab_dock.rs`) puts the tab
 //! bar in the header bar itself, or on a narrow window in a second row under
 //! it inside this revealer. Either way the tabs appear and disappear with the
@@ -14,7 +14,8 @@
 //! They stay in fullscreen, because two of them must never be missed — the group
 //! broadcast banner (#329: keystrokes are reaching tabs the user cannot see) and
 //! the hardware-key touch cue (#350: without it an unlock looks hung) — and the
-//! session starts below them. Revealed chrome pushes them down over the session.
+//! session starts below them. Revealed chrome moves them down over the session
+//! (see [`PanelLayout`]); the session itself does not move.
 //!
 //! The chrome comes back without leaving fullscreen in three ways:
 //!
