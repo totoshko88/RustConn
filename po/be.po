@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 20:29+0200\n"
+"POT-Creation-Date: 2026-12-26 02:12+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Belarusian\n"
@@ -18,21 +18,21 @@ msgstr ""
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2658
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2696
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
-#: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:340
+#: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:341
 #: rustconn/src/dialogs/import/mod.rs:676
 #: rustconn/src/dialogs/import/sources.rs:714
 #: rustconn/src/dialogs/key_setup.rs:1037
 #: rustconn/src/dialogs/portable_passphrase_change.rs:376
-#: rustconn/src/dialogs/recording.rs:817 rustconn/src/dialogs/recording.rs:829
+#: rustconn/src/dialogs/recording.rs:818 rustconn/src/dialogs/recording.rs:830
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:238
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1165 rustconn/src/split_view/adapter.rs:1573
+#: rustconn/src/dialogs/widgets.rs:1181 rustconn/src/split_view/adapter.rs:1573
 #: rustconn/src/terminal/tab_menu.rs:807 rustconn/src/vault_ops.rs:65
 #: rustconn/src/window/mod.rs:624
 #: rustconn/src/window/network_tools/share.rs:260
@@ -53,15 +53,15 @@ msgstr "Закрыць"
 #: rustconn/src/dialogs/diagnostics.rs:175
 #: rustconn/src/dialogs/diagnostics.rs:268
 #: rustconn/src/dialogs/flatpak_components.rs:350
-#: rustconn/src/dialogs/history.rs:199 rustconn/src/dialogs/import/mod.rs:124
+#: rustconn/src/dialogs/history.rs:200 rustconn/src/dialogs/import/mod.rs:124
 #: rustconn/src/dialogs/install_client.rs:239
 #: rustconn/src/dialogs/kdbx_unlock.rs:116
 #: rustconn/src/dialogs/key_setup.rs:625 rustconn/src/dialogs/key_unlock.rs:70
 #: rustconn/src/dialogs/portable_migration.rs:58
 #: rustconn/src/dialogs/portable_passphrase_change.rs:93
 #: rustconn/src/dialogs/portable_unlock.rs:97
-#: rustconn/src/dialogs/recording.rs:509 rustconn/src/dialogs/recording.rs:585
-#: rustconn/src/dialogs/script.rs:841
+#: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/recording.rs:586
+#: rustconn/src/dialogs/script.rs:842
 #: rustconn/src/dialogs/settings/clients_tab.rs:514
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
 #: rustconn/src/dialogs/settings/mod.rs:644
@@ -104,9 +104,9 @@ msgstr "Закрыць"
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:613
 #: rustconn/src/window/operations.rs:1014
 #: rustconn/src/window/operations.rs:1207
-#: rustconn/src/window/remote_script.rs:544
-#: rustconn/src/window/remote_script.rs:744
-#: rustconn/src/window/remote_script.rs:1419
+#: rustconn/src/window/remote_script.rs:545
+#: rustconn/src/window/remote_script.rs:746
+#: rustconn/src/window/remote_script.rs:1421
 #: rustconn/src/window/session_start.rs:1289
 #: rustconn/src/window/session_start.rs:1353
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
@@ -114,7 +114,7 @@ msgstr "Закрыць"
 msgid "Cancel"
 msgstr "Скасаваць"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2851
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2889
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:297
 msgid "OK"
 msgstr "OK"
@@ -131,38 +131,38 @@ msgstr "Не захоўваць"
 #: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:227
 #: rustconn/src/dialogs/app_lock.rs:377
 #: rustconn/src/dialogs/backend_profiles.rs:480
-#: rustconn/src/dialogs/cluster.rs:467
+#: rustconn/src/dialogs/cluster.rs:468
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:188
-#: rustconn/src/dialogs/script.rs:276
+#: rustconn/src/dialogs/script.rs:277
 #: rustconn/src/dialogs/settings/terminal_tab.rs:967
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:393
 #: rustconn/src/dialogs/template.rs:2963
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:194
-#: rustconn/src/dialogs/variables.rs:129 rustconn/src/dialogs/widgets.rs:1166
+#: rustconn/src/dialogs/variables.rs:129 rustconn/src/dialogs/widgets.rs:1182
 #: rustconn/src/sidebar/saved_searches.rs:221
 #: rustconn/src/window/edit_group.rs:50 rustconn/src/window/edit_group.rs:51
 #: rustconn/src/window/workspaces.rs:561
 msgid "Save"
 msgstr "Захаваць"
 
-#: rustconn/src/app.rs:564
+#: rustconn/src/app.rs:570
 msgid "Initialization Error"
 msgstr "Памылка ініцыялізацыі"
 
-#: rustconn/src/app.rs:946
+#: rustconn/src/app.rs:952
 msgid "{} synced change could not be applied"
 msgid_plural "{} synced changes could not be applied"
 msgstr[0] "{} змена сінхранізацыі не можа быць ужытая"
 msgstr[1] "{} змены сінхранізацыі не могуць быць ужытыя"
 msgstr[2] "{} змен сінхранізацыі не могуць быць ужытыя"
 
-#: rustconn/src/app.rs:1185
+#: rustconn/src/app.rs:1191
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "Пароль KeePass не загружаны з вязкі ключоў — увядзіце яго зноў у Наладах"
 
-#: rustconn/src/app.rs:1190 rustconn/src/detached_window.rs:602
+#: rustconn/src/app.rs:1196 rustconn/src/detached_window.rs:577
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:253
@@ -172,23 +172,23 @@ msgstr ""
 msgid "Settings"
 msgstr "Налады"
 
-#: rustconn/src/app.rs:2147
+#: rustconn/src/app.rs:2153
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr ""
 "Сховішча {} заблакавана. Разблакіруйце яго, каб карыстацца захаванымі "
 "паролямі."
 
-#: rustconn/src/app.rs:2150
+#: rustconn/src/app.rs:2156
 msgid "Unlock…"
 msgstr "Разблакіраваць…"
 
-#: rustconn/src/app.rs:2158 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2164 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
-#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:861
+#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:862
 msgid "Open Settings"
 msgstr "Адкрыць налады"
 
-#: rustconn/src/app.rs:2179
+#: rustconn/src/app.rs:2185
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -198,7 +198,7 @@ msgstr ""
 "connect rustconn:password-manager-service — або адкрыйце Налады, потым "
 "Сакрэты, каб выбраць іншы бэкенд."
 
-#: rustconn/src/app.rs:2184
+#: rustconn/src/app.rs:2190
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -206,7 +206,7 @@ msgstr ""
 "{} выбрана, але яно яшчэ не можа захоўваць паролі: {}. Адкрыйце Налады, "
 "потым Сакрэты."
 
-#: rustconn/src/app.rs:2609
+#: rustconn/src/app.rs:2647
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -214,7 +214,7 @@ msgstr ""
 "Не ўдалося адкрыць кіраўніцтва карыстальніка. Праверце свой прадвызначаны "
 "браўзер і паспрабуйце яшчэ раз. Дэталі: {}"
 
-#: rustconn/src/app.rs:2634
+#: rustconn/src/app.rs:2672
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -226,15 +226,15 @@ msgstr ""
 "ніколі не трапляюць у журнал, але ў ім ёсць назвы вузлоў, імёны "
 "карыстальнікаў і шляхі да файлаў. Прагледзьце яго, перш чым дзяліцца."
 
-#: rustconn/src/app.rs:2636 rustconn/src/dialogs/settings/mod.rs:412
+#: rustconn/src/app.rs:2674 rustconn/src/dialogs/settings/mod.rs:412
 msgid "Debug Logging"
 msgstr "Журнал адладкі"
 
-#: rustconn/src/app.rs:2659 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2697 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Капіяваць каманду"
 
-#: rustconn/src/app.rs:2675
+#: rustconn/src/app.rs:2713
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -244,31 +244,31 @@ msgstr ""
 "злучэннямі SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes і Zero Trust з "
 "адной праграмы."
 
-#: rustconn/src/app.rs:2754
+#: rustconn/src/app.rs:2792
 msgid "User Guide"
 msgstr "Кіраўніцтва карыстальніка"
 
-#: rustconn/src/app.rs:2756
+#: rustconn/src/app.rs:2794
 msgid "Installation"
 msgstr "Усталяванне"
 
-#: rustconn/src/app.rs:2760
+#: rustconn/src/app.rs:2798
 msgid "Releases"
 msgstr "Выпускі"
 
-#: rustconn/src/app.rs:2764
+#: rustconn/src/app.rs:2802
 msgid "Changelog"
 msgstr "Спіс змяненняў"
 
-#: rustconn/src/app.rs:2774
+#: rustconn/src/app.rs:2812
 msgid "Special Thanks"
 msgstr "Асаблівая падзяка"
 
-#: rustconn/src/app.rs:2790
+#: rustconn/src/app.rs:2828
 msgid "Made in Ukraine"
 msgstr "Зроблена ва Украіне"
 
-#: rustconn/src/app.rs:2791
+#: rustconn/src/app.rs:2829
 msgid "All contributors and supporters"
 msgstr "Усім удзельнікам і падтрымліваючым"
 
@@ -379,11 +379,11 @@ msgstr "Камандны макрас «{}»: {}"
 msgid "Connecting to {}…"
 msgstr "Злучэнне з {}…"
 
-#: rustconn/src/detached_window.rs:65 rustconn/src/session_group_window.rs:575
+#: rustconn/src/detached_window.rs:66 rustconn/src/session_group_window.rs:575
 msgid "{} — RustConn"
 msgstr "{} — RustConn"
 
-#: rustconn/src/detached_window.rs:183
+#: rustconn/src/detached_window.rs:173
 #: rustconn/src/embedded_rdp/connection.rs:1898
 #: rustconn/src/embedded_rdp/connection.rs:2948
 #: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
@@ -395,20 +395,20 @@ msgstr "{} — RustConn"
 msgid "Session disconnected"
 msgstr "Сеанс адлучаны"
 
-#: rustconn/src/detached_window.rs:230
+#: rustconn/src/detached_window.rs:205
 msgid "Press F11 to leave fullscreen"
 msgstr "Націсніце F11, каб выйсці з поўнаэкраннага рэжыму"
 
-#: rustconn/src/detached_window.rs:579 rustconn/src/session_group_window.rs:598
+#: rustconn/src/detached_window.rs:554 rustconn/src/session_group_window.rs:598
 msgid "Move to Main Window"
 msgstr "Перамясціць у галоўнае акно"
 
-#: rustconn/src/detached_window.rs:595 rustconn/src/terminal/tab_menu.rs:1634
+#: rustconn/src/detached_window.rs:570 rustconn/src/terminal/tab_menu.rs:1634
 #: rustconn/src/terminal/tab_menu_hosted.rs:175
 msgid "Duplicate Tab"
 msgstr "Дубляваць укладку"
 
-#: rustconn/src/detached_window.rs:604
+#: rustconn/src/detached_window.rs:579
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
 #: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:347
@@ -416,21 +416,21 @@ msgstr "Дубляваць укладку"
 msgid "Keyboard Shortcuts"
 msgstr "Клавіятурныя скароты"
 
-#: rustconn/src/detached_window.rs:605 rustconn/src/dialogs/shortcuts.rs:189
+#: rustconn/src/detached_window.rs:580 rustconn/src/dialogs/shortcuts.rs:189
 #: rustconn/src/window/ui.rs:425
 msgid "Help"
 msgstr "Даведка"
 
-#: rustconn/src/detached_window.rs:606 rustconn/src/tray.rs:334
+#: rustconn/src/detached_window.rs:581 rustconn/src/tray.rs:334
 #: rustconn/src/tray.rs:714 rustconn/src/window/ui.rs:426
 msgid "About RustConn"
 msgstr "Пра RustConn"
 
-#: rustconn/src/detached_window.rs:614 rustconn/src/window/ui.rs:131
+#: rustconn/src/detached_window.rs:589 rustconn/src/window/ui.rs:131
 msgid "Main Menu (F10)"
 msgstr "Галоўнае меню (F10)"
 
-#: rustconn/src/detached_window.rs:618 rustconn/src/window/ui.rs:133
+#: rustconn/src/detached_window.rs:593 rustconn/src/window/ui.rs:133
 msgid "Main Menu"
 msgstr "Галоўнае меню"
 
@@ -588,8 +588,8 @@ msgstr "Запоўніце звесткі аб злучэнні"
 msgid "‘{}’ needs the following before it can connect."
 msgstr "«{}» перад злучэннем патрабуе наступнае."
 
-#: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
-#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1171
+#: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:106
+#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1187
 #: rustconn/src/sidebar_ui.rs:425 rustconn/src/smart_folder_ui.rs:448
 #: rustconn/src/window/connection_details.rs:204
 #: rustconn/src/window/edit_dialogs.rs:924
@@ -607,7 +607,7 @@ msgstr "Увядзіце параметры макраса"
 msgid "The command macro ‘{}’ needs the following before it can be sent."
 msgstr "Камандны макрас «{}» патрабуе наступнага перад адпраўкай."
 
-#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1172
+#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1188
 #: rustconn/src/dialogs/wol.rs:45 rustconn/src/dialogs/wol.rs:46
 #: rustconn/src/window/sessions.rs:337
 msgid "Send"
@@ -727,7 +727,7 @@ msgstr "Выдаліць «{}»?"
 #: rustconn/src/dialogs/flatpak_components.rs:412
 #: rustconn/src/dialogs/flatpak_components.rs:604
 #: rustconn/src/dialogs/settings/clients_tab.rs:455
-#: rustconn/src/dialogs/widgets.rs:429
+#: rustconn/src/dialogs/widgets.rs:445
 msgid "Remove"
 msgstr "Выдаліць"
 
@@ -750,7 +750,7 @@ msgstr[2] "{} і яшчэ {} элементаў"
 #: rustconn/src/dialogs/snippet.rs:85 rustconn/src/dialogs/template.rs:185
 #: rustconn/src/dialogs/template.rs:186
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:191
-#: rustconn/src/dialogs/widgets.rs:1167
+#: rustconn/src/dialogs/widgets.rs:1183
 #: rustconn/src/window/connection_dialogs.rs:405
 #: rustconn/src/window/connection_dialogs.rs:406
 #: rustconn/src/window/operations.rs:614
@@ -787,7 +787,7 @@ msgstr "Каманда ўваходу"
 #: rustconn/src/dialogs/install_client.rs:298
 #: rustconn/src/dialogs/install_client.rs:308
 #: rustconn/src/dialogs/shortcuts.rs:102 rustconn/src/dialogs/shortcuts.rs:215
-#: rustconn/src/dialogs/widgets.rs:1170
+#: rustconn/src/dialogs/widgets.rs:1186
 #: rustconn/src/embedded_session_toolbar.rs:309
 #: rustconn/src/embedded_session_toolbar.rs:785
 #: rustconn/src/embedded_session_toolbar.rs:1253
@@ -984,8 +984,8 @@ msgstr "Замест гэтага ўвесці пароль"
 msgid "Unlock & Connect"
 msgstr "Разблакіраваць і злучыцца"
 
-#: rustconn/src/dialogs/cluster.rs:63 rustconn/src/dialogs/cluster.rs:567
-#: rustconn/src/dialogs/cluster.rs:568
+#: rustconn/src/dialogs/cluster.rs:63 rustconn/src/dialogs/cluster.rs:568
+#: rustconn/src/dialogs/cluster.rs:569
 msgid "New Cluster"
 msgstr "Новы кластар"
 
@@ -1043,26 +1043,26 @@ msgstr "Абярыце злучэнні для ўключэння ў гэты к
 msgid "Filter connections…"
 msgstr "Фільтр злучэнняў…"
 
-#: rustconn/src/dialogs/cluster.rs:332
+#: rustconn/src/dialogs/cluster.rs:333
 #: rustconn/src/dialogs/import/preview.rs:174 rustconn/src/sidebar_ui.rs:1416
-#: rustconn/src/terminal/config.rs:464 rustconn/src/window/remote_script.rs:508
+#: rustconn/src/terminal/config.rs:464 rustconn/src/window/remote_script.rs:509
 msgid "Select All"
 msgstr "Абраць усё"
 
-#: rustconn/src/dialogs/cluster.rs:333 rustconn/src/window/remote_script.rs:509
+#: rustconn/src/dialogs/cluster.rs:334 rustconn/src/window/remote_script.rs:510
 msgid "Deselect All"
 msgstr "Зняць выбар"
 
-#: rustconn/src/dialogs/cluster.rs:466 rustconn/src/dialogs/cluster.rs:727
-#: rustconn/src/dialogs/cluster.rs:730
+#: rustconn/src/dialogs/cluster.rs:467 rustconn/src/dialogs/cluster.rs:728
+#: rustconn/src/dialogs/cluster.rs:731
 msgid "Edit Cluster"
 msgstr "Рэдагаваць кластар"
 
-#: rustconn/src/dialogs/cluster.rs:559 rustconn/src/sidebar_ui.rs:1597
+#: rustconn/src/dialogs/cluster.rs:560 rustconn/src/sidebar_ui.rs:1597
 msgid "Manage Clusters"
 msgstr "Кіраванне кластарамі"
 
-#: rustconn/src/dialogs/cluster.rs:593
+#: rustconn/src/dialogs/cluster.rs:594
 msgid ""
 "Clusters open multiple servers together. To mirror keystrokes across them, "
 "split the resulting tabs and use the Broadcast toggle in the header bar."
@@ -1071,7 +1071,7 @@ msgstr ""
 "паміж імі, падзялі ўкладкі і скарыстайся кнопкай «Трансляцыя» на панэлі "
 "загалоўка."
 
-#: rustconn/src/dialogs/cluster.rs:684
+#: rustconn/src/dialogs/cluster.rs:685
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:709
 msgid "{} connection"
 msgid_plural "{} connections"
@@ -1079,23 +1079,23 @@ msgstr[0] "{} злучэнне"
 msgstr[1] "{} злучэнні"
 msgstr[2] "{} злучэнняў"
 
-#: rustconn/src/dialogs/cluster.rs:700 rustconn/src/dialogs/cluster.rs:704
+#: rustconn/src/dialogs/cluster.rs:701 rustconn/src/dialogs/cluster.rs:705
 msgid "Connect to cluster"
 msgstr "Злучыцца з кластарам"
 
-#: rustconn/src/dialogs/cluster.rs:709 rustconn/src/dialogs/cluster.rs:713
+#: rustconn/src/dialogs/cluster.rs:710 rustconn/src/dialogs/cluster.rs:714
 msgid "Connect to cluster in a new window"
 msgstr "Злучыцца з кластарам у новым акне"
 
-#: rustconn/src/dialogs/cluster.rs:718 rustconn/src/dialogs/cluster.rs:722
+#: rustconn/src/dialogs/cluster.rs:719 rustconn/src/dialogs/cluster.rs:723
 msgid "Disconnect all cluster sessions"
 msgstr "Адключыць усе сесіі кластара"
 
-#: rustconn/src/dialogs/cluster.rs:734 rustconn/src/dialogs/cluster.rs:738
+#: rustconn/src/dialogs/cluster.rs:735 rustconn/src/dialogs/cluster.rs:739
 msgid "Delete cluster"
 msgstr "Выдаліць кластар"
 
-#: rustconn/src/dialogs/cluster.rs:773
+#: rustconn/src/dialogs/cluster.rs:774
 msgid "No clusters defined. Click 'New Cluster' to create one."
 msgstr "Кластары не вызначаны. Націсніце 'Новы кластар', каб стварыць."
 
@@ -1179,9 +1179,9 @@ msgstr "Хуткае злучэнне"
 #: rustconn/src/dialogs/import/sources.rs:1347
 #: rustconn/src/dialogs/import/sources.rs:1433
 #: rustconn/src/dialogs/import/sources.rs:1549
-#: rustconn/src/dialogs/import/sources.rs:1704
+#: rustconn/src/dialogs/import/sources.rs:1700
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
-#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1169
+#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1185
 #: rustconn/src/split_view/bridge.rs:2349
 #: rustconn/src/window/edit_group.rs:1065
 msgid "Import"
@@ -1189,7 +1189,7 @@ msgstr "Імпарт"
 
 #: rustconn/src/dialogs/command_palette.rs:696
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
-#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1168
+#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1184
 msgid "Export"
 msgstr "Экспарт"
 
@@ -2222,7 +2222,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:603
 #: rustconn/src/dialogs/connection/general_tab.rs:457
-#: rustconn/src/dialogs/widgets.rs:121 rustconn/src/dialogs/widgets.rs:509
+#: rustconn/src/dialogs/widgets.rs:137 rustconn/src/dialogs/widgets.rs:525
 msgid "(Root)"
 msgstr "(Корань)"
 
@@ -2240,7 +2240,7 @@ msgstr "(Корань)"
 #: rustconn/src/dialogs/settings/network_tab.rs:55
 #: rustconn/src/dialogs/settings/network_tab.rs:63
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
-#: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:514
+#: rustconn/src/dialogs/widgets.rs:119 rustconn/src/dialogs/widgets.rs:530
 #: rustconn/src/window/edit_dialogs.rs:948
 msgid "(None)"
 msgstr "(Няма)"
@@ -2353,8 +2353,8 @@ msgstr "Час тэсту скончыўся"
 #: rustconn/src/dialogs/connection/dialog/build.rs:1563
 #: rustconn/src/dialogs/connection/dialog/build.rs:1573
 #: rustconn/src/dialogs/connection/dialog/build.rs:1582
-#: rustconn/src/dialogs/connection/dialog/build.rs:1643
-#: rustconn/src/dialogs/connection/dialog/build.rs:1648
+#: rustconn/src/dialogs/connection/dialog/build.rs:1642
+#: rustconn/src/dialogs/connection/dialog/build.rs:1647
 msgid "Script Test Failed"
 msgstr "Тэст скрыпта не ўдаўся"
 
@@ -2391,7 +2391,7 @@ msgstr "Вывад"
 msgid "Command failed"
 msgstr "Каманда не выканана"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1649
+#: rustconn/src/dialogs/connection/dialog/build.rs:1648
 msgid "Script timed out after 30 seconds"
 msgstr "Скрыпт перавысіў час чакання (30 секунд)"
 
@@ -3209,11 +3209,11 @@ msgid "None"
 msgstr "Няма"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:315
-#: rustconn/src/dialogs/script.rs:254
+#: rustconn/src/dialogs/script.rs:255
 #: rustconn/src/window/copy_field_actions.rs:242
 #: rustconn/src/window/edit_group.rs:1179
 #: rustconn/src/window/edit_group.rs:1234
-#: rustconn/src/window/remote_script.rs:647
+#: rustconn/src/window/remote_script.rs:648
 msgid "Script"
 msgstr "Скрыпт"
 
@@ -4120,7 +4120,7 @@ msgid "Display name (optional)"
 msgstr "Адлюстроўваная назва (неабавязкова)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:970
-#: rustconn/src/dialogs/recording.rs:517
+#: rustconn/src/dialogs/recording.rs:518
 msgid "Display Name"
 msgstr "Назва"
 
@@ -4708,7 +4708,7 @@ msgid "Path to private key file"
 msgstr "Шлях да файла закрытага ключа"
 
 #: rustconn/src/dialogs/connection/ssh.rs:448
-#: rustconn/src/dialogs/widgets.rs:519
+#: rustconn/src/dialogs/widgets.rs:535
 msgid "(No keys loaded)"
 msgstr "(Ключы не загружаны)"
 
@@ -5485,7 +5485,7 @@ msgstr "Злучэнне праз Cloudflare Zero Trust"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:405
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:980
-#: rustconn/src/dialogs/template.rs:1885 rustconn/src/monitoring.rs:415
+#: rustconn/src/dialogs/template.rs:1885 rustconn/src/monitoring.rs:422
 msgid "Hostname"
 msgstr "Імя госта"
 
@@ -5744,7 +5744,7 @@ msgid "Resource ID"
 msgstr "ID рэсурсу"
 
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:1305
-#: rustconn/src/dialogs/icon_picker.rs:360
+#: rustconn/src/dialogs/icon_picker.rs:369
 msgid "More…"
 msgstr "Яшчэ…"
 
@@ -6032,10 +6032,10 @@ msgstr "Парольная фраза партатыўнага файла"
 
 #: rustconn/src/dialogs/credential_transfer.rs:152
 #: rustconn/src/dialogs/key_setup.rs:628
-#: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:280
+#: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:281
 #: rustconn/src/session_group_window.rs:604
-#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:971
-#: rustconn/src/window/remote_script.rs:977
+#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:972
+#: rustconn/src/window/remote_script.rs:979
 msgid "Stop"
 msgstr "Спыніць"
 
@@ -6225,8 +6225,8 @@ msgstr "Не ўдалося выканаць праверкі."
 
 #: rustconn/src/dialogs/diagnostics.rs:365
 #: rustconn/src/dialogs/diagnostics_text.rs:43
-#: rustconn/src/window/remote_script.rs:594
-#: rustconn/src/window/remote_script.rs:1574
+#: rustconn/src/window/remote_script.rs:595
+#: rustconn/src/window/remote_script.rs:1576
 msgid "Cancelled"
 msgstr "Скасавана"
 
@@ -6994,11 +6994,11 @@ msgstr "Запіс выхадных файлаў…"
 msgid "Export complete"
 msgstr "Экспарт завершаны"
 
-#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/widgets.rs:1174
+#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/widgets.rs:1190
 msgid "Done"
 msgstr "Гатова"
 
-#: rustconn/src/dialogs/export.rs:1156 rustconn/src/dialogs/recording.rs:684
+#: rustconn/src/dialogs/export.rs:1156 rustconn/src/dialogs/recording.rs:685
 msgid "Export failed"
 msgstr "Памылка экспарту"
 
@@ -7176,58 +7176,58 @@ msgstr "Гісторыя злучэнняў"
 msgid "Search history…"
 msgstr "Пошук у гісторыі…"
 
-#: rustconn/src/dialogs/history.rs:53
+#: rustconn/src/dialogs/history.rs:54
 msgid "Filter history by name, host, or protocol"
 msgstr "Фільтраваць гісторыю па назве, хасце або пратаколе"
 
-#: rustconn/src/dialogs/history.rs:80
+#: rustconn/src/dialogs/history.rs:81
 msgid "No Connection History"
 msgstr "Няма гісторыі падключэнняў"
 
-#: rustconn/src/dialogs/history.rs:81
+#: rustconn/src/dialogs/history.rs:82
 msgid "Connections you open will appear here"
 msgstr "Падключэнні, якія вы адкрываеце, з'явяцца тут"
 
-#: rustconn/src/dialogs/history.rs:97
+#: rustconn/src/dialogs/history.rs:98
 msgid "Clear History"
 msgstr "Ачысціць гісторыю"
 
-#: rustconn/src/dialogs/history.rs:194
+#: rustconn/src/dialogs/history.rs:195
 msgid "Clear History?"
 msgstr "Ачысціць гісторыю?"
 
-#: rustconn/src/dialogs/history.rs:196
+#: rustconn/src/dialogs/history.rs:197
 msgid "All connection history entries will be permanently removed."
 msgstr "Усе запісы гісторыі злучэнняў будуць канчаткова выдалены."
 
-#: rustconn/src/dialogs/history.rs:200 rustconn/src/dialogs/icon_picker.rs:375
+#: rustconn/src/dialogs/history.rs:201 rustconn/src/dialogs/icon_picker.rs:384
 #: rustconn/src/embedded_web/navigation.rs:535
 #: rustconn/src/terminal/playback.rs:255 rustconn/src/window/edit_group.rs:760
 #: rustconn/src/window/edit_group.rs:1377
 msgid "Clear"
 msgstr "Ачысціць"
 
-#: rustconn/src/dialogs/history.rs:265
+#: rustconn/src/dialogs/history.rs:266
 msgid "Successful connection"
 msgstr "Паспяховае падключэнне"
 
-#: rustconn/src/dialogs/history.rs:267
+#: rustconn/src/dialogs/history.rs:268
 msgid "Failed connection"
 msgstr "Няўдалае падключэнне"
 
-#: rustconn/src/dialogs/history.rs:327 rustconn/src/dialogs/history.rs:330
+#: rustconn/src/dialogs/history.rs:328 rustconn/src/dialogs/history.rs:331
 msgid "Show error details"
 msgstr "Паказаць падрабязнасці памылкі"
 
-#: rustconn/src/dialogs/history.rs:337
+#: rustconn/src/dialogs/history.rs:338
 msgid "Could not connect to {}"
 msgstr "Не ўдалося злучыцца з {}"
 
-#: rustconn/src/dialogs/history.rs:355
+#: rustconn/src/dialogs/history.rs:356
 msgid "Remove from history"
 msgstr "Выдаліць з гісторыі"
 
-#: rustconn/src/dialogs/history.rs:358
+#: rustconn/src/dialogs/history.rs:359
 msgid "Remove entry from history"
 msgstr "Выдаліць запіс з гісторыі"
 
@@ -7236,21 +7236,21 @@ msgstr "Выдаліць запіс з гісторыі"
 msgid "Choose Icon"
 msgstr "Выбраць значок"
 
-#: rustconn/src/dialogs/icon_picker.rs:293 rustconn/src/dialogs/script.rs:209
-#: rustconn/src/dialogs/script.rs:210 rustconn/src/dialogs/shortcuts.rs:208
+#: rustconn/src/dialogs/icon_picker.rs:293 rustconn/src/dialogs/script.rs:210
+#: rustconn/src/dialogs/script.rs:211 rustconn/src/dialogs/shortcuts.rs:208
 #: rustconn/src/sidebar_ui.rs:1564 rustconn/src/split_view/bridge.rs:2481
-#: rustconn/src/window/remote_script.rs:489
 #: rustconn/src/window/remote_script.rs:490
-#: rustconn/src/window/remote_script.rs:705
-#: rustconn/src/window/remote_script.rs:706
+#: rustconn/src/window/remote_script.rs:491
+#: rustconn/src/window/remote_script.rs:707
+#: rustconn/src/window/remote_script.rs:708
 msgid "Search"
 msgstr "Пошук"
 
-#: rustconn/src/dialogs/icon_picker.rs:324
+#: rustconn/src/dialogs/icon_picker.rs:333
 msgid "Icons"
 msgstr "Значкі"
 
-#: rustconn/src/dialogs/icon_picker.rs:325
+#: rustconn/src/dialogs/icon_picker.rs:334
 msgid "Emoji"
 msgstr "Эмодзі"
 
@@ -7273,7 +7273,7 @@ msgstr "Імпарт завершаны"
 #: rustconn/src/dialogs/import/mod.rs:97
 #: rustconn/src/dialogs/import/sources.rs:710
 #: rustconn/src/window/connection_dialogs.rs:998
-#: rustconn/src/window/connection_dialogs.rs:1051
+#: rustconn/src/window/connection_dialogs.rs:1056
 msgid "Import Failed"
 msgstr "Памылка імпарту"
 
@@ -7769,7 +7769,7 @@ msgid "Virt-Viewer"
 msgstr "Virt-Viewer"
 
 #: rustconn/src/dialogs/import/sources.rs:267
-#: rustconn/src/dialogs/import/sources.rs:1670
+#: rustconn/src/dialogs/import/sources.rs:1666
 msgid "Multiple Files"
 msgstr "Некалькі файлаў"
 
@@ -7928,7 +7928,7 @@ msgstr "Імпарт з {} файлаў…"
 msgid "Importing {}…"
 msgstr "Імпарт {}…"
 
-#: rustconn/src/dialogs/import/sources.rs:1679
+#: rustconn/src/dialogs/import/sources.rs:1675
 msgid ""
 "Imported {} connection(s) and {} group(s) from {} files ({} errors).\n"
 "Connections will be added to 'Multiple Files Import' group."
@@ -7936,7 +7936,7 @@ msgstr ""
 "Імпартавана {} злучэнне(-яў) і {} група(-) з {} файлаў ({} памылак).\n"
 "Злучэнні будуць дададзены ў групу 'Multiple Files Import'."
 
-#: rustconn/src/dialogs/import/sources.rs:1689
+#: rustconn/src/dialogs/import/sources.rs:1685
 msgid ""
 "Imported {} connection(s) and {} group(s) from {} files.\n"
 "Connections will be added to 'Multiple Files Import' group."
@@ -8992,15 +8992,15 @@ msgstr "Імпартаваць запіс"
 msgid "Search recordings…"
 msgstr "Пошук запісаў…"
 
-#: rustconn/src/dialogs/recording.rs:110
+#: rustconn/src/dialogs/recording.rs:111
 msgid "Filter recordings by name"
 msgstr "Фільтраваць запісы па назве"
 
-#: rustconn/src/dialogs/recording.rs:137
+#: rustconn/src/dialogs/recording.rs:138
 msgid "No Recordings"
 msgstr "Няма запісаў"
 
-#: rustconn/src/dialogs/recording.rs:139
+#: rustconn/src/dialogs/recording.rs:140
 msgid ""
 "Session recordings will appear here. Use the context menu to start recording "
 "a session."
@@ -9008,62 +9008,62 @@ msgstr ""
 "Запісы сеансаў з'явяцца тут. Выкарыстоўвайце кантэкстнае меню для пачатку "
 "запісу сеансу."
 
-#: rustconn/src/dialogs/recording.rs:294
+#: rustconn/src/dialogs/recording.rs:295
 msgid "Could Not Load Recordings"
 msgstr "Не ўдалося загрузіць запісы"
 
-#: rustconn/src/dialogs/recording.rs:296
+#: rustconn/src/dialogs/recording.rs:297
 msgid "The recordings folder could not be read: {}"
 msgstr "Не ўдалося прачытаць тэчку запісаў: {}"
 
-#: rustconn/src/dialogs/recording.rs:366 rustconn/src/dialogs/recording.rs:369
+#: rustconn/src/dialogs/recording.rs:367 rustconn/src/dialogs/recording.rs:370
 #: rustconn/src/terminal/playback.rs:261
 msgid "Play recording"
 msgstr "Прайграць запіс"
 
-#: rustconn/src/dialogs/recording.rs:375 rustconn/src/dialogs/recording.rs:378
-#: rustconn/src/dialogs/recording.rs:505
+#: rustconn/src/dialogs/recording.rs:376 rustconn/src/dialogs/recording.rs:379
+#: rustconn/src/dialogs/recording.rs:506
 msgid "Rename Recording"
 msgstr "Перайменаванне запісу"
 
-#: rustconn/src/dialogs/recording.rs:384 rustconn/src/dialogs/recording.rs:387
+#: rustconn/src/dialogs/recording.rs:385 rustconn/src/dialogs/recording.rs:388
 msgid "Delete recording"
 msgstr "Выдаліць запіс"
 
-#: rustconn/src/dialogs/recording.rs:393 rustconn/src/dialogs/recording.rs:396
-#: rustconn/src/dialogs/recording.rs:640
+#: rustconn/src/dialogs/recording.rs:394 rustconn/src/dialogs/recording.rs:397
+#: rustconn/src/dialogs/recording.rs:641
 msgid "Export Recording"
 msgstr "Экспарт запісу"
 
-#: rustconn/src/dialogs/recording.rs:506
+#: rustconn/src/dialogs/recording.rs:507
 msgid "Enter a new display name for this recording."
 msgstr "Увядзіце новую назву для гэтага запісу."
 
-#: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/workspace.rs:127
+#: rustconn/src/dialogs/recording.rs:511 rustconn/src/dialogs/workspace.rs:127
 #: rustconn/src/dialogs/workspace.rs:238
 #: rustconn/src/sidebar/saved_searches.rs:238
 #: rustconn/src/window/edit_dialogs.rs:411
 msgid "Rename"
 msgstr "Перайменаваць"
 
-#: rustconn/src/dialogs/recording.rs:545
+#: rustconn/src/dialogs/recording.rs:546
 msgid "Could Not Rename Recording"
 msgstr "Не ўдалося перайменаваць запіс"
 
-#: rustconn/src/dialogs/recording.rs:546
+#: rustconn/src/dialogs/recording.rs:547
 msgid "The recording could not be renamed: {}"
 msgstr "Не ўдалося перайменаваць запіс: {}"
 
-#: rustconn/src/dialogs/recording.rs:577
+#: rustconn/src/dialogs/recording.rs:578
 msgid "Delete Recording?"
 msgstr "Выдаліць запіс?"
 
-#: rustconn/src/dialogs/recording.rs:581
+#: rustconn/src/dialogs/recording.rs:582
 msgid "This will permanently remove the recording files from disk."
 msgstr "Гэта назаўсёды выдаліць файлы запісу з дыска."
 
-#: rustconn/src/dialogs/recording.rs:586 rustconn/src/dialogs/script.rs:284
-#: rustconn/src/dialogs/script.rs:842
+#: rustconn/src/dialogs/recording.rs:587 rustconn/src/dialogs/script.rs:285
+#: rustconn/src/dialogs/script.rs:843
 #: rustconn/src/dialogs/template_manager.rs:114
 #: rustconn/src/dialogs/template_manager.rs:192
 #: rustconn/src/dialogs/tunnel.rs:738 rustconn/src/dialogs/workspace.rs:119
@@ -9073,52 +9073,52 @@ msgstr "Гэта назаўсёды выдаліць файлы запісу з 
 #: rustconn/src/smart_folder_ui.rs:476 rustconn/src/window/clusters.rs:640
 #: rustconn/src/window/edit_actions.rs:614
 #: rustconn/src/window/key_setup.rs:1028 rustconn/src/window/operations.rs:174
-#: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:451
-#: rustconn/src/window/snippets.rs:513 rustconn/src/window/templates.rs:151
+#: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:452
+#: rustconn/src/window/snippets.rs:514 rustconn/src/window/templates.rs:151
 msgid "Delete"
 msgstr "Выдаліць"
 
-#: rustconn/src/dialogs/recording.rs:611
+#: rustconn/src/dialogs/recording.rs:612
 msgid "Could Not Delete Recording"
 msgstr "Не ўдалося выдаліць запіс"
 
-#: rustconn/src/dialogs/recording.rs:612
+#: rustconn/src/dialogs/recording.rs:613
 msgid "The recording could not be deleted: {}"
 msgstr "Не ўдалося выдаліць запіс: {}"
 
-#: rustconn/src/dialogs/recording.rs:666 rustconn/src/dialogs/recording.rs:783
+#: rustconn/src/dialogs/recording.rs:667 rustconn/src/dialogs/recording.rs:784
 msgid "Cannot determine recordings directory."
 msgstr "Не ўдалося вызначыць каталог запісаў."
 
-#: rustconn/src/dialogs/recording.rs:678
+#: rustconn/src/dialogs/recording.rs:679
 msgid "Recording exported successfully"
 msgstr "Запіс паспяхова экспартаваны"
 
-#: rustconn/src/dialogs/recording.rs:703
+#: rustconn/src/dialogs/recording.rs:704
 msgid "Data files"
 msgstr "Файлы даных"
 
-#: rustconn/src/dialogs/recording.rs:711
+#: rustconn/src/dialogs/recording.rs:712
 msgid "Select Data File"
 msgstr "Выберыце файл даных"
 
-#: rustconn/src/dialogs/recording.rs:737
+#: rustconn/src/dialogs/recording.rs:738
 msgid "Timing files"
 msgstr "Файлы таймінгу"
 
-#: rustconn/src/dialogs/recording.rs:745
+#: rustconn/src/dialogs/recording.rs:746
 msgid "Select Timing File"
 msgstr "Выберыце файл таймінгу"
 
-#: rustconn/src/dialogs/recording.rs:797
+#: rustconn/src/dialogs/recording.rs:798
 msgid "Recording imported successfully"
 msgstr "Запіс паспяхова імпартаваны"
 
-#: rustconn/src/dialogs/recording.rs:805
+#: rustconn/src/dialogs/recording.rs:806
 msgid "Import failed"
 msgstr "Памылка імпарту"
 
-#: rustconn/src/dialogs/recording.rs:814 rustconn/src/dialogs/recording.rs:826
+#: rustconn/src/dialogs/recording.rs:815 rustconn/src/dialogs/recording.rs:827
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:334 rustconn/src/toast.rs:134
 #: rustconn/src/toast.rs:404 rustconn/src/window/clusters.rs:605
 #: rustconn/src/window/connection_dialogs.rs:957
@@ -9155,114 +9155,114 @@ msgstr "Няма скрыптоў"
 msgid "Scripts are stored in the script library folder."
 msgstr "Скрыпты захоўваюцца ў папцы бібліятэкі скрыптоў."
 
-#: rustconn/src/dialogs/script.rs:242
+#: rustconn/src/dialogs/script.rs:243
 msgid "Script id (file name)"
 msgstr "Ідэнтыфікатар скрыпту (назва файла)"
 
-#: rustconn/src/dialogs/script.rs:243
+#: rustconn/src/dialogs/script.rs:244
 msgid "Script ID"
 msgstr "Ідэнтыфікатар скрыпту"
 
-#: rustconn/src/dialogs/script.rs:263 rustconn/src/dialogs/script.rs:312
+#: rustconn/src/dialogs/script.rs:264 rustconn/src/dialogs/script.rs:313
 msgid "Select or create a script."
 msgstr "Выберыце або стварыце скрыпт."
 
-#: rustconn/src/dialogs/script.rs:271 rustconn/src/embedded_rdp/mod.rs:1316
-#: rustconn/src/window/remote_script.rs:973
-#: rustconn/src/window/remote_script.rs:1420
+#: rustconn/src/dialogs/script.rs:272 rustconn/src/embedded_rdp/mod.rs:1316
+#: rustconn/src/window/remote_script.rs:975
+#: rustconn/src/window/remote_script.rs:1422
 #: rustconn/src/window/snippets.rs:114
 msgid "Run"
 msgstr "Запусціць"
 
-#: rustconn/src/dialogs/script.rs:459
+#: rustconn/src/dialogs/script.rs:460
 msgid "Editing script. Save writes it back to the library."
 msgstr "Рэдагаванне скрыпту. «Захаваць» запіша яго назад у бібліятэку."
 
-#: rustconn/src/dialogs/script.rs:463 rustconn/src/dialogs/script.rs:682
+#: rustconn/src/dialogs/script.rs:464 rustconn/src/dialogs/script.rs:683
 msgid "Could not load script"
 msgstr "Не ўдалося загрузіць скрыпт"
 
-#: rustconn/src/dialogs/script.rs:483
+#: rustconn/src/dialogs/script.rs:484
 msgid "New script. Enter an id and source, then Save."
 msgstr "Новы скрыпт. Увядзіце ідэнтыфікатар і тэкст, потым захавайце."
 
-#: rustconn/src/dialogs/script.rs:499
+#: rustconn/src/dialogs/script.rs:500
 msgid "A script id is required."
 msgstr "Патрэбны ідэнтыфікатар скрыпту."
 
-#: rustconn/src/dialogs/script.rs:509
+#: rustconn/src/dialogs/script.rs:510
 msgid "Script saved."
 msgstr "Скрыпт захаваны."
 
-#: rustconn/src/dialogs/script.rs:513
+#: rustconn/src/dialogs/script.rs:514
 msgid "Could not save script"
 msgstr "Не ўдалося захаваць скрыпт"
 
-#: rustconn/src/dialogs/script.rs:530
+#: rustconn/src/dialogs/script.rs:531
 msgid "Select a script to delete."
 msgstr "Выберыце скрыпт для выдалення."
 
-#: rustconn/src/dialogs/script.rs:545
+#: rustconn/src/dialogs/script.rs:546
 msgid "Script deleted."
 msgstr "Скрыпт выдалены."
 
-#: rustconn/src/dialogs/script.rs:573
+#: rustconn/src/dialogs/script.rs:574
 msgid "Select a script to run."
 msgstr "Выберыце скрыпт для запуску."
 
-#: rustconn/src/dialogs/script.rs:577
+#: rustconn/src/dialogs/script.rs:578
 msgid "Open a session first, then run the script."
 msgstr "Спачатку адкрыйце сеанс, потым запусціце скрыпт."
 
-#: rustconn/src/dialogs/script.rs:583
+#: rustconn/src/dialogs/script.rs:584
 msgid "Script runtime is not ready."
 msgstr "Асяроддзе выканання скрыптоў не гатовае."
 
-#: rustconn/src/dialogs/script.rs:612
+#: rustconn/src/dialogs/script.rs:613
 msgid "Script finished in {} s."
 msgstr "Скрыпт завершаны за {} с."
 
-#: rustconn/src/dialogs/script.rs:615
+#: rustconn/src/dialogs/script.rs:616
 msgid "Script stopped after {} s."
 msgstr "Скрыпт спынены праз {} с."
 
-#: rustconn/src/dialogs/script.rs:619
+#: rustconn/src/dialogs/script.rs:620
 msgid "Script failed after {} s: {}"
 msgstr "Скрыпт завяршыўся памылкай праз {} с: {}"
 
-#: rustconn/src/dialogs/script.rs:638
+#: rustconn/src/dialogs/script.rs:639
 msgid "Script running… 0.0 s"
 msgstr "Скрыпт выконваецца… 0.0 с"
 
-#: rustconn/src/dialogs/script.rs:653
+#: rustconn/src/dialogs/script.rs:654
 msgid "Script running… {} s"
 msgstr "Скрыпт выконваецца… {} с"
 
-#: rustconn/src/dialogs/script.rs:678
+#: rustconn/src/dialogs/script.rs:679
 msgid "Could not start script"
 msgstr "Не ўдалося запусціць скрыпт"
 
-#: rustconn/src/dialogs/script.rs:700
+#: rustconn/src/dialogs/script.rs:701
 msgid "Open a session first, then stop the script."
 msgstr "Спачатку адкрыйце сеанс, потым спыніце скрыпт."
 
-#: rustconn/src/dialogs/script.rs:708
+#: rustconn/src/dialogs/script.rs:709
 msgid "No script is running on this session."
 msgstr "У гэтым сеансе не выконваецца ніводны скрыпт."
 
-#: rustconn/src/dialogs/script.rs:717
+#: rustconn/src/dialogs/script.rs:718
 msgid "Script stopped."
 msgstr "Скрыпт спынены."
 
-#: rustconn/src/dialogs/script.rs:814
+#: rustconn/src/dialogs/script.rs:815
 msgid "{} (not in this library)"
 msgstr "{} (няма ў гэтай бібліятэцы)"
 
-#: rustconn/src/dialogs/script.rs:835
+#: rustconn/src/dialogs/script.rs:836
 msgid "Delete Script?"
 msgstr "Выдаліць скрыпт?"
 
-#: rustconn/src/dialogs/script.rs:837
+#: rustconn/src/dialogs/script.rs:838
 msgid ""
 "“{}” will be removed from the script library, and every connection and group "
 "that runs it will stop running it."
@@ -9270,11 +9270,11 @@ msgstr ""
 "«{}» будзе выдалены з бібліятэкі скрыптоў, і ніводнае злучэнне ці група, "
 "якія яго выконваюць, больш не будуць яго выконваць."
 
-#: rustconn/src/dialogs/script.rs:856
+#: rustconn/src/dialogs/script.rs:857
 msgid "Deleted script “{}”"
 msgstr "Скрыпт «{}» выдалены"
 
-#: rustconn/src/dialogs/script.rs:867
+#: rustconn/src/dialogs/script.rs:868
 msgid "Could not delete script"
 msgstr "Не ўдалося выдаліць скрыпт"
 
@@ -10916,12 +10916,12 @@ msgid "Token loaded from keyring"
 msgstr "Токен загружаны са звязкі ключоў"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3165
-#: rustconn/src/dialogs/widgets.rs:1130
+#: rustconn/src/dialogs/widgets.rs:1146
 msgid "Select KeePass Database"
 msgstr "Абраць базу дадзеных KeePass"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3171
-#: rustconn/src/dialogs/widgets.rs:1126
+#: rustconn/src/dialogs/widgets.rs:1142
 msgid "KeePass Database (*.kdbx)"
 msgstr "База дадзеных KeePass (*.kdbx)"
 
@@ -10979,7 +10979,7 @@ msgstr "Калекцыя арганізацыі"
 #: rustconn/src/dialogs/settings/secrets_tab/save_in.rs:100
 #: rustconn/src/dialogs/settings/secrets_tab/save_in.rs:158
 #: rustconn/src/dialogs/vault_entry.rs:249
-#: rustconn/src/dialogs/vault_entry.rs:508
+#: rustconn/src/dialogs/vault_entry.rs:509
 msgid "Reading the vault…"
 msgstr "Чытанне сховішча…"
 
@@ -11097,7 +11097,7 @@ msgid "Not available"
 msgstr "Недаступна"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:296
-#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1837
+#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1839
 msgid "Running"
 msgstr "Працуе"
 
@@ -12101,8 +12101,8 @@ msgid "SSH Tunnel Manager"
 msgstr "Кіраўнік тунэляў SSH"
 
 #: rustconn/src/dialogs/shortcuts.rs:204
-#: rustconn/src/window/remote_script.rs:971
-#: rustconn/src/window/remote_script.rs:1009
+#: rustconn/src/window/remote_script.rs:973
+#: rustconn/src/window/remote_script.rs:1011
 msgid "Run Local Script"
 msgstr "Запусціць лакальны скрыпт"
 
@@ -12129,8 +12129,8 @@ msgstr "Палітра каманд (каманды)"
 msgid "Copy Address"
 msgstr "Капіяваць адрас"
 
-#: rustconn/src/dialogs/shortcuts.rs:218 rustconn/src/window/snippets.rs:440
-#: rustconn/src/window/snippets.rs:618
+#: rustconn/src/dialogs/shortcuts.rs:218 rustconn/src/window/snippets.rs:441
+#: rustconn/src/window/snippets.rs:619
 msgid "Execute Snippet"
 msgstr "Выканаць фрагмент"
 
@@ -12138,7 +12138,7 @@ msgstr "Выканаць фрагмент"
 msgid "Find in Terminal"
 msgstr "Знайсці ў тэрмінале"
 
-#: rustconn/src/dialogs/shortcuts.rs:220 rustconn/src/dialogs/shortcuts.rs:830
+#: rustconn/src/dialogs/shortcuts.rs:220 rustconn/src/dialogs/shortcuts.rs:831
 #: rustconn/src/terminal/split_close.rs:149
 #: rustconn/src/terminal/tab_menu.rs:182
 msgid "Close Tab"
@@ -12203,7 +12203,7 @@ msgid "Toggle Split Broadcast"
 msgstr "Пераключыць рассыланне ў падзеленым выглядзе"
 
 #: rustconn/src/dialogs/shortcuts.rs:243
-#: rustconn/src/session_group_window.rs:743 rustconn/src/window/ui.rs:251
+#: rustconn/src/session_group_window.rs:744 rustconn/src/window/ui.rs:251
 msgid "Toggle Tab Broadcast"
 msgstr "Пераключыць групавую трансляцыю"
 
@@ -12355,7 +12355,7 @@ msgstr "Зменныя"
 msgid "Variables are auto-detected from ${name} placeholders in the command"
 msgstr "Зменныя аўтаматычна вызначаюцца з запаўняльнікаў ${name} у камандзе"
 
-#: rustconn/src/dialogs/snippet.rs:392 rustconn/src/window/snippets.rs:446
+#: rustconn/src/dialogs/snippet.rs:392 rustconn/src/window/snippets.rs:447
 msgid "Edit Snippet"
 msgstr "Рэдагаваць фрагмент"
 
@@ -12745,12 +12745,12 @@ msgstr ""
 #: rustconn/src/sidebar_ui.rs:689 rustconn/src/smart_folder_ui.rs:414
 #: rustconn/src/smart_folder_ui.rs:453
 #: rustconn/src/window/network_tools/remote_edit.rs:97
-#: rustconn/src/window/snippets.rs:445
+#: rustconn/src/window/snippets.rs:446
 msgid "Edit"
 msgstr "Рэдагаваць"
 
 #: rustconn/src/dialogs/template_manager.rs:118
-#: rustconn/src/dialogs/widgets.rs:1173
+#: rustconn/src/dialogs/widgets.rs:1189
 msgid "Use Template"
 msgstr "Выкарыстаць шаблон"
 
@@ -12842,7 +12842,7 @@ msgid "Found matches"
 msgstr "Знойдзены супадзенні"
 
 #: rustconn/src/dialogs/terminal_search.rs:397
-#: rustconn/src/dialogs/vault_entry.rs:488
+#: rustconn/src/dialogs/vault_entry.rs:489
 msgid "No matches found"
 msgstr "Супадзенні не знойдзены"
 
@@ -13353,60 +13353,60 @@ msgstr "Выбраць запіс сховішча"
 msgid "Search by name, user or host"
 msgstr "Шукаць па назве, карыстальніку або вузле"
 
-#: rustconn/src/dialogs/vault_entry.rs:522
-#: rustconn/src/dialogs/vault_entry.rs:525
+#: rustconn/src/dialogs/vault_entry.rs:523
+#: rustconn/src/dialogs/vault_entry.rs:526
 msgid "Show entries of"
 msgstr "Паказаць запісы з"
 
-#: rustconn/src/dialogs/widgets.rs:296
+#: rustconn/src/dialogs/widgets.rs:312
 msgid "Fallback Jump Hosts"
 msgstr "Рэзервовыя прамежкавыя вузлы"
 
-#: rustconn/src/dialogs/widgets.rs:297
+#: rustconn/src/dialogs/widgets.rs:313
 msgid "Tried in order when the Jump Host is unreachable"
 msgstr "Спрабуюцца па парадку, калі прамежкавы вузел недаступны"
 
-#: rustconn/src/dialogs/widgets.rs:304
+#: rustconn/src/dialogs/widgets.rs:320
 msgid "Fallback Jump Host to Add"
 msgstr "Рэзервовы прамежкавы вузел для дадання"
 
-#: rustconn/src/dialogs/widgets.rs:306
+#: rustconn/src/dialogs/widgets.rs:322
 msgid "Add Fallback Jump Host"
 msgstr "Дадаць рэзервовы прамежкавы вузел"
 
-#: rustconn/src/dialogs/widgets.rs:383 rustconn/src/window/edit_group.rs:932
+#: rustconn/src/dialogs/widgets.rs:399 rustconn/src/window/edit_group.rs:932
 msgid "(unknown connection)"
 msgstr "(невядомае злучэнне)"
 
-#: rustconn/src/dialogs/widgets.rs:411
+#: rustconn/src/dialogs/widgets.rs:427
 msgid "Move Up"
 msgstr "Перамясціць вышэй"
 
-#: rustconn/src/dialogs/widgets.rs:412
+#: rustconn/src/dialogs/widgets.rs:428
 msgid "Move {} up"
 msgstr "Перамясціць {} вышэй"
 
-#: rustconn/src/dialogs/widgets.rs:420
+#: rustconn/src/dialogs/widgets.rs:436
 msgid "Move Down"
 msgstr "Перамясціць ніжэй"
 
-#: rustconn/src/dialogs/widgets.rs:421
+#: rustconn/src/dialogs/widgets.rs:437
 msgid "Move {} down"
 msgstr "Перамясціць {} ніжэй"
 
-#: rustconn/src/dialogs/widgets.rs:430
+#: rustconn/src/dialogs/widgets.rs:446
 msgid "Remove {}"
 msgstr "Выдаліць {}"
 
-#: rustconn/src/dialogs/widgets.rs:1044
+#: rustconn/src/dialogs/widgets.rs:1060
 msgid "Underline colour (#RRGGBB)"
 msgstr "Колер падкрэслівання (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1050
+#: rustconn/src/dialogs/widgets.rs:1066
 msgid "Background colour (#RRGGBB)"
 msgstr "Колер фону (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1057
+#: rustconn/src/dialogs/widgets.rs:1073
 msgid ""
 "Hexadecimal colour such as #00AAFF, drawn as an underline under the match. "
 "Leave empty for none. To recolour the text itself, give the connection an "
@@ -13416,7 +13416,7 @@ msgstr ""
 "Пакіньце пустым, каб не падкрэсліваць. Каб змяніць колер самога тэксту, "
 "задайце злучэнню фільтр вываду, напрыклад ChromaTerm."
 
-#: rustconn/src/dialogs/widgets.rs:1064
+#: rustconn/src/dialogs/widgets.rs:1080
 msgid "Hexadecimal colour such as #402020. Leave empty for no background."
 msgstr ""
 "Шаснаццаткавы колер, напрыклад #402020. Пакіньце пустым, каб не задаваць фон."
@@ -14205,7 +14205,7 @@ msgid "Connection may have been lost while the computer slept"
 msgstr "Магчыма, злучэнне страчана, пакуль камп'ютар спаў"
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:182
-#: rustconn/src/embedded_vnc/mod.rs:828
+#: rustconn/src/embedded_vnc/mod.rs:823
 msgid "Copy remote clipboard to local"
 msgstr "Капіяваць аддалены буфер абмену ў лакальны"
 
@@ -14265,7 +14265,7 @@ msgid "RDP session running in external window"
 msgstr "Сеанс RDP працуе ў знешнім акне"
 
 #: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:359
-#: rustconn/src/sidebar/view.rs:917 rustconn/src/window/remote_script.rs:592
+#: rustconn/src/sidebar/view.rs:917 rustconn/src/window/remote_script.rs:593
 #: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
 msgstr "Злучэнне не ўдалося"
@@ -14371,7 +14371,7 @@ msgstr ""
 "Шыфраванне VNC не падтрымліваецца. Усталюйце TigerVNC і ўключыце «Прыняць "
 "сертыфікат»."
 
-#: rustconn/src/embedded_vnc/mod.rs:791
+#: rustconn/src/embedded_vnc/mod.rs:786
 msgid "Using external viewer (unsupported encryption)"
 msgstr "Выкарыстоўваецца знешні праглядальнік (непадтрымліванае шыфраванне)"
 
@@ -14803,31 +14803,31 @@ msgstr "Капіяваць радкі для ~/.bashrc або ~/.zshrc"
 msgid "Command finished needs shell integration on the remote host"
 msgstr "«Каманда завершана» патрабуе інтэграцыі абалонкі на аддаленым хасце"
 
-#: rustconn/src/monitoring.rs:127
+#: rustconn/src/monitoring.rs:128
 msgid "CPU"
 msgstr "CPU"
 
-#: rustconn/src/monitoring.rs:129
+#: rustconn/src/monitoring.rs:130
 msgid "RAM"
 msgstr "RAM"
 
-#: rustconn/src/monitoring.rs:131
+#: rustconn/src/monitoring.rs:132
 msgid "Disk"
 msgstr "Дыск"
 
-#: rustconn/src/monitoring.rs:182
+#: rustconn/src/monitoring.rs:183
 msgid "Monitoring stopped"
 msgstr "Маніторынг спынены"
 
-#: rustconn/src/monitoring.rs:328
+#: rustconn/src/monitoring.rs:335
 msgid "Processes"
 msgstr "Працэсы"
 
-#: rustconn/src/monitoring.rs:413
+#: rustconn/src/monitoring.rs:420
 msgid "Uptime"
 msgstr "Час працы"
 
-#: rustconn/src/monitoring.rs:438
+#: rustconn/src/monitoring.rs:445
 msgid "⚠ Monitoring stopped — metrics may be stale"
 msgstr "⚠ Маніторынг спынены — метрыкі могуць быць неактуальнымі"
 
@@ -14921,13 +14921,13 @@ msgid "Go back to one tab at a time"
 msgstr "Вярнуцца да адной укладкі за раз"
 
 #: rustconn/src/session_group_window.rs:191
-#: rustconn/src/session_group_window.rs:701
-#: rustconn/src/session_group_window.rs:707
+#: rustconn/src/session_group_window.rs:702
+#: rustconn/src/session_group_window.rs:708
 msgid "Tile Tabs"
 msgstr "Размясціць укладкі плиткай"
 
 #: rustconn/src/session_group_window.rs:192
-#: rustconn/src/session_group_window.rs:706
+#: rustconn/src/session_group_window.rs:707
 msgid "Show all tabs of this window side by side"
 msgstr "Паказаць усе ўкладкі гэтага акна побач"
 
@@ -14949,34 +14949,34 @@ msgstr ""
 msgid "Close All Sessions"
 msgstr "Закрыць усе сеансы"
 
-#: rustconn/src/session_group_window.rs:733 rustconn/src/window/ui.rs:239
+#: rustconn/src/session_group_window.rs:734 rustconn/src/window/ui.rs:239
 msgid "Tab Broadcast"
 msgstr "Групавая трансляцыя"
 
-#: rustconn/src/session_group_window.rs:739
+#: rustconn/src/session_group_window.rs:740
 msgid "Mirror keystrokes to all tabs in this window"
 msgstr "Дубляваць націсканні клавіш на ўсе ўкладкі гэтага акна"
 
-#: rustconn/src/session_group_window.rs:819
-#: rustconn/src/session_group_window.rs:966
+#: rustconn/src/session_group_window.rs:820
+#: rustconn/src/session_group_window.rs:967
 msgid "Close this window?"
 msgstr "Закрыць гэта акно?"
 
-#: rustconn/src/session_group_window.rs:821
-#: rustconn/src/session_group_window.rs:968
+#: rustconn/src/session_group_window.rs:822
+#: rustconn/src/session_group_window.rs:969
 msgid "This ends all {} sessions in this window."
 msgstr "Гэта завершыць усе сеансы ({}) у гэтым акне."
 
-#: rustconn/src/session_group_window.rs:827
+#: rustconn/src/session_group_window.rs:828
 #: rustconn/src/terminal/split_close.rs:561
 msgid "Close Split Tab?"
 msgstr "Закрыць укладку з падзелам?"
 
-#: rustconn/src/session_group_window.rs:829
+#: rustconn/src/session_group_window.rs:830
 msgid "This ends all {} sessions in this split."
 msgstr "Гэта завершыць усе сеансы ({}) у гэтым падзеленым выглядзе."
 
-#: rustconn/src/session_group_window.rs:1170
+#: rustconn/src/session_group_window.rs:1171
 msgid "Tab Broadcast active — keystrokes mirrored to {} tabs in this window"
 msgstr "Трансляцыя актыўная — націсканні дублююцца на {} укладак гэтага акна"
 
@@ -16617,32 +16617,32 @@ msgstr "Памылка абнаўлення групы"
 msgid "Group ‘{}’ created"
 msgstr "Група ‘{}’ створана"
 
-#: rustconn/src/window/connection_dialogs.rs:1037
+#: rustconn/src/window/connection_dialogs.rs:1042
 msgid "Imported {} connections and {} snippets to '{}' group"
 msgstr "Імпартавана {} злучэнняў і {} фрагментаў у групу '{}'"
 
-#: rustconn/src/window/connection_dialogs.rs:1042
+#: rustconn/src/window/connection_dialogs.rs:1047
 msgid "Imported {} connections to '{}' group"
 msgstr "Імпартавана {} злучэнняў у групу '{}'"
 
-#: rustconn/src/window/connection_dialogs.rs:1075
+#: rustconn/src/window/connection_dialogs.rs:1080
 msgid "Storing {} imported credentials…"
 msgstr "Захоўванне імпартаваных уліковых даных ({})…"
 
-#: rustconn/src/window/connection_dialogs.rs:1086
+#: rustconn/src/window/connection_dialogs.rs:1091
 msgid "Stored {} imported credentials"
 msgstr "Захавана імпартаваных уліковых даных: {}"
 
-#: rustconn/src/window/connection_dialogs.rs:1097
+#: rustconn/src/window/connection_dialogs.rs:1102
 msgid "Stored {} of {} imported credentials — check the secret backend"
 msgstr ""
 "Захавана {} з {} імпартаваных уліковых даных — праверце бэкенд сакрэтаў"
 
-#: rustconn/src/window/connection_dialogs.rs:1110
+#: rustconn/src/window/connection_dialogs.rs:1115
 msgid "Passwords Not Saved"
 msgstr "Паролі не захаваны"
 
-#: rustconn/src/window/connection_dialogs.rs:1112
+#: rustconn/src/window/connection_dialogs.rs:1117
 msgid ""
 "The connections were imported, but their passwords could not be stored in "
 "the secret backend: {}. Check the backend in Settings, then delete the "
@@ -16652,26 +16652,26 @@ msgstr ""
 "{}. Праверце бэкенд у Наладах, затым выдаліце імпартаваныя злучэнні і "
 "імпартуйце файл зноў."
 
-#: rustconn/src/window/construct.rs:832 rustconn/src/window/construct.rs:843
+#: rustconn/src/window/construct.rs:833 rustconn/src/window/construct.rs:844
 msgid "Dismiss"
 msgstr "Адхіліць"
 
-#: rustconn/src/window/construct.rs:880
+#: rustconn/src/window/construct.rs:881
 msgid "Open Log"
 msgstr "Адкрыць журнал"
 
-#: rustconn/src/window/construct.rs:883
+#: rustconn/src/window/construct.rs:884
 msgid ""
 "RustConn closed unexpectedly the last time it ran. A crash log was saved "
 "locally."
 msgstr ""
 "Мінулым разам RustConn нечакана закрыўся. Журнал збою захаваны лакальна."
 
-#: rustconn/src/window/construct.rs:908
+#: rustconn/src/window/construct.rs:909
 msgid "Could not open the crash log. It is saved at {}"
 msgstr "Не ўдалося адкрыць журнал збою. Ён захаваны ў {}"
 
-#: rustconn/src/window/construct.rs:937
+#: rustconn/src/window/construct.rs:938
 msgid "Touch your hardware key to unlock the password database"
 msgstr ""
 "Дакраніцеся да апаратнага ключа, каб разблакіраваць базу дадзеных пароляў"
@@ -17491,13 +17491,16 @@ msgstr[2] ""
 msgid "Successfully exported {} connection(s). {} skipped."
 msgstr "Паспяхова экспартавана {} злучэнняў. {} прапушчана."
 
-#: rustconn/src/window/fullscreen_header.rs:126
-#: rustconn/src/window/fullscreen_header.rs:128
+#: rustconn/src/window/fullscreen_header.rs:118
 msgid "Leave Fullscreen"
 msgstr "Выйсці з поўнаэкраннага рэжыму"
 
-#: rustconn/src/window/fullscreen_header.rs:136
-#: rustconn/src/window/fullscreen_header.rs:138
+#: rustconn/src/window/fullscreen_header.rs:133
+msgid "Minimize"
+msgstr ""
+
+#: rustconn/src/window/fullscreen_header.rs:215
+#: rustconn/src/window/fullscreen_header.rs:217
 msgid "Keep Header Bar Visible"
 msgstr "Не хаваць панэль загалоўка"
 
@@ -17788,20 +17791,20 @@ msgstr ""
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Не ўдалося сінхранізаваць з воблакам для «{}»: {}"
 
-#: rustconn/src/window/navigation_actions.rs:238
+#: rustconn/src/window/navigation_actions.rs:245
 msgid "Keyboard passthrough enabled — shortcuts disabled"
 msgstr "Праходжанне клавіятуры ўключана — скароты вымкнуты"
 
-#: rustconn/src/window/navigation_actions.rs:240
+#: rustconn/src/window/navigation_actions.rs:247
 msgid "Keyboard passthrough disabled — shortcuts restored"
 msgstr "Праходжанне клавіятуры вымкнута — скароты адноўлены"
 
-#: rustconn/src/window/navigation_actions.rs:321
+#: rustconn/src/window/navigation_actions.rs:328
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
 msgstr ""
 "Трансляцыю ўключана — націсканні клавіш дублююцца ва ўсе панэлі падзелу"
 
-#: rustconn/src/window/navigation_actions.rs:325
+#: rustconn/src/window/navigation_actions.rs:332
 msgid "Split Broadcast disabled — keystrokes go to the focused pane only"
 msgstr ""
 "Трансляцыю выключана — націсканні клавіш ідуць толькі ў актыўную панэль"
@@ -18611,7 +18614,7 @@ msgstr "Наладзьце pod і кантэйнер для Kubernetes"
 msgid "Install mosh for MOSH connections"
 msgstr "Усталюйце mosh для злучэнняў MOSH"
 
-#: rustconn/src/window/protocols_ssh.rs:158
+#: rustconn/src/window/protocols_ssh.rs:160
 msgid "Warning: SSH agent socket {}: {}"
 msgstr "Папярэджанне: сокет агента SSH {}: {}"
 
@@ -18727,10 +18730,10 @@ msgstr "Гэта двайковы файл, а не скрыпт"
 
 #: rustconn/src/window/remote_script.rs:338
 #: rustconn/src/window/remote_script.rs:423
-#: rustconn/src/window/remote_script.rs:540
-#: rustconn/src/window/remote_script.rs:988
-#: rustconn/src/window/remote_script.rs:992
-#: rustconn/src/window/remote_script.rs:1407
+#: rustconn/src/window/remote_script.rs:541
+#: rustconn/src/window/remote_script.rs:990
+#: rustconn/src/window/remote_script.rs:994
+#: rustconn/src/window/remote_script.rs:1409
 msgid "Hosts"
 msgstr "Вузлы"
 
@@ -18762,46 +18765,46 @@ msgstr "Хосты (не праз SSH, прапушчаны: {})"
 msgid "Hosts (not using SSH or WinRM, left out: {})"
 msgstr "Вузлы (без SSH або WinRM, прапушчана: {})"
 
-#: rustconn/src/window/remote_script.rs:545
-#: rustconn/src/window/remote_script.rs:745
+#: rustconn/src/window/remote_script.rs:546
+#: rustconn/src/window/remote_script.rs:747
 msgid "Select"
 msgstr "Абраць"
 
-#: rustconn/src/window/remote_script.rs:586
+#: rustconn/src/window/remote_script.rs:587
 msgid "Succeeded"
 msgstr "Паспяхова"
 
-#: rustconn/src/window/remote_script.rs:588
+#: rustconn/src/window/remote_script.rs:589
 msgid "Failed with exit code {}"
 msgstr "Памылка, код выхаду {}"
 
-#: rustconn/src/window/remote_script.rs:590
+#: rustconn/src/window/remote_script.rs:591
 msgid "Stopped by a signal"
 msgstr "Спынена сігналам"
 
-#: rustconn/src/window/remote_script.rs:591
+#: rustconn/src/window/remote_script.rs:592
 msgid "Stopped on a script error"
 msgstr "Спынена з-за памылкі скрыпту"
 
-#: rustconn/src/window/remote_script.rs:593
+#: rustconn/src/window/remote_script.rs:594
 msgid "Timed out"
 msgstr "Час скончыўся"
 
-#: rustconn/src/window/remote_script.rs:595
+#: rustconn/src/window/remote_script.rs:596
 msgid "Could not start"
 msgstr "Не ўдалося запусціць"
 
-#: rustconn/src/window/remote_script.rs:664
-#: rustconn/src/window/remote_script.rs:866
+#: rustconn/src/window/remote_script.rs:665
+#: rustconn/src/window/remote_script.rs:868
 msgid "Choose File"
 msgstr "Выбраць файл"
 
-#: rustconn/src/window/remote_script.rs:740
-#: rustconn/src/window/remote_script.rs:859
+#: rustconn/src/window/remote_script.rs:742
+#: rustconn/src/window/remote_script.rs:861
 msgid "Available Scripts"
 msgstr "Даступныя скрыпты"
 
-#: rustconn/src/window/remote_script.rs:810
+#: rustconn/src/window/remote_script.rs:812
 msgid ""
 "A .rsc script runs like Tools → Scripts, in one session per SSH host. A "
 "question with the same text is asked once for every host, its own log files "
@@ -18813,7 +18816,7 @@ msgstr ""
 "хостаў, уласныя файлы журнала не ствараюцца (гэты запуск захоўвае вывад "
 "кожнага хоста), а хасты WinRM прапускаюцца."
 
-#: rustconn/src/window/remote_script.rs:813
+#: rustconn/src/window/remote_script.rs:815
 msgid ""
 "A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash "
 "on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host "
@@ -18824,53 +18827,53 @@ msgstr ""
 "нічога не захоўваецца. Вузел SSH, да якога вы ніколі не падключаліся, "
 "адхіляецца, пакуль яго ключ невядомы."
 
-#: rustconn/src/window/remote_script.rs:846
+#: rustconn/src/window/remote_script.rs:848
 msgid "Script File"
 msgstr "Файл скрыпту"
 
-#: rustconn/src/window/remote_script.rs:876
+#: rustconn/src/window/remote_script.rs:878
 msgid "Hosts at Once"
 msgstr "Вузлоў адначасова"
 
-#: rustconn/src/window/remote_script.rs:879
+#: rustconn/src/window/remote_script.rs:881
 msgid "Time Limit per Host (minutes)"
 msgstr "Абмежаванне часу на вузел (хвіліны)"
 
-#: rustconn/src/window/remote_script.rs:919
+#: rustconn/src/window/remote_script.rs:921
 msgid "Script Output"
 msgstr "Вывад скрыпту"
 
-#: rustconn/src/window/remote_script.rs:982
+#: rustconn/src/window/remote_script.rs:984
 msgid "Re-run Failed"
 msgstr "Паўтарыць няўдалыя"
 
-#: rustconn/src/window/remote_script.rs:1115
+#: rustconn/src/window/remote_script.rs:1117
 msgid "Output of {}"
 msgstr "Вывад {}"
 
-#: rustconn/src/window/remote_script.rs:1126
+#: rustconn/src/window/remote_script.rs:1128
 msgid "Choose Script"
 msgstr "Выбраць скрыпт"
 
-#: rustconn/src/window/remote_script.rs:1186
+#: rustconn/src/window/remote_script.rs:1188
 msgid "This session script is not valid text"
 msgstr "Гэты скрыпт сеанса не з'яўляецца карэктным тэкстам"
 
-#: rustconn/src/window/remote_script.rs:1196
+#: rustconn/src/window/remote_script.rs:1198
 msgid "This script starts or manages sessions; it cannot run on several hosts"
 msgstr ""
 "Гэты скрыпт запускае або кіруе сеансамі; ён не можа выконвацца на некалькіх "
 "хостах"
 
-#: rustconn/src/window/remote_script.rs:1207
+#: rustconn/src/window/remote_script.rs:1209
 msgid "This session script does not parse: {}"
 msgstr "Гэты скрыпт сеанса не разбіраецца: {}"
 
-#: rustconn/src/window/remote_script.rs:1226
+#: rustconn/src/window/remote_script.rs:1228
 msgid "None of the selected hosts can run this type of script"
 msgstr "Ніводзін з выбраных вузлоў не можа выканаць скрыпт такога тыпу"
 
-#: rustconn/src/window/remote_script.rs:1374
+#: rustconn/src/window/remote_script.rs:1376
 msgid ""
 "It will run on {} host as its login user, and its changes cannot be undone."
 msgid_plural ""
@@ -18886,47 +18889,47 @@ msgstr[2] ""
 "Скрыпт запусціцца на {} вузлах ад імя карыстальнікаў уваходу, і яго змены "
 "нельга адмяніць."
 
-#: rustconn/src/window/remote_script.rs:1382
+#: rustconn/src/window/remote_script.rs:1384
 msgid "Production hosts: {}"
 msgstr "Прадакшн-хосты: {}"
 
-#: rustconn/src/window/remote_script.rs:1387
+#: rustconn/src/window/remote_script.rs:1389
 msgid "Run ‘{}’?"
 msgstr "Запусціць «{}»?"
 
-#: rustconn/src/window/remote_script.rs:1389
+#: rustconn/src/window/remote_script.rs:1391
 msgid "Run ‘{}’ on production?"
 msgstr "Запусціць ‘{}’ у прадакшне?"
 
-#: rustconn/src/window/remote_script.rs:1808
+#: rustconn/src/window/remote_script.rs:1810
 msgid "Asked by {} — the answer is used for every host that asks it."
 msgstr "Запытаў {} — адказ выкарыстоўваецца для кожнага хоста, які яго задае."
 
-#: rustconn/src/window/remote_script.rs:1813
+#: rustconn/src/window/remote_script.rs:1815
 msgid "Asked by {} — this answer is used for this host only."
 msgstr "Запытаў {} — гэты адказ выкарыстоўваецца толькі для гэтага хоста."
 
-#: rustconn/src/window/remote_script.rs:1842
+#: rustconn/src/window/remote_script.rs:1844
 msgid "[further output dropped]"
 msgstr "[далейшы вывад адкінуты]"
 
-#: rustconn/src/window/remote_script.rs:1996
+#: rustconn/src/window/remote_script.rs:1998
 msgid "The output folder could not be created, so host output is not saved: {}"
 msgstr "Не ўдалося стварыць папку вываду, таму вывад вузлоў не захоўваецца: {}"
 
-#: rustconn/src/window/remote_script.rs:2037
+#: rustconn/src/window/remote_script.rs:2039
 msgid "The output of {} could not be saved: {}"
 msgstr "Не ўдалося захаваць вывад {}: {}"
 
-#: rustconn/src/window/remote_script.rs:2085
+#: rustconn/src/window/remote_script.rs:2087
 msgid "Succeeded: {}, not succeeded: {}"
 msgstr "Паспяхова: {}, няўдала: {}"
 
-#: rustconn/src/window/remote_script.rs:2105
+#: rustconn/src/window/remote_script.rs:2107
 msgid "Stop the Script?"
 msgstr "Спыніць скрыпт?"
 
-#: rustconn/src/window/remote_script.rs:2107
+#: rustconn/src/window/remote_script.rs:2109
 msgid ""
 "It is stopped on every host still running it, and the window closes. Changes "
 "it has already made stay in place."
@@ -18934,15 +18937,15 @@ msgstr ""
 "Скрыпт спыняецца на ўсіх вузлах, дзе ён яшчэ выконваецца, і акно "
 "закрываецца. Змены, якія ён ужо зрабіў, застаюцца."
 
-#: rustconn/src/window/remote_script.rs:2110
+#: rustconn/src/window/remote_script.rs:2112
 msgid "Keep Running"
 msgstr "Працягнуць выкананне"
 
-#: rustconn/src/window/remote_script.rs:2111
+#: rustconn/src/window/remote_script.rs:2113
 msgid "Stop and Close"
 msgstr "Спыніць і закрыць"
 
-#: rustconn/src/window/remote_script.rs:2152
+#: rustconn/src/window/remote_script.rs:2154
 msgid "Script finished. {}"
 msgstr "Скрыпт завершаны. {}"
 
@@ -19309,51 +19312,51 @@ msgstr "Не ўдалося захаваць фрагмент"
 msgid "Sort snippets by"
 msgstr "Сартаваць фрагменты па"
 
-#: rustconn/src/window/snippets.rs:278 rustconn/src/window/snippets.rs:632
+#: rustconn/src/window/snippets.rs:279 rustconn/src/window/snippets.rs:633
 msgid "Search snippets…"
 msgstr "Пошук фрагментаў…"
 
-#: rustconn/src/window/snippets.rs:439
+#: rustconn/src/window/snippets.rs:440
 msgid "Execute"
 msgstr "Выканаць"
 
-#: rustconn/src/window/snippets.rs:452
+#: rustconn/src/window/snippets.rs:453
 msgid "Delete snippet"
 msgstr "Выдаліць фрагмент"
 
-#: rustconn/src/window/snippets.rs:511
+#: rustconn/src/window/snippets.rs:512
 msgid "Delete Snippet?"
 msgstr "Выдаліць фрагмент?"
 
-#: rustconn/src/window/snippets.rs:512
+#: rustconn/src/window/snippets.rs:513
 msgid "Are you sure you want to delete this snippet?"
 msgstr "Вы ўпэўнены, што хочаце выдаліць гэты фрагмент?"
 
-#: rustconn/src/window/snippets.rs:525
+#: rustconn/src/window/snippets.rs:526
 msgid "Could Not Delete Snippet"
 msgstr "Не ўдалося выдаліць фрагмент"
 
-#: rustconn/src/window/snippets.rs:526
+#: rustconn/src/window/snippets.rs:527
 msgid "Deleting the snippet failed: {}"
 msgstr "Не ўдалося выдаліць фрагмент: {}"
 
-#: rustconn/src/window/snippets.rs:648
+#: rustconn/src/window/snippets.rs:649
 msgid "No snippets available"
 msgstr "Няма даступных фрагментаў"
 
-#: rustconn/src/window/snippets.rs:649
+#: rustconn/src/window/snippets.rs:650
 msgid "Create snippets in the Manage Snippets dialog"
 msgstr "Стварыце фрагменты ў дыялогу кіравання фрагментамі"
 
-#: rustconn/src/window/snippets.rs:746
+#: rustconn/src/window/snippets.rs:741
 msgid "No Active Terminal"
 msgstr "Няма актыўнага тэрмінала"
 
-#: rustconn/src/window/snippets.rs:747 rustconn/src/window/snippets.rs:912
+#: rustconn/src/window/snippets.rs:742 rustconn/src/window/snippets.rs:912
 msgid "Open a terminal session first before executing a snippet."
 msgstr "Спачатку адкрыйце тэрмінальны сеанс перад выкананнем фрагмента."
 
-#: rustconn/src/window/snippets.rs:798
+#: rustconn/src/window/snippets.rs:793
 msgid "Enter Variable Values"
 msgstr "Увядзіце значэнні зменных"
 

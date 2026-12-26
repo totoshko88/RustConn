@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.6\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-25 20:29+0200\n"
+"POT-Creation-Date: 2026-12-26 02:12+0200\n"
 "PO-Revision-Date: 2026-11-04 10:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -17,21 +17,21 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2658
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2696
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
-#: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:340
+#: rustconn/src/dialogs/export.rs:1164 rustconn/src/dialogs/history.rs:341
 #: rustconn/src/dialogs/import/mod.rs:676
 #: rustconn/src/dialogs/import/sources.rs:714
 #: rustconn/src/dialogs/key_setup.rs:1037
 #: rustconn/src/dialogs/portable_passphrase_change.rs:376
-#: rustconn/src/dialogs/recording.rs:817 rustconn/src/dialogs/recording.rs:829
+#: rustconn/src/dialogs/recording.rs:818 rustconn/src/dialogs/recording.rs:830
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:238
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
-#: rustconn/src/dialogs/widgets.rs:1165 rustconn/src/split_view/adapter.rs:1573
+#: rustconn/src/dialogs/widgets.rs:1181 rustconn/src/split_view/adapter.rs:1573
 #: rustconn/src/terminal/tab_menu.rs:807 rustconn/src/vault_ops.rs:65
 #: rustconn/src/window/mod.rs:624
 #: rustconn/src/window/network_tools/share.rs:260
@@ -52,15 +52,15 @@ msgstr "Đóng"
 #: rustconn/src/dialogs/diagnostics.rs:175
 #: rustconn/src/dialogs/diagnostics.rs:268
 #: rustconn/src/dialogs/flatpak_components.rs:350
-#: rustconn/src/dialogs/history.rs:199 rustconn/src/dialogs/import/mod.rs:124
+#: rustconn/src/dialogs/history.rs:200 rustconn/src/dialogs/import/mod.rs:124
 #: rustconn/src/dialogs/install_client.rs:239
 #: rustconn/src/dialogs/kdbx_unlock.rs:116
 #: rustconn/src/dialogs/key_setup.rs:625 rustconn/src/dialogs/key_unlock.rs:70
 #: rustconn/src/dialogs/portable_migration.rs:58
 #: rustconn/src/dialogs/portable_passphrase_change.rs:93
 #: rustconn/src/dialogs/portable_unlock.rs:97
-#: rustconn/src/dialogs/recording.rs:509 rustconn/src/dialogs/recording.rs:585
-#: rustconn/src/dialogs/script.rs:841
+#: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/recording.rs:586
+#: rustconn/src/dialogs/script.rs:842
 #: rustconn/src/dialogs/settings/clients_tab.rs:514
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
 #: rustconn/src/dialogs/settings/mod.rs:644
@@ -103,9 +103,9 @@ msgstr "Đóng"
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:613
 #: rustconn/src/window/operations.rs:1014
 #: rustconn/src/window/operations.rs:1207
-#: rustconn/src/window/remote_script.rs:544
-#: rustconn/src/window/remote_script.rs:744
-#: rustconn/src/window/remote_script.rs:1419
+#: rustconn/src/window/remote_script.rs:545
+#: rustconn/src/window/remote_script.rs:746
+#: rustconn/src/window/remote_script.rs:1421
 #: rustconn/src/window/session_start.rs:1289
 #: rustconn/src/window/session_start.rs:1353
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
@@ -113,7 +113,7 @@ msgstr "Đóng"
 msgid "Cancel"
 msgstr "Hủy"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2851
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2889
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:297
 msgid "OK"
 msgstr "OK"
@@ -130,36 +130,36 @@ msgstr "Không lưu"
 #: rustconn/src/alert.rs:97 rustconn/src/dialogs/app_lock.rs:227
 #: rustconn/src/dialogs/app_lock.rs:377
 #: rustconn/src/dialogs/backend_profiles.rs:480
-#: rustconn/src/dialogs/cluster.rs:467
+#: rustconn/src/dialogs/cluster.rs:468
 #: rustconn/src/dialogs/connection/dialog/populate.rs:91
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:188
-#: rustconn/src/dialogs/script.rs:276
+#: rustconn/src/dialogs/script.rs:277
 #: rustconn/src/dialogs/settings/terminal_tab.rs:967
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:393
 #: rustconn/src/dialogs/template.rs:2963
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:194
-#: rustconn/src/dialogs/variables.rs:129 rustconn/src/dialogs/widgets.rs:1166
+#: rustconn/src/dialogs/variables.rs:129 rustconn/src/dialogs/widgets.rs:1182
 #: rustconn/src/sidebar/saved_searches.rs:221
 #: rustconn/src/window/edit_group.rs:50 rustconn/src/window/edit_group.rs:51
 #: rustconn/src/window/workspaces.rs:561
 msgid "Save"
 msgstr "Lưu"
 
-#: rustconn/src/app.rs:564
+#: rustconn/src/app.rs:570
 msgid "Initialization Error"
 msgstr "Lỗi khởi tạo"
 
-#: rustconn/src/app.rs:946
+#: rustconn/src/app.rs:952
 msgid "{} synced change could not be applied"
 msgid_plural "{} synced changes could not be applied"
 msgstr[0] "Không thể áp dụng {} thay đổi đã đồng bộ"
 
-#: rustconn/src/app.rs:1185
+#: rustconn/src/app.rs:1191
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "Chưa tải được mật khẩu KeePass từ chùm khóa — hãy nhập lại trong Cài đặt"
 
-#: rustconn/src/app.rs:1190 rustconn/src/detached_window.rs:602
+#: rustconn/src/app.rs:1196 rustconn/src/detached_window.rs:577
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/settings/mod.rs:253
@@ -169,21 +169,21 @@ msgstr ""
 msgid "Settings"
 msgstr "Cài đặt"
 
-#: rustconn/src/app.rs:2147
+#: rustconn/src/app.rs:2153
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr "{} đang bị khóa. Hãy mở khóa để sử dụng các mật khẩu đã lưu."
 
-#: rustconn/src/app.rs:2150
+#: rustconn/src/app.rs:2156
 msgid "Unlock…"
 msgstr "Mở khóa…"
 
-#: rustconn/src/app.rs:2158 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2164 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
-#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:861
+#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:862
 msgid "Open Settings"
 msgstr "Mở Cài đặt"
 
-#: rustconn/src/app.rs:2179
+#: rustconn/src/app.rs:2185
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -193,14 +193,14 @@ msgstr ""
 "snap connect rustconn:password-manager-service — hoặc mở Cài đặt, rồi Bí "
 "mật, để chọn trình lưu trữ khác."
 
-#: rustconn/src/app.rs:2184
+#: rustconn/src/app.rs:2190
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr ""
 "Đã chọn {}, nhưng nó chưa thể lưu mật khẩu: {}. Hãy mở Cài đặt, rồi Bí mật."
 
-#: rustconn/src/app.rs:2609
+#: rustconn/src/app.rs:2647
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -208,7 +208,7 @@ msgstr ""
 "Không thể mở hướng dẫn sử dụng. Hãy kiểm tra trình duyệt mặc định và thử "
 "lại. Chi tiết: {}"
 
-#: rustconn/src/app.rs:2634
+#: rustconn/src/app.rs:2672
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -220,15 +220,15 @@ msgstr ""
 "giờ được ghi vào nhật ký, nhưng nhật ký chứa tên máy chủ, tên người dùng và "
 "đường dẫn tệp. Hãy đọc nó trước khi chia sẻ."
 
-#: rustconn/src/app.rs:2636 rustconn/src/dialogs/settings/mod.rs:412
+#: rustconn/src/app.rs:2674 rustconn/src/dialogs/settings/mod.rs:412
 msgid "Debug Logging"
 msgstr "Nhật ký gỡ lỗi"
 
-#: rustconn/src/app.rs:2659 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2697 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Sao chép lệnh"
 
-#: rustconn/src/app.rs:2675
+#: rustconn/src/app.rs:2713
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -238,31 +238,31 @@ msgstr ""
 "Quản lý các kết nối SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes và Zero "
 "Trust từ một ứng dụng duy nhất."
 
-#: rustconn/src/app.rs:2754
+#: rustconn/src/app.rs:2792
 msgid "User Guide"
 msgstr "Hướng dẫn sử dụng"
 
-#: rustconn/src/app.rs:2756
+#: rustconn/src/app.rs:2794
 msgid "Installation"
 msgstr "Hướng dẫn cài đặt"
 
-#: rustconn/src/app.rs:2760
+#: rustconn/src/app.rs:2798
 msgid "Releases"
 msgstr "Các bản phát hành"
 
-#: rustconn/src/app.rs:2764
+#: rustconn/src/app.rs:2802
 msgid "Changelog"
 msgstr "Nhật ký thay đổi"
 
-#: rustconn/src/app.rs:2774
+#: rustconn/src/app.rs:2812
 msgid "Special Thanks"
 msgstr "Lời cảm ơn đặc biệt"
 
-#: rustconn/src/app.rs:2790
+#: rustconn/src/app.rs:2828
 msgid "Made in Ukraine"
 msgstr "Sản xuất tại Ukraina"
 
-#: rustconn/src/app.rs:2791
+#: rustconn/src/app.rs:2829
 msgid "All contributors and supporters"
 msgstr "Tất cả những người đóng góp và ủng hộ"
 
@@ -373,11 +373,11 @@ msgstr "Macro lệnh “{}”: {}"
 msgid "Connecting to {}…"
 msgstr "Đang kết nối tới {}…"
 
-#: rustconn/src/detached_window.rs:65 rustconn/src/session_group_window.rs:575
+#: rustconn/src/detached_window.rs:66 rustconn/src/session_group_window.rs:575
 msgid "{} — RustConn"
 msgstr "{} — RustConn"
 
-#: rustconn/src/detached_window.rs:183
+#: rustconn/src/detached_window.rs:173
 #: rustconn/src/embedded_rdp/connection.rs:1898
 #: rustconn/src/embedded_rdp/connection.rs:2948
 #: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
@@ -389,20 +389,20 @@ msgstr "{} — RustConn"
 msgid "Session disconnected"
 msgstr "Phiên đã ngắt kết nối"
 
-#: rustconn/src/detached_window.rs:230
+#: rustconn/src/detached_window.rs:205
 msgid "Press F11 to leave fullscreen"
 msgstr "Nhấn F11 để thoát toàn màn hình"
 
-#: rustconn/src/detached_window.rs:579 rustconn/src/session_group_window.rs:598
+#: rustconn/src/detached_window.rs:554 rustconn/src/session_group_window.rs:598
 msgid "Move to Main Window"
 msgstr "Chuyển về cửa sổ chính"
 
-#: rustconn/src/detached_window.rs:595 rustconn/src/terminal/tab_menu.rs:1634
+#: rustconn/src/detached_window.rs:570 rustconn/src/terminal/tab_menu.rs:1634
 #: rustconn/src/terminal/tab_menu_hosted.rs:175
 msgid "Duplicate Tab"
 msgstr "Nhân bản thẻ"
 
-#: rustconn/src/detached_window.rs:604
+#: rustconn/src/detached_window.rs:579
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:58
 #: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:347
@@ -410,21 +410,21 @@ msgstr "Nhân bản thẻ"
 msgid "Keyboard Shortcuts"
 msgstr "Phím tắt"
 
-#: rustconn/src/detached_window.rs:605 rustconn/src/dialogs/shortcuts.rs:189
+#: rustconn/src/detached_window.rs:580 rustconn/src/dialogs/shortcuts.rs:189
 #: rustconn/src/window/ui.rs:425
 msgid "Help"
 msgstr "Trợ giúp"
 
-#: rustconn/src/detached_window.rs:606 rustconn/src/tray.rs:334
+#: rustconn/src/detached_window.rs:581 rustconn/src/tray.rs:334
 #: rustconn/src/tray.rs:714 rustconn/src/window/ui.rs:426
 msgid "About RustConn"
 msgstr "Giới thiệu RustConn"
 
-#: rustconn/src/detached_window.rs:614 rustconn/src/window/ui.rs:131
+#: rustconn/src/detached_window.rs:589 rustconn/src/window/ui.rs:131
 msgid "Main Menu (F10)"
 msgstr "Menu chính (F10)"
 
-#: rustconn/src/detached_window.rs:618 rustconn/src/window/ui.rs:133
+#: rustconn/src/detached_window.rs:593 rustconn/src/window/ui.rs:133
 msgid "Main Menu"
 msgstr "Menu chính"
 
@@ -582,8 +582,8 @@ msgstr "Nhập thông tin kết nối"
 msgid "‘{}’ needs the following before it can connect."
 msgstr "‘{}’ cần những thông tin sau trước khi có thể kết nối."
 
-#: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:105
-#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1171
+#: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:106
+#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1187
 #: rustconn/src/sidebar_ui.rs:425 rustconn/src/smart_folder_ui.rs:448
 #: rustconn/src/window/connection_details.rs:204
 #: rustconn/src/window/edit_dialogs.rs:924
@@ -601,7 +601,7 @@ msgstr "Nhập thông tin macro"
 msgid "The command macro ‘{}’ needs the following before it can be sent."
 msgstr "Macro lệnh ‘{}’ cần những thông tin sau trước khi có thể gửi."
 
-#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1172
+#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1188
 #: rustconn/src/dialogs/wol.rs:45 rustconn/src/dialogs/wol.rs:46
 #: rustconn/src/window/sessions.rs:337
 msgid "Send"
@@ -719,7 +719,7 @@ msgstr "Gỡ “{}”?"
 #: rustconn/src/dialogs/flatpak_components.rs:412
 #: rustconn/src/dialogs/flatpak_components.rs:604
 #: rustconn/src/dialogs/settings/clients_tab.rs:455
-#: rustconn/src/dialogs/widgets.rs:429
+#: rustconn/src/dialogs/widgets.rs:445
 msgid "Remove"
 msgstr "Gỡ bỏ"
 
@@ -740,7 +740,7 @@ msgstr[0] "{} và {} mục khác"
 #: rustconn/src/dialogs/snippet.rs:85 rustconn/src/dialogs/template.rs:185
 #: rustconn/src/dialogs/template.rs:186
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:191
-#: rustconn/src/dialogs/widgets.rs:1167
+#: rustconn/src/dialogs/widgets.rs:1183
 #: rustconn/src/window/connection_dialogs.rs:405
 #: rustconn/src/window/connection_dialogs.rs:406
 #: rustconn/src/window/operations.rs:614
@@ -777,7 +777,7 @@ msgstr "Lệnh đăng nhập"
 #: rustconn/src/dialogs/install_client.rs:298
 #: rustconn/src/dialogs/install_client.rs:308
 #: rustconn/src/dialogs/shortcuts.rs:102 rustconn/src/dialogs/shortcuts.rs:215
-#: rustconn/src/dialogs/widgets.rs:1170
+#: rustconn/src/dialogs/widgets.rs:1186
 #: rustconn/src/embedded_session_toolbar.rs:309
 #: rustconn/src/embedded_session_toolbar.rs:785
 #: rustconn/src/embedded_session_toolbar.rs:1253
@@ -973,8 +973,8 @@ msgstr "Nhập mật khẩu thay thế"
 msgid "Unlock & Connect"
 msgstr "Mở khóa và kết nối"
 
-#: rustconn/src/dialogs/cluster.rs:63 rustconn/src/dialogs/cluster.rs:567
-#: rustconn/src/dialogs/cluster.rs:568
+#: rustconn/src/dialogs/cluster.rs:63 rustconn/src/dialogs/cluster.rs:568
+#: rustconn/src/dialogs/cluster.rs:569
 msgid "New Cluster"
 msgstr "Cụm mới"
 
@@ -1030,26 +1030,26 @@ msgstr "Chọn các kết nối để đưa vào cụm này"
 msgid "Filter connections…"
 msgstr "Lọc kết nối…"
 
-#: rustconn/src/dialogs/cluster.rs:332
+#: rustconn/src/dialogs/cluster.rs:333
 #: rustconn/src/dialogs/import/preview.rs:174 rustconn/src/sidebar_ui.rs:1416
-#: rustconn/src/terminal/config.rs:464 rustconn/src/window/remote_script.rs:508
+#: rustconn/src/terminal/config.rs:464 rustconn/src/window/remote_script.rs:509
 msgid "Select All"
 msgstr "Chọn tất cả"
 
-#: rustconn/src/dialogs/cluster.rs:333 rustconn/src/window/remote_script.rs:509
+#: rustconn/src/dialogs/cluster.rs:334 rustconn/src/window/remote_script.rs:510
 msgid "Deselect All"
 msgstr "Bỏ chọn tất cả"
 
-#: rustconn/src/dialogs/cluster.rs:466 rustconn/src/dialogs/cluster.rs:727
-#: rustconn/src/dialogs/cluster.rs:730
+#: rustconn/src/dialogs/cluster.rs:467 rustconn/src/dialogs/cluster.rs:728
+#: rustconn/src/dialogs/cluster.rs:731
 msgid "Edit Cluster"
 msgstr "Sửa cụm"
 
-#: rustconn/src/dialogs/cluster.rs:559 rustconn/src/sidebar_ui.rs:1597
+#: rustconn/src/dialogs/cluster.rs:560 rustconn/src/sidebar_ui.rs:1597
 msgid "Manage Clusters"
 msgstr "Quản lý cụm"
 
-#: rustconn/src/dialogs/cluster.rs:593
+#: rustconn/src/dialogs/cluster.rs:594
 msgid ""
 "Clusters open multiple servers together. To mirror keystrokes across them, "
 "split the resulting tabs and use the Broadcast toggle in the header bar."
@@ -1057,29 +1057,29 @@ msgstr ""
 "Cụm giúp mở nhiều máy chủ cùng lúc. Để sao chép thao tác gõ phím sang tất "
 "cả, hãy chia các thẻ được mở và dùng nút Phát đồng loạt trên thanh tiêu đề."
 
-#: rustconn/src/dialogs/cluster.rs:684
+#: rustconn/src/dialogs/cluster.rs:685
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:709
 msgid "{} connection"
 msgid_plural "{} connections"
 msgstr[0] "{} kết nối"
 
-#: rustconn/src/dialogs/cluster.rs:700 rustconn/src/dialogs/cluster.rs:704
+#: rustconn/src/dialogs/cluster.rs:701 rustconn/src/dialogs/cluster.rs:705
 msgid "Connect to cluster"
 msgstr "Kết nối tới cụm"
 
-#: rustconn/src/dialogs/cluster.rs:709 rustconn/src/dialogs/cluster.rs:713
+#: rustconn/src/dialogs/cluster.rs:710 rustconn/src/dialogs/cluster.rs:714
 msgid "Connect to cluster in a new window"
 msgstr "Kết nối tới cụm trong cửa sổ mới"
 
-#: rustconn/src/dialogs/cluster.rs:718 rustconn/src/dialogs/cluster.rs:722
+#: rustconn/src/dialogs/cluster.rs:719 rustconn/src/dialogs/cluster.rs:723
 msgid "Disconnect all cluster sessions"
 msgstr "Ngắt kết nối mọi phiên của cụm"
 
-#: rustconn/src/dialogs/cluster.rs:734 rustconn/src/dialogs/cluster.rs:738
+#: rustconn/src/dialogs/cluster.rs:735 rustconn/src/dialogs/cluster.rs:739
 msgid "Delete cluster"
 msgstr "Xóa cụm"
 
-#: rustconn/src/dialogs/cluster.rs:773
+#: rustconn/src/dialogs/cluster.rs:774
 msgid "No clusters defined. Click 'New Cluster' to create one."
 msgstr "Chưa có cụm nào. Nhấn “Cụm mới” để tạo."
 
@@ -1163,9 +1163,9 @@ msgstr "Kết nối nhanh"
 #: rustconn/src/dialogs/import/sources.rs:1347
 #: rustconn/src/dialogs/import/sources.rs:1433
 #: rustconn/src/dialogs/import/sources.rs:1549
-#: rustconn/src/dialogs/import/sources.rs:1704
+#: rustconn/src/dialogs/import/sources.rs:1700
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
-#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1169
+#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1185
 #: rustconn/src/split_view/bridge.rs:2349
 #: rustconn/src/window/edit_group.rs:1065
 msgid "Import"
@@ -1173,7 +1173,7 @@ msgstr "Nhập"
 
 #: rustconn/src/dialogs/command_palette.rs:696
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
-#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1168
+#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1184
 msgid "Export"
 msgstr "Xuất"
 
@@ -2204,7 +2204,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:603
 #: rustconn/src/dialogs/connection/general_tab.rs:457
-#: rustconn/src/dialogs/widgets.rs:121 rustconn/src/dialogs/widgets.rs:509
+#: rustconn/src/dialogs/widgets.rs:137 rustconn/src/dialogs/widgets.rs:525
 msgid "(Root)"
 msgstr "(Gốc)"
 
@@ -2222,7 +2222,7 @@ msgstr "(Gốc)"
 #: rustconn/src/dialogs/settings/network_tab.rs:55
 #: rustconn/src/dialogs/settings/network_tab.rs:63
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
-#: rustconn/src/dialogs/widgets.rs:103 rustconn/src/dialogs/widgets.rs:514
+#: rustconn/src/dialogs/widgets.rs:119 rustconn/src/dialogs/widgets.rs:530
 #: rustconn/src/window/edit_dialogs.rs:948
 msgid "(None)"
 msgstr "(Không có)"
@@ -2335,8 +2335,8 @@ msgstr "Hết thời gian chờ kiểm tra"
 #: rustconn/src/dialogs/connection/dialog/build.rs:1563
 #: rustconn/src/dialogs/connection/dialog/build.rs:1573
 #: rustconn/src/dialogs/connection/dialog/build.rs:1582
-#: rustconn/src/dialogs/connection/dialog/build.rs:1643
-#: rustconn/src/dialogs/connection/dialog/build.rs:1648
+#: rustconn/src/dialogs/connection/dialog/build.rs:1642
+#: rustconn/src/dialogs/connection/dialog/build.rs:1647
 msgid "Script Test Failed"
 msgstr "Kiểm tra tập lệnh thất bại"
 
@@ -2373,7 +2373,7 @@ msgstr "Đầu ra"
 msgid "Command failed"
 msgstr "Lệnh thất bại"
 
-#: rustconn/src/dialogs/connection/dialog/build.rs:1649
+#: rustconn/src/dialogs/connection/dialog/build.rs:1648
 msgid "Script timed out after 30 seconds"
 msgstr "Tập lệnh hết thời gian chờ sau 30 giây"
 
@@ -3194,11 +3194,11 @@ msgid "None"
 msgstr "Không có"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:315
-#: rustconn/src/dialogs/script.rs:254
+#: rustconn/src/dialogs/script.rs:255
 #: rustconn/src/window/copy_field_actions.rs:242
 #: rustconn/src/window/edit_group.rs:1179
 #: rustconn/src/window/edit_group.rs:1234
-#: rustconn/src/window/remote_script.rs:647
+#: rustconn/src/window/remote_script.rs:648
 msgid "Script"
 msgstr "Tập lệnh"
 
@@ -4102,7 +4102,7 @@ msgid "Display name (optional)"
 msgstr "Tên hiển thị (không bắt buộc)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:970
-#: rustconn/src/dialogs/recording.rs:517
+#: rustconn/src/dialogs/recording.rs:518
 msgid "Display Name"
 msgstr "Tên hiển thị"
 
@@ -4690,7 +4690,7 @@ msgid "Path to private key file"
 msgstr "Đường dẫn tới tệp khóa riêng"
 
 #: rustconn/src/dialogs/connection/ssh.rs:448
-#: rustconn/src/dialogs/widgets.rs:519
+#: rustconn/src/dialogs/widgets.rs:535
 msgid "(No keys loaded)"
 msgstr "(Chưa tải khóa nào)"
 
@@ -5464,7 +5464,7 @@ msgstr "Kết nối qua Cloudflare Zero Trust"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:405
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:980
-#: rustconn/src/dialogs/template.rs:1885 rustconn/src/monitoring.rs:415
+#: rustconn/src/dialogs/template.rs:1885 rustconn/src/monitoring.rs:422
 msgid "Hostname"
 msgstr "Tên máy chủ"
 
@@ -5724,7 +5724,7 @@ msgid "Resource ID"
 msgstr "ID tài nguyên"
 
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:1305
-#: rustconn/src/dialogs/icon_picker.rs:360
+#: rustconn/src/dialogs/icon_picker.rs:369
 msgid "More…"
 msgstr "Thêm…"
 
@@ -6011,10 +6011,10 @@ msgstr "Cụm mật khẩu của tệp di động"
 
 #: rustconn/src/dialogs/credential_transfer.rs:152
 #: rustconn/src/dialogs/key_setup.rs:628
-#: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:280
+#: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:281
 #: rustconn/src/session_group_window.rs:604
-#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:971
-#: rustconn/src/window/remote_script.rs:977
+#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:972
+#: rustconn/src/window/remote_script.rs:979
 msgid "Stop"
 msgstr "Dừng"
 
@@ -6202,8 +6202,8 @@ msgstr "Không thể chạy các kiểm tra."
 
 #: rustconn/src/dialogs/diagnostics.rs:365
 #: rustconn/src/dialogs/diagnostics_text.rs:43
-#: rustconn/src/window/remote_script.rs:594
-#: rustconn/src/window/remote_script.rs:1574
+#: rustconn/src/window/remote_script.rs:595
+#: rustconn/src/window/remote_script.rs:1576
 msgid "Cancelled"
 msgstr "Đã hủy"
 
@@ -6971,11 +6971,11 @@ msgstr "Đang ghi các tệp đầu ra…"
 msgid "Export complete"
 msgstr "Xuất hoàn tất"
 
-#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/widgets.rs:1174
+#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/widgets.rs:1190
 msgid "Done"
 msgstr "Xong"
 
-#: rustconn/src/dialogs/export.rs:1156 rustconn/src/dialogs/recording.rs:684
+#: rustconn/src/dialogs/export.rs:1156 rustconn/src/dialogs/recording.rs:685
 msgid "Export failed"
 msgstr "Xuất thất bại"
 
@@ -7151,58 +7151,58 @@ msgstr "Lịch sử kết nối"
 msgid "Search history…"
 msgstr "Tìm trong lịch sử…"
 
-#: rustconn/src/dialogs/history.rs:53
+#: rustconn/src/dialogs/history.rs:54
 msgid "Filter history by name, host, or protocol"
 msgstr "Lọc lịch sử theo tên, máy chủ hoặc giao thức"
 
-#: rustconn/src/dialogs/history.rs:80
+#: rustconn/src/dialogs/history.rs:81
 msgid "No Connection History"
 msgstr "Không có lịch sử kết nối"
 
-#: rustconn/src/dialogs/history.rs:81
+#: rustconn/src/dialogs/history.rs:82
 msgid "Connections you open will appear here"
 msgstr "Các kết nối bạn mở sẽ xuất hiện ở đây"
 
-#: rustconn/src/dialogs/history.rs:97
+#: rustconn/src/dialogs/history.rs:98
 msgid "Clear History"
 msgstr "Xóa lịch sử"
 
-#: rustconn/src/dialogs/history.rs:194
+#: rustconn/src/dialogs/history.rs:195
 msgid "Clear History?"
 msgstr "Xóa lịch sử?"
 
-#: rustconn/src/dialogs/history.rs:196
+#: rustconn/src/dialogs/history.rs:197
 msgid "All connection history entries will be permanently removed."
 msgstr "Tất cả mục lịch sử kết nối sẽ bị xóa vĩnh viễn."
 
-#: rustconn/src/dialogs/history.rs:200 rustconn/src/dialogs/icon_picker.rs:375
+#: rustconn/src/dialogs/history.rs:201 rustconn/src/dialogs/icon_picker.rs:384
 #: rustconn/src/embedded_web/navigation.rs:535
 #: rustconn/src/terminal/playback.rs:255 rustconn/src/window/edit_group.rs:760
 #: rustconn/src/window/edit_group.rs:1377
 msgid "Clear"
 msgstr "Xóa"
 
-#: rustconn/src/dialogs/history.rs:265
+#: rustconn/src/dialogs/history.rs:266
 msgid "Successful connection"
 msgstr "Kết nối thành công"
 
-#: rustconn/src/dialogs/history.rs:267
+#: rustconn/src/dialogs/history.rs:268
 msgid "Failed connection"
 msgstr "Kết nối thất bại"
 
-#: rustconn/src/dialogs/history.rs:327 rustconn/src/dialogs/history.rs:330
+#: rustconn/src/dialogs/history.rs:328 rustconn/src/dialogs/history.rs:331
 msgid "Show error details"
 msgstr "Hiện chi tiết lỗi"
 
-#: rustconn/src/dialogs/history.rs:337
+#: rustconn/src/dialogs/history.rs:338
 msgid "Could not connect to {}"
 msgstr "Không thể kết nối tới {}"
 
-#: rustconn/src/dialogs/history.rs:355
+#: rustconn/src/dialogs/history.rs:356
 msgid "Remove from history"
 msgstr "Gỡ bỏ khỏi lịch sử"
 
-#: rustconn/src/dialogs/history.rs:358
+#: rustconn/src/dialogs/history.rs:359
 msgid "Remove entry from history"
 msgstr "Gỡ bỏ mục khỏi lịch sử"
 
@@ -7211,21 +7211,21 @@ msgstr "Gỡ bỏ mục khỏi lịch sử"
 msgid "Choose Icon"
 msgstr "Chọn biểu tượng"
 
-#: rustconn/src/dialogs/icon_picker.rs:293 rustconn/src/dialogs/script.rs:209
-#: rustconn/src/dialogs/script.rs:210 rustconn/src/dialogs/shortcuts.rs:208
+#: rustconn/src/dialogs/icon_picker.rs:293 rustconn/src/dialogs/script.rs:210
+#: rustconn/src/dialogs/script.rs:211 rustconn/src/dialogs/shortcuts.rs:208
 #: rustconn/src/sidebar_ui.rs:1564 rustconn/src/split_view/bridge.rs:2481
-#: rustconn/src/window/remote_script.rs:489
 #: rustconn/src/window/remote_script.rs:490
-#: rustconn/src/window/remote_script.rs:705
-#: rustconn/src/window/remote_script.rs:706
+#: rustconn/src/window/remote_script.rs:491
+#: rustconn/src/window/remote_script.rs:707
+#: rustconn/src/window/remote_script.rs:708
 msgid "Search"
 msgstr "Tìm kiếm"
 
-#: rustconn/src/dialogs/icon_picker.rs:324
+#: rustconn/src/dialogs/icon_picker.rs:333
 msgid "Icons"
 msgstr "Biểu tượng"
 
-#: rustconn/src/dialogs/icon_picker.rs:325
+#: rustconn/src/dialogs/icon_picker.rs:334
 msgid "Emoji"
 msgstr "Biểu tượng cảm xúc"
 
@@ -7248,7 +7248,7 @@ msgstr "Nhập hoàn tất"
 #: rustconn/src/dialogs/import/mod.rs:97
 #: rustconn/src/dialogs/import/sources.rs:710
 #: rustconn/src/window/connection_dialogs.rs:998
-#: rustconn/src/window/connection_dialogs.rs:1051
+#: rustconn/src/window/connection_dialogs.rs:1056
 msgid "Import Failed"
 msgstr "Nhập thất bại"
 
@@ -7746,7 +7746,7 @@ msgid "Virt-Viewer"
 msgstr "Virt-Viewer"
 
 #: rustconn/src/dialogs/import/sources.rs:267
-#: rustconn/src/dialogs/import/sources.rs:1670
+#: rustconn/src/dialogs/import/sources.rs:1666
 msgid "Multiple Files"
 msgstr "Nhiều tệp"
 
@@ -7905,7 +7905,7 @@ msgstr "Đang nhập từ {} tệp…"
 msgid "Importing {}…"
 msgstr "Đang nhập {}…"
 
-#: rustconn/src/dialogs/import/sources.rs:1679
+#: rustconn/src/dialogs/import/sources.rs:1675
 msgid ""
 "Imported {} connection(s) and {} group(s) from {} files ({} errors).\n"
 "Connections will be added to 'Multiple Files Import' group."
@@ -7913,7 +7913,7 @@ msgstr ""
 "Đã nhập {} kết nối và {} nhóm từ {} tệp ({} lỗi).\n"
 "Các kết nối sẽ được thêm vào nhóm “Multiple Files Import”."
 
-#: rustconn/src/dialogs/import/sources.rs:1689
+#: rustconn/src/dialogs/import/sources.rs:1685
 msgid ""
 "Imported {} connection(s) and {} group(s) from {} files.\n"
 "Connections will be added to 'Multiple Files Import' group."
@@ -8948,15 +8948,15 @@ msgstr "Nhập bản ghi"
 msgid "Search recordings…"
 msgstr "Tìm bản ghi…"
 
-#: rustconn/src/dialogs/recording.rs:110
+#: rustconn/src/dialogs/recording.rs:111
 msgid "Filter recordings by name"
 msgstr "Lọc bản ghi theo tên"
 
-#: rustconn/src/dialogs/recording.rs:137
+#: rustconn/src/dialogs/recording.rs:138
 msgid "No Recordings"
 msgstr "Không có bản ghi"
 
-#: rustconn/src/dialogs/recording.rs:139
+#: rustconn/src/dialogs/recording.rs:140
 msgid ""
 "Session recordings will appear here. Use the context menu to start recording "
 "a session."
@@ -8964,62 +8964,62 @@ msgstr ""
 "Các bản ghi phiên sẽ xuất hiện ở đây. Dùng menu ngữ cảnh để bắt đầu ghi một "
 "phiên."
 
-#: rustconn/src/dialogs/recording.rs:294
+#: rustconn/src/dialogs/recording.rs:295
 msgid "Could Not Load Recordings"
 msgstr "Không thể tải bản ghi"
 
-#: rustconn/src/dialogs/recording.rs:296
+#: rustconn/src/dialogs/recording.rs:297
 msgid "The recordings folder could not be read: {}"
 msgstr "Không thể đọc thư mục bản ghi: {}"
 
-#: rustconn/src/dialogs/recording.rs:366 rustconn/src/dialogs/recording.rs:369
+#: rustconn/src/dialogs/recording.rs:367 rustconn/src/dialogs/recording.rs:370
 #: rustconn/src/terminal/playback.rs:261
 msgid "Play recording"
 msgstr "Phát bản ghi"
 
-#: rustconn/src/dialogs/recording.rs:375 rustconn/src/dialogs/recording.rs:378
-#: rustconn/src/dialogs/recording.rs:505
+#: rustconn/src/dialogs/recording.rs:376 rustconn/src/dialogs/recording.rs:379
+#: rustconn/src/dialogs/recording.rs:506
 msgid "Rename Recording"
 msgstr "Đổi tên bản ghi"
 
-#: rustconn/src/dialogs/recording.rs:384 rustconn/src/dialogs/recording.rs:387
+#: rustconn/src/dialogs/recording.rs:385 rustconn/src/dialogs/recording.rs:388
 msgid "Delete recording"
 msgstr "Xóa bản ghi"
 
-#: rustconn/src/dialogs/recording.rs:393 rustconn/src/dialogs/recording.rs:396
-#: rustconn/src/dialogs/recording.rs:640
+#: rustconn/src/dialogs/recording.rs:394 rustconn/src/dialogs/recording.rs:397
+#: rustconn/src/dialogs/recording.rs:641
 msgid "Export Recording"
 msgstr "Xuất bản ghi"
 
-#: rustconn/src/dialogs/recording.rs:506
+#: rustconn/src/dialogs/recording.rs:507
 msgid "Enter a new display name for this recording."
 msgstr "Nhập tên hiển thị mới cho bản ghi này."
 
-#: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/workspace.rs:127
+#: rustconn/src/dialogs/recording.rs:511 rustconn/src/dialogs/workspace.rs:127
 #: rustconn/src/dialogs/workspace.rs:238
 #: rustconn/src/sidebar/saved_searches.rs:238
 #: rustconn/src/window/edit_dialogs.rs:411
 msgid "Rename"
 msgstr "Đổi tên"
 
-#: rustconn/src/dialogs/recording.rs:545
+#: rustconn/src/dialogs/recording.rs:546
 msgid "Could Not Rename Recording"
 msgstr "Không thể đổi tên bản ghi"
 
-#: rustconn/src/dialogs/recording.rs:546
+#: rustconn/src/dialogs/recording.rs:547
 msgid "The recording could not be renamed: {}"
 msgstr "Không thể đổi tên bản ghi: {}"
 
-#: rustconn/src/dialogs/recording.rs:577
+#: rustconn/src/dialogs/recording.rs:578
 msgid "Delete Recording?"
 msgstr "Xóa bản ghi?"
 
-#: rustconn/src/dialogs/recording.rs:581
+#: rustconn/src/dialogs/recording.rs:582
 msgid "This will permanently remove the recording files from disk."
 msgstr "Thao tác này sẽ xóa vĩnh viễn các tệp bản ghi khỏi đĩa."
 
-#: rustconn/src/dialogs/recording.rs:586 rustconn/src/dialogs/script.rs:284
-#: rustconn/src/dialogs/script.rs:842
+#: rustconn/src/dialogs/recording.rs:587 rustconn/src/dialogs/script.rs:285
+#: rustconn/src/dialogs/script.rs:843
 #: rustconn/src/dialogs/template_manager.rs:114
 #: rustconn/src/dialogs/template_manager.rs:192
 #: rustconn/src/dialogs/tunnel.rs:738 rustconn/src/dialogs/workspace.rs:119
@@ -9029,52 +9029,52 @@ msgstr "Thao tác này sẽ xóa vĩnh viễn các tệp bản ghi khỏi đĩa.
 #: rustconn/src/smart_folder_ui.rs:476 rustconn/src/window/clusters.rs:640
 #: rustconn/src/window/edit_actions.rs:614
 #: rustconn/src/window/key_setup.rs:1028 rustconn/src/window/operations.rs:174
-#: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:451
-#: rustconn/src/window/snippets.rs:513 rustconn/src/window/templates.rs:151
+#: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:452
+#: rustconn/src/window/snippets.rs:514 rustconn/src/window/templates.rs:151
 msgid "Delete"
 msgstr "Xóa"
 
-#: rustconn/src/dialogs/recording.rs:611
+#: rustconn/src/dialogs/recording.rs:612
 msgid "Could Not Delete Recording"
 msgstr "Không thể xóa bản ghi"
 
-#: rustconn/src/dialogs/recording.rs:612
+#: rustconn/src/dialogs/recording.rs:613
 msgid "The recording could not be deleted: {}"
 msgstr "Không thể xóa bản ghi: {}"
 
-#: rustconn/src/dialogs/recording.rs:666 rustconn/src/dialogs/recording.rs:783
+#: rustconn/src/dialogs/recording.rs:667 rustconn/src/dialogs/recording.rs:784
 msgid "Cannot determine recordings directory."
 msgstr "Không thể xác định thư mục bản ghi."
 
-#: rustconn/src/dialogs/recording.rs:678
+#: rustconn/src/dialogs/recording.rs:679
 msgid "Recording exported successfully"
 msgstr "Đã xuất bản ghi thành công"
 
-#: rustconn/src/dialogs/recording.rs:703
+#: rustconn/src/dialogs/recording.rs:704
 msgid "Data files"
 msgstr "Tệp dữ liệu"
 
-#: rustconn/src/dialogs/recording.rs:711
+#: rustconn/src/dialogs/recording.rs:712
 msgid "Select Data File"
 msgstr "Chọn tệp dữ liệu"
 
-#: rustconn/src/dialogs/recording.rs:737
+#: rustconn/src/dialogs/recording.rs:738
 msgid "Timing files"
 msgstr "Tệp thời gian"
 
-#: rustconn/src/dialogs/recording.rs:745
+#: rustconn/src/dialogs/recording.rs:746
 msgid "Select Timing File"
 msgstr "Chọn tệp thời gian"
 
-#: rustconn/src/dialogs/recording.rs:797
+#: rustconn/src/dialogs/recording.rs:798
 msgid "Recording imported successfully"
 msgstr "Đã nhập bản ghi thành công"
 
-#: rustconn/src/dialogs/recording.rs:805
+#: rustconn/src/dialogs/recording.rs:806
 msgid "Import failed"
 msgstr "Nhập thất bại"
 
-#: rustconn/src/dialogs/recording.rs:814 rustconn/src/dialogs/recording.rs:826
+#: rustconn/src/dialogs/recording.rs:815 rustconn/src/dialogs/recording.rs:827
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:334 rustconn/src/toast.rs:134
 #: rustconn/src/toast.rs:404 rustconn/src/window/clusters.rs:605
 #: rustconn/src/window/connection_dialogs.rs:957
@@ -9111,114 +9111,114 @@ msgstr "Không có tập lệnh"
 msgid "Scripts are stored in the script library folder."
 msgstr "Tập lệnh được lưu trong thư mục thư viện tập lệnh."
 
-#: rustconn/src/dialogs/script.rs:242
+#: rustconn/src/dialogs/script.rs:243
 msgid "Script id (file name)"
 msgstr "ID tập lệnh (tên tệp)"
 
-#: rustconn/src/dialogs/script.rs:243
+#: rustconn/src/dialogs/script.rs:244
 msgid "Script ID"
 msgstr "ID tập lệnh"
 
-#: rustconn/src/dialogs/script.rs:263 rustconn/src/dialogs/script.rs:312
+#: rustconn/src/dialogs/script.rs:264 rustconn/src/dialogs/script.rs:313
 msgid "Select or create a script."
 msgstr "Chọn hoặc tạo một tập lệnh."
 
-#: rustconn/src/dialogs/script.rs:271 rustconn/src/embedded_rdp/mod.rs:1316
-#: rustconn/src/window/remote_script.rs:973
-#: rustconn/src/window/remote_script.rs:1420
+#: rustconn/src/dialogs/script.rs:272 rustconn/src/embedded_rdp/mod.rs:1316
+#: rustconn/src/window/remote_script.rs:975
+#: rustconn/src/window/remote_script.rs:1422
 #: rustconn/src/window/snippets.rs:114
 msgid "Run"
 msgstr "Chạy"
 
-#: rustconn/src/dialogs/script.rs:459
+#: rustconn/src/dialogs/script.rs:460
 msgid "Editing script. Save writes it back to the library."
 msgstr "Đang sửa tập lệnh. Lưu sẽ ghi lại vào thư viện."
 
-#: rustconn/src/dialogs/script.rs:463 rustconn/src/dialogs/script.rs:682
+#: rustconn/src/dialogs/script.rs:464 rustconn/src/dialogs/script.rs:683
 msgid "Could not load script"
 msgstr "Không thể tải tập lệnh"
 
-#: rustconn/src/dialogs/script.rs:483
+#: rustconn/src/dialogs/script.rs:484
 msgid "New script. Enter an id and source, then Save."
 msgstr "Tập lệnh mới. Hãy nhập ID và mã nguồn, rồi Lưu."
 
-#: rustconn/src/dialogs/script.rs:499
+#: rustconn/src/dialogs/script.rs:500
 msgid "A script id is required."
 msgstr "Cần có ID tập lệnh."
 
-#: rustconn/src/dialogs/script.rs:509
+#: rustconn/src/dialogs/script.rs:510
 msgid "Script saved."
 msgstr "Đã lưu tập lệnh."
 
-#: rustconn/src/dialogs/script.rs:513
+#: rustconn/src/dialogs/script.rs:514
 msgid "Could not save script"
 msgstr "Không thể lưu tập lệnh"
 
-#: rustconn/src/dialogs/script.rs:530
+#: rustconn/src/dialogs/script.rs:531
 msgid "Select a script to delete."
 msgstr "Hãy chọn một tập lệnh để xóa."
 
-#: rustconn/src/dialogs/script.rs:545
+#: rustconn/src/dialogs/script.rs:546
 msgid "Script deleted."
 msgstr "Đã xóa tập lệnh."
 
-#: rustconn/src/dialogs/script.rs:573
+#: rustconn/src/dialogs/script.rs:574
 msgid "Select a script to run."
 msgstr "Hãy chọn một tập lệnh để chạy."
 
-#: rustconn/src/dialogs/script.rs:577
+#: rustconn/src/dialogs/script.rs:578
 msgid "Open a session first, then run the script."
 msgstr "Hãy mở một phiên trước, rồi chạy tập lệnh."
 
-#: rustconn/src/dialogs/script.rs:583
+#: rustconn/src/dialogs/script.rs:584
 msgid "Script runtime is not ready."
 msgstr "Môi trường chạy tập lệnh chưa sẵn sàng."
 
-#: rustconn/src/dialogs/script.rs:612
+#: rustconn/src/dialogs/script.rs:613
 msgid "Script finished in {} s."
 msgstr "Tập lệnh hoàn tất sau {} giây."
 
-#: rustconn/src/dialogs/script.rs:615
+#: rustconn/src/dialogs/script.rs:616
 msgid "Script stopped after {} s."
 msgstr "Tập lệnh đã dừng sau {} giây."
 
-#: rustconn/src/dialogs/script.rs:619
+#: rustconn/src/dialogs/script.rs:620
 msgid "Script failed after {} s: {}"
 msgstr "Tập lệnh thất bại sau {} giây: {}"
 
-#: rustconn/src/dialogs/script.rs:638
+#: rustconn/src/dialogs/script.rs:639
 msgid "Script running… 0.0 s"
 msgstr "Tập lệnh đang chạy… 0.0 giây"
 
-#: rustconn/src/dialogs/script.rs:653
+#: rustconn/src/dialogs/script.rs:654
 msgid "Script running… {} s"
 msgstr "Tập lệnh đang chạy… {} giây"
 
-#: rustconn/src/dialogs/script.rs:678
+#: rustconn/src/dialogs/script.rs:679
 msgid "Could not start script"
 msgstr "Không thể khởi chạy tập lệnh"
 
-#: rustconn/src/dialogs/script.rs:700
+#: rustconn/src/dialogs/script.rs:701
 msgid "Open a session first, then stop the script."
 msgstr "Hãy mở một phiên trước, rồi dừng tập lệnh."
 
-#: rustconn/src/dialogs/script.rs:708
+#: rustconn/src/dialogs/script.rs:709
 msgid "No script is running on this session."
 msgstr "Không có tập lệnh nào đang chạy trong phiên này."
 
-#: rustconn/src/dialogs/script.rs:717
+#: rustconn/src/dialogs/script.rs:718
 msgid "Script stopped."
 msgstr "Tập lệnh đã dừng."
 
-#: rustconn/src/dialogs/script.rs:814
+#: rustconn/src/dialogs/script.rs:815
 msgid "{} (not in this library)"
 msgstr "{} (không có trong thư viện này)"
 
-#: rustconn/src/dialogs/script.rs:835
+#: rustconn/src/dialogs/script.rs:836
 msgid "Delete Script?"
 msgstr "Xóa tập lệnh?"
 
-#: rustconn/src/dialogs/script.rs:837
+#: rustconn/src/dialogs/script.rs:838
 msgid ""
 "“{}” will be removed from the script library, and every connection and group "
 "that runs it will stop running it."
@@ -9226,11 +9226,11 @@ msgstr ""
 "“{}” sẽ bị gỡ bỏ khỏi thư viện tập lệnh, và mọi kết nối cùng nhóm đang chạy "
 "nó sẽ ngừng chạy."
 
-#: rustconn/src/dialogs/script.rs:856
+#: rustconn/src/dialogs/script.rs:857
 msgid "Deleted script “{}”"
 msgstr "Đã xóa tập lệnh “{}”"
 
-#: rustconn/src/dialogs/script.rs:867
+#: rustconn/src/dialogs/script.rs:868
 msgid "Could not delete script"
 msgstr "Không thể xóa tập lệnh"
 
@@ -10867,12 +10867,12 @@ msgid "Token loaded from keyring"
 msgstr "Đã tải token từ chùm khóa"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3165
-#: rustconn/src/dialogs/widgets.rs:1130
+#: rustconn/src/dialogs/widgets.rs:1146
 msgid "Select KeePass Database"
 msgstr "Chọn cơ sở dữ liệu KeePass"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3171
-#: rustconn/src/dialogs/widgets.rs:1126
+#: rustconn/src/dialogs/widgets.rs:1142
 msgid "KeePass Database (*.kdbx)"
 msgstr "Cơ sở dữ liệu KeePass (*.kdbx)"
 
@@ -10930,7 +10930,7 @@ msgstr "Bộ sưu tập của tổ chức"
 #: rustconn/src/dialogs/settings/secrets_tab/save_in.rs:100
 #: rustconn/src/dialogs/settings/secrets_tab/save_in.rs:158
 #: rustconn/src/dialogs/vault_entry.rs:249
-#: rustconn/src/dialogs/vault_entry.rs:508
+#: rustconn/src/dialogs/vault_entry.rs:509
 msgid "Reading the vault…"
 msgstr "Đang đọc kho…"
 
@@ -11048,7 +11048,7 @@ msgid "Not available"
 msgstr "Không khả dụng"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:296
-#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1837
+#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1839
 msgid "Running"
 msgstr "Đang chạy"
 
@@ -12050,8 +12050,8 @@ msgid "SSH Tunnel Manager"
 msgstr "Trình quản lý đường hầm SSH"
 
 #: rustconn/src/dialogs/shortcuts.rs:204
-#: rustconn/src/window/remote_script.rs:971
-#: rustconn/src/window/remote_script.rs:1009
+#: rustconn/src/window/remote_script.rs:973
+#: rustconn/src/window/remote_script.rs:1011
 msgid "Run Local Script"
 msgstr "Chạy script cục bộ"
 
@@ -12078,8 +12078,8 @@ msgstr "Bảng lệnh (lệnh)"
 msgid "Copy Address"
 msgstr "Sao chép địa chỉ"
 
-#: rustconn/src/dialogs/shortcuts.rs:218 rustconn/src/window/snippets.rs:440
-#: rustconn/src/window/snippets.rs:618
+#: rustconn/src/dialogs/shortcuts.rs:218 rustconn/src/window/snippets.rs:441
+#: rustconn/src/window/snippets.rs:619
 msgid "Execute Snippet"
 msgstr "Thực thi đoạn lệnh"
 
@@ -12087,7 +12087,7 @@ msgstr "Thực thi đoạn lệnh"
 msgid "Find in Terminal"
 msgstr "Tìm trong terminal"
 
-#: rustconn/src/dialogs/shortcuts.rs:220 rustconn/src/dialogs/shortcuts.rs:830
+#: rustconn/src/dialogs/shortcuts.rs:220 rustconn/src/dialogs/shortcuts.rs:831
 #: rustconn/src/terminal/split_close.rs:149
 #: rustconn/src/terminal/tab_menu.rs:182
 msgid "Close Tab"
@@ -12152,7 +12152,7 @@ msgid "Toggle Split Broadcast"
 msgstr "Bật/tắt phát đồng loạt trong chế độ chia"
 
 #: rustconn/src/dialogs/shortcuts.rs:243
-#: rustconn/src/session_group_window.rs:743 rustconn/src/window/ui.rs:251
+#: rustconn/src/session_group_window.rs:744 rustconn/src/window/ui.rs:251
 msgid "Toggle Tab Broadcast"
 msgstr "Bật/tắt phát đồng loạt theo nhóm"
 
@@ -12304,7 +12304,7 @@ msgstr "Biến"
 msgid "Variables are auto-detected from ${name} placeholders in the command"
 msgstr "Biến được tự động phát hiện từ các biến giữ chỗ ${name} trong lệnh"
 
-#: rustconn/src/dialogs/snippet.rs:392 rustconn/src/window/snippets.rs:446
+#: rustconn/src/dialogs/snippet.rs:392 rustconn/src/window/snippets.rs:447
 msgid "Edit Snippet"
 msgstr "Sửa đoạn lệnh"
 
@@ -12692,12 +12692,12 @@ msgstr "Tạo mẫu để nhanh chóng thiết lập kết nối mới với cá
 #: rustconn/src/sidebar_ui.rs:689 rustconn/src/smart_folder_ui.rs:414
 #: rustconn/src/smart_folder_ui.rs:453
 #: rustconn/src/window/network_tools/remote_edit.rs:97
-#: rustconn/src/window/snippets.rs:445
+#: rustconn/src/window/snippets.rs:446
 msgid "Edit"
 msgstr "Sửa"
 
 #: rustconn/src/dialogs/template_manager.rs:118
-#: rustconn/src/dialogs/widgets.rs:1173
+#: rustconn/src/dialogs/widgets.rs:1189
 msgid "Use Template"
 msgstr "Dùng mẫu"
 
@@ -12789,7 +12789,7 @@ msgid "Found matches"
 msgstr "Đã tìm thấy kết quả"
 
 #: rustconn/src/dialogs/terminal_search.rs:397
-#: rustconn/src/dialogs/vault_entry.rs:488
+#: rustconn/src/dialogs/vault_entry.rs:489
 msgid "No matches found"
 msgstr "Không tìm thấy kết quả nào"
 
@@ -13299,60 +13299,60 @@ msgstr "Chọn một mục trong kho"
 msgid "Search by name, user or host"
 msgstr "Tìm theo tên, người dùng hoặc máy chủ"
 
-#: rustconn/src/dialogs/vault_entry.rs:522
-#: rustconn/src/dialogs/vault_entry.rs:525
+#: rustconn/src/dialogs/vault_entry.rs:523
+#: rustconn/src/dialogs/vault_entry.rs:526
 msgid "Show entries of"
 msgstr "Hiện mục của"
 
-#: rustconn/src/dialogs/widgets.rs:296
+#: rustconn/src/dialogs/widgets.rs:312
 msgid "Fallback Jump Hosts"
 msgstr "Máy chủ trung gian dự phòng"
 
-#: rustconn/src/dialogs/widgets.rs:297
+#: rustconn/src/dialogs/widgets.rs:313
 msgid "Tried in order when the Jump Host is unreachable"
 msgstr "Được thử theo thứ tự khi máy chủ trung gian không truy cập được"
 
-#: rustconn/src/dialogs/widgets.rs:304
+#: rustconn/src/dialogs/widgets.rs:320
 msgid "Fallback Jump Host to Add"
 msgstr "Máy chủ trung gian dự phòng cần thêm"
 
-#: rustconn/src/dialogs/widgets.rs:306
+#: rustconn/src/dialogs/widgets.rs:322
 msgid "Add Fallback Jump Host"
 msgstr "Thêm máy chủ trung gian dự phòng"
 
-#: rustconn/src/dialogs/widgets.rs:383 rustconn/src/window/edit_group.rs:932
+#: rustconn/src/dialogs/widgets.rs:399 rustconn/src/window/edit_group.rs:932
 msgid "(unknown connection)"
 msgstr "(kết nối không xác định)"
 
-#: rustconn/src/dialogs/widgets.rs:411
+#: rustconn/src/dialogs/widgets.rs:427
 msgid "Move Up"
 msgstr "Chuyển lên"
 
-#: rustconn/src/dialogs/widgets.rs:412
+#: rustconn/src/dialogs/widgets.rs:428
 msgid "Move {} up"
 msgstr "Chuyển {} lên"
 
-#: rustconn/src/dialogs/widgets.rs:420
+#: rustconn/src/dialogs/widgets.rs:436
 msgid "Move Down"
 msgstr "Chuyển xuống"
 
-#: rustconn/src/dialogs/widgets.rs:421
+#: rustconn/src/dialogs/widgets.rs:437
 msgid "Move {} down"
 msgstr "Chuyển {} xuống"
 
-#: rustconn/src/dialogs/widgets.rs:430
+#: rustconn/src/dialogs/widgets.rs:446
 msgid "Remove {}"
 msgstr "Gỡ bỏ {}"
 
-#: rustconn/src/dialogs/widgets.rs:1044
+#: rustconn/src/dialogs/widgets.rs:1060
 msgid "Underline colour (#RRGGBB)"
 msgstr "Màu gạch chân (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1050
+#: rustconn/src/dialogs/widgets.rs:1066
 msgid "Background colour (#RRGGBB)"
 msgstr "Màu nền (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1057
+#: rustconn/src/dialogs/widgets.rs:1073
 msgid ""
 "Hexadecimal colour such as #00AAFF, drawn as an underline under the match. "
 "Leave empty for none. To recolour the text itself, give the connection an "
@@ -13362,7 +13362,7 @@ msgstr ""
 "khớp. Để trống nếu không cần. Để đổi màu chính văn bản, hãy đặt cho kết nối "
 "một Bộ lọc đầu ra như ChromaTerm."
 
-#: rustconn/src/dialogs/widgets.rs:1064
+#: rustconn/src/dialogs/widgets.rs:1080
 msgid "Hexadecimal colour such as #402020. Leave empty for no background."
 msgstr "Màu dạng thập lục phân như #402020. Để trống nếu không cần màu nền."
 
@@ -14134,7 +14134,7 @@ msgid "Connection may have been lost while the computer slept"
 msgstr "Kết nối có thể đã bị mất trong lúc máy tính ngủ"
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:182
-#: rustconn/src/embedded_vnc/mod.rs:828
+#: rustconn/src/embedded_vnc/mod.rs:823
 msgid "Copy remote clipboard to local"
 msgstr "Sao chép bộ nhớ tạm từ xa về máy cục bộ"
 
@@ -14194,7 +14194,7 @@ msgid "RDP session running in external window"
 msgstr "Phiên RDP đang chạy trong cửa sổ bên ngoài"
 
 #: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:359
-#: rustconn/src/sidebar/view.rs:917 rustconn/src/window/remote_script.rs:592
+#: rustconn/src/sidebar/view.rs:917 rustconn/src/window/remote_script.rs:593
 #: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
 msgstr "Kết nối thất bại"
@@ -14299,7 +14299,7 @@ msgid ""
 msgstr ""
 "Không hỗ trợ mã hóa VNC. Hãy cài đặt TigerVNC và bật “Chấp nhận chứng chỉ”."
 
-#: rustconn/src/embedded_vnc/mod.rs:791
+#: rustconn/src/embedded_vnc/mod.rs:786
 msgid "Using external viewer (unsupported encryption)"
 msgstr "Đang dùng trình xem bên ngoài (mã hóa không được hỗ trợ)"
 
@@ -14730,31 +14730,31 @@ msgstr "Sao chép các dòng cho ~/.bashrc hoặc ~/.zshrc"
 msgid "Command finished needs shell integration on the remote host"
 msgstr "Lệnh hoàn tất cần tích hợp shell trên máy chủ từ xa"
 
-#: rustconn/src/monitoring.rs:127
+#: rustconn/src/monitoring.rs:128
 msgid "CPU"
 msgstr "CPU"
 
-#: rustconn/src/monitoring.rs:129
+#: rustconn/src/monitoring.rs:130
 msgid "RAM"
 msgstr "RAM"
 
-#: rustconn/src/monitoring.rs:131
+#: rustconn/src/monitoring.rs:132
 msgid "Disk"
 msgstr "Ổ đĩa"
 
-#: rustconn/src/monitoring.rs:182
+#: rustconn/src/monitoring.rs:183
 msgid "Monitoring stopped"
 msgstr "Đã dừng giám sát"
 
-#: rustconn/src/monitoring.rs:328
+#: rustconn/src/monitoring.rs:335
 msgid "Processes"
 msgstr "Tiến trình"
 
-#: rustconn/src/monitoring.rs:413
+#: rustconn/src/monitoring.rs:420
 msgid "Uptime"
 msgstr "Thời gian hoạt động"
 
-#: rustconn/src/monitoring.rs:438
+#: rustconn/src/monitoring.rs:445
 msgid "⚠ Monitoring stopped — metrics may be stale"
 msgstr "⚠ Đã dừng giám sát — số liệu có thể đã cũ"
 
@@ -14849,13 +14849,13 @@ msgid "Go back to one tab at a time"
 msgstr "Quay lại xem từng thẻ một"
 
 #: rustconn/src/session_group_window.rs:191
-#: rustconn/src/session_group_window.rs:701
-#: rustconn/src/session_group_window.rs:707
+#: rustconn/src/session_group_window.rs:702
+#: rustconn/src/session_group_window.rs:708
 msgid "Tile Tabs"
 msgstr "Xếp các thẻ thành lưới"
 
 #: rustconn/src/session_group_window.rs:192
-#: rustconn/src/session_group_window.rs:706
+#: rustconn/src/session_group_window.rs:707
 msgid "Show all tabs of this window side by side"
 msgstr "Hiện tất cả thẻ của cửa sổ này cạnh nhau"
 
@@ -14876,34 +14876,34 @@ msgstr "Bỏ chọn để loại ô này khỏi việc phát phím"
 msgid "Close All Sessions"
 msgstr "Đóng tất cả phiên"
 
-#: rustconn/src/session_group_window.rs:733 rustconn/src/window/ui.rs:239
+#: rustconn/src/session_group_window.rs:734 rustconn/src/window/ui.rs:239
 msgid "Tab Broadcast"
 msgstr "Phát đồng loạt theo nhóm"
 
-#: rustconn/src/session_group_window.rs:739
+#: rustconn/src/session_group_window.rs:740
 msgid "Mirror keystrokes to all tabs in this window"
 msgstr "Sao chép thao tác gõ phím tới mọi thẻ trong cửa sổ này"
 
-#: rustconn/src/session_group_window.rs:819
-#: rustconn/src/session_group_window.rs:966
+#: rustconn/src/session_group_window.rs:820
+#: rustconn/src/session_group_window.rs:967
 msgid "Close this window?"
 msgstr "Đóng cửa sổ này?"
 
-#: rustconn/src/session_group_window.rs:821
-#: rustconn/src/session_group_window.rs:968
+#: rustconn/src/session_group_window.rs:822
+#: rustconn/src/session_group_window.rs:969
 msgid "This ends all {} sessions in this window."
 msgstr "Thao tác này sẽ kết thúc tất cả {} phiên trong cửa sổ này."
 
-#: rustconn/src/session_group_window.rs:827
+#: rustconn/src/session_group_window.rs:828
 #: rustconn/src/terminal/split_close.rs:561
 msgid "Close Split Tab?"
 msgstr "Đóng thẻ chia màn hình?"
 
-#: rustconn/src/session_group_window.rs:829
+#: rustconn/src/session_group_window.rs:830
 msgid "This ends all {} sessions in this split."
 msgstr "Thao tác này sẽ kết thúc tất cả {} phiên trong chế độ chia đôi này."
 
-#: rustconn/src/session_group_window.rs:1170
+#: rustconn/src/session_group_window.rs:1171
 msgid "Tab Broadcast active — keystrokes mirrored to {} tabs in this window"
 msgstr ""
 "Đang phát đồng loạt — thao tác gõ phím được sao chép tới {} thẻ trong cửa sổ "
@@ -16527,33 +16527,33 @@ msgstr "Lỗi khi cập nhật nhóm"
 msgid "Group ‘{}’ created"
 msgstr "Đã tạo nhóm ‘{}’"
 
-#: rustconn/src/window/connection_dialogs.rs:1037
+#: rustconn/src/window/connection_dialogs.rs:1042
 msgid "Imported {} connections and {} snippets to '{}' group"
 msgstr "Đã nhập {} kết nối và {} đoạn lệnh vào nhóm “{}”"
 
-#: rustconn/src/window/connection_dialogs.rs:1042
+#: rustconn/src/window/connection_dialogs.rs:1047
 msgid "Imported {} connections to '{}' group"
 msgstr "Đã nhập {} kết nối vào nhóm “{}”"
 
-#: rustconn/src/window/connection_dialogs.rs:1075
+#: rustconn/src/window/connection_dialogs.rs:1080
 msgid "Storing {} imported credentials…"
 msgstr "Đang lưu {} thông tin đăng nhập đã nhập…"
 
-#: rustconn/src/window/connection_dialogs.rs:1086
+#: rustconn/src/window/connection_dialogs.rs:1091
 msgid "Stored {} imported credentials"
 msgstr "Đã lưu {} thông tin đăng nhập đã nhập"
 
-#: rustconn/src/window/connection_dialogs.rs:1097
+#: rustconn/src/window/connection_dialogs.rs:1102
 msgid "Stored {} of {} imported credentials — check the secret backend"
 msgstr ""
 "Đã lưu {} trên {} thông tin đăng nhập đã nhập — hãy kiểm tra trình lưu trữ "
 "bí mật"
 
-#: rustconn/src/window/connection_dialogs.rs:1110
+#: rustconn/src/window/connection_dialogs.rs:1115
 msgid "Passwords Not Saved"
 msgstr "Chưa lưu mật khẩu"
 
-#: rustconn/src/window/connection_dialogs.rs:1112
+#: rustconn/src/window/connection_dialogs.rs:1117
 msgid ""
 "The connections were imported, but their passwords could not be stored in "
 "the secret backend: {}. Check the backend in Settings, then delete the "
@@ -16563,26 +16563,26 @@ msgstr ""
 "trữ bí mật: {}. Hãy kiểm tra trình lưu trữ trong Cài đặt, sau đó xóa các kết "
 "nối đã nhập và nhập lại tệp."
 
-#: rustconn/src/window/construct.rs:832 rustconn/src/window/construct.rs:843
+#: rustconn/src/window/construct.rs:833 rustconn/src/window/construct.rs:844
 msgid "Dismiss"
 msgstr "Bỏ qua"
 
-#: rustconn/src/window/construct.rs:880
+#: rustconn/src/window/construct.rs:881
 msgid "Open Log"
 msgstr "Mở nhật ký"
 
-#: rustconn/src/window/construct.rs:883
+#: rustconn/src/window/construct.rs:884
 msgid ""
 "RustConn closed unexpectedly the last time it ran. A crash log was saved "
 "locally."
 msgstr ""
 "Lần chạy trước RustConn đã đóng bất ngờ. Nhật ký sự cố đã được lưu cục bộ."
 
-#: rustconn/src/window/construct.rs:908
+#: rustconn/src/window/construct.rs:909
 msgid "Could not open the crash log. It is saved at {}"
 msgstr "Không thể mở nhật ký sự cố. Tệp được lưu tại {}"
 
-#: rustconn/src/window/construct.rs:937
+#: rustconn/src/window/construct.rs:938
 msgid "Touch your hardware key to unlock the password database"
 msgstr "Chạm vào khóa phần cứng để mở khóa cơ sở dữ liệu mật khẩu"
 
@@ -17388,13 +17388,16 @@ msgstr[0] ""
 msgid "Successfully exported {} connection(s). {} skipped."
 msgstr "Đã xuất thành công {} kết nối. Đã bỏ qua {}."
 
-#: rustconn/src/window/fullscreen_header.rs:126
-#: rustconn/src/window/fullscreen_header.rs:128
+#: rustconn/src/window/fullscreen_header.rs:118
 msgid "Leave Fullscreen"
 msgstr "Thoát toàn màn hình"
 
-#: rustconn/src/window/fullscreen_header.rs:136
-#: rustconn/src/window/fullscreen_header.rs:138
+#: rustconn/src/window/fullscreen_header.rs:133
+msgid "Minimize"
+msgstr ""
+
+#: rustconn/src/window/fullscreen_header.rs:215
+#: rustconn/src/window/fullscreen_header.rs:217
 msgid "Keep Header Bar Visible"
 msgstr "Luôn hiện thanh tiêu đề"
 
@@ -17687,20 +17690,20 @@ msgstr ""
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Đồng bộ đám mây thất bại cho “{}”: {}"
 
-#: rustconn/src/window/navigation_actions.rs:238
+#: rustconn/src/window/navigation_actions.rs:245
 msgid "Keyboard passthrough enabled — shortcuts disabled"
 msgstr "Đã bật chuyển thẳng bàn phím — phím tắt bị tắt"
 
-#: rustconn/src/window/navigation_actions.rs:240
+#: rustconn/src/window/navigation_actions.rs:247
 msgid "Keyboard passthrough disabled — shortcuts restored"
 msgstr "Đã tắt chuyển thẳng bàn phím — phím tắt được khôi phục"
 
-#: rustconn/src/window/navigation_actions.rs:321
+#: rustconn/src/window/navigation_actions.rs:328
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
 msgstr ""
 "Đã bật phát đồng loạt — thao tác gõ phím được sao chép tới mọi khung chia"
 
-#: rustconn/src/window/navigation_actions.rs:325
+#: rustconn/src/window/navigation_actions.rs:332
 msgid "Split Broadcast disabled — keystrokes go to the focused pane only"
 msgstr "Đã tắt phát đồng loạt — thao tác gõ phím chỉ tới khung đang được chọn"
 
@@ -18502,7 +18505,7 @@ msgstr "Hãy cấu hình pod và container cho Kubernetes"
 msgid "Install mosh for MOSH connections"
 msgstr "Hãy cài đặt mosh cho kết nối MOSH"
 
-#: rustconn/src/window/protocols_ssh.rs:158
+#: rustconn/src/window/protocols_ssh.rs:160
 msgid "Warning: SSH agent socket {}: {}"
 msgstr "Cảnh báo: socket SSH agent {}: {}"
 
@@ -18618,10 +18621,10 @@ msgstr "Đây là tệp nhị phân, không phải script"
 
 #: rustconn/src/window/remote_script.rs:338
 #: rustconn/src/window/remote_script.rs:423
-#: rustconn/src/window/remote_script.rs:540
-#: rustconn/src/window/remote_script.rs:988
-#: rustconn/src/window/remote_script.rs:992
-#: rustconn/src/window/remote_script.rs:1407
+#: rustconn/src/window/remote_script.rs:541
+#: rustconn/src/window/remote_script.rs:990
+#: rustconn/src/window/remote_script.rs:994
+#: rustconn/src/window/remote_script.rs:1409
 msgid "Hosts"
 msgstr "Máy chủ"
 
@@ -18653,46 +18656,46 @@ msgstr "Máy chủ (không dùng SSH, bị bỏ qua: {})"
 msgid "Hosts (not using SSH or WinRM, left out: {})"
 msgstr "Máy chủ (không dùng SSH hoặc WinRM, bị bỏ qua: {})"
 
-#: rustconn/src/window/remote_script.rs:545
-#: rustconn/src/window/remote_script.rs:745
+#: rustconn/src/window/remote_script.rs:546
+#: rustconn/src/window/remote_script.rs:747
 msgid "Select"
 msgstr "Chọn"
 
-#: rustconn/src/window/remote_script.rs:586
+#: rustconn/src/window/remote_script.rs:587
 msgid "Succeeded"
 msgstr "Thành công"
 
-#: rustconn/src/window/remote_script.rs:588
+#: rustconn/src/window/remote_script.rs:589
 msgid "Failed with exit code {}"
 msgstr "Thất bại với mã thoát {}"
 
-#: rustconn/src/window/remote_script.rs:590
+#: rustconn/src/window/remote_script.rs:591
 msgid "Stopped by a signal"
 msgstr "Bị dừng bởi tín hiệu"
 
-#: rustconn/src/window/remote_script.rs:591
+#: rustconn/src/window/remote_script.rs:592
 msgid "Stopped on a script error"
 msgstr "Đã dừng do lỗi script"
 
-#: rustconn/src/window/remote_script.rs:593
+#: rustconn/src/window/remote_script.rs:594
 msgid "Timed out"
 msgstr "Hết thời gian"
 
-#: rustconn/src/window/remote_script.rs:595
+#: rustconn/src/window/remote_script.rs:596
 msgid "Could not start"
 msgstr "Không thể khởi chạy"
 
-#: rustconn/src/window/remote_script.rs:664
-#: rustconn/src/window/remote_script.rs:866
+#: rustconn/src/window/remote_script.rs:665
+#: rustconn/src/window/remote_script.rs:868
 msgid "Choose File"
 msgstr "Chọn tệp"
 
-#: rustconn/src/window/remote_script.rs:740
-#: rustconn/src/window/remote_script.rs:859
+#: rustconn/src/window/remote_script.rs:742
+#: rustconn/src/window/remote_script.rs:861
 msgid "Available Scripts"
 msgstr "Tập lệnh khả dụng"
 
-#: rustconn/src/window/remote_script.rs:810
+#: rustconn/src/window/remote_script.rs:812
 msgid ""
 "A .rsc script runs like Tools → Scripts, in one session per SSH host. A "
 "question with the same text is asked once for every host, its own log files "
@@ -18704,7 +18707,7 @@ msgstr ""
 "các tệp nhật ký riêng của nó không được ghi (lần chạy này giữ đầu ra của "
 "từng máy chủ), và các máy chủ WinRM bị bỏ qua."
 
-#: rustconn/src/window/remote_script.rs:813
+#: rustconn/src/window/remote_script.rs:815
 msgid ""
 "A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash "
 "on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host "
@@ -18715,53 +18718,53 @@ msgstr ""
 "trên máy chủ. Máy chủ SSH bạn chưa từng kết nối sẽ bị từ chối cho đến khi "
 "biết khóa của nó."
 
-#: rustconn/src/window/remote_script.rs:846
+#: rustconn/src/window/remote_script.rs:848
 msgid "Script File"
 msgstr "Tệp script"
 
-#: rustconn/src/window/remote_script.rs:876
+#: rustconn/src/window/remote_script.rs:878
 msgid "Hosts at Once"
 msgstr "Số máy chủ cùng lúc"
 
-#: rustconn/src/window/remote_script.rs:879
+#: rustconn/src/window/remote_script.rs:881
 msgid "Time Limit per Host (minutes)"
 msgstr "Giới hạn thời gian mỗi máy chủ (phút)"
 
-#: rustconn/src/window/remote_script.rs:919
+#: rustconn/src/window/remote_script.rs:921
 msgid "Script Output"
 msgstr "Đầu ra của script"
 
-#: rustconn/src/window/remote_script.rs:982
+#: rustconn/src/window/remote_script.rs:984
 msgid "Re-run Failed"
 msgstr "Chạy lại các máy thất bại"
 
-#: rustconn/src/window/remote_script.rs:1115
+#: rustconn/src/window/remote_script.rs:1117
 msgid "Output of {}"
 msgstr "Đầu ra của {}"
 
-#: rustconn/src/window/remote_script.rs:1126
+#: rustconn/src/window/remote_script.rs:1128
 msgid "Choose Script"
 msgstr "Chọn script"
 
-#: rustconn/src/window/remote_script.rs:1186
+#: rustconn/src/window/remote_script.rs:1188
 msgid "This session script is not valid text"
 msgstr "Tập lệnh phiên này không phải văn bản hợp lệ"
 
-#: rustconn/src/window/remote_script.rs:1196
+#: rustconn/src/window/remote_script.rs:1198
 msgid "This script starts or manages sessions; it cannot run on several hosts"
 msgstr ""
 "Tập lệnh này khởi động hoặc quản lý các phiên; nó không thể chạy trên nhiều "
 "máy chủ"
 
-#: rustconn/src/window/remote_script.rs:1207
+#: rustconn/src/window/remote_script.rs:1209
 msgid "This session script does not parse: {}"
 msgstr "Không thể phân tích tập lệnh phiên này: {}"
 
-#: rustconn/src/window/remote_script.rs:1226
+#: rustconn/src/window/remote_script.rs:1228
 msgid "None of the selected hosts can run this type of script"
 msgstr "Không máy chủ nào được chọn có thể chạy loại tập lệnh này"
 
-#: rustconn/src/window/remote_script.rs:1374
+#: rustconn/src/window/remote_script.rs:1376
 msgid ""
 "It will run on {} host as its login user, and its changes cannot be undone."
 msgid_plural ""
@@ -18771,48 +18774,48 @@ msgstr[0] ""
 "Script sẽ chạy trên {} máy chủ bằng người dùng đăng nhập và không thể hoàn "
 "tác thay đổi."
 
-#: rustconn/src/window/remote_script.rs:1382
+#: rustconn/src/window/remote_script.rs:1384
 msgid "Production hosts: {}"
 msgstr "Máy chủ production: {}"
 
-#: rustconn/src/window/remote_script.rs:1387
+#: rustconn/src/window/remote_script.rs:1389
 msgid "Run ‘{}’?"
 msgstr "Chạy ‘{}’?"
 
-#: rustconn/src/window/remote_script.rs:1389
+#: rustconn/src/window/remote_script.rs:1391
 msgid "Run ‘{}’ on production?"
 msgstr "Chạy ‘{}’ trên production?"
 
-#: rustconn/src/window/remote_script.rs:1808
+#: rustconn/src/window/remote_script.rs:1810
 msgid "Asked by {} — the answer is used for every host that asks it."
 msgstr "Được hỏi bởi {} — câu trả lời được dùng cho mọi máy chủ hỏi câu đó."
 
-#: rustconn/src/window/remote_script.rs:1813
+#: rustconn/src/window/remote_script.rs:1815
 msgid "Asked by {} — this answer is used for this host only."
 msgstr "Được hỏi bởi {} — câu trả lời này chỉ dùng cho máy chủ này."
 
-#: rustconn/src/window/remote_script.rs:1842
+#: rustconn/src/window/remote_script.rs:1844
 msgid "[further output dropped]"
 msgstr "[phần đầu ra còn lại đã bị bỏ]"
 
-#: rustconn/src/window/remote_script.rs:1996
+#: rustconn/src/window/remote_script.rs:1998
 msgid "The output folder could not be created, so host output is not saved: {}"
 msgstr ""
 "Không thể tạo thư mục đầu ra nên đầu ra của các máy chủ không được lưu: {}"
 
-#: rustconn/src/window/remote_script.rs:2037
+#: rustconn/src/window/remote_script.rs:2039
 msgid "The output of {} could not be saved: {}"
 msgstr "Không thể lưu đầu ra của {}: {}"
 
-#: rustconn/src/window/remote_script.rs:2085
+#: rustconn/src/window/remote_script.rs:2087
 msgid "Succeeded: {}, not succeeded: {}"
 msgstr "Thành công: {}, không thành công: {}"
 
-#: rustconn/src/window/remote_script.rs:2105
+#: rustconn/src/window/remote_script.rs:2107
 msgid "Stop the Script?"
 msgstr "Dừng script?"
 
-#: rustconn/src/window/remote_script.rs:2107
+#: rustconn/src/window/remote_script.rs:2109
 msgid ""
 "It is stopped on every host still running it, and the window closes. Changes "
 "it has already made stay in place."
@@ -18820,15 +18823,15 @@ msgstr ""
 "Script sẽ dừng trên mọi máy chủ vẫn đang chạy nó và cửa sổ sẽ đóng. Các thay "
 "đổi nó đã thực hiện vẫn được giữ nguyên."
 
-#: rustconn/src/window/remote_script.rs:2110
+#: rustconn/src/window/remote_script.rs:2112
 msgid "Keep Running"
 msgstr "Tiếp tục chạy"
 
-#: rustconn/src/window/remote_script.rs:2111
+#: rustconn/src/window/remote_script.rs:2113
 msgid "Stop and Close"
 msgstr "Dừng và đóng"
 
-#: rustconn/src/window/remote_script.rs:2152
+#: rustconn/src/window/remote_script.rs:2154
 msgid "Script finished. {}"
 msgstr "Script đã kết thúc. {}"
 
@@ -19182,51 +19185,51 @@ msgstr "Không thể lưu đoạn lệnh"
 msgid "Sort snippets by"
 msgstr "Sắp xếp đoạn lệnh theo"
 
-#: rustconn/src/window/snippets.rs:278 rustconn/src/window/snippets.rs:632
+#: rustconn/src/window/snippets.rs:279 rustconn/src/window/snippets.rs:633
 msgid "Search snippets…"
 msgstr "Tìm đoạn lệnh…"
 
-#: rustconn/src/window/snippets.rs:439
+#: rustconn/src/window/snippets.rs:440
 msgid "Execute"
 msgstr "Thực thi"
 
-#: rustconn/src/window/snippets.rs:452
+#: rustconn/src/window/snippets.rs:453
 msgid "Delete snippet"
 msgstr "Xóa đoạn lệnh"
 
-#: rustconn/src/window/snippets.rs:511
+#: rustconn/src/window/snippets.rs:512
 msgid "Delete Snippet?"
 msgstr "Xóa đoạn lệnh?"
 
-#: rustconn/src/window/snippets.rs:512
+#: rustconn/src/window/snippets.rs:513
 msgid "Are you sure you want to delete this snippet?"
 msgstr "Bạn có chắc muốn xóa đoạn lệnh này?"
 
-#: rustconn/src/window/snippets.rs:525
+#: rustconn/src/window/snippets.rs:526
 msgid "Could Not Delete Snippet"
 msgstr "Không thể xóa đoạn lệnh"
 
-#: rustconn/src/window/snippets.rs:526
+#: rustconn/src/window/snippets.rs:527
 msgid "Deleting the snippet failed: {}"
 msgstr "Xóa đoạn lệnh thất bại: {}"
 
-#: rustconn/src/window/snippets.rs:648
+#: rustconn/src/window/snippets.rs:649
 msgid "No snippets available"
 msgstr "Không có đoạn lệnh nào"
 
-#: rustconn/src/window/snippets.rs:649
+#: rustconn/src/window/snippets.rs:650
 msgid "Create snippets in the Manage Snippets dialog"
 msgstr "Tạo đoạn lệnh trong hộp thoại Quản lý đoạn lệnh"
 
-#: rustconn/src/window/snippets.rs:746
+#: rustconn/src/window/snippets.rs:741
 msgid "No Active Terminal"
 msgstr "Không có terminal đang hoạt động"
 
-#: rustconn/src/window/snippets.rs:747 rustconn/src/window/snippets.rs:912
+#: rustconn/src/window/snippets.rs:742 rustconn/src/window/snippets.rs:912
 msgid "Open a terminal session first before executing a snippet."
 msgstr "Hãy mở một phiên terminal trước khi thực thi đoạn lệnh."
 
-#: rustconn/src/window/snippets.rs:798
+#: rustconn/src/window/snippets.rs:793
 msgid "Enter Variable Values"
 msgstr "Nhập giá trị biến"
 
