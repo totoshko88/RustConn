@@ -31,7 +31,10 @@ fn show_passthrough_notice(
         .xalign(0.0)
         .build();
     toast.set_custom_title(Some(&label));
-    toast.set_timeout(0);
+    // Long enough to read and choose, but it must not hold back the toasts
+    // queued behind it: the notice is shown only once and the choice stays in
+    // Settings.
+    toast.set_timeout(20);
     toast.set_button_label(Some(&i18n("Keep in RustConn")));
     let window = window.downgrade();
     let state = state.clone();
