@@ -7,16 +7,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.30.1] - Unreleased
 
+### Added
+
+- **The sidebar opens over the session in fullscreen** - it used to take its width from the session, which resized a remote desktop. It closes on a click beside it, on Escape and when you pick a tab or a connection, not when a session reconnects or opens by itself, and leaving fullscreen puts it back as it was. (`rustconn/src/window/fullscreen_header.rs`)
+
 ### Fixed
 
 - **Ctrl+D closes the Welcome tab** - Ctrl+D closed an ended or failed session and a connection failure tab, but did nothing on the Welcome tab, whose close button worked. It now closes it the same way, so the last tab is replaced by a new Welcome tab as with the button, and a key held down does not repeat it. A running session still gets the key as end of input ([#635](https://github.com/totoshko88/RustConn/issues/635)). (`rustconn/src/terminal/ctrl_d_close.rs`) Requested by @KFERMercer.
 - **Scripts keep quoted `#` signs and empty arguments** - `print "Step # 1"` was cut at the `#` as if a comment started there, and an empty argument such as the one in `ask "Name" default "" name` disappeared, so the next word took its place. An empty required argument is now refused with `missing argument`. (`rustconn-core/src/automation/script.rs`) Contributed by @roms2000 ([PR #624](https://github.com/totoshko88/RustConn/pull/624)).
 - **`expect` and `readline` read the session output as it is** - a non-ASCII character split between two reads became two replacement characters, so an `expect` with that character timed out now and then, and `readline` left the carriage return at the end of its variable, which made `if_goto` comparisons fail and `run` refuse the value as a control character. (`rustconn-core/src/automation/script.rs`) Contributed by @roms2000 ([PR #624](https://github.com/totoshko88/RustConn/pull/624)).
+- **Cloud Sync no longer exports a Master group over and over** - after the first change, recording the time of the export counted as a change of the group, so its `.rcn` file was written again every few seconds until RustConn was closed, and every Import copy imported it again each time. (`rustconn-core/src/connection/manager.rs`, `rustconn/src/state/sync.rs`)
+- **Moving, deleting and restoring in a Master group is exported at once** - a connection or subgroup dragged into or out of the group, a deleted subgroup and one restored from the trash reached the other machines only with the next unrelated change. (`rustconn-core/src/connection/manager.rs`)
+- **An export that arrives late is imported at startup** - a file that the cloud client delivered after the last import, but that the Master had written before it, was taken as already imported. (`rustconn-core/src/sync/manager.rs`)
+- **Simple Sync no longer replaces a later change with an older one** - a version taken from the shared file was stamped with the time of the import, so on the other device it won over a change made there in the meantime. It keeps the time of the original change now. (`rustconn-core/src/connection/manager.rs`, `rustconn-core/src/template/manager.rs`, `rustconn-core/src/snippet/manager.rs`)
+- **An entry restored from the trash stays restored with Simple Sync** - the next import deleted it again, because its deletion was newer than the entry. (`rustconn-core/src/connection/manager.rs`, `rustconn/src/state/connections.rs`)
+- **Turning Simple Sync on keeps what another device published** - the shared file was overwritten before it was read. A device whose changes were overwritten in the file by another one now publishes them again at its next start. (`rustconn/src/window/settings_glue.rs`, `rustconn-core/src/sync/full_merge.rs`)
+- **Simple Sync keeps the port check and web zoom of this device** - an update from another device reset both. (`rustconn/src/state/sync.rs`)
+- **An entry that Simple Sync brings back leaves the trash** - an entry deleted on one device and restored on another came back on the first one but also stayed in its trash, where restoring the old copy replaced the current one on every device. It also keeps what only that device knows, such as the SSH key path of a group or a pinned connection. (`rustconn-core/src/connection/manager.rs`, `rustconn/src/state/sync.rs`)
+- **Remembered keyboard passthrough takes the shortcuts at the start too** - with **Remember keyboard passthrough** on, RustConn started with the Passthrough button shown but every shortcut still active, until passthrough was turned off and on again. (`rustconn/src/window/navigation_actions.rs`)
+- **Fullscreen no longer hides the first line of a session in the main window** - a banner that stays on screen, such as an active group broadcast, covered the top of the terminal or remote desktop, and a strip about 7 px high stayed there even without one. The session now starts below the banner, and at the very top of the screen when there is none. (`rustconn/src/window/fullscreen_header.rs`, `rustconn/src/window/construct.rs`)
 
 ### Changed
 
 - **CI actions** - `taiki-e/install-action` 2.91.7 and `softprops/action-gh-release` 3.1.0.
 - **Development toolchain** - pinned to Rust 1.101.0 (was 1.99.0); MSRV unchanged at 1.95. Fixed the clippy and rustdoc lints that 1.101 reports.
+- **Keyboard passthrough captures everything but Ctrl+Shift+Backspace** - Ctrl+Q and F11 now reach the session too, and terminals and embedded web pages ask the desktop for Alt+Tab and Super as RDP and VNC sessions do. Ctrl+Shift+C and Ctrl+Shift+V still copy and paste in a terminal, which could only receive them as Ctrl+C and Ctrl+V. **Keep Quit and Fullscreen shortcuts in passthrough**, in **Settings > Interface > Keyboard Shortcuts**, brings the old behaviour back, and a message with the same choice is shown once, the first time passthrough is on. In fullscreen, a message says how to leave it while F11 goes to the session. **API change:** `rustconn_core::default_passthrough_exceptions` returns the toggle alone, and `KeybindingSettings` gains the public field `passthrough_notice_shown`. (`rustconn-core/src/config/keybindings.rs`, `rustconn/src/terminal/`, `rustconn/src/window/navigation_actions.rs`, `rustconn/src/dialogs/settings/keybindings_tab.rs`)
 
 ## [0.30.0] - 2026-12-26
 
