@@ -1203,7 +1203,7 @@ msgstr "Перемкни повноекранний режим"
 #: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/shortcuts.rs:241
 msgid "Toggle Keyboard Passthrough"
-msgstr "Перемкни передачу клавіятури"
+msgstr "Перемкни передачу клавіатури"
 
 #: rustconn/src/dialogs/command_palette.rs:706
 #: rustconn/src/dialogs/shortcuts.rs:229 rustconn/src/window/ui.rs:156
@@ -1766,7 +1766,7 @@ msgid ""
 "focus"
 msgstr ""
 "Команди, що надсилаються скороченням, поки термінал цього з'єднанка має "
-"фокус клавіятури"
+"фокус клавіатури"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:234
 msgid "No command macros"
@@ -2904,7 +2904,7 @@ msgid ""
 "is stored but cannot be sent."
 msgstr ""
 "Прискорювач GTK, що надсилає цей макрос, поки термінал цього з'єднанка має "
-"фокус клавіятури. Потребує Ctrl, Alt або Super (F1–F24 можна використати "
+"фокус клавіатури. Потребує Ctrl, Alt або Super (F1–F24 можна використати "
 "окремо) і не має збігатися зі скороченнями програми. Без скорочення макрос "
 "зберігається, але не може бути надісланий."
 
@@ -3500,7 +3500,7 @@ msgstr "Журнал введення"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:186
 msgid "Record keyboard input sent to remote"
-msgstr "Записуй введення з клавіятури"
+msgstr "Записуй введення з клавіатури"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:193
 msgid "Log Output"
@@ -3933,7 +3933,7 @@ msgstr "Лише перегляд"
 #: rustconn/src/dialogs/connection/rdp.rs:651
 msgid "Start with keyboard and mouse input disabled. Embedded client only"
 msgstr ""
-"Запускай сеанс із вимкненим введенням з клавіятури та миші. Лише вбудований "
+"Запускай сеанс із вимкненим введенням з клавіатури та миші. Лише вбудований "
 "клієнт"
 
 #: rustconn/src/dialogs/connection/rdp.rs:664
@@ -4279,7 +4279,7 @@ msgstr "Американська - Дворака"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1053
 msgid "Keyboard Layout"
-msgstr "Розкладка клавіятури"
+msgstr "Розкладка клавіатури"
 
 #: rustconn/src/dialogs/connection/rdp.rs:1054
 msgid "Layout sent to RDP server (Auto uses system setting)"
@@ -4637,7 +4637,7 @@ msgstr "Відкритий ключ"
 #: rustconn/src/dialogs/template.rs:702 rustconn/src/window/edit_group.rs:783
 #: rustconn/src/window/edit_group.rs:806
 msgid "Keyboard Interactive"
-msgstr "Інтерактивна клавіятура"
+msgstr "Інтерактивна клавіатура"
 
 #: rustconn/src/dialogs/connection/ssh.rs:388
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:369
@@ -5120,7 +5120,7 @@ msgstr "Режим перегляду"
 #: rustconn/src/dialogs/connection/vnc.rs:314
 #: rustconn/src/dialogs/template.rs:1225
 msgid "Disable keyboard and mouse input"
-msgstr "Вимкни введення з клавіятури та миші"
+msgstr "Вимкни введення з клавіатури та миші"
 
 #: rustconn/src/dialogs/connection/vnc.rs:321
 #: rustconn/src/dialogs/template.rs:1125
@@ -9583,7 +9583,7 @@ msgstr "Flatpak: потрібен доступ до файлової систе�
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:47
 msgid "Keybindings"
-msgstr "Скорочення клавіятури"
+msgstr "Скорочення клавіатури"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:103
 msgid "Record"
@@ -9604,7 +9604,7 @@ msgstr "Скинь прив'язку до стандартної"
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 #: rustconn/src/window/ui.rs:421
 msgid "Keyboard Passthrough"
-msgstr "Передача клавіятури"
+msgstr "Передача клавіатури"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
@@ -9628,7 +9628,7 @@ msgstr "Скинути всі скорочення?"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:193
 msgid "All keyboard shortcuts will be restored to their defaults."
-msgstr "Усі клавіятурні скорочення буде відновлено до типових значень."
+msgstr "Усі клавіатурні скорочення буде відновлено до типових значень."
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:197
 msgid "Reset All"
@@ -13551,7 +13551,7 @@ msgid ""
 "or off. In GNOME, Super+Escape gives the desktop shortcuts back."
 msgstr ""
 "Натиснуті тут клавіші йдуть на віддалений робочий стіл. {} вмикає і вимикає "
-"передачу клавіятури. У GNOME Super+Escape повертає сполучення клавіш "
+"передачу клавіатури. У GNOME Super+Escape повертає сполучення клавіш "
 "робочого стола."
 
 #: rustconn/src/embedded.rs:177
@@ -13564,7 +13564,7 @@ msgstr ""
 
 #: rustconn/src/embedded.rs:233
 msgid "Right Ctrl releases the keyboard and mouse grab"
-msgstr "Правий Ctrl відпускає захоплення клавіятури й миші"
+msgstr "Правий Ctrl відпускає захоплення клавіатури й миші"
 
 #. Translators: the first {} is the protocol (RDP, VNC), the second the
 #. connection name.
@@ -13580,7 +13580,7 @@ msgstr "Сеанс {} - {} (у зовнішньому вікні)"
 
 #: rustconn/src/embedded.rs:259
 msgid "Release keyboard/mouse grab"
-msgstr "Відпусти захоплення клавіятури/миші"
+msgstr "Відпусти захоплення клавіатури/миші"
 
 #: rustconn/src/embedded.rs:260
 msgid "Toggle remote control (assistance)"
@@ -15467,7 +15467,7 @@ msgstr "Перетягни, щоб перемістити цей сеанс на
 #: rustconn/src/split_view/adapter.rs:283
 #: rustconn/src/split_view/adapter.rs:1130
 msgid "Keyboard and pointer input are not sent to this session"
-msgstr "Введення з клавіятури та вказівника не надсилається до цього сеансу"
+msgstr "Введення з клавіатури та вказівника не надсилається до цього сеансу"
 
 #: rustconn/src/split_view/adapter.rs:1250
 msgid "Broadcast: {}"
@@ -17810,11 +17810,11 @@ msgstr "Залиш у RustConn"
 
 #: rustconn/src/window/navigation_actions.rs:319
 msgid "Keyboard passthrough enabled — shortcuts disabled"
-msgstr "Прохідний режим клавіятури увімкнено — скорочення вимкнено"
+msgstr "Прохідний режим клавіатури увімкнено — скорочення вимкнено"
 
 #: rustconn/src/window/navigation_actions.rs:321
 msgid "Keyboard passthrough disabled — shortcuts restored"
-msgstr "Прохідний режим клавіятури вимкнено — скорочення відновлено"
+msgstr "Прохідний режим клавіатури вимкнено — скорочення відновлено"
 
 #: rustconn/src/window/navigation_actions.rs:428
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
@@ -19553,7 +19553,7 @@ msgstr "Прохідний режим"
 
 #: rustconn/src/window/ui.rs:271 rustconn/src/window/ui.rs:274
 msgid "Keyboard passthrough active — click to disable"
-msgstr "Прохідний режим клавіятури активний — натисни, щоб вимкнути"
+msgstr "Прохідний режим клавіатури активний — натисни, щоб вимкнути"
 
 #: rustconn/src/window/ui.rs:357
 msgid "Snippets"

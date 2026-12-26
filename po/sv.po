@@ -9611,7 +9611,8 @@ msgstr "Tangentbords-passthrough"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Behåll genvägarna för Avsluta och Helskärm i passthrough"
+msgstr ""
+"Behåll genvägarna för Avsluta och Helskärm i tangentbordsgenomströmning"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""

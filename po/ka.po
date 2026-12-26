@@ -9643,8 +9643,7 @@ msgstr "გამჭოლი კლავიატურა"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr ""
-"გასვლისა და სრული ეკრანის მალსახმობების დატოვება გამჭოლი კლავიატურის რეჟიმში"
+msgstr "გასვლისა და სრული ეკრანის მალსახმობების დატოვება გამჭოლ კლავიატურაში"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""

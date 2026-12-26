@@ -9686,7 +9686,8 @@ msgstr "Toetsenbord-passthrough"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Sneltoetsen voor Afsluiten en Volledig scherm behouden in passthrough"
+msgstr ""
+"Sneltoetsen voor Afsluiten en Volledig scherm behouden in toetsenborddoorvoer"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""

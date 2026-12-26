@@ -9609,7 +9609,7 @@ msgstr "Tastatur-passthrough"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Behold genvejene til Afslut og Fuld skærm i passthrough"
+msgstr "Behold genvejene til Afslut og Fuld skærm i tastaturgennemgang"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""

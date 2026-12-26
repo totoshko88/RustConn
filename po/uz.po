@@ -9648,7 +9648,7 @@ msgstr "Klaviatura oʻtkazish"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Chiqish va Toʻliq ekran yorliqlarini klaviatura oʻtkazishida saqlash"
+msgstr "Chiqish va To'liq ekran yorliqlarini klaviatura o'tkazishida saqlash"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""
