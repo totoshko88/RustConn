@@ -640,13 +640,22 @@ fn update_saved(
                 updated.insert(own.id);
             }
             Err(NotUpdated::Unchanged) => unchanged += 1,
-            Err(reason) => println!(
-                "{indent}- {} ({}): not updated from '{}' ({}), {reason}",
-                own.name,
-                address(own),
-                entry.connection.name,
-                address(&entry.connection),
-            ),
+            Err(reason) => {
+                // Such an import is not a saved connection's twin, so it is added as
+                // a new one unless it is a duplicate by name and host.
+                let reason = if reason == NotUpdated::NotConfirmed {
+                    "only its name or its address is the same; the saved one is left as it is, and the import is handled as a separate connection".to_owned()
+                } else {
+                    reason.to_string()
+                };
+                println!(
+                    "{indent}- {} ({}): not updated from '{}' ({}), {reason}",
+                    own.name,
+                    address(own),
+                    entry.connection.name,
+                    address(&entry.connection),
+                );
+            }
         }
     }
     if unchanged > 0 {
