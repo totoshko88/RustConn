@@ -2116,8 +2116,12 @@ mod tests {
         export.to_file(&path).unwrap();
 
         // Imported right after it was delivered: the same second still counts as
-        // unchanged.
-        let imported = Utc::now();
+        // unchanged. The time comes from the file's own ctime, so a second boundary
+        // between the write and `Utc::now()` cannot flip the result.
+        let imported = {
+            use std::os::unix::fs::MetadataExt;
+            DateTime::from_timestamp(std::fs::metadata(&path).unwrap().ctime(), 0).unwrap()
+        };
         assert!(!changed_since(&path, imported));
         assert!(changed_since(&path, imported - chrono::Duration::hours(1)));
         assert!(!changed_since(
