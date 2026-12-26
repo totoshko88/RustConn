@@ -582,6 +582,29 @@ mod tests {
     }
 
     #[test]
+    fn a_synced_snippet_keeps_the_time_of_the_device_that_changed_it() {
+        let (mut manager, _temp) = create_test_manager();
+        let id = manager
+            .create_snippet("List files".to_string(), "ls -la".to_string())
+            .unwrap();
+        let remote_time = chrono::Utc::now() - chrono::Duration::days(3);
+
+        let mut synced = manager.get_snippet(id).unwrap().clone();
+        synced.name = "From the other device".to_string();
+        synced.updated_at = remote_time;
+        manager.update_snippet_from_sync(id, synced).unwrap();
+        let kept = manager.get_snippet(id).unwrap();
+        assert_eq!(kept.name, "From the other device");
+        assert_eq!(kept.updated_at, remote_time);
+
+        // A local edit still stamps the current time.
+        let mut local = kept.clone();
+        local.updated_at = remote_time;
+        manager.update_snippet(id, local).unwrap();
+        assert!(manager.get_snippet(id).unwrap().updated_at > remote_time);
+    }
+
+    #[test]
     fn test_confirm_before_run_defaults_off_and_survives_a_round_trip() {
         let (mut manager, _temp) = create_test_manager();
 

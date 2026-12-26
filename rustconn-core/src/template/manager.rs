@@ -330,6 +330,29 @@ mod tests {
     }
 
     #[test]
+    fn a_synced_template_keeps_the_time_of_the_device_that_changed_it() {
+        let (mut manager, _temp) = create_test_manager();
+        let id = manager
+            .create_template(ConnectionTemplate::new_ssh("SSH".to_string()))
+            .unwrap();
+        let remote_time = chrono::Utc::now() - chrono::Duration::days(3);
+
+        let mut synced = manager.get_template(id).unwrap().clone();
+        synced.name = "From the other device".to_string();
+        synced.updated_at = remote_time;
+        manager.update_template_from_sync(id, synced).unwrap();
+        let kept = manager.get_template(id).unwrap();
+        assert_eq!(kept.name, "From the other device");
+        assert_eq!(kept.updated_at, remote_time);
+
+        // A local edit still stamps the current time.
+        let mut local = kept.clone();
+        local.updated_at = remote_time;
+        manager.update_template(id, local).unwrap();
+        assert!(manager.get_template(id).unwrap().updated_at > remote_time);
+    }
+
+    #[test]
     fn test_delete_template() {
         let (mut manager, _temp) = create_test_manager();
         let template = ConnectionTemplate::new_ssh("SSH".to_string());
