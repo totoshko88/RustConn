@@ -487,10 +487,11 @@ impl AppState {
         // without the deletions another device recorded, a third device would
         // never learn of them. Carrying the union forward guarantees
         // propagation; retention cleanup bounds the set.
+        let retention_days = self.retention_days_for_sync();
         let tombstones_changed = rustconn_core::sync::adopt_remote_tombstones(
             &mut self.tombstones,
             &remote.tombstones,
-            self.retention_days_for_sync(),
+            retention_days,
         );
         if tombstones_changed {
             self.persist_tombstones();
