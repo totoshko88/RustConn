@@ -1894,7 +1894,7 @@ pub struct UiSettings {
     pub remote_desktop_auto_capture_shortcuts: bool,
     /// Default `false`. When `true` at startup the global passthrough mode
     /// (`win.toggle-passthrough`) is re-engaged, disabling all accelerators
-    /// except quit, fullscreen, and the toggle itself. Stored on window close
+    /// except `keybindings.passthrough_exceptions`. Stored on window close
     /// so the mode survives a restart (issue #274 follow-up).
     #[serde(default)]
     pub keyboard_passthrough: bool,

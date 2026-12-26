@@ -42,8 +42,8 @@
 //! buttons, the counterparts of those on Remote Desktop Connection's connection
 //! bar. The merged row has no window controls in fullscreen, and a header bar
 //! has only those of the desktop's button layout, which on GNOME is Close alone,
-//! so Minimize is added wherever there is no native one; and leaving does not
-//! depend on knowing F11 or finding the menu entry.
+//! so Minimize is added wherever there is no native one; and leaving must not
+//! depend on F11, which keyboard passthrough sends to the session.
 //!
 //! The sidebar has a header bar of its own, which this revealer does not hold,
 //! so entering fullscreen hides the sidebar too and leaving it brings the
@@ -157,6 +157,15 @@ pub fn add_window_buttons(header_bar: &adw::HeaderBar, window: &adw::Application
         window.connect_fullscreened_notify(move |_| update());
     }
     header_bar.connect_visible_notify(move |_| update());
+}
+
+/// How to leave fullscreen while no shortcut does it: keyboard passthrough sends F11
+/// to the session, unless it is one of the exceptions. `None` when one does.
+pub fn pointer_hint(window: &impl IsA<gtk4::Window>) -> Option<String> {
+    let app = window.application()?;
+    app.accels_for_action("win.toggle-fullscreen")
+        .is_empty()
+        .then(|| i18n("Move the pointer to the top edge to leave fullscreen"))
 }
 
 /// Whether a `gtk-decoration-layout` string such as
