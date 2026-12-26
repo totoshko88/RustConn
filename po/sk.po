@@ -17501,7 +17501,7 @@ msgstr "Ukončiť celú obrazovku"
 
 #: rustconn/src/window/fullscreen_header.rs:133
 msgid "Minimize"
-msgstr ""
+msgstr "Minimalizovať"
 
 #: rustconn/src/window/fullscreen_header.rs:215
 #: rustconn/src/window/fullscreen_header.rs:217

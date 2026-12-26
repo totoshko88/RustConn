@@ -17628,7 +17628,7 @@ msgstr "Volledig scherm verlaten"
 
 #: rustconn/src/window/fullscreen_header.rs:133
 msgid "Minimize"
-msgstr ""
+msgstr "Minimaliseren"
 
 #: rustconn/src/window/fullscreen_header.rs:215
 #: rustconn/src/window/fullscreen_header.rs:217

@@ -17699,7 +17699,7 @@ msgstr "Quitter le plein écran"
 
 #: rustconn/src/window/fullscreen_header.rs:133
 msgid "Minimize"
-msgstr ""
+msgstr "Réduire"
 
 #: rustconn/src/window/fullscreen_header.rs:215
 #: rustconn/src/window/fullscreen_header.rs:217

@@ -17489,7 +17489,7 @@ msgstr "Lämna helskärm"
 
 #: rustconn/src/window/fullscreen_header.rs:133
 msgid "Minimize"
-msgstr ""
+msgstr "Minimera"
 
 #: rustconn/src/window/fullscreen_header.rs:215
 #: rustconn/src/window/fullscreen_header.rs:217

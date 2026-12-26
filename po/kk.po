@@ -17468,7 +17468,7 @@ msgstr "Толық экраннан шығу"
 
 #: rustconn/src/window/fullscreen_header.rs:133
 msgid "Minimize"
-msgstr ""
+msgstr "Жию"
 
 #: rustconn/src/window/fullscreen_header.rs:215
 #: rustconn/src/window/fullscreen_header.rs:217

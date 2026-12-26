@@ -17534,7 +17534,7 @@ msgstr "სრული ეკრანიდან გასვლა"
 
 #: rustconn/src/window/fullscreen_header.rs:133
 msgid "Minimize"
-msgstr ""
+msgstr "ჩაკეცვა"
 
 #: rustconn/src/window/fullscreen_header.rs:215
 #: rustconn/src/window/fullscreen_header.rs:217

@@ -17497,7 +17497,7 @@ msgstr "Выйсці з поўнаэкраннага рэжыму"
 
 #: rustconn/src/window/fullscreen_header.rs:133
 msgid "Minimize"
-msgstr ""
+msgstr "Згарнуць"
 
 #: rustconn/src/window/fullscreen_header.rs:215
 #: rustconn/src/window/fullscreen_header.rs:217
