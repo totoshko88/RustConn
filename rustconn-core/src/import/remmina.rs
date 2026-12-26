@@ -864,8 +864,6 @@ mod tests {
         assert_eq!(warnings_of(&result), 1);
     }
 
-    /// `secret-tool` may end its output with a newline; that one character is
-    /// not part of the password, but spaces at either end are.
     /// `ssh_auth` as numbered in Remmina's remmina_ssh_plugin.c, and the 2 with a
     /// key file that earlier RustConn exports wrote.
     #[test]
@@ -889,6 +887,8 @@ mod tests {
         }
     }
 
+    /// `secret-tool` may end its output with a newline; that one character is
+    /// not part of the password, but spaces at either end are.
     #[test]
     fn lookup_output_keeps_edge_spaces_and_drops_only_the_newline() {
         let lookup = |out: &str| {
