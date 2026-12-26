@@ -257,10 +257,35 @@ vte-0-84 = ["vte-0-82", "vte4/v0_84"]
 # Note: Cargo requires that workspace = true stands alone in [lints];
 # crate-specific overrides go into [lints.rust] / [lints.clippy] without
 # repeating workspace = true — so we spell out the full lint set here.
+#
+# scripts/check-lint-tables.sh (verify.sh fast gates, CI hygiene) fails when this
+# table differs from [workspace.lints] in the root Cargo.toml, except for the
+# differences listed in that script with their reasons: `unsafe_code` is forbid
+# here, `clone_on_ref_ptr` is left out, and the GTK-specific allows below.
 [lints.rust]
 unsafe_code = "forbid"
+# The rest of [workspace.lints.rust]. The three unsafe lints cannot fire under
+# forbid; they are here so the table matches.
+unsafe_op_in_unsafe_fn = "warn"
+missing_unsafe_on_extern = "warn"
+unsafe_attr_outside_unsafe = "warn"
+unused_lifetimes = "warn"
+redundant_lifetimes = "warn"
+# main.rs re-allows this crate-wide: in a binary crate `pub` is inter-module
+# visibility, not a public API.
+unreachable_pub = "warn"
+redundant_imports = "warn"
+
+[lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "allow"
 
 [lints.clippy]
+allow_attributes_without_reason = "warn"
+empty_drop = "warn"
+undocumented_unsafe_blocks = "warn"
+unnecessary_safety_comment = "warn"
+multiple_unsafe_ops_per_block = "warn"
 all = { level = "warn", priority = -1 }
 pedantic = { level = "warn", priority = -1 }
 nursery = { level = "warn", priority = -1 }

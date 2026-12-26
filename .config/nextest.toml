@@ -1,0 +1,23 @@
+# cargo-nextest configuration. Key names checked against
+# https://nexte.st/docs/configuration/reference/ (fetched 2026-12-19) for the
+# version CI pins in .github/workflows/ci.yml (0.9.154).
+#
+# Local runs keep the default profile; `scripts/verify.sh --tests` uses
+# `cargo test`, not nextest, so nothing here changes it.
+
+# 0.9.150 fixed GHSA-vc25-qg58-w57c (a crafted `--rerun` recording could run
+# code). An older nextest refuses this repository instead of running it.
+nextest-version = "0.9.150"
+
+# The CI jobs pass `--profile ci`.
+[profile.ci]
+# One run names every failing test instead of stopping at the first.
+fail-fast = false
+# Report a test as slow after 60 s and list slow tests in the final summary.
+# Reporting only, on purpose: no `terminate-after`. The property tests run argon2
+# KDF rounds and `bitwarden_password_encrypt_decrypt_roundtrip` already passes
+# the 60 s mark; a termination limit would turn a slow pass into a failure. The
+# job's `timeout-minutes` (25 for property-tests, GitHub's 360 elsewhere) stays
+# the backstop for a test that truly hangs; the slow report names it.
+slow-timeout = { period = "60s" }
+final-status-level = "slow"

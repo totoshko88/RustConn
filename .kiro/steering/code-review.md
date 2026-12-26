@@ -17,10 +17,6 @@ of the agent's memory. It needs `kiroAgent.workflows.enabled` and a new chat
 session. Every focused reviewer runs as a branch and skips itself unless
 `scripts/change-inventory.sh` names it — the inventory's patterns are the
 commit gate's, so the two cannot disagree about which reviews a change needs.
-**Pilot, unverified:** whether this workspace's PreToolUse hooks fire inside
-workflow steps (the setup step writes `hook-probe.txt` to answer it), and
-whether a step's `modelId` is billed as set. Until both are confirmed, do not
-add a writing step to the recipe.
 
 Until now each reviewer fired independently from its own hook and reported
 straight to the developer. Nothing merged duplicate findings, nothing dropped
@@ -74,9 +70,12 @@ Classify each surviving item:
 - **non-blocking** — a concrete improvement that does not justify rejection
 - **question** — missing context, needs the developer
 
-A `// ponytail:` marker that names its ceiling is a decision, not a finding,
-unless the code now runs beyond that ceiling (e.g. a "fine for <20" scan that is
-now called per host in a loop).
+A `// ponytail:` (or upstream `// shortcut:`) marker that names its ceiling is a
+decision, not a finding, unless the code now runs beyond that ceiling (e.g. a
+"fine for <20" scan that is now called per host in a loop).
+
+At every limit the diff touches, try the values just below and just above it and
+check each result against the rule the code itself follows.
 
 ## 4. Report
 

@@ -199,8 +199,6 @@ impl ConnectionDialog {
     /// This follows the GNOME HIG pattern of using insensitive widgets with
     /// descriptive tooltips rather than replacing the entire dialog layout.
     pub fn configure_import_group_mode(&self) {
-        use crate::i18n::i18n;
-
         let managed_tooltip = i18n("Managed by cloud sync");
 
         // Synced fields → read-only (insensitive + tooltip)

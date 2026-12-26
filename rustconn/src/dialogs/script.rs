@@ -400,7 +400,10 @@ impl ScriptDialog {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
+    #[allow(
+        clippy::too_many_arguments,
+        reason = "one argument per dialog widget the signals are wired to"
+    )]
     fn connect_signals(
         dialog: &adw::Dialog,
         script_list: &ListBox,

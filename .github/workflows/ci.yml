@@ -53,6 +53,14 @@ jobs:
   check:
     name: Check
     runs-on: ubuntu-26.04
+    # A lint warning in a workspace crate fails the build (build.warnings,
+    # respected since cargo 1.97). Only the clippy step denied warnings before, so
+    # a warning that shows only in a test, all-features or powerset build passed.
+    # Set per job, not in .cargo/config.toml, which the 1.95 MSRV job, distro and
+    # Flatpak builds also read. Same in test, test-core, property-tests and
+    # feature-powerset. Measured clean locally on 2026-12-19 before it was set.
+    env:
+      CARGO_BUILD_WARNINGS: deny
     steps:
       - uses: actions/checkout@v7
 
@@ -65,7 +73,7 @@ jobs:
         uses: ./.github/actions/install-deps
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo
 
@@ -144,6 +152,13 @@ jobs:
       # toolchain. Refresh with `scripts/check-dup-deps.sh --update`.
       - name: No new duplicate dependencies
         run: ./scripts/check-dup-deps.sh
+
+      # Cargo cannot extend an inherited lint table, so rustconn/Cargo.toml copies
+      # [workspace.lints] by hand and has drifted from it twice. This fails when
+      # the two differ outside the script's commented allowlist. python3 +
+      # tomllib only, no toolchain.
+      - name: GUI crate lint table matches the workspace
+        run: ./scripts/check-lint-tables.sh
 
       # typos.toml has been in the repo, fully configured, since before this
       # job existed — with extend-ignore-re for UUIDs, hex salts and commit
@@ -325,7 +340,7 @@ jobs:
       # target/ exactly as the old cache did; the clean runs after restore and
       # removes the workspace crates regardless of how they got there.
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-clippy
 
@@ -416,6 +431,8 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-26.04
+    env:
+      CARGO_BUILD_WARNINGS: deny  # see the check job
     steps:
       - uses: actions/checkout@v7
 
@@ -428,7 +445,7 @@ jobs:
         uses: ./.github/actions/install-deps
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-test
 
@@ -436,23 +453,27 @@ jobs:
         uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
           # Version-pinned like the other tools in this file.
-          tool: cargo-nextest@0.9.146
+          tool: cargo-nextest@0.9.154
 
       # nextest runs each test in its own process with more parallelism and
       # per-test retry/timeout, but it deliberately does NOT run doctests — so
       # the `--doc` leg below is required, not optional, to keep that coverage.
+      # `--profile ci` (.config/nextest.toml) runs every test instead of stopping
+      # at the first failure and lists slow tests in the summary.
       - name: Run tests
-        run: cargo nextest run --workspace
+        run: cargo nextest run --profile ci --workspace
 
       - name: Run doctests
         run: cargo test --workspace --doc
 
       - name: Run CLI tests (full features)
-        run: cargo nextest run -p rustconn-cli --features full
+        run: cargo nextest run --profile ci -p rustconn-cli --features full
 
   test-core:
     name: Test Core (no GUI)
     runs-on: ubuntu-26.04
+    env:
+      CARGO_BUILD_WARNINGS: deny  # see the check job
     steps:
       - uses: actions/checkout@v7
 
@@ -462,19 +483,19 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-core
 
       - name: Install cargo-nextest
         uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
-          tool: cargo-nextest@0.9.146
+          tool: cargo-nextest@0.9.154
 
       # nextest skips doctests; rustconn-core carries runnable doctests, so the
       # --doc leg is required to keep them covered.
       - name: Run core tests
-        run: cargo nextest run -p rustconn-core --all-features
+        run: cargo nextest run --profile ci -p rustconn-core --all-features
 
       - name: Run core doctests
         run: cargo test -p rustconn-core --all-features --doc
@@ -486,6 +507,8 @@ jobs:
     # compilation of rustconn-core --all-features adds several more. 10 min
     # was too tight and canceled the step mid-run despite tests passing.
     timeout-minutes: 25
+    env:
+      CARGO_BUILD_WARNINGS: deny  # see the check job
     steps:
       - uses: actions/checkout@v7
 
@@ -495,18 +518,18 @@ jobs:
           toolchain: ${{ env.RUST_TOOLCHAIN }}
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-proptest
 
       - name: Install cargo-nextest
         uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
-          tool: cargo-nextest@0.9.146
+          tool: cargo-nextest@0.9.154
 
       # A single integration-test target, so no doctest leg is needed here.
       - name: Run property tests
-        run: cargo nextest run -p rustconn-core --all-features --test property_tests
+        run: cargo nextest run --profile ci -p rustconn-core --all-features --test property_tests
 
   # The `#[ignore]`d GTK tests need a display and one process each (GTK
   # initialises once per process), so `cargo nextest` in the `test` job skips
@@ -529,7 +552,7 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends xvfb
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-gui-tests
 
@@ -559,7 +582,7 @@ jobs:
         run: sudo apt-get install -y --no-install-recommends xvfb gdb
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-gui-smoke
 
@@ -619,7 +642,7 @@ jobs:
         uses: ./.github/actions/install-deps
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-msrv
 
@@ -660,7 +683,7 @@ jobs:
         run: brew install gettext
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-macos-sys
 
@@ -898,16 +921,19 @@ jobs:
         uses: ./.github/actions/install-deps
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-semver
 
       - name: Install cargo-semver-checks
-        # v2.87.25 or later: v2.87.20 had no prebuilt for cargo-semver-checks 0.51.0 and
-        # fell back to a slow cargo-binstall with an "is not supported" warning.
+        # install-action carries a manifest of the tool versions it has prebuilts
+        # for; a version newer than its manifest falls back to a slow
+        # cargo-binstall with an "is not supported" warning (v2.87.20 did that for
+        # semver-checks 0.51.0). Bump the action with the tool: v2.91.2 was the
+        # first release whose manifest lists cargo-nextest 0.9.154.
         uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
         with:
-          tool: cargo-semver-checks@0.51.0
+          tool: cargo-semver-checks@0.52.0
 
       - name: cargo semver-checks (baseline = latest tag)
         shell: bash
@@ -927,8 +953,8 @@ jobs:
           # ".../tests/target" annotations this job sometimes shows: they are
           # advisory noise, not a failure, and they are NOT emitted by
           # cargo-semver-checks. Verified 2026-10-09 on ubuntu-26.04 (the runner
-          # image) with the pinned 0.51.0 — which is the newest release, so there
-          # is nothing to upgrade to — against baseline v0.23.6: the run exits 0
+          # image) with 0.51.0, then the newest release (the pin is now 0.52.0,
+          # 2026-12-02), against baseline v0.23.6: the run exits 0
           # with "202 checks: 202 pass" and prints no ENOENT at all. Those paths
           # (tests/trybuild, tests/target) do not exist in the baseline tree and
           # never did (git ls-tree v0.23.6 shows no such dirs); the "opendir"
@@ -963,6 +989,8 @@ jobs:
   feature-powerset:
     name: Feature powerset
     runs-on: ubuntu-26.04
+    env:
+      CARGO_BUILD_WARNINGS: deny  # see the check job
     steps:
       - uses: actions/checkout@v7
 
@@ -975,7 +1003,7 @@ jobs:
         uses: ./.github/actions/install-deps
 
       - name: Cache cargo (rust-cache)
-        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           prefix-key: ${{ runner.os }}-cargo-powerset
 
@@ -984,7 +1012,7 @@ jobs:
         with:
           # Version-pinned like the other tools in this file — a moving upstream
           # must not change what CI checks without a commit here.
-          tool: cargo-hack@0.6.45
+          tool: cargo-hack@0.6.48
 
       - name: cargo hack --feature-powerset (rustconn-core)
         run: cargo hack --package rustconn-core --feature-powerset --depth 2 check

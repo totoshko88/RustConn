@@ -160,14 +160,50 @@ fi
 #
 # `check-dup-deps` fails when a crate name newly appears twice in Cargo.lock; it
 # reads the lockfile only.
+#
+# `check-feature-ladders` compares the GNOME version ladders across the packaging
+# channels; grep and sed over text, as CI's i18n job runs it.
 for s in check-potfiles check-i18n-escapes check-po-complete check-ai-docs \
-    check-jump-host-wiring check-doc-anchors check-dup-deps test-hooks; do
+    check-jump-host-wiring check-doc-anchors check-dup-deps check-feature-ladders \
+    test-hooks; do
     if [ -x "scripts/$s.sh" ]; then
         run_gate "$s" "scripts/$s.sh"
     else
         skip_gate "$s" 'script missing'
     fi
 done
+
+# Gates CI runs that need a tool beyond bash and coreutils. Each is skipped, not
+# failed, when the tool is missing, so the summary lists it under NOT CHECKED
+# instead of reporting a pass it did not earn:
+#
+#   check-pot-current  xgettext + msgcat (gettext). The script itself fails on a
+#                      missing tool, on purpose for CI, so the test is made here.
+#   check-css          python3 with GTK 4 introspection (python3-gi). The script
+#                      exits 0 with a SKIP line when it is absent, which this
+#                      loop would record as ok.
+#   check-lint-tables  python3 >= 3.11, for tomllib.
+have() { command -v "$1" >/dev/null 2>&1; }
+gate_if() {
+    # gate_if <name> <tool test...>: run scripts/<name>.sh when the test passes
+    local name="$1"
+    shift
+    if [ ! -x "scripts/$name.sh" ]; then
+        skip_gate "$name" 'script missing'
+    elif "$@"; then
+        run_gate "$name" "scripts/$name.sh"
+    else
+        skip_gate "$name" 'not installed'
+    fi
+}
+has_gettext() { have xgettext && have msgcat; }
+has_gtk_gi() {
+    have python3 && python3 -c 'import gi; gi.require_version("Gtk", "4.0"); from gi.repository import Gtk' >/dev/null 2>&1
+}
+has_tomllib() { have python3 && python3 -c 'import tomllib' >/dev/null 2>&1; }
+gate_if check-pot-current has_gettext
+gate_if check-css has_gtk_gi
+gate_if check-lint-tables has_tomllib
 
 # GUI imports must not reach the headless crates.
 gui_leak() {

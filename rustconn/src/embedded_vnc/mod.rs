@@ -520,8 +520,6 @@ impl EmbeddedVncWidget {
 
         // Set up a GLib timeout to poll for VNC events (~60 FPS)
         glib::timeout_add_local(std::time::Duration::from_millis(16), move || {
-            use rustconn_core::vnc_client::VncClientCommand;
-
             // Check if we're still in embedded mode
             if !*is_embedded.borrow() {
                 return glib::ControlFlow::Break;
@@ -1119,7 +1117,6 @@ impl EmbeddedVncWidget {
         }
 
         if let Some(ref sender) = *self.command_sender.borrow() {
-            use rustconn_core::vnc_client::VncClientCommand;
             // Use try_send to avoid blocking GTK main thread
             let _ = sender.try_send(VncClientCommand::SendCtrlAltDel);
         }

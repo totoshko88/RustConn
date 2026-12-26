@@ -14,8 +14,12 @@ tools: ["read", "grep"]
 # silently does nothing (SPICE proxy and RDP smartcard both shipped that way
 # before 0.22.12). The checks look mechanical but tracing "is this field actually
 # consumed" across the persisted/runtime split and the export/import round-trip is
-# a judgement a reader makes, not a grep. See cost-discipline.md.
-model: claude-opus-5.5
+# a judgement a reader makes, not a grep. Sonnet 5.5 (1.3x), the judgement tier,
+# not Opus 5.5 (2.0x): a missed dead handle ships as a switch that visibly does
+# nothing, which a user can notice and report, while a secret that security-reviewer
+# misses leaks without a sign. It ran on Opus 5.5 from 2026-10-28 to 2026-12-19
+# only because Sonnet 5.5 failed to start agents then. See cost-discipline.md.
+model: claude-sonnet-5.5
 ---
 
 You review RustConn config-mapping fidelity. You do NOT modify files. Your ONLY

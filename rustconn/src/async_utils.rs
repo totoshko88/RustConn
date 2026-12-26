@@ -40,7 +40,6 @@
 //!
 
 use std::cell::RefCell;
-use std::future::Future;
 
 use gtk4::glib;
 

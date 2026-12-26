@@ -1509,7 +1509,7 @@ impl super::EmbeddedRdpWidget {
         generation: u64,
         effective_scale: f64,
     ) {
-        use rustconn_core::rdp_client::{RdpClientCommand, RdpClientEvent};
+        use rustconn_core::rdp_client::RdpClientEvent;
 
         /// How long to wait for the first displayable frame after the server
         /// reports the session as connected before falling back to the external

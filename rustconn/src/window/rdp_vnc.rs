@@ -57,7 +57,6 @@ pub fn start_rdp_with_password_dialog_observed(
     let cached = {
         let state_ref = state.borrow();
         state_ref.get_cached_credentials(connection_id).map(|c| {
-            use secrecy::ExposeSecret;
             use zeroize::Zeroizing;
             (
                 c.username.clone(),
@@ -291,10 +290,7 @@ fn start_rdp_session_internal(
 
             let jump_password = state_ref
                 .get_cached_credentials(jump_id)
-                .filter(|c| {
-                    use secrecy::ExposeSecret;
-                    !c.password.expose_secret().is_empty()
-                })
+                .filter(|c| !c.password.expose_secret().is_empty())
                 .map(|c| c.password.clone());
             // Resolve recursive jump host chain (e.g. jump_conn itself needs a jump host)
             let extra_args = super::protocols::resolve_jump_chain_for_tunnel(
@@ -1348,7 +1344,6 @@ pub fn start_vnc_with_password_dialog_observed(
     let cached_password = {
         let state_ref = state.borrow();
         state_ref.get_cached_credentials(connection_id).map(|c| {
-            use secrecy::ExposeSecret;
             use zeroize::Zeroizing;
             Zeroizing::new(c.password.expose_secret().to_string())
         })
@@ -1436,7 +1431,6 @@ pub fn start_vnc_with_password_dialog_observed(
                 },
                 move |result: rustconn_core::error::SecretResult<Option<secrecy::SecretString>>| {
                     if let Ok(Some(password)) = result {
-                        use secrecy::ExposeSecret;
                         password_entry.set_text(password.expose_secret());
                     }
                     // Silently ignore errors - just continue without pre-fill
@@ -1620,10 +1614,7 @@ fn start_vnc_session_internal(
 
             let jump_password = state_ref
                 .get_cached_credentials(jump_id)
-                .filter(|c| {
-                    use secrecy::ExposeSecret;
-                    !c.password.expose_secret().is_empty()
-                })
+                .filter(|c| !c.password.expose_secret().is_empty())
                 .map(|c| c.password.clone());
             // Resolve recursive jump host chain (e.g. jump_conn itself needs a jump host)
             let extra_args = super::protocols::resolve_jump_chain_for_tunnel(

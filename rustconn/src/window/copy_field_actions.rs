@@ -12,7 +12,6 @@ use rustconn_core::models::{Connection, ConnectionGroup, PasswordSource};
 use secrecy::ExposeSecret;
 use zeroize::Zeroizing;
 
-use std::cell::RefCell;
 use std::rc::Weak;
 
 use super::*;

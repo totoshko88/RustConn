@@ -40,8 +40,14 @@ themselves; any other cargo command needs the prefix.
   pass `--body-file`, delete the file.
 - **Never pipe cargo output** through any filter. Redirect to a file, read the file.
 - **Logs go under `target/`**, not `/tmp`. `cargo clean` wipes them.
-- **One cargo at a time** (`pgrep -x cargo` first). **One terminal owner**: no
-  bash while a sub-agent works.
+- **One cargo and one `verify.sh`/`release.sh` at a time, across all sessions**
+  (`pgrep -x cargo` first). Sub-agents and workflow steps run in parallel and,
+  in the IDE, share one bash, so other short commands may run beside them; a
+  second cargo or runner may not.
+- **No inline assignments or loops.** A bare `X=…;`, `export`/`local`, or a
+  `for` header is its own sub-command that can need approval, which stalls an
+  unattended workflow step. Put it in a script under `scripts/`. A `FOO=1 cmd`
+  prefix, such as the `PATH=` prefix above, is fine.
 - **Stop background processes** you started (`list_processes`).
 - **Start repo-root commands with** `cd "$(git rev-parse --show-toplevel)" || exit 1`
   — the tool can lose its working directory.

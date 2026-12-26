@@ -46,12 +46,12 @@ graph TD
 |-----|-------------|
 | `check` | `cargo check --all-targets` |
 | `fmt` | `cargo fmt --all -- --check` |
-| `hygiene` | The toolchain in `rust-toolchain.toml` equals `RUST_TOOLCHAIN` in `ci.yml` and `release.yml`; `scripts/check-ai-docs.sh`; `scripts/check-dup-deps.sh`; `typos`; `cargo-machete`; on a pull request, Conventional Commit subjects for the commits it adds |
+| `hygiene` | The toolchain in `rust-toolchain.toml` equals `RUST_TOOLCHAIN` in `ci.yml` and `release.yml`; `scripts/check-ai-docs.sh`; `scripts/check-dup-deps.sh`; `scripts/check-lint-tables.sh`; `typos`; `cargo-machete`; on a pull request, Conventional Commit subjects for the commits it adds |
 | `i18n` | `scripts/check-i18n-escapes.sh`, `check-potfiles.sh`, `check-jump-host-wiring.sh`, `check-feature-ladders.sh`, `check-css.sh`, `check-pot-current.sh` and `check-po-complete.sh` |
 | `clippy` | Cleans the workspace crates, runs `cargo clippy --all-targets -- -D warnings`, fails if the log shows nothing was compiled, then runs `cargo doc --no-deps --document-private-items` with `RUSTDOCFLAGS=-D warnings` |
-| `test` | `cargo nextest run --workspace`, `cargo test --workspace --doc`, `cargo nextest run -p rustconn-cli --features full` |
-| `test-core` | `cargo nextest run -p rustconn-core --all-features` and its doctests, without the GUI dependencies |
-| `property-tests` | `cargo nextest run -p rustconn-core --all-features --test property_tests` (25-minute timeout) |
+| `test` | `cargo nextest run --profile ci --workspace`, `cargo test --workspace --doc`, `cargo nextest run --profile ci -p rustconn-cli --features full`. The `ci` profile in `.config/nextest.toml` runs every test instead of stopping at the first failure, and lists slow tests |
+| `test-core` | `cargo nextest run --profile ci -p rustconn-core --all-features` and its doctests, without the GUI dependencies |
+| `property-tests` | `cargo nextest run --profile ci -p rustconn-core --all-features --test property_tests` (25-minute timeout) |
 | `gui-tests` | The ignored GUI tests under Xvfb (`scripts/run-ignored-gui-tests.sh`) |
 | `gui-smoke` | Builds `rustconn` and starts it under Xvfb (`scripts/gui-smoke.sh`) |
 | `rpm-spec` | `rpmspec -P` and `rpmlint` on `packaging/obs/rustconn.spec` |

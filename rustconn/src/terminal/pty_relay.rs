@@ -298,7 +298,6 @@ fn write_loop(write_fd: OwnedFd, input: &async_channel::Receiver<Zeroizing<Vec<u
 
 #[cfg(test)]
 mod tests {
-    use std::io::{Read, Write};
 
     use super::*;
 

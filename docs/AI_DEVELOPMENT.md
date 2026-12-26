@@ -125,7 +125,7 @@ enough that the number was off by thirteen.
 
 ## Hooks
 
-`.kiro/hooks/` currently holds **22** hooks, one JSON file each, in the
+`.kiro/hooks/` currently holds **23** hooks, one JSON file each, in the
 `"version": "v1"` schema that Kiro IDE 1.0 and Kiro CLI v3 load (see
 [Hook file schema](#hook-file-schema)). Triggers are PascalCase, and most hooks
 run a script from `.kiro/hooks/bin/`.
@@ -133,13 +133,13 @@ run a script from `.kiro/hooks/bin/`.
 | Trigger | Hooks | What the group is for |
 |---------|-------|-----------------------|
 | `PreToolUse` | `crate-boundary-guard`, `agent-model-guard`, `bash-serialization-guard`, `release-manual-only-guard`, `commit-review-gate`, `changelog-entry-guard` | Refuse or question an action before it happens: a GUI import in a headless crate or `unsafe` outside a `-sys` crate; an agent profile with no model tier; a cargo run that will lose its output or wedge the terminal; any push or route to cutting a release; a commit that skips a review its paths require, or that changes behaviour with no `CHANGELOG.md` edit |
-| `PostToolUse` | `edit-journal` | Record what the agent wrote, so later hooks can scope to its own work instead of the dirty tree |
+| `PostToolUse` | `edit-journal`, `translation-sync-post-tool` | Record what the agent wrote, so later hooks can scope to its own work instead of the dirty tree; and, as a pilot, tell the agent in the same turn that a GUI file it wrote is missing from `po/POTFILES.in` |
 | `PostFileSave` | `translation-sync`, `doc-claims-scan`, `cargo-security-scan`, `flatpak-manifest-check`, `kirograph-mark-dirty-on-save` | React to a save, each with a path matcher so it fires only for the files it is about |
 | `PostFileCreate` / `PostFileDelete` | `kirograph-mark-dirty-on-create`, `ai-doc-counts`, `kirograph-sync-on-delete` | Keep the code graph honest about files appearing and disappearing, and this document's counts honest about a new steering file or hook |
 | `SessionStart` | `session-reset` | Clear the previous session's journal and report |
 | `Stop` | `session-report`, `patch-litter-scan`, `kirograph-sync-if-dirty` | Post-session work: scan the journalled files for debug leftovers and the tree for the `.rej`/`.orig` files of a partly applied patch, deferred graph sync |
-| `UserPromptSubmit` | `session-report-flush` | Deliver on the next turn what the `Stop` and file hooks wrote to `target/.kiro-session-report`: a command hook's output reaches the agent only on `SessionStart`, `UserPromptSubmit` and `PreToolUse` |
-| `PostTaskExec` | `post-task-diagnostics` | `getDiagnostics` on `.rs` files a spec task touched — terminal-free, no cargo |
+| `UserPromptSubmit` | `session-report-flush` | Deliver on the next turn what the `Stop` and file hooks wrote to `target/.kiro-session-report`: a command hook's output reaches the agent only on `SessionStart`, `UserPromptSubmit` and `PreToolUse`, and on `PostToolUse` only as a JSON `reason` or `additionalContext` (IDE 1.7.25+) |
+| `PostTaskExec` | `post-task-diagnostics` | `getDiagnostics` on the `.rs` files in the edit journal — terminal-free, no cargo, silent where `getDiagnostics` does not exist |
 | `SubagentStop` | `subagent-report-guard` | Send `rust-implementer` back once when its final reply names none of the files it wrote. Kiro CLI v3 only; the IDE has no such trigger |
 
 **One agent action left.** As of 2026-09-06 only `post-task-diagnostics` starts an

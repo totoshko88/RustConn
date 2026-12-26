@@ -879,7 +879,7 @@ impl AppState {
                     true // keep in remaining
                 }
             });
-            // Safety: break if no progress (circular parent references)
+            // Guard: break if no progress (circular parent references)
             if remaining.len() == before_len {
                 // Append remaining groups as root-level to avoid infinite loop
                 for g in &remaining {

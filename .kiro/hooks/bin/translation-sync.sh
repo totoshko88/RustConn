@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# PostFileSave check for GUI sources: keep the translation pipeline honest.
+# PostFileSave and PostToolUse check for GUI sources: keep the translation
+# pipeline honest.
 #
 #   1. A file with i18n() calls must be listed in po/POTFILES.in, or its strings
 #      are never extracted and stay untranslated in every locale.
@@ -8,7 +9,8 @@
 #      msgid — so the runtime lookup never matches and the string renders
 #      untranslated everywhere while the .po files still report 100% complete.
 #
-# Reads the PostFileSave JSON on stdin. Silent and exit 0 when clean.
+# Reads the hook JSON on stdin (both shapes, see "Two callers" below). Silent and
+# exit 0 when clean.
 #
 # Delivery goes through target/.kiro-session-report, NOT stdout: a command hook's
 # stdout is forwarded to the agent only on SessionStart, UserPromptSubmit and
@@ -29,7 +31,19 @@ trap 'exit 0' ERR
 payload=$(cat) || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 
-file=$(printf '%s' "$payload" | jq -r '.file_path // ""' 2>/dev/null) || exit 0
+# Two callers. translation-sync.json (PostFileSave) sends `file_path` and gets
+# the report-channel delivery described above. translation-sync-post-tool.json
+# (PostToolUse, a pilot since 2026-12-19) sends `tool_input`; for it the finding
+# goes to stdout as hookSpecificOutput.additionalContext, which Kiro IDE 1.7.25+
+# puts beside the tool result, so the agent reads it in the same turn while the
+# file is still in hand (kiro.dev/docs/hooks/types, Post Tool Use).
+mode=save
+if printf '%s' "$payload" | jq -e 'has("tool_input")' >/dev/null 2>&1; then
+    mode=tool
+    file=$(printf '%s' "$payload" | jq -r '.tool_input | .path // .file // .destinationPath // ""' 2>/dev/null) || exit 0
+else
+    file=$(printf '%s' "$payload" | jq -r '.file_path // ""' 2>/dev/null) || exit 0
+fi
 [ -n "$file" ] || exit 0
 
 # Anchor at the git root, the way edit-journal.sh does. The old
@@ -82,7 +96,13 @@ fi
 
 [ -n "$msg" ] || exit 0
 
-report="target/.kiro-session-report"
+if [ "$mode" = tool ]; then
+    jq -cn --arg c "$msg" \
+        '{hookSpecificOutput:{hookEventName:"PostToolUse",additionalContext:$c}}' 2>/dev/null || true
+    exit 0
+fi
+
+report="${KIRO_SESSION_REPORT:-target/.kiro-session-report}"
 mkdir -p target 2>/dev/null || exit 0
 printf '%s' "$msg" >>"$report" 2>/dev/null || true
 

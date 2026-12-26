@@ -13,8 +13,9 @@
 # off. If a count is wrong, the fix is one number.
 #
 # Exit codes:
-#   0 — both counts match
-#   1 — a count is stale, or the sentence it lives in has changed shape
+#   0 — both counts match, every hook is mapped, every model pin matches the table
+#   1 — a count is stale, the sentence it lives in has changed shape, or an agent
+#       profile's `model:` differs from steering cost-discipline.md
 #
 # Run it from a hook, from CI, or by hand. It needs nothing but the repo.
 
@@ -97,6 +98,67 @@ if [ "$status" -ne 0 ]; then
     printf '\n%s is not an inventory and should not try to be one. If keeping these\n' "$doc" >&2
     printf 'numbers current is not worth it, rewrite the sentences to stop asserting a\n' >&2
     printf 'number and delete the matching check here.\n' >&2
+fi
+
+# Model pins against the policy table. steering `cost-discipline.md` assigns each
+# agent profile a model in its "Current assignment" table, and the profiles carry
+# their own `model:` line. Nothing compared the two, so from 2026-10-28 to
+# 2026-12-19 four profiles ran on Opus 5.5 (2.0x) while the table said Sonnet 5.5
+# (1.3x). Text only, no network, so it runs in CI and in `verify.sh --quick`.
+# `agent-model-guard` checks that the field exists; this checks its value.
+policy=".kiro/steering/cost-discipline.md"
+# The table rows: every `| \`name\` | \`model\` | …` line under the heading.
+assignment=$(awk '/^### Current assignment/ { on = 1; next }
+    on && /^#/ { exit }
+    on && /^\| `/ { print }' "$policy" 2>/dev/null)
+if [ -z "$assignment" ]; then
+    printf 'FAIL: model pins — no "### Current assignment" table in %s.\n' "$policy" >&2
+    printf '      Expected rows like: | `agent` | `model-id` | why |\n' >&2
+    status=1
+else
+    # cell <row> <n> -> the n-th cell, without spaces and backticks
+    cell() { printf '%s\n' "$1" | awk -F'|' -v n="$2" '{ c = $(n + 1); gsub(/[ `]/, "", c); print c }'; }
+    model_ok=1
+    profiles=""
+    for profile in .kiro/agents/*.md .kiro/agents/*.json; do
+        [ -f "$profile" ] || continue
+        name=$(basename "$profile")
+        name=${name%.*}
+        profiles="$profiles $name"
+        case "$profile" in
+        *.json) pinned=$(jq -r '.model // ""' "$profile" 2>/dev/null) ;;
+        # The front matter only: the first `model:` between the two `---` lines.
+        *) pinned=$(awk 'NR == 1 { next } /^---$/ { exit }
+                /^model:/ { sub(/^model:[[:space:]]*/, ""); gsub(/["'\'' ]/, ""); print; exit }' "$profile") ;;
+        esac
+        listed=""
+        while IFS= read -r row; do
+            [ "$(cell "$row" 1)" = "$name" ] && listed=$(cell "$row" 2) && break
+        done <<<"$assignment"
+        if [ -z "$listed" ]; then
+            printf 'FAIL: model pins — %s has no row in the "Current assignment" table of %s.\n' "$profile" "$policy" >&2
+            model_ok=0
+        elif [ "$pinned" != "$listed" ]; then
+            printf 'FAIL: model pins — %s pins `%s`, %s assigns `%s`.\n' "$profile" "${pinned:-nothing}" "$policy" "$listed" >&2
+            model_ok=0
+        fi
+    done
+    while IFS= read -r row; do
+        listed_name=$(cell "$row" 1)
+        case " $profiles " in
+        *" $listed_name "*) ;;
+        *)
+            printf 'FAIL: model pins — %s lists `%s`, which has no profile in .kiro/agents/.\n' "$policy" "$listed_name" >&2
+            model_ok=0
+            ;;
+        esac
+    done <<<"$assignment"
+    if [ "$model_ok" -eq 1 ]; then
+        printf 'ok: model pins match the "Current assignment" table (%s profiles)\n' "$(printf '%s\n' $profiles | wc -l | tr -d ' ')"
+    else
+        printf '      Change the profile or the table, and the reason next to it, in one commit.\n' >&2
+        status=1
+    fi
 fi
 
 # Power-copy drift — a WARNING, never a failure. The workspace power lives in

@@ -5,9 +5,10 @@ description: "Hunts for over-engineering — what can be removed, simplified, or
 
 Audit RustConn for over-engineering. Adapted from the upstream `ponytail-review`
 and `ponytail-audit` skills (<https://github.com/DietrichGebert/ponytail>, MIT;
-tags synced with Ponytail 5, 2026-10-07). Upstream renamed the marker to
-`shortcut:` and still reads `ponytail:` as the older form; this repo keeps
-`ponytail:`, which `scripts/ponytail-ledger.sh` collects.
+tags synced with Ponytail `v5.1.0`, `9cc65d0`, 2026-10-08). Upstream renamed the
+marker to `shortcut:` and still reads `ponytail:` as the older form. This repo
+keeps `ponytail:` for new code; `scripts/ponytail-ledger.sh` collects both
+spellings, because 14 comments since 2026-11-20 use `shortcut:`.
 
 Two modes — pick by what the request names:
 
@@ -70,6 +71,13 @@ Never flag for deletion:
 - a test (the test policy in `project-rules.md` overrides laziness),
 - the single runnable check that non-trivial logic is required to leave behind,
 - input validation at a trust boundary, error handling that prevents data loss,
-  credential handling, or accessibility — the "never lazy about" list.
+  credential handling, or accessibility — the "never lazy about" list,
+- a `ponytail:` or `shortcut:` marker that names its ceiling — the rule is
+  `code-review.md` §3; a ceiling the code now exceeds belongs to `ponytail-debt`.
+
+Before calling code unused, grep the whole tree, including tests, fixtures,
+config and string or dynamic references: GTK reaches code by name (`win.*` and
+`app.*` actions, signals, GSettings keys, widget names), which a call graph
+such as `kirograph_dead_code` does not see.
 
 **Reports findings, applies nothing.** Read-only. The developer decides.
