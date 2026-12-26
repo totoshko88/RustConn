@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 17:57+0200\n"
+"POT-Creation-Date: 2026-12-26 22:04+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Slovak\n"
@@ -62,7 +62,7 @@ msgstr "Zavrieť"
 #: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/recording.rs:586
 #: rustconn/src/dialogs/script.rs:845
 #: rustconn/src/dialogs/settings/clients_tab.rs:511
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:196
 #: rustconn/src/dialogs/settings/mod.rs:649
 #: rustconn/src/dialogs/settings/mod.rs:1029
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
@@ -106,8 +106,8 @@ msgstr "Zavrieť"
 #: rustconn/src/window/remote_script.rs:545
 #: rustconn/src/window/remote_script.rs:746
 #: rustconn/src/window/remote_script.rs:1421
-#: rustconn/src/window/session_start.rs:1292
-#: rustconn/src/window/session_start.rs:1356
+#: rustconn/src/window/session_start.rs:1296
+#: rustconn/src/window/session_start.rs:1360
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
@@ -1644,7 +1644,7 @@ msgid "Enabled"
 msgstr "Povolené"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:831
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:485
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:492
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "Zakázané"
@@ -9610,46 +9610,51 @@ msgid "Reset keybinding to default"
 msgstr "Obnoviť predvolenú klávesovú skratku"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
+#: rustconn/src/window/ui.rs:421
+msgid "Keyboard Passthrough"
+msgstr "Priechod klávesnice"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
 msgstr "Ponechať skratky Ukončiť a Celá obrazovka v priechode klávesnice"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:159
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""
-"Otherwise keyboard passthrough sends every shortcut but its own toggle to "
-"the session"
+"When off, the Quit and Fullscreen shortcuts go to the session like every "
+"other shortcut"
 msgstr ""
-"Inak priechod klávesnice posiela relácii všetky skratky okrem vlastného "
-"prepínača"
+"Keď je vypnuté, skratky Ukončiť a Celá obrazovka idú do relácie ako každá "
+"iná skratka"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:175
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:179
 msgid "Reset All to Defaults"
 msgstr "Obnoviť všetko na predvolené"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:186
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
 msgid "Reset all shortcuts?"
 msgstr "Obnoviť všetky skratky?"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:188
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:193
 msgid "All keyboard shortcuts will be restored to their defaults."
 msgstr "Všetky klávesové skratky budú obnovené na predvolené hodnoty."
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:192
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:197
 msgid "Reset All"
 msgstr "Obnoviť všetko"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:247
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:254
 msgid "Set Shortcut"
 msgstr "Nastaviť skratku"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:256
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:263
 msgid "Press the new shortcut"
 msgstr "Stlačte novú skratku"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:257
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:264
 msgid "Press Backspace to reset, or Escape to cancel"
 msgstr "Stlačte Backspace na obnovenie alebo Escape na zrušenie"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:320
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:327
 msgid "Conflicts with: {}"
 msgstr "Konflikt s: {}"
 
@@ -10229,7 +10234,7 @@ msgid "The pass password store, encrypted with your GPG key"
 msgstr "Úložisko hesiel pass, zašifrované tvojím kľúčom GPG"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:689
-#: rustconn/src/window/credentials.rs:413
+#: rustconn/src/window/credentials.rs:453
 msgid "Encrypted file"
 msgstr "Šifrovaný súbor"
 
@@ -10238,7 +10243,7 @@ msgid "A file on this computer, encrypted with a key tied to this machine"
 msgstr "Súbor v tomto počítači, zašifrovaný kľúčom viazaným na tento stroj"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:694
-#: rustconn/src/window/credentials.rs:417
+#: rustconn/src/window/credentials.rs:457
 msgid "Portable encrypted file"
 msgstr "Prenosný zašifrovaný súbor"
 
@@ -13537,7 +13542,8 @@ msgstr "Pripájanie…"
 msgid "Disconnect"
 msgstr "Odpojiť"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the
+#. connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Vzdialená plocha {}"
@@ -13565,12 +13571,14 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Pravý Ctrl uvoľní zachytenie klávesnice a myši"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "Relácia {} - {} (vložená)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "Relácia {} - {} (externé okno)"
@@ -16336,8 +16344,8 @@ msgid "Jump Host Unavailable"
 msgstr "Medzihostiteľ nie je dostupný"
 
 #: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:892
-#: rustconn/src/window/session_start.rs:1293
-#: rustconn/src/window/session_start.rs:1359
+#: rustconn/src/window/session_start.rs:1297
+#: rustconn/src/window/session_start.rs:1363
 msgid "Connect Anyway"
 msgstr "Napriek tomu pripojiť"
 
@@ -16753,11 +16761,11 @@ msgstr "Pre toto pripojenie nie je nakonfigurované heslo"
 msgid "Could not retrieve password from secret backend"
 msgstr "Nepodarilo sa získať heslo z backendu tajomstiev"
 
-#: rustconn/src/window/credentials.rs:490
+#: rustconn/src/window/credentials.rs:530
 msgid "Variable Not Saved"
 msgstr "Premenná neuložená"
 
-#: rustconn/src/window/credentials.rs:493
+#: rustconn/src/window/credentials.rs:533
 msgid ""
 "The value of variable “{}” could not be saved, so the connection was not "
 "started: {}. Check the secret backend in Settings, then connect again."
@@ -16766,7 +16774,7 @@ msgstr ""
 "nespustilo: {}. Skontrolujte backend tajomstiev v Nastaveniach a pripojte sa "
 "znova."
 
-#: rustconn/src/window/credentials.rs:622
+#: rustconn/src/window/credentials.rs:662
 msgid "Vault entry not found for '{}'. You will be prompted for a password."
 msgstr ""
 "Záznam v trezore nebol nájdený pre '{}'. Budete vyzvaní na zadanie hesla."
@@ -17507,20 +17515,29 @@ msgstr[2] ""
 msgid "Successfully exported {} connection(s). {} skipped."
 msgstr "Úspešne exportovaných {} pripojení. {} preskočených."
 
-#: rustconn/src/window/fullscreen_header.rs:121
+#: rustconn/src/window/fullscreen_header.rs:122
 msgid "Leave Fullscreen"
 msgstr "Ukončiť celú obrazovku"
 
-#: rustconn/src/window/fullscreen_header.rs:136
+#: rustconn/src/window/fullscreen_header.rs:137
 msgid "Minimize"
 msgstr "Minimalizovať"
 
-#: rustconn/src/window/fullscreen_header.rs:171
+#. Translators: {} is a key combination such as Shift+Ctrl+Backspace.
+#: rustconn/src/window/fullscreen_header.rs:185
+msgid ""
+"Move the pointer to the top edge to leave fullscreen, or press {} to turn "
+"keyboard passthrough off"
+msgstr ""
+"Presunutím ukazovateľa k hornému okraju ukončíte celú obrazovku, alebo "
+"stlačením {} vypnete priechod klávesnice"
+
+#: rustconn/src/window/fullscreen_header.rs:188
 msgid "Move the pointer to the top edge to leave fullscreen"
 msgstr "Presunutím ukazovateľa k hornému okraju ukončíte celú obrazovku"
 
-#: rustconn/src/window/fullscreen_header.rs:229
-#: rustconn/src/window/fullscreen_header.rs:231
+#: rustconn/src/window/fullscreen_header.rs:247
+#: rustconn/src/window/fullscreen_header.rs:249
 msgid "Keep Header Bar Visible"
 msgstr "Ponechať hlavičku viditeľnú"
 
@@ -17809,29 +17826,29 @@ msgstr ""
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Synchronizácia s cloudom zlyhala pre '{}': {}"
 
-#: rustconn/src/window/navigation_actions.rs:23
-msgid "Ctrl+Q and F11 now go to the session"
-msgstr "Ctrl+Q a F11 teraz idú do relácie"
-
 #: rustconn/src/window/navigation_actions.rs:35
+msgid "Quit and Fullscreen shortcuts now go to the session"
+msgstr "Skratky Ukončiť a Celá obrazovka teraz idú do relácie"
+
+#: rustconn/src/window/navigation_actions.rs:50
 msgid "Keep in RustConn"
 msgstr "Ponechať v RustConn"
 
-#: rustconn/src/window/navigation_actions.rs:304
+#: rustconn/src/window/navigation_actions.rs:319
 msgid "Keyboard passthrough enabled — shortcuts disabled"
 msgstr "Priechod klávesnice povolený — skratky zakázané"
 
-#: rustconn/src/window/navigation_actions.rs:306
+#: rustconn/src/window/navigation_actions.rs:321
 msgid "Keyboard passthrough disabled — shortcuts restored"
 msgstr "Priechod klávesnice zakázaný — skratky obnovené"
 
-#: rustconn/src/window/navigation_actions.rs:413
+#: rustconn/src/window/navigation_actions.rs:428
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
 msgstr ""
 "Vysielanie zapnuté — stlačenia kláves sa duplikujú do všetkých rozdelených "
 "panelov"
 
-#: rustconn/src/window/navigation_actions.rs:417
+#: rustconn/src/window/navigation_actions.rs:432
 msgid "Split Broadcast disabled — keystrokes go to the focused pane only"
 msgstr "Vysielanie vypnuté — stlačenia kláves idú iba do aktívneho panelu"
 
@@ -19084,29 +19101,29 @@ msgstr[0] "{} pripojenie z uloženej relácie už neexistuje"
 msgstr[1] "{} pripojenia z uloženej relácie už neexistujú"
 msgstr[2] "{} pripojení z uloženej relácie už neexistuje"
 
-#: rustconn/src/window/session_start.rs:227 rustconn/src/window/startup.rs:113
+#: rustconn/src/window/session_start.rs:229 rustconn/src/window/startup.rs:113
 msgid "Already running in an external window"
 msgstr "Už beží v externom okne"
 
-#: rustconn/src/window/session_start.rs:1131
-#: rustconn/src/window/session_start.rs:1144
+#: rustconn/src/window/session_start.rs:1135
+#: rustconn/src/window/session_start.rs:1148
 msgid "Pre-connect task failed: {}"
 msgstr "Úloha pred pripojením zlyhala: {}"
 
-#: rustconn/src/window/session_start.rs:1175
+#: rustconn/src/window/session_start.rs:1179
 msgid "Port knock failed: {}"
 msgstr "Port knock zlyhal: {}"
 
-#: rustconn/src/window/session_start.rs:1193
-#: rustconn/src/window/session_start.rs:1238
+#: rustconn/src/window/session_start.rs:1197
+#: rustconn/src/window/session_start.rs:1242
 msgid "SPA failed: {}"
 msgstr "SPA zlyhalo: {}"
 
-#: rustconn/src/window/session_start.rs:1278
+#: rustconn/src/window/session_start.rs:1282
 msgid "{} (via {})"
 msgstr "{} (cez {})"
 
-#: rustconn/src/window/session_start.rs:1284
+#: rustconn/src/window/session_start.rs:1288
 msgid ""
 "This connection no longer goes where it did.\n"
 "\n"
@@ -19130,15 +19147,15 @@ msgstr ""
 "Ak ste túto zmenu nevykonali, zrušte ju — pripojenie by mohlo odoslať "
 "uložené prihlasovacie údaje na iný počítač."
 
-#: rustconn/src/window/session_start.rs:1289
+#: rustconn/src/window/session_start.rs:1293
 msgid "Routing changed for “{}”"
 msgstr "Zmenila sa trasa pre „{}“"
 
-#: rustconn/src/window/session_start.rs:1353
+#: rustconn/src/window/session_start.rs:1357
 msgid "Jump Host Unavailable for “{}”"
 msgstr "Medzihostiteľ nie je dostupný pre „{}“"
 
-#: rustconn/src/window/session_start.rs:1358
+#: rustconn/src/window/session_start.rs:1362
 msgid "Connect Directly"
 msgstr "Pripojiť priamo"
 
@@ -19595,10 +19612,6 @@ msgstr "Exportovať pripojenia…"
 msgid "Compact Interface"
 msgstr "Kompaktné rozhranie"
 
-#: rustconn/src/window/ui.rs:421
-msgid "Keyboard Passthrough"
-msgstr "Priechod klávesnice"
-
 #: rustconn/src/window/wizard.rs:75 rustconn/src/window/wizard.rs:311
 msgid "Connection “{}” created"
 msgstr "Pripojenie „{}“ vytvorené"
@@ -19634,6 +19647,16 @@ msgstr "Správca pripojení"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;pripojenie;terminál;vzdialený;kubernetes;k8s;serial;sftp;"
+
+#~ msgid ""
+#~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
+#~ "the session"
+#~ msgstr ""
+#~ "Inak priechod klávesnice posiela relácii všetky skratky okrem vlastného "
+#~ "prepínača"
+
+#~ msgid "Ctrl+Q and F11 now go to the session"
+#~ msgstr "Ctrl+Q a F11 teraz idú do relácie"
 
 #~ msgid "On: RustConn asks for the password when it starts"
 #~ msgstr "Zapnuté: RustConn si pri spustení vyžiada heslo"

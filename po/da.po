@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 17:57+0200\n"
+"POT-Creation-Date: 2026-12-26 22:04+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Danish\n"
@@ -62,7 +62,7 @@ msgstr "Luk"
 #: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/recording.rs:586
 #: rustconn/src/dialogs/script.rs:845
 #: rustconn/src/dialogs/settings/clients_tab.rs:511
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:196
 #: rustconn/src/dialogs/settings/mod.rs:649
 #: rustconn/src/dialogs/settings/mod.rs:1029
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
@@ -106,8 +106,8 @@ msgstr "Luk"
 #: rustconn/src/window/remote_script.rs:545
 #: rustconn/src/window/remote_script.rs:746
 #: rustconn/src/window/remote_script.rs:1421
-#: rustconn/src/window/session_start.rs:1292
-#: rustconn/src/window/session_start.rs:1356
+#: rustconn/src/window/session_start.rs:1296
+#: rustconn/src/window/session_start.rs:1360
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
@@ -1640,7 +1640,7 @@ msgid "Enabled"
 msgstr "Aktiveret"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:831
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:485
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:492
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "Deaktiveret"
@@ -9603,46 +9603,51 @@ msgid "Reset keybinding to default"
 msgstr "Nulstil genvejstast til standard"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
+#: rustconn/src/window/ui.rs:421
+msgid "Keyboard Passthrough"
+msgstr "Tastatur-passthrough"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
 msgstr "Behold genvejene til Afslut og Fuld skærm i passthrough"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:159
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""
-"Otherwise keyboard passthrough sends every shortcut but its own toggle to "
-"the session"
+"When off, the Quit and Fullscreen shortcuts go to the session like every "
+"other shortcut"
 msgstr ""
-"Ellers sender tastaturets passthrough alle genveje undtagen sin egen kontakt "
-"til sessionen"
+"Når den er slået fra, går genvejene til Afslut og Fuld skærm til sessionen "
+"som alle andre genveje"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:175
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:179
 msgid "Reset All to Defaults"
 msgstr "Nulstil alle til standard"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:186
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
 msgid "Reset all shortcuts?"
 msgstr "Nulstil alle genveje?"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:188
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:193
 msgid "All keyboard shortcuts will be restored to their defaults."
 msgstr "Alle tastaturgenveje vil blive gendannet til standardværdierne."
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:192
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:197
 msgid "Reset All"
 msgstr "Nulstil alle"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:247
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:254
 msgid "Set Shortcut"
 msgstr "Angiv genvej"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:256
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:263
 msgid "Press the new shortcut"
 msgstr "Tryk på den nye genvej"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:257
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:264
 msgid "Press Backspace to reset, or Escape to cancel"
 msgstr "Tryk på Backspace for at nulstille eller Escape for at annullere"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:320
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:327
 msgid "Conflicts with: {}"
 msgstr "Konflikt med: {}"
 
@@ -10221,7 +10226,7 @@ msgid "The pass password store, encrypted with your GPG key"
 msgstr "Adgangskodelageret pass, krypteret med din GPG-nøgle"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:689
-#: rustconn/src/window/credentials.rs:413
+#: rustconn/src/window/credentials.rs:453
 msgid "Encrypted file"
 msgstr "Krypteret fil"
 
@@ -10231,7 +10236,7 @@ msgstr ""
 "En fil på denne computer, krypteret med en nøgle bundet til denne maskine"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:694
-#: rustconn/src/window/credentials.rs:417
+#: rustconn/src/window/credentials.rs:457
 msgid "Portable encrypted file"
 msgstr "Portabel krypteret fil"
 
@@ -13532,7 +13537,8 @@ msgstr "Opretter forbindelse…"
 msgid "Disconnect"
 msgstr "Afbryd"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the
+#. connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Fjernskrivebord {}"
@@ -13560,12 +13566,14 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Højre Ctrl slipper grebet om tastatur og mus"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{}-session - {} (indlejret)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{}-session - {} (eksternt vindue)"
@@ -16320,8 +16328,8 @@ msgid "Jump Host Unavailable"
 msgstr "Spring-vært utilgængelig"
 
 #: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:892
-#: rustconn/src/window/session_start.rs:1293
-#: rustconn/src/window/session_start.rs:1359
+#: rustconn/src/window/session_start.rs:1297
+#: rustconn/src/window/session_start.rs:1363
 msgid "Connect Anyway"
 msgstr "Forbind alligevel"
 
@@ -16736,11 +16744,11 @@ msgstr "Ingen adgangskode konfigureret for denne forbindelse"
 msgid "Could not retrieve password from secret backend"
 msgstr "Kunne ikke hente adgangskode fra hemmelighedsbackend"
 
-#: rustconn/src/window/credentials.rs:490
+#: rustconn/src/window/credentials.rs:530
 msgid "Variable Not Saved"
 msgstr "Variabel ikke gemt"
 
-#: rustconn/src/window/credentials.rs:493
+#: rustconn/src/window/credentials.rs:533
 msgid ""
 "The value of variable “{}” could not be saved, so the connection was not "
 "started: {}. Check the secret backend in Settings, then connect again."
@@ -16749,7 +16757,7 @@ msgstr ""
 "startet: {}. Kontrollér hemmelighedsbackenden i Indstillinger, og forbind "
 "igen."
 
-#: rustconn/src/window/credentials.rs:622
+#: rustconn/src/window/credentials.rs:662
 msgid "Vault entry not found for '{}'. You will be prompted for a password."
 msgstr "Bokspost ikke fundet for '{}'. Du vil blive bedt om en adgangskode."
 
@@ -17483,20 +17491,29 @@ msgstr[1] ""
 msgid "Successfully exported {} connection(s). {} skipped."
 msgstr "Eksporterede {} forbindelse(r). {} sprunget over."
 
-#: rustconn/src/window/fullscreen_header.rs:121
+#: rustconn/src/window/fullscreen_header.rs:122
 msgid "Leave Fullscreen"
 msgstr "Forlad fuld skærm"
 
-#: rustconn/src/window/fullscreen_header.rs:136
+#: rustconn/src/window/fullscreen_header.rs:137
 msgid "Minimize"
 msgstr "Minimer"
 
-#: rustconn/src/window/fullscreen_header.rs:171
+#. Translators: {} is a key combination such as Shift+Ctrl+Backspace.
+#: rustconn/src/window/fullscreen_header.rs:185
+msgid ""
+"Move the pointer to the top edge to leave fullscreen, or press {} to turn "
+"keyboard passthrough off"
+msgstr ""
+"Flyt markøren til den øverste kant for at forlade fuld skærm, eller tryk på "
+"{} for at slå tastaturgennemgang fra"
+
+#: rustconn/src/window/fullscreen_header.rs:188
 msgid "Move the pointer to the top edge to leave fullscreen"
 msgstr "Flyt markøren til den øverste kant for at forlade fuld skærm"
 
-#: rustconn/src/window/fullscreen_header.rs:229
-#: rustconn/src/window/fullscreen_header.rs:231
+#: rustconn/src/window/fullscreen_header.rs:247
+#: rustconn/src/window/fullscreen_header.rs:249
 msgid "Keep Header Bar Visible"
 msgstr "Hold titellinjen synlig"
 
@@ -17787,27 +17804,27 @@ msgstr ""
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Skysynkronisering mislykkedes for '{}': {}"
 
-#: rustconn/src/window/navigation_actions.rs:23
-msgid "Ctrl+Q and F11 now go to the session"
-msgstr "Ctrl+Q og F11 går nu til sessionen"
-
 #: rustconn/src/window/navigation_actions.rs:35
+msgid "Quit and Fullscreen shortcuts now go to the session"
+msgstr "Genvejene til Afslut og Fuld skærm går nu til sessionen"
+
+#: rustconn/src/window/navigation_actions.rs:50
 msgid "Keep in RustConn"
 msgstr "Behold i RustConn"
 
-#: rustconn/src/window/navigation_actions.rs:304
+#: rustconn/src/window/navigation_actions.rs:319
 msgid "Keyboard passthrough enabled — shortcuts disabled"
 msgstr "Tastaturgennemgang aktiveret — genveje deaktiveret"
 
-#: rustconn/src/window/navigation_actions.rs:306
+#: rustconn/src/window/navigation_actions.rs:321
 msgid "Keyboard passthrough disabled — shortcuts restored"
 msgstr "Tastaturgennemgang deaktiveret — genveje genoprettet"
 
-#: rustconn/src/window/navigation_actions.rs:413
+#: rustconn/src/window/navigation_actions.rs:428
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
 msgstr "Udsendelse aktiveret — tastetryk spejles til alle opdelte paneler"
 
-#: rustconn/src/window/navigation_actions.rs:417
+#: rustconn/src/window/navigation_actions.rs:432
 msgid "Split Broadcast disabled — keystrokes go to the focused pane only"
 msgstr "Udsendelse deaktiveret — tastetryk går kun til det aktive panel"
 
@@ -19046,29 +19063,29 @@ msgid_plural "{} connections from the saved session no longer exist"
 msgstr[0] "{} forbindelse fra den gemte session findes ikke længere"
 msgstr[1] "{} forbindelser fra den gemte session findes ikke længere"
 
-#: rustconn/src/window/session_start.rs:227 rustconn/src/window/startup.rs:113
+#: rustconn/src/window/session_start.rs:229 rustconn/src/window/startup.rs:113
 msgid "Already running in an external window"
 msgstr "Kører allerede i et eksternt vindue"
 
-#: rustconn/src/window/session_start.rs:1131
-#: rustconn/src/window/session_start.rs:1144
+#: rustconn/src/window/session_start.rs:1135
+#: rustconn/src/window/session_start.rs:1148
 msgid "Pre-connect task failed: {}"
 msgstr "Opgave før forbindelse mislykkedes: {}"
 
-#: rustconn/src/window/session_start.rs:1175
+#: rustconn/src/window/session_start.rs:1179
 msgid "Port knock failed: {}"
 msgstr "Port knock mislykkedes: {}"
 
-#: rustconn/src/window/session_start.rs:1193
-#: rustconn/src/window/session_start.rs:1238
+#: rustconn/src/window/session_start.rs:1197
+#: rustconn/src/window/session_start.rs:1242
 msgid "SPA failed: {}"
 msgstr "SPA mislykkedes: {}"
 
-#: rustconn/src/window/session_start.rs:1278
+#: rustconn/src/window/session_start.rs:1282
 msgid "{} (via {})"
 msgstr "{} (via {})"
 
-#: rustconn/src/window/session_start.rs:1284
+#: rustconn/src/window/session_start.rs:1288
 msgid ""
 "This connection no longer goes where it did.\n"
 "\n"
@@ -19092,15 +19109,15 @@ msgstr ""
 "Hvis du ikke foretog denne ændring, så annullér — en forbindelse kan sende "
 "gemte legitimationsoplysninger til en anden maskine."
 
-#: rustconn/src/window/session_start.rs:1289
+#: rustconn/src/window/session_start.rs:1293
 msgid "Routing changed for “{}”"
 msgstr "Ruten er ændret for “{}”"
 
-#: rustconn/src/window/session_start.rs:1353
+#: rustconn/src/window/session_start.rs:1357
 msgid "Jump Host Unavailable for “{}”"
 msgstr "Spring-vært utilgængelig for “{}”"
 
-#: rustconn/src/window/session_start.rs:1358
+#: rustconn/src/window/session_start.rs:1362
 msgid "Connect Directly"
 msgstr "Forbind direkte"
 
@@ -19556,10 +19573,6 @@ msgstr "Eksportér forbindelser…"
 msgid "Compact Interface"
 msgstr "Kompakt grænseflade"
 
-#: rustconn/src/window/ui.rs:421
-msgid "Keyboard Passthrough"
-msgstr "Tastatur-passthrough"
-
 #: rustconn/src/window/wizard.rs:75 rustconn/src/window/wizard.rs:311
 msgid "Connection “{}” created"
 msgstr "Forbindelse “{}” oprettet"
@@ -19595,6 +19608,16 @@ msgstr "Forbindelsesstyring"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid ""
+#~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
+#~ "the session"
+#~ msgstr ""
+#~ "Ellers sender tastaturets passthrough alle genveje undtagen sin egen "
+#~ "kontakt til sessionen"
+
+#~ msgid "Ctrl+Q and F11 now go to the session"
+#~ msgstr "Ctrl+Q og F11 går nu til sessionen"
 
 #~ msgid "On: RustConn asks for the password when it starts"
 #~ msgstr "Til: RustConn beder om adgangskoden ved start"

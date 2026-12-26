@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 17:57+0200\n"
+"POT-Creation-Date: 2026-12-26 22:04+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Uzbek\n"
@@ -62,7 +62,7 @@ msgstr "Yopish"
 #: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/recording.rs:586
 #: rustconn/src/dialogs/script.rs:845
 #: rustconn/src/dialogs/settings/clients_tab.rs:511
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:196
 #: rustconn/src/dialogs/settings/mod.rs:649
 #: rustconn/src/dialogs/settings/mod.rs:1029
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
@@ -106,8 +106,8 @@ msgstr "Yopish"
 #: rustconn/src/window/remote_script.rs:545
 #: rustconn/src/window/remote_script.rs:746
 #: rustconn/src/window/remote_script.rs:1421
-#: rustconn/src/window/session_start.rs:1292
-#: rustconn/src/window/session_start.rs:1356
+#: rustconn/src/window/session_start.rs:1296
+#: rustconn/src/window/session_start.rs:1360
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
@@ -1642,7 +1642,7 @@ msgid "Enabled"
 msgstr "Yoqilgan"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:831
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:485
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:492
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "O'chirilgan"
@@ -9642,46 +9642,51 @@ msgid "Reset keybinding to default"
 msgstr "Tugma birikmasini standartga qaytarish"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
+#: rustconn/src/window/ui.rs:421
+msgid "Keyboard Passthrough"
+msgstr "Klaviatura oʻtkazish"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
 msgstr "Chiqish va Toʻliq ekran yorliqlarini klaviatura oʻtkazishida saqlash"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:159
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""
-"Otherwise keyboard passthrough sends every shortcut but its own toggle to "
-"the session"
+"When off, the Quit and Fullscreen shortcuts go to the session like every "
+"other shortcut"
 msgstr ""
-"Aks holda klaviatura oʻtkazishi oʻz almashtirgichidan tashqari barcha "
-"yorliqlarni seansga yuboradi"
+"O'chirilganda Chiqish va To'liq ekran yorliqlari boshqa yorliqlar kabi "
+"seansga yuboriladi"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:175
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:179
 msgid "Reset All to Defaults"
 msgstr "Hammasini standartga qaytarish"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:186
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
 msgid "Reset all shortcuts?"
 msgstr "Barcha tugmalar birikmasini tiklash kerakmi?"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:188
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:193
 msgid "All keyboard shortcuts will be restored to their defaults."
 msgstr "Barcha tugmalar birikmasi standart qiymatlarga tiklanadi."
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:192
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:197
 msgid "Reset All"
 msgstr "Hammasini tiklash"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:247
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:254
 msgid "Set Shortcut"
 msgstr "Yorliq belgilash"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:256
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:263
 msgid "Press the new shortcut"
 msgstr "Yangi yorliqni bosing"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:257
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:264
 msgid "Press Backspace to reset, or Escape to cancel"
 msgstr "Tiklash uchun Backspace, bekor qilish uchun Escape tugmasini bosing"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:320
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:327
 msgid "Conflicts with: {}"
 msgstr "Ziddiyat: {}"
 
@@ -10265,7 +10270,7 @@ msgid "The pass password store, encrypted with your GPG key"
 msgstr "pass parol ombori, GPG kalitingiz bilan shifrlangan"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:689
-#: rustconn/src/window/credentials.rs:413
+#: rustconn/src/window/credentials.rs:453
 msgid "Encrypted file"
 msgstr "Shifrlangan fayl"
 
@@ -10275,7 +10280,7 @@ msgstr ""
 "Bu kompyuterdagi fayl, shu mashinaga bog'langan kalit bilan shifrlangan"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:694
-#: rustconn/src/window/credentials.rs:417
+#: rustconn/src/window/credentials.rs:457
 msgid "Portable encrypted file"
 msgstr "Ko'chma shifrlangan fayl"
 
@@ -13585,7 +13590,8 @@ msgstr "Ulanmoqda…"
 msgid "Disconnect"
 msgstr "Uzish"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the
+#. connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Masofaviy ish stoli {}"
@@ -13613,12 +13619,14 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Oʻng Ctrl klaviatura va sichqoncha ushlashini boʻshatadi"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{} seansi - {} (ichki)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{} seansi - {} (tashqi oyna)"
@@ -16384,8 +16392,8 @@ msgid "Jump Host Unavailable"
 msgstr "Oʻtish xosti mavjud emas"
 
 #: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:892
-#: rustconn/src/window/session_start.rs:1293
-#: rustconn/src/window/session_start.rs:1359
+#: rustconn/src/window/session_start.rs:1297
+#: rustconn/src/window/session_start.rs:1363
 msgid "Connect Anyway"
 msgstr "Baribir ulanish"
 
@@ -16801,11 +16809,11 @@ msgstr "Bu ulanish uchun parol sozlanmagan"
 msgid "Could not retrieve password from secret backend"
 msgstr "Sir backendidan parolni olish imkoni bolmadi"
 
-#: rustconn/src/window/credentials.rs:490
+#: rustconn/src/window/credentials.rs:530
 msgid "Variable Not Saved"
 msgstr "O'zgaruvchi saqlanmadi"
 
-#: rustconn/src/window/credentials.rs:493
+#: rustconn/src/window/credentials.rs:533
 msgid ""
 "The value of variable “{}” could not be saved, so the connection was not "
 "started: {}. Check the secret backend in Settings, then connect again."
@@ -16813,7 +16821,7 @@ msgstr ""
 "«{}» o'zgaruvchisining qiymatini saqlab bo'lmadi, shuning uchun ulanish "
 "boshlanmadi: {}. Sozlamalarda sirlar backendini tekshiring va qayta ulaning."
 
-#: rustconn/src/window/credentials.rs:622
+#: rustconn/src/window/credentials.rs:662
 msgid "Vault entry not found for '{}'. You will be prompted for a password."
 msgstr "'{}' uchun ombor yozuvi topilmadi. Sizdan parol soʻraladi."
 
@@ -17554,20 +17562,29 @@ msgstr[0] ""
 msgid "Successfully exported {} connection(s). {} skipped."
 msgstr "{} ta ulanish muvaffaqiyatli eksport qilindi. {} tashlab yuborildi."
 
-#: rustconn/src/window/fullscreen_header.rs:121
+#: rustconn/src/window/fullscreen_header.rs:122
 msgid "Leave Fullscreen"
 msgstr "Toʻliq ekrandan chiqish"
 
-#: rustconn/src/window/fullscreen_header.rs:136
+#: rustconn/src/window/fullscreen_header.rs:137
 msgid "Minimize"
 msgstr "Kichraytirish"
 
-#: rustconn/src/window/fullscreen_header.rs:171
+#. Translators: {} is a key combination such as Shift+Ctrl+Backspace.
+#: rustconn/src/window/fullscreen_header.rs:185
+msgid ""
+"Move the pointer to the top edge to leave fullscreen, or press {} to turn "
+"keyboard passthrough off"
+msgstr ""
+"To'liq ekrandan chiqish uchun ko'rsatkichni yuqori chetga olib boring yoki "
+"klaviatura o'tkazishini o'chirish uchun {} tugmasini bosing"
+
+#: rustconn/src/window/fullscreen_header.rs:188
 msgid "Move the pointer to the top edge to leave fullscreen"
 msgstr "Toʻliq ekrandan chiqish uchun koʻrsatkichni yuqori chetga olib boring"
 
-#: rustconn/src/window/fullscreen_header.rs:229
-#: rustconn/src/window/fullscreen_header.rs:231
+#: rustconn/src/window/fullscreen_header.rs:247
+#: rustconn/src/window/fullscreen_header.rs:249
 msgid "Keep Header Bar Visible"
 msgstr "Sarlavha panelini koʻrinadigan qoldirish"
 
@@ -17856,29 +17873,29 @@ msgstr ""
 msgid "Cloud sync failed for '{}': {}"
 msgstr "'{}' uchun bulutli sinxronlash muvaffaqiyatsiz tugadi: {}"
 
-#: rustconn/src/window/navigation_actions.rs:23
-msgid "Ctrl+Q and F11 now go to the session"
-msgstr "Ctrl+Q va F11 endi seansga yuboriladi"
-
 #: rustconn/src/window/navigation_actions.rs:35
+msgid "Quit and Fullscreen shortcuts now go to the session"
+msgstr "Chiqish va To'liq ekran yorliqlari endi seansga yuboriladi"
+
+#: rustconn/src/window/navigation_actions.rs:50
 msgid "Keep in RustConn"
 msgstr "RustConn’da saqlash"
 
-#: rustconn/src/window/navigation_actions.rs:304
+#: rustconn/src/window/navigation_actions.rs:319
 msgid "Keyboard passthrough enabled — shortcuts disabled"
 msgstr "Klaviatura o'tkazishi yoqildi — yorliqlar o'chirildi"
 
-#: rustconn/src/window/navigation_actions.rs:306
+#: rustconn/src/window/navigation_actions.rs:321
 msgid "Keyboard passthrough disabled — shortcuts restored"
 msgstr "Klaviatura o'tkazishi o'chirildi — yorliqlar tiklandi"
 
-#: rustconn/src/window/navigation_actions.rs:413
+#: rustconn/src/window/navigation_actions.rs:428
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
 msgstr ""
 "Translyatsiya yoqildi — tugma bosishlari barcha bo‘lingan panellarga "
 "ko‘chiriladi"
 
-#: rustconn/src/window/navigation_actions.rs:417
+#: rustconn/src/window/navigation_actions.rs:432
 msgid "Split Broadcast disabled — keystrokes go to the focused pane only"
 msgstr "Translyatsiya o‘chirildi — tugma bosishlari faqat faol panelga boradi"
 
@@ -19124,29 +19141,29 @@ msgid "{} connection from the saved session no longer exists"
 msgid_plural "{} connections from the saved session no longer exist"
 msgstr[0] "Saqlangan seansdagi {} ulanish endi mavjud emas"
 
-#: rustconn/src/window/session_start.rs:227 rustconn/src/window/startup.rs:113
+#: rustconn/src/window/session_start.rs:229 rustconn/src/window/startup.rs:113
 msgid "Already running in an external window"
 msgstr "Allaqachon tashqi oynada ishlamoqda"
 
-#: rustconn/src/window/session_start.rs:1131
-#: rustconn/src/window/session_start.rs:1144
+#: rustconn/src/window/session_start.rs:1135
+#: rustconn/src/window/session_start.rs:1148
 msgid "Pre-connect task failed: {}"
 msgstr "Ulanish oldidan vazifa bajarilmadi: {}"
 
-#: rustconn/src/window/session_start.rs:1175
+#: rustconn/src/window/session_start.rs:1179
 msgid "Port knock failed: {}"
 msgstr "Port knock amalga oshmadi: {}"
 
-#: rustconn/src/window/session_start.rs:1193
-#: rustconn/src/window/session_start.rs:1238
+#: rustconn/src/window/session_start.rs:1197
+#: rustconn/src/window/session_start.rs:1242
 msgid "SPA failed: {}"
 msgstr "SPA amalga oshmadi: {}"
 
-#: rustconn/src/window/session_start.rs:1278
+#: rustconn/src/window/session_start.rs:1282
 msgid "{} (via {})"
 msgstr "{} ({} orqali)"
 
-#: rustconn/src/window/session_start.rs:1284
+#: rustconn/src/window/session_start.rs:1288
 msgid ""
 "This connection no longer goes where it did.\n"
 "\n"
@@ -19170,15 +19187,15 @@ msgstr ""
 "Agar bu o‘zgarishni siz qilmagan bo‘lsangiz, bekor qiling — ulanish "
 "saqlangan hisob ma’lumotlarini boshqa mashinaga yuborishi mumkin."
 
-#: rustconn/src/window/session_start.rs:1289
+#: rustconn/src/window/session_start.rs:1293
 msgid "Routing changed for “{}”"
 msgstr "«{}» uchun marshrut o‘zgardi"
 
-#: rustconn/src/window/session_start.rs:1353
+#: rustconn/src/window/session_start.rs:1357
 msgid "Jump Host Unavailable for “{}”"
 msgstr "«{}» uchun oʻtish xosti mavjud emas"
 
-#: rustconn/src/window/session_start.rs:1358
+#: rustconn/src/window/session_start.rs:1362
 msgid "Connect Directly"
 msgstr "Toʻgʻridan-toʻgʻri ulanish"
 
@@ -19637,10 +19654,6 @@ msgstr "Ulanishlarni eksport qilish…"
 msgid "Compact Interface"
 msgstr "Ixcham interfeys"
 
-#: rustconn/src/window/ui.rs:421
-msgid "Keyboard Passthrough"
-msgstr "Klaviatura oʻtkazish"
-
 #: rustconn/src/window/wizard.rs:75 rustconn/src/window/wizard.rs:311
 msgid "Connection “{}” created"
 msgstr "“{}” ulanishi yaratildi"
@@ -19676,6 +19689,16 @@ msgstr "Ulanishlar menejeri"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;ulanish;terminal;masofaviy;kubernetes;k8s;serial;sftp;"
+
+#~ msgid ""
+#~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
+#~ "the session"
+#~ msgstr ""
+#~ "Aks holda klaviatura oʻtkazishi oʻz almashtirgichidan tashqari barcha "
+#~ "yorliqlarni seansga yuboradi"
+
+#~ msgid "Ctrl+Q and F11 now go to the session"
+#~ msgstr "Ctrl+Q va F11 endi seansga yuboriladi"
 
 #~ msgid "On: RustConn asks for the password when it starts"
 #~ msgstr "Yoqilgan: RustConn ishga tushganda parol so'raydi"

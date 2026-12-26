@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 17:57+0200\n"
+"POT-Creation-Date: 2026-12-26 22:04+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Polish\n"
@@ -63,7 +63,7 @@ msgstr "Zamknij"
 #: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/recording.rs:586
 #: rustconn/src/dialogs/script.rs:845
 #: rustconn/src/dialogs/settings/clients_tab.rs:511
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:196
 #: rustconn/src/dialogs/settings/mod.rs:649
 #: rustconn/src/dialogs/settings/mod.rs:1029
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
@@ -107,8 +107,8 @@ msgstr "Zamknij"
 #: rustconn/src/window/remote_script.rs:545
 #: rustconn/src/window/remote_script.rs:746
 #: rustconn/src/window/remote_script.rs:1421
-#: rustconn/src/window/session_start.rs:1292
-#: rustconn/src/window/session_start.rs:1356
+#: rustconn/src/window/session_start.rs:1296
+#: rustconn/src/window/session_start.rs:1360
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
@@ -1645,7 +1645,7 @@ msgid "Enabled"
 msgstr "Włączono"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:831
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:485
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:492
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "Wyłączony"
@@ -9617,47 +9617,52 @@ msgid "Reset keybinding to default"
 msgstr "Przywróć domyślny skrót klawiszowy"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
+#: rustconn/src/window/ui.rs:421
+msgid "Keyboard Passthrough"
+msgstr "Przekazywanie klawiatury"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:160
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
 msgstr "Zachowaj skróty Zakończ i Pełny ekran w przekazywaniu klawiatury"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:159
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:162
 msgid ""
-"Otherwise keyboard passthrough sends every shortcut but its own toggle to "
-"the session"
+"When off, the Quit and Fullscreen shortcuts go to the session like every "
+"other shortcut"
 msgstr ""
-"W przeciwnym razie przekazywanie klawiatury wysyła do sesji wszystkie skróty "
-"poza własnym przełącznikiem"
+"Gdy wyłączone, skróty Zakończ i Pełny ekran trafiają do sesji jak każdy inny "
+"skrót"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:175
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:179
 msgid "Reset All to Defaults"
 msgstr "Przywróć wszystkie domyślne"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:186
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
 msgid "Reset all shortcuts?"
 msgstr "Zresetować wszystkie skróty?"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:188
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:193
 msgid "All keyboard shortcuts will be restored to their defaults."
 msgstr ""
 "Wszystkie skróty klawiaturowe zostaną przywrócone do wartości domyślnych."
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:192
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:197
 msgid "Reset All"
 msgstr "Resetuj wszystko"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:247
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:254
 msgid "Set Shortcut"
 msgstr "Ustaw skrót"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:256
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:263
 msgid "Press the new shortcut"
 msgstr "Naciśnij nowy skrót"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:257
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:264
 msgid "Press Backspace to reset, or Escape to cancel"
 msgstr "Naciśnij Backspace, aby zresetować, lub Escape, aby anulować"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:320
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:327
 msgid "Conflicts with: {}"
 msgstr "Konflikt z: {}"
 
@@ -10242,7 +10247,7 @@ msgid "The pass password store, encrypted with your GPG key"
 msgstr "Magazyn haseł pass, zaszyfrowany twoim kluczem GPG"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:689
-#: rustconn/src/window/credentials.rs:413
+#: rustconn/src/window/credentials.rs:453
 msgid "Encrypted file"
 msgstr "Zaszyfrowany plik"
 
@@ -10251,7 +10256,7 @@ msgid "A file on this computer, encrypted with a key tied to this machine"
 msgstr "Plik na tym komputerze, zaszyfrowany kluczem powiązanym z tą maszyną"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:694
-#: rustconn/src/window/credentials.rs:417
+#: rustconn/src/window/credentials.rs:457
 msgid "Portable encrypted file"
 msgstr "Przenośny plik zaszyfrowany"
 
@@ -13555,7 +13560,8 @@ msgstr "Łączenie…"
 msgid "Disconnect"
 msgstr "Rozłącz"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the
+#. connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Pulpit zdalny {}"
@@ -13583,12 +13589,14 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Prawy Ctrl zwalnia przechwytywanie klawiatury i myszy"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "Sesja {} - {} (osadzona)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "Sesja {} - {} (zewnętrzne okno)"
@@ -16359,8 +16367,8 @@ msgid "Jump Host Unavailable"
 msgstr "Host pośredniczący niedostępny"
 
 #: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:892
-#: rustconn/src/window/session_start.rs:1293
-#: rustconn/src/window/session_start.rs:1359
+#: rustconn/src/window/session_start.rs:1297
+#: rustconn/src/window/session_start.rs:1363
 msgid "Connect Anyway"
 msgstr "Połącz mimo to"
 
@@ -16778,11 +16786,11 @@ msgstr "Brak skonfigurowanego hasła dla tego połączenia"
 msgid "Could not retrieve password from secret backend"
 msgstr "Nie udało się pobrać hasła z backendu sekretów"
 
-#: rustconn/src/window/credentials.rs:490
+#: rustconn/src/window/credentials.rs:530
 msgid "Variable Not Saved"
 msgstr "Zmienna nie została zapisana"
 
-#: rustconn/src/window/credentials.rs:493
+#: rustconn/src/window/credentials.rs:533
 msgid ""
 "The value of variable “{}” could not be saved, so the connection was not "
 "started: {}. Check the secret backend in Settings, then connect again."
@@ -16791,7 +16799,7 @@ msgstr ""
 "uruchomione: {}. Sprawdź zaplecze sekretów w Ustawieniach i połącz się "
 "ponownie."
 
-#: rustconn/src/window/credentials.rs:622
+#: rustconn/src/window/credentials.rs:662
 msgid "Vault entry not found for '{}'. You will be prompted for a password."
 msgstr "Nie znaleziono wpisu w sejfie dla '{}'. Zostaniesz poproszony o hasło."
 
@@ -17539,20 +17547,29 @@ msgstr[2] ""
 msgid "Successfully exported {} connection(s). {} skipped."
 msgstr "Pomyślnie wyeksportowano {} połączeń. {} pominięto."
 
-#: rustconn/src/window/fullscreen_header.rs:121
+#: rustconn/src/window/fullscreen_header.rs:122
 msgid "Leave Fullscreen"
 msgstr "Opuść pełny ekran"
 
-#: rustconn/src/window/fullscreen_header.rs:136
+#: rustconn/src/window/fullscreen_header.rs:137
 msgid "Minimize"
 msgstr "Minimalizuj"
 
-#: rustconn/src/window/fullscreen_header.rs:171
+#. Translators: {} is a key combination such as Shift+Ctrl+Backspace.
+#: rustconn/src/window/fullscreen_header.rs:185
+msgid ""
+"Move the pointer to the top edge to leave fullscreen, or press {} to turn "
+"keyboard passthrough off"
+msgstr ""
+"Przesuń wskaźnik do górnej krawędzi, aby opuścić pełny ekran, albo naciśnij "
+"{}, aby wyłączyć przekazywanie klawiatury"
+
+#: rustconn/src/window/fullscreen_header.rs:188
 msgid "Move the pointer to the top edge to leave fullscreen"
 msgstr "Przesuń wskaźnik do górnej krawędzi, aby opuścić pełny ekran"
 
-#: rustconn/src/window/fullscreen_header.rs:229
-#: rustconn/src/window/fullscreen_header.rs:231
+#: rustconn/src/window/fullscreen_header.rs:247
+#: rustconn/src/window/fullscreen_header.rs:249
 msgid "Keep Header Bar Visible"
 msgstr "Zachowaj widoczny pasek nagłówka"
 
@@ -17845,29 +17862,29 @@ msgstr ""
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Synchronizacja w chmurze nie powiodła się dla „{}”: {}"
 
-#: rustconn/src/window/navigation_actions.rs:23
-msgid "Ctrl+Q and F11 now go to the session"
-msgstr "Ctrl+Q i F11 trafiają teraz do sesji"
-
 #: rustconn/src/window/navigation_actions.rs:35
+msgid "Quit and Fullscreen shortcuts now go to the session"
+msgstr "Skróty Zakończ i Pełny ekran trafiają teraz do sesji"
+
+#: rustconn/src/window/navigation_actions.rs:50
 msgid "Keep in RustConn"
 msgstr "Zachowaj w RustConn"
 
-#: rustconn/src/window/navigation_actions.rs:304
+#: rustconn/src/window/navigation_actions.rs:319
 msgid "Keyboard passthrough enabled — shortcuts disabled"
 msgstr "Przekazywanie klawiatury włączone — skróty wyłączone"
 
-#: rustconn/src/window/navigation_actions.rs:306
+#: rustconn/src/window/navigation_actions.rs:321
 msgid "Keyboard passthrough disabled — shortcuts restored"
 msgstr "Przekazywanie klawiatury wyłączone — skróty przywrócone"
 
-#: rustconn/src/window/navigation_actions.rs:413
+#: rustconn/src/window/navigation_actions.rs:428
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
 msgstr ""
 "Rozgłaszanie włączone — naciśnięcia klawiszy są powielane do wszystkich "
 "podzielonych paneli"
 
-#: rustconn/src/window/navigation_actions.rs:417
+#: rustconn/src/window/navigation_actions.rs:432
 msgid "Split Broadcast disabled — keystrokes go to the focused pane only"
 msgstr ""
 "Rozgłaszanie wyłączone — naciśnięcia klawiszy trafiają tylko do aktywnego "
@@ -19128,29 +19145,29 @@ msgstr[0] "{} połączenie z zapisanej sesji już nie istnieje"
 msgstr[1] "{} połączenia z zapisanej sesji już nie istnieją"
 msgstr[2] "{} połączeń z zapisanej sesji już nie istnieje"
 
-#: rustconn/src/window/session_start.rs:227 rustconn/src/window/startup.rs:113
+#: rustconn/src/window/session_start.rs:229 rustconn/src/window/startup.rs:113
 msgid "Already running in an external window"
 msgstr "Już działa w oknie zewnętrznym"
 
-#: rustconn/src/window/session_start.rs:1131
-#: rustconn/src/window/session_start.rs:1144
+#: rustconn/src/window/session_start.rs:1135
+#: rustconn/src/window/session_start.rs:1148
 msgid "Pre-connect task failed: {}"
 msgstr "Zadanie przed połączeniem nie powiodło się: {}"
 
-#: rustconn/src/window/session_start.rs:1175
+#: rustconn/src/window/session_start.rs:1179
 msgid "Port knock failed: {}"
 msgstr "Pukanie do portów nie powiodło się: {}"
 
-#: rustconn/src/window/session_start.rs:1193
-#: rustconn/src/window/session_start.rs:1238
+#: rustconn/src/window/session_start.rs:1197
+#: rustconn/src/window/session_start.rs:1242
 msgid "SPA failed: {}"
 msgstr "SPA nie powiodło się: {}"
 
-#: rustconn/src/window/session_start.rs:1278
+#: rustconn/src/window/session_start.rs:1282
 msgid "{} (via {})"
 msgstr "{} (przez {})"
 
-#: rustconn/src/window/session_start.rs:1284
+#: rustconn/src/window/session_start.rs:1288
 msgid ""
 "This connection no longer goes where it did.\n"
 "\n"
@@ -19174,15 +19191,15 @@ msgstr ""
 "Jeśli nie wprowadzono tej zmiany, anuluj — połączenie może wysłać zapisane "
 "poświadczenia na inny komputer."
 
-#: rustconn/src/window/session_start.rs:1289
+#: rustconn/src/window/session_start.rs:1293
 msgid "Routing changed for “{}”"
 msgstr "Zmieniła się trasa dla „{}”"
 
-#: rustconn/src/window/session_start.rs:1353
+#: rustconn/src/window/session_start.rs:1357
 msgid "Jump Host Unavailable for “{}”"
 msgstr "Host pośredniczący niedostępny dla „{}”"
 
-#: rustconn/src/window/session_start.rs:1358
+#: rustconn/src/window/session_start.rs:1362
 msgid "Connect Directly"
 msgstr "Połącz bezpośrednio"
 
@@ -19639,10 +19656,6 @@ msgstr "Eksportuj połączenia…"
 msgid "Compact Interface"
 msgstr "Kompaktowy interfejs"
 
-#: rustconn/src/window/ui.rs:421
-msgid "Keyboard Passthrough"
-msgstr "Przekazywanie klawiatury"
-
 #: rustconn/src/window/wizard.rs:75 rustconn/src/window/wizard.rs:311
 msgid "Connection “{}” created"
 msgstr "Połączenie “{}” utworzone"
@@ -19678,6 +19691,16 @@ msgstr "Menedżer połączeń"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;połączenie;terminal;zdalny;kubernetes;k8s;serial;sftp;"
+
+#~ msgid ""
+#~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
+#~ "the session"
+#~ msgstr ""
+#~ "W przeciwnym razie przekazywanie klawiatury wysyła do sesji wszystkie "
+#~ "skróty poza własnym przełącznikiem"
+
+#~ msgid "Ctrl+Q and F11 now go to the session"
+#~ msgstr "Ctrl+Q i F11 trafiają teraz do sesji"
 
 #~ msgid "On: RustConn asks for the password when it starts"
 #~ msgstr "Włączona: RustConn pyta o hasło przy uruchomieniu"
