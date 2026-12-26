@@ -469,6 +469,7 @@ pub(super) fn cmd_import(
             .map(|_| ())?;
     }
 
+    back_up_before_update(&config_manager, updated)?;
     let loaded_connections =
         loaded_connections.save_and_keep(&config_manager, &existing_connections)?;
     loaded_groups.save(&config_manager, &existing_groups)?;
@@ -546,6 +547,26 @@ fn exact_match(matches: &[PreviewConnection], id: Uuid) -> Option<Uuid> {
         .iter()
         .find(|entry| entry.connection.id == id && entry.kind == PreviewKind::ExactDuplicate)
         .and_then(|entry| entry.existing_id)
+}
+
+/// Keeps a copy of `connections.toml` before the first `--update` rewrites it, so a
+/// wrong update can be undone by hand. A copy that already exists is the older
+/// state and is kept as it is.
+fn back_up_before_update(
+    config_manager: &rustconn_core::config::ConfigManager,
+    updated: usize,
+) -> Result<(), CliError> {
+    if updated == 0 {
+        return Ok(());
+    }
+    let backup = config_manager
+        .backup_connections_file("pre-import-update")
+        .map_err(|e| CliError::Config(format!("Failed to back up the connections: {e}")))?;
+    println!(
+        "  Copy of the connections before the update: {}",
+        backup.display()
+    );
+    Ok(())
 }
 
 /// Updates the connections of `saved` that `matches` holds, prints each change and
@@ -1127,6 +1148,7 @@ fn cmd_import_auto(
         }
     } else {
         ask_until_stored(&mut existing_connections[initial_count..], &credentials);
+        back_up_before_update(&config_manager, updated)?;
         let loaded_connections =
             loaded_connections.save_and_keep(&config_manager, &existing_connections)?;
         loaded_groups.save(&config_manager, &existing_groups)?;
