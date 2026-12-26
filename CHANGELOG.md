@@ -5,6 +5,18 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.1] - Unreleased
+
+### Fixed
+
+- **Ctrl+D closes the Welcome tab** - Ctrl+D closed an ended or failed session and a connection failure tab, but did nothing on the Welcome tab, whose close button worked. It now closes it the same way, so the last tab is replaced by a new Welcome tab as with the button, and a key held down does not repeat it. A running session still gets the key as end of input ([#635](https://github.com/totoshko88/RustConn/issues/635)). (`rustconn/src/terminal/ctrl_d_close.rs`) Requested by @KFERMercer.
+- **Scripts keep quoted `#` signs and empty arguments** - `print "Step # 1"` was cut at the `#` as if a comment started there, and an empty argument such as the one in `ask "Name" default "" name` disappeared, so the next word took its place. An empty required argument is now refused with `missing argument`. (`rustconn-core/src/automation/script.rs`) Contributed by @roms2000 ([PR #624](https://github.com/totoshko88/RustConn/pull/624)).
+- **`expect` and `readline` read the session output as it is** - a non-ASCII character split between two reads became two replacement characters, so an `expect` with that character timed out now and then, and `readline` left the carriage return at the end of its variable, which made `if_goto` comparisons fail and `run` refuse the value as a control character. (`rustconn-core/src/automation/script.rs`) Contributed by @roms2000 ([PR #624](https://github.com/totoshko88/RustConn/pull/624)).
+
+### Changed
+
+- **CI actions** - `taiki-e/install-action` 2.91.7 and `softprops/action-gh-release` 3.1.0.
+
 ## [0.30.0] - 2026-12-26
 
 ### Added
