@@ -285,6 +285,12 @@ impl FlatpakComponentsDialog {
             .subtitle(component.description)
             .build();
 
+        // Badge, size and status share one stacked suffix: three side-by-side
+        // labels left no room for the title in a 360 px dialog.
+        let info_box = GtkBox::new(Orientation::Vertical, 2);
+        info_box.set_valign(Align::Center);
+        info_box.set_halign(Align::End);
+
         // Installed without a hash check: say so, in words and not only in colour.
         if rustconn_core::protocol::is_unverified(component) {
             let tooltip = if component.install_method == InstallMethod::Gem {
@@ -297,7 +303,8 @@ impl FlatpakComponentsDialog {
                 .css_classes(["warning", "caption"])
                 .tooltip_text(tooltip)
                 .build();
-            row.add_suffix(&badge);
+            badge.set_halign(Align::End);
+            info_box.append(&badge);
         }
 
         // Size hint label
@@ -305,7 +312,8 @@ impl FlatpakComponentsDialog {
             .label(component.size_hint)
             .css_classes(["dim-label"])
             .build();
-        row.add_suffix(&size_label);
+        size_label.set_halign(Align::End);
+        info_box.append(&size_label);
 
         // Status label — show version when installed and available
         let installed_text = if is_installed {
@@ -325,7 +333,9 @@ impl FlatpakComponentsDialog {
                 vec![]
             })
             .build();
-        row.add_suffix(&status_label);
+        status_label.set_halign(Align::End);
+        info_box.append(&status_label);
+        row.add_suffix(&info_box);
 
         // Spinner (hidden by default)
         let spinner = Spinner::builder()

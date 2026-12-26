@@ -4,10 +4,8 @@ bit-vec
 bitflags
 block-buffer
 cipher
-const-oid
 cpufeatures
 crypto-common
-der
 digest
 dirs
 getrandom
@@ -17,17 +15,13 @@ jni-sys
 md-5
 miniz_oxide
 num-derive
-pkcs1
-pkcs8
 quick-error
 r-efi
 rand
 rand_chacha
 rand_core
-reqwest
 sha1
 sha2
-spki
 syn
 synstructure
 system-deps
@@ -39,5 +33,3 @@ windows-registry
 windows-result
 windows-strings
 windows-sys
-zbus
-zbus_macros

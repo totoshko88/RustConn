@@ -7,6 +7,10 @@
 //! (secrets cleared from the clipboard after 30 seconds, user name and
 //! password resolved from the secret backend) are not repeated here.
 //!
+//! Above the copyable fields sits a summary of what the connection is and how
+//! it connects (description, group, tags, credential source, route, last
+//! connected) and the actions Connect, Diagnose, Edit and Copy Address.
+//!
 //! The rows are rebuilt each time the popover opens, for the connection the
 //! window's "active connection" closure names: the selected tab, the focused
 //! pane of a split, or a detached window's session.
@@ -21,9 +25,10 @@ use uuid::Uuid;
 
 use super::copy_field_actions::{COPY_FIELD_ACTION, ConnectionDetails, DetailRow};
 use crate::i18n::i18n;
+use rustconn_core::connection::CopyField;
 
 /// Narrowest the row list gets, so short values do not make a thin popover.
-const MIN_LIST_WIDTH: i32 = 320;
+const MIN_LIST_WIDTH: i32 = 240;
 /// Widest the row list gets; a longer value (an SSH command, a URL) wraps.
 const MAX_LIST_WIDTH: i32 = 420;
 /// Tallest the row list gets before it scrolls. The HIG keeps a popover to
@@ -102,6 +107,9 @@ fn popover_content(details: Option<&ConnectionDetails>) -> gtk4::Widget {
     heading.append(&protocol);
     content.append(&heading);
 
+    content.append(&summary_group(details));
+    content.append(&action_bar(details.id));
+
     if details.rows.is_empty() {
         return content.upcast();
     }
@@ -137,6 +145,102 @@ fn popover_content(details: Option<&ConnectionDetails>) -> gtk4::Widget {
         .build();
     content.append(&scrolled);
     content.upcast()
+}
+
+/// What the connection is and how it connects. Read-only rows without a copy
+/// button: the secret itself is never here, only where it comes from.
+///
+/// The environment of the connection (plan 3.2) gets its row here, after the
+/// group.
+fn summary_group(details: &ConnectionDetails) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::new();
+    let add = |title: String, value: &str| {
+        let row = adw::ActionRow::new();
+        row.set_use_markup(false);
+        row.set_title(&title);
+        row.set_subtitle(value);
+        row.set_subtitle_selectable(true);
+        group.add(&row);
+    };
+    if let Some(description) = &details.description {
+        add(i18n("Description"), description);
+    }
+    if let Some(path) = &details.group_path {
+        add(i18n("Group"), path);
+    }
+    if !details.tags.is_empty() {
+        add(i18n("Tags"), &details.tags.join(", "));
+    }
+    if let Some(environment) = &details.environment {
+        add(i18n("Environment"), environment);
+    }
+    add(i18n("Credentials"), &details.credential_source);
+    add(
+        i18n("Route"),
+        &details.route.clone().unwrap_or_else(|| i18n("Direct")),
+    );
+    add(
+        i18n("Last connected"),
+        &details
+            .last_connected
+            .and_then(|t| gtk4::glib::DateTime::from_unix_local(t).ok())
+            .and_then(|d| d.format("%x %X").ok())
+            .map_or_else(|| i18n("Never"), Into::into),
+    );
+    group
+}
+
+/// Connect, Diagnose, Edit and Copy Address. A flow box, so the four buttons
+/// wrap in a 360 px window instead of widening the popover.
+fn action_bar(id: Uuid) -> gtk4::FlowBox {
+    let bar = gtk4::FlowBox::new();
+    bar.set_selection_mode(gtk4::SelectionMode::None);
+    bar.set_homogeneous(false);
+    bar.set_max_children_per_line(4);
+    bar.set_column_spacing(6);
+    bar.set_row_spacing(6);
+    let id = id.to_string();
+    let entries = [
+        (i18n("Connect"), "win.connect-to", id.clone(), true),
+        (
+            i18n("Diagnose…"),
+            "win.diagnose-connection",
+            id.clone(),
+            false,
+        ),
+        (
+            i18n("Edit…"),
+            "win.edit-connection-by-id",
+            id.clone(),
+            false,
+        ),
+        (
+            i18n("Copy Address"),
+            &format!("win.{COPY_FIELD_ACTION}"),
+            format!("{id}|{}", CopyField::Address.key()),
+            false,
+        ),
+    ];
+    for (label, action, target, suggested) in entries {
+        let button = gtk4::Button::with_label(&label);
+        button.set_action_name(Some(action));
+        button.set_action_target_value(Some(&target.to_variant()));
+        if suggested {
+            button.add_css_class("suggested-action");
+        }
+        // The action runs first; the popover then gets out of the way.
+        button.connect_clicked(|button| {
+            if let Some(popover) = button
+                .ancestor(gtk4::Popover::static_type())
+                .and_then(|w| w.downcast::<gtk4::Popover>().ok())
+            {
+                popover.popdown();
+            }
+        });
+        bar.insert(&button, -1);
+    }
+    crate::dialogs::widgets::make_flow_box_layout_only(&bar);
+    bar
 }
 
 /// One field: its name, its value when it may be shown, and a copy button

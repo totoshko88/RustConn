@@ -77,6 +77,10 @@ pub enum ConfigError {
         "Settings are not saved until RustConn is restarted, because a restored backup must not be overwritten"
     )]
     RestoredPendingRestart,
+
+    /// The configuration is encrypted and this process does not have its key
+    #[error("The configuration is encrypted: {0}")]
+    Locked(String),
 }
 
 /// Errors related to protocol operations (SSH, RDP, VNC)

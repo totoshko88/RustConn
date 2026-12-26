@@ -28,7 +28,6 @@
 //! `wait`, which the user uncomments by hand.
 
 use std::cell::Cell;
-use std::path::PathBuf;
 
 use rustconn_core::automation::{StepRecorder, render_script};
 
@@ -45,8 +44,9 @@ thread_local! {
 
 /// Whether the current thread is inside an automated send.
 ///
-/// Read by the recorder's `commit` callback; `true` means the bytes belong to
-/// RustConn, not to the user.
+/// Read by the recorder's `commit` callback and by both Broadcast `commit`
+/// handlers (split and Tab Broadcast); `true` means the bytes belong to
+/// RustConn, not to the user, so they are neither recorded nor mirrored.
 pub(crate) fn in_automated_send() -> bool {
     AUTOMATED_SEND_DEPTH.get() > 0
 }

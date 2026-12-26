@@ -472,6 +472,18 @@ impl TerminalNotebook {
         let Some(titles) = chrome.session_titles(session_id) else {
             return;
         };
+        // A production terminal always confirms a multi-line paste; the paste
+        // guard reads this class (`environment_ui::PRODUCTION_CSS_CLASS`).
+        let terminal = chrome.terminals.borrow().get(&session_id).cloned();
+        if let Some(terminal) = terminal {
+            match titles.production {
+                Some(true) => terminal.add_css_class(crate::environment_ui::PRODUCTION_CSS_CLASS),
+                Some(false) => {
+                    terminal.remove_css_class(crate::environment_ui::PRODUCTION_CSS_CLASS);
+                }
+                None => {}
+            }
+        }
         // Cloned out so no map borrow is held across the GTK setters, which
         // emit `notify` — the window title follows the tab title from there.
         let page = chrome.sessions.borrow().get(&session_id).cloned();
@@ -528,6 +540,16 @@ impl TerminalNotebook {
         self.tab_chrome()
             .session_titles(session_id)
             .map(|titles| titles.tab)
+    }
+
+    /// The short environment word (`PROD`) of a session's connection, `None`
+    /// when it has none or the session has no saved connection. A split pane's
+    /// header puts it in front of the pane name.
+    #[must_use]
+    pub fn session_environment_badge(&self, session_id: Uuid) -> Option<String> {
+        let connection_id = self.session_info.borrow().get(&session_id)?.connection_id;
+        let provider = self.tab_title_context.borrow().clone()?;
+        provider(connection_id)?.environment
     }
 
     /// The name of the session a tab is named after — for a split tab its

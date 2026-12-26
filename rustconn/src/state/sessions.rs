@@ -89,10 +89,9 @@ impl AppState {
     }
 
     /// Saves clusters to disk
-    fn save_clusters(&self) -> Result<(), String> {
-        let clusters = self.cluster_manager.clusters_to_vec();
-        self.config_manager
-            .save_clusters(&clusters)
+    fn save_clusters(&mut self) -> Result<(), String> {
+        self.cluster_manager
+            .save(&self.config_manager)
             .map_err(|e| format!("Failed to save clusters: {e}"))
     }
 

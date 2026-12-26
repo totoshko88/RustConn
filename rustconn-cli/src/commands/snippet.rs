@@ -9,7 +9,7 @@ use rustconn_core::snippet::SnippetManager;
 use crate::cli::{OutputFormat, SnippetCommands};
 use crate::error::CliError;
 use crate::format::escape_csv_field;
-use crate::util::{Confirmation, confirm_on_terminal, create_config_manager};
+use crate::util::{Confirmation, confirm_on_terminal, create_config_manager, truncate};
 
 /// Snippet command handler
 ///
@@ -133,11 +133,7 @@ fn print_snippet_table(snippets: &[&Snippet]) {
 
     for snippet in snippets {
         let category = snippet.category.as_deref().unwrap_or("-");
-        let command = if snippet.command.len() > 40 {
-            format!("{}...", &snippet.command[..37])
-        } else {
-            snippet.command.clone()
-        };
+        let command = truncate(&snippet.command, 40, "...");
         println!(
             "{:<name_width$}  {:<cat_width$}  {command}",
             snippet.name, category

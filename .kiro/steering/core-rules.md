@@ -57,6 +57,11 @@ needed for check/clippy). New FFI gets its own `rustconn-*-sys` crate.
 - Stage from `target/.kiro-session-edits` only. If the journal overlaps changes
   the agent did not make — the checkout is shared with the IDE and a second
   session — stop and ask.
+- The journal is one file per checkout, not per session: parallel workflow
+  steps, sub-agents and other sessions append to it, and a new session there
+  truncates it. It can list another session's files or miss your earlier ones,
+  so check it against `git status` before staging. A git worktree has its own.
+  Detail: `hooks-map.md`, `edit-journal`.
 - Run the quality gate once for the whole change, before the commit; delegate it
   to `rust-quality-check` ("Run scripts/verify.sh --tests") rather than running
   it in the main context. Single-file validation: `getDiagnostics` where present.

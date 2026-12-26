@@ -332,7 +332,10 @@ impl GroupMergeEngine {
             let rel = relative_path(&remote_group.path, remote_root);
             let parent = layout.target(parent_relative_path(rel, &remote_group.name));
             let same_parent = parent == Target::Existing(local.parent_id.unwrap_or(root_id));
-            if local.name != remote_group.name || !same_parent {
+            if local.name != remote_group.name
+                || !same_parent
+                || local.environment != remote_group.environment
+            {
                 result
                     .groups_to_update
                     .push((local.id, remote_group.clone()));
@@ -654,6 +657,7 @@ mod tests {
             highlight_rules: Vec::new(),
             monitoring_config: None,
             offer_as_jump_host: true,
+            environment: crate::models::Environment::Inherit,
             updated_at: Utc::now(),
         }
     }
@@ -671,6 +675,7 @@ mod tests {
             ssh_auth_method: None,
             ssh_proxy_jump: None,
             offer_as_jump_host: None,
+            environment: crate::models::Environment::Inherit,
         }
     }
 

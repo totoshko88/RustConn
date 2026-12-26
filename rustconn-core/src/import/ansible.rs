@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use uuid::Uuid;
 
+use super::normalize::split_words;
 use super::traits::{ImportResult, ImportSource, SkippedEntry, read_import_file};
 use crate::error::ImportError;
 use crate::models::{Connection, ConnectionGroup, ProtocolConfig, SshConfig};
@@ -51,10 +52,12 @@ impl AnsibleInventoryImporter {
     #[must_use]
     pub fn parse_ini_inventory(&self, content: &str, source_path: &str) -> ImportResult {
         let mut result = ImportResult::new();
-        let mut current_group: Option<(String, Uuid)> = None;
-        let mut group_vars: HashMap<String, HashMap<String, String>> = HashMap::new();
-        let mut in_vars_section = false;
-        let mut vars_group_name: Option<String> = None;
+        let mut section = Section::Hosts(None);
+        let mut group_vars: HashMap<String, Vars> = HashMap::new();
+        // Group name to the groups that list it under `:children`.
+        let mut parents: HashMap<String, Vec<String>> = HashMap::new();
+        // Hosts, imported once the variables of every group are known.
+        let mut hosts: Vec<(usize, &str, Option<GroupRef>)> = Vec::new();
 
         for (line_num, line) in content.lines().enumerate() {
             let line = line.trim();
@@ -65,53 +68,49 @@ impl AnsibleInventoryImporter {
             }
 
             // Check for group header
-            if line.starts_with('[') && line.ends_with(']') {
-                let section = &line[1..line.len() - 1];
-
-                // Check if this is a :vars section
-                if section.contains(":vars") {
-                    in_vars_section = true;
-                    vars_group_name = Some(section.split(':').next().unwrap_or("").to_string());
-                    continue;
-                }
-
-                // Check if this is a :children section (skip for now)
-                if section.contains(":children") {
-                    in_vars_section = false;
-                    vars_group_name = None;
-                    current_group = None;
-                    continue;
-                }
-
-                in_vars_section = false;
-                vars_group_name = None;
-
-                // Create new group
-                let group = ConnectionGroup::new(section.to_string());
-                let group_id = group.id;
-                result.add_group(group);
-                current_group = Some((section.to_string(), group_id));
+            if let Some(header) = line.strip_prefix('[').and_then(|l| l.strip_suffix(']')) {
+                section = if let Some(name) = header.strip_suffix(":vars") {
+                    Section::Vars(name.to_string())
+                } else if let Some(name) = header.strip_suffix(":children") {
+                    Section::Children(name.to_string())
+                } else {
+                    let group = ConnectionGroup::new(header.to_string());
+                    let group_id = group.id;
+                    result.add_group(group);
+                    Section::Hosts(Some((header.to_string(), group_id)))
+                };
                 continue;
             }
 
-            // Handle vars section
-            if in_vars_section {
-                if let Some(ref group_name) = vars_group_name
-                    && let Some((key, value)) = Self::parse_var_line(line)
-                {
-                    group_vars
-                        .entry(group_name.clone())
-                        .or_default()
-                        .insert(key, value);
+            match &section {
+                Section::Hosts(group) => hosts.push((line_num + 1, line, group.clone())),
+                Section::Vars(name) => {
+                    if let Some((key, value)) = Self::parse_var_line(line) {
+                        group_vars
+                            .entry(name.clone())
+                            .or_default()
+                            .insert(key, value);
+                    }
                 }
-                continue;
+                Section::Children(name) => {
+                    if let Some(child) = line.split_whitespace().next() {
+                        parents
+                            .entry(child.to_string())
+                            .or_default()
+                            .push(name.clone());
+                    }
+                }
             }
+        }
 
-            // Parse host line
-            if let Some(connection) = self.parse_host_line(
+        for (line_num, line, group) in hosts {
+            let inherited =
+                Self::inherited_vars(group.as_ref().map(|(n, _)| n), &group_vars, &parents);
+            if let Some(connection) = Self::parse_host_line(
                 line,
-                line_num + 1,
-                current_group.as_ref().map(|(_, id)| *id),
+                line_num,
+                group.map(|(_, id)| id),
+                inherited,
                 source_path,
                 &mut result,
             ) {
@@ -122,11 +121,48 @@ impl AnsibleInventoryImporter {
         result
     }
 
+    /// The variables a host gets from its group, the groups above it and `all`. The
+    /// nearest group wins, as in Ansible.
+    fn inherited_vars(
+        group: Option<&String>,
+        group_vars: &HashMap<String, Vars>,
+        parents: &HashMap<String, Vec<String>>,
+    ) -> Vars {
+        let mut chain: Vec<&str> = group.map(String::as_str).into_iter().collect();
+        let mut next = 0;
+        while let Some(name) = chain.get(next) {
+            for parent in parents.get(*name).into_iter().flatten() {
+                // Also what ends a loop in a broken inventory.
+                if !chain.contains(&parent.as_str()) {
+                    chain.push(parent);
+                }
+            }
+            next += 1;
+        }
+        chain.retain(|name| *name != "all");
+        chain.push("all");
+
+        let mut vars = Vars::new();
+        for (key, value) in chain
+            .iter()
+            .filter_map(|name| group_vars.get(*name))
+            .flatten()
+        {
+            vars.entry(key.clone()).or_insert_with(|| value.clone());
+        }
+        vars
+    }
+
     /// Parses a variable assignment line
     fn parse_var_line(line: &str) -> Option<(String, String)> {
         if let Some(eq_pos) = line.find('=') {
             let key = line[..eq_pos].trim().to_string();
-            let value = line[eq_pos + 1..].trim().to_string();
+            let value = line[eq_pos + 1..].trim();
+            let value = ['"', '\'']
+                .iter()
+                .find_map(|q| value.strip_prefix(*q)?.strip_suffix(*q))
+                .unwrap_or(value)
+                .to_string();
             if !key.is_empty() {
                 return Some((key, value));
             }
@@ -135,24 +171,20 @@ impl AnsibleInventoryImporter {
     }
 
     /// Parses a host line from INI inventory
-    #[expect(
-        clippy::unused_self,
-        reason = "method is part of a uniform helper API where most operations need &self; keeping &self preserves the consistent signature"
-    )]
     fn parse_host_line(
-        &self,
         line: &str,
         line_num: usize,
         group_id: Option<Uuid>,
+        mut vars: Vars,
         source_path: &str,
         result: &mut ImportResult,
     ) -> Option<Connection> {
-        let parts: Vec<&str> = line.split_whitespace().collect();
+        let parts = split_words(line);
         if parts.is_empty() {
             return None;
         }
 
-        let host_pattern = parts[0];
+        let host_pattern = parts[0].as_str();
 
         // Skip patterns with ranges like web[1:10]
         if host_pattern.contains('[') && host_pattern.contains(':') {
@@ -164,22 +196,17 @@ impl AnsibleInventoryImporter {
             return None;
         }
 
-        // Parse inline variables
-        let mut vars: HashMap<String, String> = HashMap::new();
+        // Inline variables override the ones of the groups
         for part in &parts[1..] {
             if let Some((key, value)) = Self::parse_var_line(part) {
                 vars.insert(key, value);
             }
         }
 
-        // Determine actual hostname
-        let hostname = vars
-            .get("ansible_host")
-            .cloned()
-            .unwrap_or_else(|| host_pattern.to_string());
+        let connection = Self::build_connection(host_pattern, &vars, group_id);
 
         // Skip if hostname looks like a pattern
-        if hostname.contains('*') || hostname.contains('?') {
+        if connection.host.contains('*') || connection.host.contains('?') {
             result.add_skipped(SkippedEntry::with_location(
                 host_pattern,
                 "Wildcard patterns are not supported",
@@ -188,37 +215,41 @@ impl AnsibleInventoryImporter {
             return None;
         }
 
-        let port = vars
-            .get("ansible_port")
-            .or_else(|| vars.get("ansible_ssh_port"))
-            .and_then(|p| p.parse().ok())
-            .unwrap_or(22);
+        Some(connection)
+    }
 
-        let username = vars
-            .get("ansible_user")
-            .or_else(|| vars.get("ansible_ssh_user"))
-            .cloned();
-
-        let key_path = vars
-            .get("ansible_ssh_private_key_file")
-            .map(|p| PathBuf::from(shellexpand::tilde(p).into_owned()));
-
-        let ssh_config = SshConfig {
-            key_path,
-            ..Default::default()
+    /// Builds the connection of one host from its variables, the inherited ones
+    /// included.
+    fn build_connection(name: &str, vars: &Vars, group_id: Option<Uuid>) -> Connection {
+        // A template can only be resolved by Ansible.
+        let var = |names: [&str; 2]| {
+            names
+                .iter()
+                .find_map(|name| vars.get(*name))
+                .filter(|value| !value.is_empty() && !value.contains("{{"))
         };
 
+        let hostname = var(["ansible_host", "ansible_ssh_host"])
+            .cloned()
+            .unwrap_or_else(|| name.to_string());
+        let port = var(["ansible_port", "ansible_ssh_port"])
+            .and_then(|p| p.parse().ok())
+            .unwrap_or(22);
+        let key_path = var(["ansible_ssh_private_key_file", "ansible_private_key_file"])
+            .map(|p| PathBuf::from(shellexpand::tilde(p).into_owned()));
+
         let mut connection = Connection::new(
-            host_pattern.to_string(),
+            name.to_string(),
             hostname,
             port,
-            ProtocolConfig::Ssh(ssh_config),
+            ProtocolConfig::Ssh(SshConfig {
+                key_path,
+                ..Default::default()
+            }),
         );
-
-        connection.username = username;
+        connection.username = var(["ansible_user", "ansible_ssh_user"]).cloned();
         connection.group_id = group_id;
-
-        Some(connection)
+        connection
     }
 
     /// Parses YAML-style Ansible inventory
@@ -240,21 +271,25 @@ impl AnsibleInventoryImporter {
 
         // Process top-level groups
         if let serde_yaml::Value::Mapping(map) = yaml {
+            // `all` applies to the groups written next to it too.
+            let all_vars = yaml_vars(map.get("all").and_then(|all| all.get("vars")), &Vars::new());
             for (group_name, group_value) in map {
                 if let serde_yaml::Value::String(name) = group_name {
                     // Skip special keys
                     if name == "all" {
                         // Process 'all' group's children
                         if let serde_yaml::Value::Mapping(all_map) = group_value {
+                            let vars = yaml_vars(all_map.get("vars"), &Vars::new());
                             if let Some(serde_yaml::Value::Mapping(children)) =
-                                all_map.get(serde_yaml::Value::String("children".to_string()))
+                                all_map.get("children")
                             {
                                 for (child_name, child_value) in children {
                                     if let serde_yaml::Value::String(child_name_str) = child_name {
-                                        self.process_yaml_group(
+                                        Self::process_yaml_group(
                                             child_name_str,
                                             child_value,
                                             None,
+                                            &vars,
                                             source_path,
                                             &mut result,
                                         );
@@ -262,17 +297,22 @@ impl AnsibleInventoryImporter {
                                 }
                             }
                             // Also process hosts directly under 'all'
-                            if let Some(hosts) =
-                                all_map.get(serde_yaml::Value::String("hosts".to_string()))
-                            {
-                                self.process_yaml_hosts(hosts, None, source_path, &mut result);
+                            if let Some(hosts) = all_map.get("hosts") {
+                                Self::process_yaml_hosts(
+                                    hosts,
+                                    None,
+                                    &vars,
+                                    source_path,
+                                    &mut result,
+                                );
                             }
                         }
                     } else {
-                        self.process_yaml_group(
+                        Self::process_yaml_group(
                             &name,
                             &group_value,
                             None,
+                            &all_vars,
                             source_path,
                             &mut result,
                         );
@@ -286,10 +326,10 @@ impl AnsibleInventoryImporter {
 
     /// Processes a YAML group
     fn process_yaml_group(
-        &self,
         name: &str,
         value: &serde_yaml::Value,
         parent_id: Option<Uuid>,
+        inherited: &Vars,
         source_path: &str,
         result: &mut ImportResult,
     ) {
@@ -302,21 +342,22 @@ impl AnsibleInventoryImporter {
         result.add_group(group);
 
         if let serde_yaml::Value::Mapping(map) = value {
+            let vars = yaml_vars(map.get("vars"), inherited);
+
             // Process hosts
-            if let Some(hosts) = map.get(serde_yaml::Value::String("hosts".to_string())) {
-                self.process_yaml_hosts(hosts, Some(group_id), source_path, result);
+            if let Some(hosts) = map.get("hosts") {
+                Self::process_yaml_hosts(hosts, Some(group_id), &vars, source_path, result);
             }
 
             // Process children groups
-            if let Some(serde_yaml::Value::Mapping(children)) =
-                map.get(serde_yaml::Value::String("children".to_string()))
-            {
+            if let Some(serde_yaml::Value::Mapping(children)) = map.get("children") {
                 for (child_name, child_value) in children {
                     if let serde_yaml::Value::String(child_name_str) = child_name {
-                        self.process_yaml_group(
+                        Self::process_yaml_group(
                             child_name_str,
                             child_value,
                             Some(group_id),
+                            &vars,
                             source_path,
                             result,
                         );
@@ -327,14 +368,10 @@ impl AnsibleInventoryImporter {
     }
 
     /// Processes YAML hosts section
-    #[expect(
-        clippy::unused_self,
-        reason = "method is part of a uniform helper API where most operations need &self; keeping &self preserves the consistent signature"
-    )]
     fn process_yaml_hosts(
-        &self,
         hosts: &serde_yaml::Value,
         group_id: Option<Uuid>,
+        inherited: &Vars,
         source_path: &str,
         result: &mut ImportResult,
     ) {
@@ -351,56 +388,52 @@ impl AnsibleInventoryImporter {
                         continue;
                     }
 
-                    let (hostname, port, username, key_path) = match host_vars {
-                        serde_yaml::Value::Mapping(vars) => {
-                            let hostname = vars
-                                .get(serde_yaml::Value::String("ansible_host".to_string()))
-                                .and_then(|v| v.as_str())
-                                .map_or_else(|| name.clone(), String::from);
-
-                            let port = vars
-                                .get(serde_yaml::Value::String("ansible_port".to_string()))
-                                .and_then(serde_yaml::Value::as_u64)
-                                .map_or(22, |p| p as u16);
-
-                            let username = vars
-                                .get(serde_yaml::Value::String("ansible_user".to_string()))
-                                .and_then(|v| v.as_str())
-                                .map(String::from);
-
-                            let key_path = vars
-                                .get(serde_yaml::Value::String(
-                                    "ansible_ssh_private_key_file".to_string(),
-                                ))
-                                .and_then(|v| v.as_str())
-                                .map(|p| PathBuf::from(shellexpand::tilde(p).into_owned()));
-
-                            (hostname, port, username, key_path)
-                        }
-                        serde_yaml::Value::Null => (name.clone(), 22, None, None),
-                        _ => continue,
-                    };
-
-                    let ssh_config = SshConfig {
-                        key_path,
-                        ..Default::default()
-                    };
-
-                    let mut connection = Connection::new(
-                        name.clone(),
-                        hostname,
-                        port,
-                        ProtocolConfig::Ssh(ssh_config),
-                    );
-
-                    connection.username = username;
-                    connection.group_id = group_id;
-
-                    result.add_connection(connection);
+                    if !matches!(
+                        host_vars,
+                        serde_yaml::Value::Mapping(_) | serde_yaml::Value::Null
+                    ) {
+                        continue;
+                    }
+                    let vars = yaml_vars(Some(host_vars), inherited);
+                    result.add_connection(Self::build_connection(name, &vars, group_id));
                 }
             }
         }
     }
+}
+
+/// Variables of a host or a group, by name.
+type Vars = HashMap<String, String>;
+
+/// A group of the inventory: its name and the id of the group made for it.
+type GroupRef = (String, Uuid);
+
+/// The section of an INI inventory a line belongs to.
+enum Section {
+    /// Hosts, in a group or before the first one.
+    Hosts(Option<GroupRef>),
+    /// `[group:vars]`
+    Vars(String),
+    /// `[group:children]`: names of groups, not hosts.
+    Children(String),
+}
+
+/// `inherited`, overridden by the variables of a YAML mapping.
+fn yaml_vars(vars: Option<&serde_yaml::Value>, inherited: &Vars) -> Vars {
+    let mut merged = inherited.clone();
+    if let Some(serde_yaml::Value::Mapping(vars)) = vars {
+        for (key, value) in vars {
+            let value = match value {
+                serde_yaml::Value::String(text) => text.clone(),
+                serde_yaml::Value::Number(number) => number.to_string(),
+                _ => continue,
+            };
+            if let Some(key) = key.as_str() {
+                merged.insert(key.to_string(), value);
+            }
+        }
+    }
+    merged
 }
 
 impl Default for AnsibleInventoryImporter {
@@ -551,6 +584,105 @@ all:
         let result = importer.parse_yaml_inventory(content, "test");
         assert_eq!(result.groups.len(), 2);
         assert_eq!(result.connections.len(), 3);
+    }
+
+    type Summary = (String, String, u16, Option<String>);
+
+    fn summary(result: &ImportResult) -> Vec<Summary> {
+        result
+            .connections
+            .iter()
+            .map(|c| (c.name.clone(), c.host.clone(), c.port, c.username.clone()))
+            .collect()
+    }
+
+    fn host(name: &str, host: &str, port: u16, user: &str) -> Summary {
+        (
+            name.to_string(),
+            host.to_string(),
+            port,
+            Some(user.to_string()),
+        )
+    }
+
+    /// The nearest definition wins, wherever the sections stand, and the names under
+    /// `:children` are groups, not hosts.
+    #[test]
+    fn ini_hosts_inherit_group_variables() {
+        let result = AnsibleInventoryImporter::new().parse_ini_inventory(
+            r#"
+[web]
+web1
+web2 ansible_user=ann
+
+[db]
+db1 ansible_host="10.0.0.9"
+
+[prod:children]
+web
+
+[web:children]
+prod
+
+[prod:vars]
+ansible_port=2222
+ansible_user=prod
+
+[web:vars]
+ansible_user=deploy
+
+[all:vars]
+ansible_user=root
+ansible_port={{ port }}
+"#,
+            "test",
+        );
+        assert_eq!(
+            summary(&result),
+            [
+                host("web1", "web1", 2222, "deploy"),
+                host("web2", "web2", 2222, "ann"),
+                host("db1", "10.0.0.9", 22, "root"),
+            ]
+        );
+    }
+
+    #[test]
+    fn yaml_hosts_inherit_group_variables() {
+        let result = AnsibleInventoryImporter::new().parse_yaml_inventory(
+            r#"
+all:
+  vars:
+    ansible_user: root
+  children:
+    prod:
+      vars:
+        ansible_port: 2222
+      children:
+        web:
+          vars:
+            ansible_user: deploy
+          hosts:
+            web1:
+            web2:
+              ansible_user: ann
+              ansible_port: "2200"
+    lab:
+      hosts:
+        lab1:
+          ansible_port: 67758
+"#,
+            "test",
+        );
+        assert_eq!(
+            summary(&result),
+            [
+                host("web1", "web1", 2222, "deploy"),
+                host("web2", "web2", 2200, "ann"),
+                // Not a port: 67758 must not become 2222 by losing its high bits.
+                host("lab1", "lab1", 22, "root"),
+            ]
+        );
     }
 
     #[test]

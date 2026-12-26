@@ -395,6 +395,10 @@ impl NavigationToolbar {
         let zoom = Rc::clone(zoom);
 
         key_controller.connect_key_pressed(move |_, key, _, state| {
+            // In keyboard passthrough every chord belongs to the page.
+            if crate::app::passthrough_active() {
+                return glib::Propagation::Proceed;
+            }
             let ctrl = state.contains(gdk::ModifierType::CONTROL_MASK);
             let alt = state.contains(gdk::ModifierType::ALT_MASK);
 

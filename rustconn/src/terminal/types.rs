@@ -471,6 +471,8 @@ mod tests {
             format: TabTitleFormat::FolderPath,
             folders: vec!["Customer1".to_owned(), "Linux".to_owned()],
             host: Some("10.0.0.5".to_owned()),
+            environment: None,
+            production: false,
         };
         let shown = session_tab_name("PVE", false, Some(&context));
         assert_eq!(

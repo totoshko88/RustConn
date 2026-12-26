@@ -289,6 +289,8 @@ fn setup_keyboard_shortcuts(terminal: &Terminal) {
     let controller = gtk4::EventControllerKey::new();
     let term = terminal.clone();
     controller.connect_key_pressed(move |_, key, keycode, state| {
+        // Kept in keyboard passthrough on purpose: a terminal cannot carry the
+        // Shift, so the session would receive a plain Ctrl+C or Ctrl+V.
         let shortcut = if let Some(shortcut) = insert_clipboard_shortcut(key, state) {
             shortcut
         } else {
@@ -905,6 +907,10 @@ fn setup_font_zoom(terminal: &Terminal) {
     let key_controller = gtk4::EventControllerKey::new();
     let term_key = terminal.clone();
     key_controller.connect_key_pressed(move |_, key, _, state| {
+        // In keyboard passthrough the zoom chords belong to the session.
+        if crate::app::passthrough_active() {
+            return glib::Propagation::Proceed;
+        }
         let Some(shortcut) = key.name().and_then(|name| zoom_shortcut(&name, state)) else {
             return glib::Propagation::Proceed;
         };

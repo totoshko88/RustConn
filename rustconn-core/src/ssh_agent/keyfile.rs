@@ -239,6 +239,30 @@ impl KeyFileBlobs {
     }
 }
 
+/// The most a key or public-key file is read for. Real keys are a few KiB.
+const MAX_KEY_FILE_BYTES: u64 = 64 * 1024;
+
+/// UTF-8 text of the regular file at `path`, or `None` for a directory, FIFO,
+/// device, an oversize file or anything unreadable.
+///
+/// The path can come from a key comment in the agent, which whoever added the
+/// key controls, so it must not block on a FIFO or read `/dev/zero` forever.
+/// Symlinks are followed (a linked key is normal); the target must be a
+/// regular file.
+fn read_small_text(path: &std::path::Path) -> Option<String> {
+    use std::io::Read;
+    if !std::fs::metadata(path).ok()?.is_file() {
+        return None;
+    }
+    let mut text = String::new();
+    let read = std::fs::File::open(path)
+        .ok()?
+        .take(MAX_KEY_FILE_BYTES + 1)
+        .read_to_string(&mut text)
+        .ok()?;
+    (read as u64 <= MAX_KEY_FILE_BYTES).then_some(text)
+}
+
 /// Reads [`KeyFileBlobs`] for the private key at `key_path`; a source that
 /// cannot be read is `None`.
 ///
@@ -247,8 +271,7 @@ impl KeyFileBlobs {
 pub(super) fn key_file_blobs(key_path: &std::path::Path) -> KeyFileBlobs {
     // The private section of an unencrypted key is in this file in the clear,
     // so the text is wiped when it drops.
-    let key_file = std::fs::read_to_string(key_path)
-        .ok()
+    let key_file = read_small_text(key_path)
         .map(Zeroizing::new)
         .and_then(|contents| match detect_format(&contents) {
             KeyFormat::OpenSsh => decode_openssh_body(&contents)
@@ -259,8 +282,7 @@ pub(super) fn key_file_blobs(key_path: &std::path::Path) -> KeyFileBlobs {
         });
     let mut cert_path = key_path.as_os_str().to_os_string();
     cert_path.push("-cert.pub");
-    let cert_file = std::fs::read_to_string(std::path::PathBuf::from(cert_path))
-        .ok()
+    let cert_file = read_small_text(std::path::Path::new(&cert_path))
         .and_then(|line| pub_line_blob(line.trim()).ok());
     KeyFileBlobs {
         key_file,
@@ -350,7 +372,7 @@ pub fn openssh_public_key_line(contents: &str) -> AgentResult<String> {
 /// Callers pass only a `.pub` path. The text is wiped on drop all the same,
 /// in case a private key is passed by mistake.
 pub(super) fn pub_file_blob(path: &std::path::Path) -> Option<Vec<u8>> {
-    let contents = Zeroizing::new(std::fs::read_to_string(path).ok()?);
+    let contents = Zeroizing::new(read_small_text(path)?);
     pub_line_blob(contents.lines().next()?.trim()).ok()
 }
 
@@ -607,6 +629,40 @@ pub(crate) fn openssh_cert_fixture(key: &[u8]) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_non_regular_or_oversize_key_path_is_not_read() {
+        let dir = tempfile::tempdir().unwrap();
+        // A directory.
+        assert!(read_small_text(dir.path()).is_none());
+        assert!(key_file_blobs(dir.path()).key_file.is_none());
+        // A file past the limit.
+        let big = dir.path().join("big");
+        std::fs::write(&big, vec![b'a'; 1024 * 1024]).unwrap();
+        assert!(read_small_text(&big).is_none());
+        assert!(pub_file_blob(&big).is_none());
+        // A small file is read.
+        let small = dir.path().join("small");
+        std::fs::write(&small, "ssh-ed25519 AAAA\n").unwrap();
+        assert_eq!(
+            read_small_text(&small).as_deref(),
+            Some("ssh-ed25519 AAAA\n")
+        );
+        // A FIFO without a writer would block `open`.
+        #[cfg(unix)]
+        {
+            let fifo = dir.path().join("fifo");
+            if std::process::Command::new("mkfifo")
+                .arg(&fifo)
+                .status()
+                .is_ok_and(|s| s.success())
+            {
+                assert!(read_small_text(&fifo).is_none());
+                assert!(key_file_blobs(&fifo).key_file.is_none());
+            }
+            assert!(read_small_text(std::path::Path::new("/dev/zero")).is_none());
+        }
+    }
 
     // A real ed25519 OpenSSH public key line (algo + base64 + comment).
     const ED25519_PUB: &str = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINnFst2q3Z6rJ0r5wqT3o8n5oQ9m9g2k0o7w8b6c1d2e tester@host";

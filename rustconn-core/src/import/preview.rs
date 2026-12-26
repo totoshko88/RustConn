@@ -3,7 +3,7 @@
 //! Provides functionality for previewing imports before applying them
 //! and handling duplicate connections during re-import.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use uuid::Uuid;
 
@@ -70,6 +70,19 @@ pub enum DuplicateAction {
     CreateDuplicate,
 }
 
+/// How an imported connection relates to the connections already saved.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PreviewKind {
+    /// Nothing saved looks like it.
+    #[default]
+    New,
+    /// A saved connection has the same name, host, port, protocol and user.
+    ExactDuplicate,
+    /// A saved connection has the same name or the same host and port, but
+    /// differs elsewhere. Only the user can tell whether it is the same one.
+    PotentialDuplicate,
+}
+
 /// A preview entry for a connection to be imported.
 #[derive(Debug, Clone)]
 pub struct PreviewConnection {
@@ -77,6 +90,8 @@ pub struct PreviewConnection {
     pub connection: Connection,
     /// Whether this connection already exists
     pub is_duplicate: bool,
+    /// How closely the saved connection matches (`New` when `!is_duplicate`)
+    pub kind: PreviewKind,
     /// ID of existing connection if duplicate
     pub existing_id: Option<Uuid>,
     /// Suggested action based on merge strategy
@@ -151,10 +166,15 @@ impl ImportPreview {
         let mut preview = Self::new(source_id, source_path);
 
         // Build lookup maps for existing items using references to avoid cloning
-        let conn_lookup: HashMap<(&str, u16), &Connection> = existing_connections
-            .iter()
-            .map(|c| ((c.host.as_str(), c.port), c))
-            .collect();
+        let mut by_endpoint: HashMap<(String, u16), Vec<&Connection>> = HashMap::new();
+        let mut by_name: HashMap<String, &Connection> = HashMap::new();
+        for c in existing_connections {
+            by_endpoint
+                .entry((c.host.to_lowercase(), c.port))
+                .or_default()
+                .push(c);
+            by_name.entry(c.name.to_lowercase()).or_insert(c);
+        }
 
         let group_lookup: HashMap<(&str, Option<Uuid>), &ConnectionGroup> = existing_groups
             .iter()
@@ -163,21 +183,41 @@ impl ImportPreview {
 
         // Process connections
         for conn in &result.connections {
-            let key = (conn.host.as_str(), conn.port);
-            let existing = conn_lookup.get(&key);
+            let name = conn.name.to_lowercase();
+            let same_endpoint = by_endpoint
+                .get(&(conn.host.to_lowercase(), conn.port))
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            let exact = same_endpoint.iter().find(|e| {
+                e.name.to_lowercase() == name
+                    && e.protocol == conn.protocol
+                    && e.username == conn.username
+            });
+            let (kind, existing) = if let Some(e) = exact {
+                (PreviewKind::ExactDuplicate, Some(*e))
+            } else if let Some(e) = same_endpoint
+                .first()
+                .copied()
+                .or_else(|| by_name.get(&name).copied())
+            {
+                (PreviewKind::PotentialDuplicate, Some(e))
+            } else {
+                (PreviewKind::New, None)
+            };
 
-            let (is_duplicate, existing_id, suggested_action) =
-                if let Some(existing_conn) = existing {
-                    let action = match strategy {
-                        MergeStrategy::SkipExisting => DuplicateAction::Skip,
-                        MergeStrategy::UpdateExisting => DuplicateAction::Update,
-                        MergeStrategy::CreateDuplicates => DuplicateAction::CreateDuplicate,
-                        MergeStrategy::AskForEach => DuplicateAction::Skip, // Default, UI will override
-                    };
-                    (true, Some(existing_conn.id), action)
-                } else {
-                    (false, None, DuplicateAction::CreateDuplicate)
-                };
+            let is_duplicate = existing.is_some();
+            let existing_id = existing.map(|e| e.id);
+            let suggested_action = if is_duplicate {
+                match strategy {
+                    MergeStrategy::SkipExisting | MergeStrategy::AskForEach => {
+                        DuplicateAction::Skip
+                    }
+                    MergeStrategy::UpdateExisting => DuplicateAction::Update,
+                    MergeStrategy::CreateDuplicates => DuplicateAction::CreateDuplicate,
+                }
+            } else {
+                DuplicateAction::CreateDuplicate
+            };
 
             // Update counts
             match (is_duplicate, suggested_action) {
@@ -190,6 +230,7 @@ impl ImportPreview {
             preview.connections.push(PreviewConnection {
                 connection: conn.clone(),
                 is_duplicate,
+                kind,
                 existing_id,
                 suggested_action,
             });
@@ -283,6 +324,58 @@ impl ImportPreview {
         } else {
             false
         }
+    }
+
+    /// Builds the [`ImportResult`] the user confirmed: only connections whose
+    /// action is [`DuplicateAction::CreateDuplicate`] stay. No field of a kept
+    /// connection is changed, and nothing is merged into a saved one.
+    ///
+    /// Credentials of dropped connections are dropped too. A kept connection
+    /// whose jump host was dropped is pointed at the saved connection it
+    /// matched, when there is one. Groups stay only when a kept connection
+    /// lives in them (or in a descendant); a source with no connections keeps
+    /// all its groups.
+    #[must_use]
+    pub fn confirmed_result(&self, source: ImportResult) -> ImportResult {
+        let kept: HashSet<Uuid> = self
+            .connections
+            .iter()
+            .filter(|p| p.suggested_action == DuplicateAction::CreateDuplicate)
+            .map(|p| p.connection.id)
+            .collect();
+        let remap: HashMap<Uuid, Uuid> = self
+            .connections
+            .iter()
+            .filter(|p| !kept.contains(&p.connection.id))
+            .filter_map(|p| Some((p.connection.id, p.existing_id?)))
+            .collect();
+
+        let source_has_connections = !source.connections.is_empty();
+        let parents: HashMap<Uuid, Option<Uuid>> =
+            source.groups.iter().map(|g| (g.id, g.parent_id)).collect();
+        let mut out = source;
+        out.connections.retain(|c| kept.contains(&c.id));
+        out.credentials.retain(|id, _| kept.contains(id));
+        for conn in &mut out.connections {
+            if let Some(new_id) = conn.jump_host_id().and_then(|id| remap.get(&id)) {
+                conn.set_jump_host_id(*new_id);
+            }
+        }
+
+        if source_has_connections {
+            let mut needed: HashSet<Uuid> = HashSet::new();
+            for conn in &out.connections {
+                let mut next = conn.group_id;
+                while let Some(id) = next {
+                    if !needed.insert(id) {
+                        break;
+                    }
+                    next = parents.get(&id).copied().flatten();
+                }
+            }
+            out.groups.retain(|g| needed.contains(&g.id));
+        }
+        out
     }
 
     /// Applies the preview to generate the final import result.
@@ -588,5 +681,105 @@ mod tests {
         assert!(summary.contains("New: 1"));
         assert!(summary.contains("Skip: 1"));
         assert!(summary.contains("Groups: 1"));
+    }
+
+    fn preview_of(result: &ImportResult, existing: &[Connection]) -> ImportPreview {
+        ImportPreview::from_result(
+            result,
+            existing,
+            &[],
+            MergeStrategy::SkipExisting,
+            "test",
+            "test",
+        )
+    }
+
+    #[test]
+    fn test_kind_exact_potential_and_new() {
+        let existing = vec![create_test_connection("Web", "h1.example.com", 22)];
+        let mut result = ImportResult::new();
+        // same name, host, port, protocol, user (case-insensitive name/host)
+        result.add_connection(create_test_connection("WEB", "H1.example.com", 22));
+        // same endpoint, other name
+        result.add_connection(create_test_connection("Other", "h1.example.com", 22));
+        // same name, other host
+        result.add_connection(create_test_connection("web", "h2.example.com", 22));
+        // other user on the same endpoint and name
+        let mut other_user = create_test_connection("Web", "h1.example.com", 22);
+        other_user.username = Some("root".into());
+        result.add_connection(other_user);
+        result.add_connection(create_test_connection("Db", "h3.example.com", 22));
+
+        let kinds: Vec<_> = preview_of(&result, &existing)
+            .connections
+            .iter()
+            .map(|p| p.kind)
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                PreviewKind::ExactDuplicate,
+                PreviewKind::PotentialDuplicate,
+                PreviewKind::PotentialDuplicate,
+                PreviewKind::PotentialDuplicate,
+                PreviewKind::New
+            ]
+        );
+    }
+
+    #[test]
+    fn test_second_import_of_same_source_is_all_exact() {
+        let mut result = ImportResult::new();
+        result.add_connection(create_test_connection("A", "a.example.com", 22));
+        result.add_connection(create_test_connection("B", "b.example.com", 22));
+        let existing = result.connections.clone();
+        let preview = preview_of(&result, &existing);
+        assert!(
+            preview
+                .connections
+                .iter()
+                .all(|p| p.kind == PreviewKind::ExactDuplicate
+                    && p.suggested_action == DuplicateAction::Skip)
+        );
+        assert!(preview.confirmed_result(result).connections.is_empty());
+    }
+
+    #[test]
+    fn test_confirmed_result_drops_credentials_groups_and_remaps_jump() {
+        let group = ConnectionGroup::new("G".to_string());
+        let mut bastion = create_test_connection("Bastion", "b.example.com", 22);
+        let mut inner = create_test_connection("Inner", "i.example.com", 22);
+        let mut lone = create_test_connection("Lone", "l.example.com", 22);
+        bastion.group_id = Some(group.id);
+        inner.set_jump_host_id(bastion.id);
+        lone.group_id = None;
+        let saved = create_test_connection("Bastion", "b.example.com", 22);
+
+        let mut result = ImportResult::new();
+        result.add_group(group);
+        result.add_connection(bastion.clone());
+        result.add_connection(inner.clone());
+        result.add_connection(lone);
+        result
+            .credentials
+            .insert(bastion.id, crate::models::Credentials::default());
+        result
+            .credentials
+            .insert(inner.id, crate::models::Credentials::default());
+
+        let preview = preview_of(&result, std::slice::from_ref(&saved));
+        // Bastion is an exact duplicate (Skip); user also unticks Lone.
+        assert_eq!(preview.connections[0].kind, PreviewKind::ExactDuplicate);
+        let mut preview = preview;
+        assert!(preview.set_connection_action(1, DuplicateAction::CreateDuplicate));
+        assert!(preview.set_connection_action(2, DuplicateAction::Skip));
+
+        let out = preview.confirmed_result(result);
+        assert_eq!(out.connections.len(), 1);
+        assert_eq!(out.connections[0].id, inner.id);
+        assert_eq!(out.connections[0].jump_host_id(), Some(saved.id));
+        assert_eq!(out.credentials.len(), 1);
+        assert!(out.credentials.contains_key(&inner.id));
+        assert!(out.groups.is_empty());
     }
 }

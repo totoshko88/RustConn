@@ -680,7 +680,9 @@ impl MainWindow {
             crate::toast::show_toast_on_window(window, &toast_msg, toast_type);
 
             // 4.5: Send desktop notification when window is unfocused
+            // Not while locked: the text names the connection.
             if !window.is_active()
+                && !crate::app_lock::is_locked()
                 && let Some(app) = window.application()
             {
                 let notification = gio::Notification::new(&toast_msg);

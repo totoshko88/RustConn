@@ -7,7 +7,7 @@ use rustconn_core::variables::Variable;
 use crate::cli::{OutputFormat, VariableCommands};
 use crate::error::CliError;
 use crate::format::escape_csv_field;
-use crate::util::create_config_manager;
+use crate::util::{create_config_manager, truncate};
 
 /// Variable command handler
 ///
@@ -73,11 +73,7 @@ fn print_var_table(variables: &[Variable]) {
     for var in variables {
         let secret = if var.is_secret { "Yes" } else { "No" };
         let value = var.display_value();
-        let value_display = if value.len() > 30 {
-            format!("{}...", &value[..27])
-        } else {
-            value.to_string()
-        };
+        let value_display = truncate(value, 30, "...");
         println!("{:<name_width$}  {:<6}  {value_display}", var.name, secret);
     }
 }

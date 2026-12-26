@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.29.3** | Command-line interface for RustConn connection management
+**Version 0.30.0** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -80,6 +80,18 @@ Every `rustconn-cli` command accepts these flags:
 
 ---
 
+## App Lock
+
+When [App Lock](USER_GUIDE.md#app-lock) is on, every command asks for its password before it reads anything, up to three times. The question goes to the terminal rather than to stdin and stdout, so `--password-stdin` and redirected output are not affected. Nothing is remembered: the next command asks again.
+
+Without a terminal (cron, a systemd service, CI) the command fails with exit code `1` (`4` with `--detailed-exit-codes`), as it does for a wrong password or a damaged lock file. There is no option to pass the password: turn App Lock off for an account whose scripts run unattended.
+
+`completions`, `man-page`, `--help` and `--version` read none of your data and never ask. The lock belongs to a configuration directory, so `--config` with another directory follows that directory's lock.
+
+When App Lock also [encrypts the files](USER_GUIDE.md#app-lock), the same password opens them for that one command, and what it saves is encrypted again. Turning encryption on or off, like every App Lock setting, is done in the RustConn window. If the window turns encryption on, or sets another password, while a command runs, that command cannot save: it fails with `The configuration is encrypted` and writes nothing. Run it again.
+
+---
+
 ## Connection Lookup
 
 Most commands accept a connection by name or UUID. The lookup order is:
@@ -129,7 +141,7 @@ The JSON of `list` and `show` is a stable interface for scripts and wrappers: a 
 | `auth_method` | string: `password`, `publickey`, `keyboard-interactive`, `agent`, `security-key` | SSH connections |
 | `device`, `baud_rate` | string | Serial connections |
 
-`show <name> --format json` prints one object. These keys are always present, with `null` for a value that is not set: `id`, `name`, `host`, `port`, `protocol`, `username`, `description`, `group_id`, `group_name`, `tags` (array), `icon`, `is_pinned`, `created_at`, `updated_at`, `last_connected`, `password_source` (the kind only, such as `Vault` or `Prompt`), `kdbx_path`, `secret_backend` (`{"id", "name"}` of the credential backend the connection chose with **Use a different backend**, `null` for the default backend), `vault_entry` (`{"id", "name"}` of the vault entry it reads its password from, `null` when it keeps its own), `domain`, `window_mode`, `skip_port_check`, `offer_as_jump_host`, `session_recording_enabled`, `is_dynamic`, `protocol_config`. Further keys depend on the protocol and appear only when they apply (for SSH `auth_method`, `key_path`, `proxy_jump`, `jump_host`, `ssh_agent_socket`, `port_forwards`, `mptcp`; `fallback_jump_hosts` for any protocol). The document never holds a password, a passphrase or a token.
+`show <name> --format json` prints one object. These keys are always present, with `null` for a value that is not set: `id`, `name`, `host`, `port`, `protocol`, `username`, `description`, `group_id`, `group_name`, `tags` (array), `icon`, `is_pinned`, `created_at`, `updated_at`, `last_connected`, `password_source` (the kind only, such as `Vault` or `Prompt`), `kdbx_path`, `secret_backend` (`{"id", "name"}` of the credential backend the connection chose with **Use a different backend**, `null` for the default backend), `vault_entry` (`{"id", "name"}` of the vault entry it reads its password from, `null` when it keeps its own), `domain`, `environment` (`Production`, `Staging`, `Development`, a custom label, or `null` when the connection sets none), `window_mode`, `skip_port_check`, `offer_as_jump_host`, `session_recording_enabled`, `is_dynamic`, `protocol_config`. Further keys depend on the protocol and appear only when they apply (for SSH `auth_method`, `key_path`, `proxy_jump`, `jump_host`, `ssh_agent_socket`, `port_forwards`, `mptcp`; `fallback_jump_hosts` for any protocol). The document never holds a password, a passphrase or a token.
 
 `list --format json` does not carry `secret_backend` or `vault_entry`.
 
@@ -152,7 +164,7 @@ By default nothing about the codes above changes. With the global flag `--detail
 | Code | With `--detailed-exit-codes` | Without it |
 |------|------------------------------|------------|
 | `3` | A connection asked for by name or ID does not exist | `2` |
-| `4` | RustConn refused to start the command: `run-script` (and `run-command`) without `--yes` and without a terminal to ask on, or a connection whose host or user name starts with a dash (`connect`, `sftp`, `run-script`, `run-command`) | `1` for the missing `--yes`, `2` for the dash |
+| `4` | RustConn refused to start the command: App Lock was not opened, `run-script` (and `run-command`) without `--yes` and without a terminal to ask on, or a connection whose host or user name starts with a dash (`connect`, `sftp`, `run-script`, `run-command`) | `1` for App Lock and the missing `--yes`, `2` for the dash |
 | `5` | The script or command ran and failed: a non-zero exit status, a failed script step or the time limit, on every host that failed. A failure to reach a host (connection failed, client not started, host left out) stays `2` | `2` |
 
 `0`, `1` and every other `2` are the same in both modes: a usage error, a configuration or I/O error, a failed `test`, an unreachable host. A group that does not exist is still `1`, not `3`. `run-script` and `run-command` exit `5` only when no failed host was unreachable; with a mix of both it exits `2`.
@@ -213,6 +225,7 @@ Options:
 | `--tags` | — | Comma-separated tags (e.g. `"production,linux,critical"`) |
 | `--description` | — | Description text for the connection |
 | `--group` | — | Group name (creates the group if missing). The success line reports whether the group was `created` or an `existing group`, with its ID — so a typo does not silently create a second group |
+| `--environment` | — | Environment label: `production` (`prod`), `staging` (`stage`), `development` (`dev`), `inherit` (take it from the group, clears the label) or a custom label up to 24 characters. `group create` and `group edit` accept it too, and connections under the group inherit it. `search`-style queries accept `env:prod` |
 | `--domain` | — | Windows domain for RDP/SPICE authentication |
 | `--window-mode` | — | Window mode: `embedded`, `external`, or `fullscreen` (RDP/VNC only) |
 | `--skip-port-check` | — | Skip pre-connect TCP port check |
@@ -745,7 +758,7 @@ rustconn-cli run-script ./check.sh --on private-vm --yes --accept-new-host-keys 
 | `--group` | — | Group name or UUID, including subgroups (repeatable) |
 | `--parallel` | 8 | Hosts at once (1–64) |
 | `--timeout` | 600 | Time limit per host, in seconds |
-| `--yes`, `-y` | — | Skip the confirmation; required when stdin is not a terminal |
+| `--yes`, `-y` | — | Skip the confirmation; required when stdin is not a terminal. When some of the hosts are Production (by their own [environment label](USER_GUIDE.md#environment-labels) or their group's), the prompt names them; `--yes` is the explicit way past it |
 | `--same-password` | — | Ask once and use that password for every connection set to ask at connect. An answer belongs to the connection, so a host that is also another host's jump host uses it there too; a jump host that is not itself a target is asked on its own |
 | `--accept-new-host-keys` | — | Record a host key seen for the first time instead of refusing it (`StrictHostKeyChecking=accept-new`), on the target and on every jump host RustConn routes through its own `ProxyCommand` or WinRM tunnel. A changed key is still refused. Off by default |
 | `--format`, `-f` | text | `json` prints one JSON document at the end, in place of the hosts' output lines (below). `table` is the default text output; `csv` is refused |
@@ -797,6 +810,32 @@ A non-interactive way for a script or a wrapper to run one command on one host, 
 | `--format`, `-f` | text | `json` prints the `run-script` JSON document (one entry in `hosts`) |
 
 Output and exit status are `run-script`'s: lines prefixed with `[connection name]`, exit `0` when the command exited with status 0 and `2` (`5` with `--detailed-exit-codes`) when it did not. The command's own exit status is `hosts[0].exit_code` in the JSON. The command is not stored anywhere by RustConn; it appears in the confirmation prompt and in the process list of the machine for the time `ssh` runs.
+
+### diagnose — Find out why a connection does not work
+
+```bash
+rustconn-cli diagnose "Server" [--timeout 10] [--detailed] [-f table|json]
+```
+
+`test` is the quick probe: one line per connection, fit for a batch. `diagnose` takes one connection through five steps and says which one breaks and what to do about it:
+
+1. **Configuration**: host and port, whether the host uses a variable, the jump hosts and where they are set (the connection or inherited), and settings that put the route out of reach of a probe (ProxyCommand, RD Gateway, SOCKS).
+2. **Required components**: the client program the protocol needs (OpenSSH, FreeRDP 3 or the embedded RDP client, a VNC viewer, a browser, `kubectl`, the AWS CLI) and how to install it for the way RustConn was installed.
+3. **Credentials**: where the credentials come from, without reading them. A vault is asked whether it is reachable and has an entry; a credential script is never run. The command line cannot tell whether the application has unlocked a vault, so that case is reported as a warning.
+4. **Local checks**: DNS, `known_hosts`, and for SSH the key file (present, readable, not open to other users) and the agent.
+5. **Route checks**: a dial to the target and the first bytes it sends (the SSH banner, the VNC `RFB` banner, a TLS handshake for an HTTPS Web connection), or the first jump host and then the target through it with `ssh -W` in batch mode, which never sends a password. Failover gateways are dialled one by one.
+
+A failed check does not stop the run: the steps that do not depend on the network still report. A check that needs what a failed one did not give is skipped, and says so. Nothing is changed (no connection, `known_hosts`, vault or setting) and no password is read or sent. `Ctrl+C` cancels; what finished is still printed.
+
+```bash
+rustconn-cli diagnose "My Server"                  # Safe report
+rustconn-cli diagnose "My Server" --detailed       # Adds host names and key file names
+rustconn-cli diagnose "My Server" --format json    # The same data, structured
+```
+
+The default report is meant to be pasted into an issue: hosts appear as `target` and `jump-1`, and the report holds no user name, path or identifier. `--detailed` adds host names and key file names, still no user name, path or secret. The text is English whatever the locale.
+
+Exit code `0` when no check failed (warnings and skipped checks do not count), `2` when one failed or the run was cancelled, `1` when the configuration could not be loaded.
 
 ### test — Test connectivity
 

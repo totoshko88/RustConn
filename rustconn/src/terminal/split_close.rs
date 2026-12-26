@@ -11,7 +11,7 @@
 //! before calling `close_page`, so they never reach a dialog (see
 //! `detach::split_close_decision`).
 
-use super::detach::{CloseIntent, take_intent};
+use super::detach::{CloseIntent, ShellState, clean_command_name, foreground_is_busy, take_intent};
 use super::*;
 
 /// Asks the window layer which sessions a tab's split shows: the owner first,
@@ -94,20 +94,56 @@ pub(super) struct SplitCloseHooks {
     established: Rc<RefCell<super::established::EstablishedSessions>>,
     disconnected: Rc<RefCell<HashSet<Uuid>>>,
     confirm_connected: Rc<std::cell::Cell<bool>>,
+    pty_relays: Rc<RefCell<HashMap<Uuid, super::pty_relay::PtyRelay>>>,
+    child_pids: Rc<RefCell<HashMap<Uuid, i32>>>,
 }
 
-/// The question before a connected session ends (issue #505), for every
-/// window that can close one: **Cancel** (default and Escape) or **Close Tab**.
+/// Why closing a tab needs a question first.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CloseAsk {
+    /// A connection is live (issue #505).
+    Connected,
+    /// A local shell runs a command in the foreground (issue #616), named when
+    /// the system tells.
+    RunningTask(Option<String>),
+}
+
+/// The question before a tab closes, worded for `ask` (issues #505, #616), for
+/// every window that can close one: **Cancel** (default and Escape) or
+/// **Close Tab**.
 ///
 /// It names the session and nothing else: no terminal text, host-key
-/// fingerprint or prompt. The caller connects the answer and presents it.
-pub(crate) fn connected_close_dialog(name: &str) -> adw::AlertDialog {
+/// fingerprint or prompt.
+///
+/// A running command is named by the program's own name only, never its
+/// arguments, which can hold secrets. Responses are the same for both wordings.
+pub(crate) fn close_dialog(ask: &CloseAsk, name: &str) -> adw::AlertDialog {
+    let (heading, body) = match ask {
+        CloseAsk::Connected => (
+            i18n("Close Connected Tab?"),
+            i18n_f(
+                "'{}' is connected. Closing this tab ends the session.",
+                &[name],
+            ),
+        ),
+        CloseAsk::RunningTask(Some(command)) => (
+            i18n("Close Terminal With a Running Task?"),
+            i18n_f(
+                "'{}' is still running '{}'. Closing this tab ends it.",
+                &[name, command],
+            ),
+        ),
+        CloseAsk::RunningTask(None) => (
+            i18n("Close Terminal With a Running Task?"),
+            i18n_f(
+                "'{}' is still running a task. Closing this tab ends it.",
+                &[name],
+            ),
+        ),
+    };
     let dialog = adw::AlertDialog::builder()
-        .heading(i18n("Close Connected Tab?"))
-        .body(i18n_f(
-            "'{}' is connected. Closing this tab ends the session.",
-            &[name],
-        ))
+        .heading(heading)
+        .body(body)
         .build();
     dialog.add_response("cancel", &i18n("Cancel"));
     dialog.add_response("close", &i18n("Close Tab"));
@@ -115,6 +151,48 @@ pub(crate) fn connected_close_dialog(name: &str) -> adw::AlertDialog {
     dialog.set_default_response(Some("cancel"));
     dialog.set_close_response("cancel");
     dialog
+}
+
+/// Reads the foreground process group of a local shell's terminal and the
+/// shell's own pid, when both are known.
+fn shell_groups(
+    relays: &HashMap<Uuid, super::pty_relay::PtyRelay>,
+    child_pids: &HashMap<Uuid, i32>,
+    session_id: Uuid,
+) -> Option<(i32, i32)> {
+    let shell = *child_pids.get(&session_id)?;
+    let foreground = relays.get(&session_id)?.foreground_pgrp()?;
+    Some((shell, foreground))
+}
+
+/// Whether a local shell has a command running in the foreground.
+fn shell_state_of(
+    relays: &HashMap<Uuid, super::pty_relay::PtyRelay>,
+    child_pids: &HashMap<Uuid, i32>,
+    session_id: Uuid,
+) -> ShellState {
+    match shell_groups(relays, child_pids, session_id) {
+        Some((shell, foreground)) if foreground_is_busy(Some(foreground), shell) => {
+            ShellState::Busy
+        }
+        _ => ShellState::Idle,
+    }
+}
+
+/// The program name of the group in the foreground, read from the process
+/// table. `None` where it is not readable (not Linux, or the process is gone).
+fn foreground_command(foreground_pgrp: i32) -> Option<String> {
+    #[cfg(target_os = "linux")]
+    {
+        std::fs::read_to_string(format!("/proc/{foreground_pgrp}/comm"))
+            .ok()
+            .and_then(|raw| clean_command_name(&raw))
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = (foreground_pgrp, clean_command_name);
+        None
+    }
 }
 
 impl TerminalNotebook {
@@ -130,6 +208,8 @@ impl TerminalNotebook {
             established: Rc::clone(&self.established_sessions),
             disconnected: Rc::clone(&self.disconnected_sessions),
             confirm_connected: Rc::clone(&self.confirm_close_connected),
+            pty_relays: Rc::clone(&self.pty_relays),
+            child_pids: Rc::clone(&self.vte_child_pids),
         }
     }
 
@@ -163,29 +243,22 @@ impl TerminalNotebook {
         }
     }
 
-    /// Whether a user's close of this session's tab would ask because the
-    /// session is connected (issue #505), as the `close-page` handler decides.
+    /// Why a user's close of this session's tab would ask, if it would
+    /// (issues #505, #616): the session is connected, or it is a local shell
+    /// with a command running. Read live, as the `close-page` handler decides.
     ///
     /// For callers that tear state down before closing: such a close must go
     /// through [`Self::request_close_tab`] so nothing changes until the answer.
     /// A split host is not counted: its own dialog asks.
     #[must_use]
+    pub fn close_ask(&self, session_id: Uuid) -> Option<CloseAsk> {
+        self.split_close_hooks().close_ask(session_id)
+    }
+
+    /// Whether a user's close of this session's tab would ask now.
+    #[must_use]
     pub fn close_would_ask(&self, session_id: Uuid) -> bool {
-        let is_local = self
-            .session_info
-            .borrow()
-            .get(&session_id)
-            .is_some_and(|info| info.protocol == LOCAL_SHELL_PROTOCOL);
-        super::detach::close_confirmation_decision(
-            self.confirm_close_connected.get(),
-            CloseIntent::User,
-            super::detach::liveness_of(
-                self.is_session_established(session_id),
-                self.is_session_disconnected(session_id),
-            ),
-            is_local,
-            super::detach::SplitCloseDecision::Close,
-        ) == super::detach::CloseConfirmation::Ask
+        self.close_ask(session_id).is_some()
     }
 
     /// Records that the next close of this session's tab is the application's.
@@ -275,31 +348,54 @@ impl SplitCloseHooks {
             .collect()
     }
 
-    /// The sessions among `session_ids` that a user's close would ask about
-    /// because they are connected, split hosts left out (their dialog covers
-    /// them). Same rule as the single-tab question.
-    pub(super) fn connected_among(&self, session_ids: &[Uuid]) -> Vec<Uuid> {
-        session_ids
-            .iter()
-            .copied()
-            .filter(|&id| {
-                let is_local = self
-                    .session_info
-                    .borrow()
-                    .get(&id)
-                    .is_some_and(|info| info.protocol == LOCAL_SHELL_PROTOCOL);
-                super::detach::close_confirmation_decision(
-                    self.confirm_connected.get(),
-                    CloseIntent::User,
-                    super::detach::liveness_of(
-                        self.established.borrow().contains(id),
-                        self.disconnected.borrow().contains(&id),
-                    ),
-                    is_local,
-                    super::detach::SplitCloseDecision::Close,
-                ) == super::detach::CloseConfirmation::Ask
-            })
-            .collect()
+    /// Why a user's close of this session's tab would ask, if it would
+    /// (issues #505, #616). Same rule as the `close-page` handler.
+    pub(super) fn close_ask(&self, session_id: Uuid) -> Option<CloseAsk> {
+        let is_local = self
+            .session_info
+            .borrow()
+            .get(&session_id)
+            .is_some_and(|info| info.protocol == LOCAL_SHELL_PROTOCOL);
+        let relays = self.pty_relays.borrow();
+        let pids = self.child_pids.borrow();
+        let shell = if is_local {
+            shell_state_of(&relays, &pids, session_id)
+        } else {
+            ShellState::NotShell
+        };
+        let asks = super::detach::close_confirmation_decision(
+            self.confirm_connected.get(),
+            CloseIntent::User,
+            super::detach::liveness_of(
+                self.established.borrow().contains(session_id),
+                self.disconnected.borrow().contains(&session_id),
+            ),
+            shell,
+            super::detach::SplitCloseDecision::Close,
+        ) == super::detach::CloseConfirmation::Ask;
+        asks.then(|| match shell {
+            ShellState::Busy => CloseAsk::RunningTask(
+                shell_groups(&relays, &pids, session_id)
+                    .and_then(|(_, foreground)| foreground_command(foreground)),
+            ),
+            _ => CloseAsk::Connected,
+        })
+    }
+
+    /// The sessions among `session_ids` that a user's close would ask about,
+    /// split hosts left out (their dialog covers them). Same rule as the
+    /// single-tab question. Connected connections first, then busy shells.
+    pub(super) fn asking_among(&self, session_ids: &[Uuid]) -> (Vec<Uuid>, Vec<Uuid>) {
+        let mut connected = Vec::new();
+        let mut running = Vec::new();
+        for &id in session_ids {
+            match self.close_ask(id) {
+                Some(CloseAsk::Connected) => connected.push(id),
+                Some(CloseAsk::RunningTask(_)) => running.push(id),
+                None => {}
+            }
+        }
+        (connected, running)
     }
 
     /// The text a bulk close adds when the batch contains connected tabs.
@@ -307,6 +403,15 @@ impl SplitCloseHooks {
         let names: Vec<String> = connected.iter().map(|&id| self.name(id)).collect();
         i18n_f(
             "These tabs have a live connection: {}. Closing them ends their sessions.",
+            &[&names_text(&names)],
+        )
+    }
+
+    /// The text a bulk close adds when the batch contains busy local shells.
+    fn batch_running_note(&self, running: &[Uuid]) -> String {
+        let names: Vec<String> = running.iter().map(|&id| self.name(id)).collect();
+        i18n_f(
+            "These terminals are still running a task: {}. Closing them ends it.",
             &[&names_text(&names)],
         )
     }
@@ -371,12 +476,16 @@ impl SplitCloseHooks {
         // A split host has its own wording in the dialog, so it is not listed
         // as a connected tab as well.
         let owners: Vec<Uuid> = hosts.iter().map(|host| host.owner).collect();
-        let connected: Vec<Uuid> = self
-            .connected_among(&ids)
+        let (connected, running) = self.asking_among(&ids);
+        let connected: Vec<Uuid> = connected
             .into_iter()
             .filter(|id| !owners.contains(id))
             .collect();
-        if !batch_asks(hosts.len(), connected.len()) {
+        let running: Vec<Uuid> = running
+            .into_iter()
+            .filter(|id| !owners.contains(id))
+            .collect();
+        if !batch_asks(hosts.len(), connected.len() + running.len()) {
             for page in &pages {
                 self.tab_view.close_page(page);
             }
@@ -390,10 +499,15 @@ impl SplitCloseHooks {
         if !connected.is_empty() {
             notes.push(self.batch_connected_note(&connected));
         }
+        if !running.is_empty() {
+            notes.push(self.batch_running_note(&running));
+        }
         if !hosts.is_empty() {
             notes.push(self.batch_split_note(&hosts));
         }
-        let heading = if hosts.is_empty() {
+        let heading = if hosts.is_empty() && connected.is_empty() {
+            i18n("Close Terminals With Running Tasks?")
+        } else if hosts.is_empty() {
             i18n("Close Connected Tabs?")
         } else {
             i18n("Close Tabs With Split Views?")
@@ -481,7 +595,7 @@ impl SplitCloseHooks {
     /// the session and nothing else: no terminal text, host-key fingerprint or
     /// prompt. Cancel is the default and the Escape answer, so a stray Enter
     /// typed at a password prompt keeps the session.
-    pub(super) fn present_connected(&self, page: &adw::TabPage, session_id: Uuid) {
+    pub(super) fn present_connected(&self, page: &adw::TabPage, session_id: Uuid, ask: &CloseAsk) {
         if !self.pending.borrow_mut().insert(session_id) {
             // A dialog for this tab is already open.
             self.tab_view.close_page_finish(page, false);
@@ -493,7 +607,7 @@ impl SplitCloseHooks {
             self.tab_view.close_page_finish(page, false);
             return;
         };
-        let dialog = connected_close_dialog(&self.name(session_id));
+        let dialog = close_dialog(ask, &self.name(session_id));
         let hooks = self.clone();
         let page = page.clone();
         dialog.connect_response(None, move |_, response| {
@@ -725,7 +839,7 @@ mod connected_close_gui_tests {
             .collect();
         let hooks = notebook.split_close_hooks();
 
-        assert_eq!(hooks.connected_among(&[a, b, idle]), vec![a, b]);
+        assert_eq!(hooks.asking_among(&[a, b, idle]).0, vec![a, b]);
         hooks.close_pages(pages.clone());
         assert_eq!(
             notebook.tab_view.n_pages(),

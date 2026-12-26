@@ -293,14 +293,48 @@ impl Default for PassphraseKdfParams {
     }
 }
 
+impl PassphraseKdfParams {
+    /// Memory ceiling in KiB (256 MiB — 4× the 64 MiB default).
+    const MAX_M_COST: u32 = 256 * 1024;
+    /// Iteration ceiling (4× the default of 3).
+    const MAX_T_COST: u32 = 12;
+    /// Parallelism ceiling (4× the default of 4).
+    const MAX_P_COST: u32 = 16;
+
+    /// Rejects costs that would exhaust memory or stall the unlock.
+    ///
+    /// The parameters come from a file's header, which is read before any
+    /// password is checked and so is untrusted: a file claiming
+    /// `m_cost: 4194304` would have the process try to allocate 4 GiB. Argon2
+    /// cannot be cancelled once it runs, so these ceilings are the only bound on
+    /// how long an unlock can take. They leave room for a future cost bump.
+    ///
+    /// # Errors
+    /// Returns an error string naming the costs if one is zero or over its
+    /// ceiling.
+    pub(crate) fn check_cost(&self) -> Result<(), String> {
+        let plausible = |cost, max| (1..=max).contains(&cost);
+        if plausible(self.m_cost, Self::MAX_M_COST)
+            && plausible(self.t_cost, Self::MAX_T_COST)
+            && plausible(self.p_cost, Self::MAX_P_COST)
+        {
+            return Ok(());
+        }
+        Err(format!(
+            "implausible key-derivation cost (m={}, t={}, p={})",
+            self.m_cost, self.t_cost, self.p_cost
+        ))
+    }
+}
+
 /// Derives a 256-bit AES key from a user passphrase using Argon2id.
 ///
 /// Uses stronger parameters than [`derive_settings_key`] because the input is
 /// a human-chosen passphrase rather than a high-entropy machine key.
 ///
 /// # Errors
-/// Returns an error string if the Argon2 parameters are invalid or key
-/// derivation fails.
+/// Returns an error string if the Argon2 parameters are invalid or implausible
+/// (see [`PassphraseKdfParams::check_cost`]) or key derivation fails.
 pub(crate) fn derive_passphrase_key(
     passphrase: &[u8],
     salt: &[u8],
@@ -308,6 +342,7 @@ pub(crate) fn derive_passphrase_key(
 ) -> Result<Zeroizing<[u8; 32]>, String> {
     use argon2::{Algorithm, Argon2, Params, Version};
 
+    params.check_cost()?;
     let argon_params = Params::new(params.m_cost, params.t_cost, params.p_cost, Some(32))
         .map_err(|e| format!("Invalid Argon2 passphrase params: {e}"))?;
     let argon2 = Argon2::new(Algorithm::Argon2id, Version::V0x13, argon_params);

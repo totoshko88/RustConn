@@ -125,6 +125,16 @@ pub fn show_edit_group_dialog(
     icon_row.add_suffix(&crate::dialogs::icon_picker::button(&icon_row));
     details_group.add(&icon_row);
 
+    // Environment label: Production, Staging, Development or a custom one.
+    // Connections and subgroups that set none take it from here.
+    let environment_rows = crate::environment_ui::EnvironmentRows::new(&i18n(
+        "Inherit takes the environment of the parent group",
+    ));
+    environment_rows.set(&group.environment);
+    for row in environment_rows.widgets() {
+        details_group.add(row);
+    }
+
     // Parent group dropdown
     let state_ref = state.borrow();
 
@@ -894,7 +904,7 @@ pub fn show_edit_group_dialog(
     // installs the StringObject expression and turns search on (same fix as the
     // connection-editor jump-host pickers).
     crate::dialogs::widgets::enable_string_search(&ssh_jump_host_dropdown);
-    ssh_jump_host_dropdown.set_size_request(200, -1);
+    ssh_jump_host_dropdown.set_size_request(140, -1);
     ssh_jump_host_dropdown.set_hexpand(false);
     // A row suffix is not labelled by the row title, so name it for Orca.
     ssh_jump_host_dropdown
@@ -1859,6 +1869,7 @@ pub fn show_edit_group_dialog(
     let ssh_expander_clone = ssh_expander;
     let ssh_jump_host_dropdown_clone = ssh_jump_host_dropdown;
     let jump_offer_row_clone = jump_offer_row;
+    let environment_rows_clone = environment_rows;
     let variable_dropdown_clone = variable_dropdown;
     let dynamic_expander_clone = dynamic_expander;
     let dynamic_source_row_clone = dynamic_source_row;
@@ -2059,6 +2070,8 @@ pub fn show_edit_group_dialog(
                     updated.ssh_fallback_jump_host_ids = Vec::new();
                     updated.ssh_agent_socket = None;
                 }
+
+                updated.environment = environment_rows_clone.get();
 
                 // Independent of the SSH expander, like the row itself.
                 updated.offer_as_jump_host = match jump_offer_row_clone.selected() {
@@ -2832,8 +2845,6 @@ fn add_post_login_script_row(
     scripts: &Rc<RefCell<Vec<String>>>,
     script: Option<&str>,
 ) {
-    use crate::i18n::i18n;
-
     let row_box = gtk4::Box::new(Orientation::Horizontal, 8);
     row_box.set_margin_top(12);
     row_box.set_margin_bottom(12);
@@ -2908,8 +2919,6 @@ fn add_group_auto_script_row(
     scripts: &Rc<RefCell<Vec<String>>>,
     script: Option<&str>,
 ) {
-    use crate::i18n::i18n;
-
     let (ids, labels, selected) = crate::dialogs::script::auto_script_choices(script);
     let refs: Vec<&str> = labels.iter().map(String::as_str).collect();
     let model = gtk4::StringList::new(&refs);

@@ -20,6 +20,7 @@
 
 use adw::prelude::*;
 use libadwaita as adw;
+use rustconn_core::config::ConfigManager;
 use rustconn_core::session::{SessionRestoreData, SessionRestoreState, SessionType};
 
 use crate::i18n::{i18n, ni18n_f};
@@ -27,15 +28,14 @@ use crate::state::SharedAppState;
 use crate::terminal::LOCAL_SHELL_PROTOCOL;
 use crate::window::types::{SharedNotebook, SharedSidebar};
 
-/// File name of the restore snapshot inside the configuration directory.
-const RESTORE_FILE: &str = "session_restore.json";
-
-/// Returns the path of the restore snapshot, or `None` if state is unavailable.
-fn restore_path(state: &SharedAppState) -> Option<std::path::PathBuf> {
-    state
-        .try_borrow()
-        .ok()
-        .map(|s| s.config_manager().config_dir().join(RESTORE_FILE))
+/// Returns the path of the restore snapshot and the manager that reads and writes
+/// it (App Lock may encrypt it), or `None` if state is unavailable.
+fn restore_file(state: &SharedAppState) -> Option<(std::path::PathBuf, ConfigManager)> {
+    let config = state.try_borrow().ok()?.config_manager().clone();
+    let path = config
+        .config_dir()
+        .join(ConfigManager::SESSION_RESTORE_FILE_NAME);
+    Some((path, config))
 }
 
 /// Snapshots the currently open sessions to disk.
@@ -66,7 +66,7 @@ pub fn save_snapshot(state: &SharedAppState, notebook: &SharedNotebook) {
     if !enabled {
         return;
     }
-    let Some(path) = restore_path(state) else {
+    let Some((path, config)) = restore_file(state) else {
         return;
     };
 
@@ -115,7 +115,15 @@ pub fn save_snapshot(state: &SharedAppState, notebook: &SharedNotebook) {
         snapshot.set_active_session(active);
     }
 
-    match snapshot.save_to_file(&path) {
+    let saved = snapshot
+        .to_json()
+        .map_err(|e| e.to_string())
+        .and_then(|json| {
+            config
+                .write_private_file(&path, &json)
+                .map_err(|e| e.to_string())
+        });
+    match saved {
         Ok(()) => tracing::info!(
             sessions = snapshot.session_count(),
             path = %path.display(),
@@ -138,11 +146,13 @@ fn load_snapshot(state: &SharedAppState) -> Option<SessionRestoreState> {
         return None;
     }
 
-    let path = restore_path(state)?;
-    if !path.exists() {
-        return None;
-    }
-    let snapshot = match SessionRestoreState::load_from_file(&path) {
+    let (path, config) = restore_file(state)?;
+    let read = match config.read_private_file(&path) {
+        Ok(Some(json)) => SessionRestoreState::from_json(&json).map_err(|e| e.to_string()),
+        Ok(None) => return None,
+        Err(e) => Err(e.to_string()),
+    };
+    let snapshot = match read {
         Ok(snapshot) => snapshot,
         Err(e) => {
             tracing::warn!(error = %e, path = %path.display(), "Failed to read session snapshot");

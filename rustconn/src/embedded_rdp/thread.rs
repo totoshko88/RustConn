@@ -1212,11 +1212,10 @@ impl FreeRdpThread {
             sizing,
         ));
 
-        if config.port == 3389 {
-            plain_args.push(format!("/v:{}", config.host));
-        } else {
-            plain_args.push(format!("/v:{}:{}", config.host, config.port));
-        }
+        plain_args.push(rustconn_core::protocol::freerdp_server_arg(
+            &config.host,
+            config.port,
+        ));
 
         // Write all arguments (plain + secret) to the ephemeral args file; the
         // password travels in it and nowhere else. The shared helper picks the

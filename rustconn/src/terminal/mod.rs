@@ -83,7 +83,8 @@ pub(crate) use im_focus::keep_input_method_focused;
 use notebook_output::grid_size;
 #[cfg(test)]
 use notebook_output::read_connection_output;
-pub(crate) use split_close::connected_close_dialog;
+pub(crate) use shortcuts::tab_view_shortcuts_for_passthrough;
+pub(crate) use split_close::{CloseAsk, close_dialog};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -301,6 +302,9 @@ pub struct TerminalNotebook {
     tab_group_manager: Rc<RefCell<TabGroupManager>>,
     /// Callback for reconnect button clicks (session_id, connection_id)
     on_reconnect: Rc<RefCell<Option<Box<dyn Fn(Uuid, Uuid)>>>>,
+    /// Callback for "Refresh Credentials and Reconnect" in the tab menu
+    /// (session_id, connection_id)
+    on_refresh_reconnect: Rc<RefCell<Option<Box<dyn Fn(Uuid, Uuid)>>>>,
     /// Callback run with the connection ID when a session's command could not
     /// be started (missing client binary, PTY failure). Such a session has no
     /// process, so no `child-exited` ever follows to mark it failed.
@@ -771,6 +775,7 @@ impl TerminalNotebook {
             split_session_colors: Rc::new(RefCell::new(HashMap::new())),
             tab_group_manager: Rc::new(RefCell::new(TabGroupManager::new())),
             on_reconnect: Rc::new(RefCell::new(None)),
+            on_refresh_reconnect: Rc::new(RefCell::new(None)),
             on_spawn_failed: Rc::new(RefCell::new(None)),
             on_cloud_login: Rc::new(RefCell::new(None)),
             split_pane_box_provider: Rc::new(RefCell::new(None)),
@@ -894,7 +899,6 @@ impl TerminalNotebook {
         let show_welcome_on_close = self.show_welcome.clone();
         let disconnected_on_close = Rc::clone(&self.disconnected_sessions);
         let established_on_close = Rc::clone(&self.established_sessions);
-        let confirm_close_on_close = Rc::clone(&self.confirm_close_connected);
         let reconnect_shown_on_close = Rc::clone(&self.reconnect_shown);
         let cloud_login_offers_on_close = Rc::clone(&self.cloud_login_offers);
         let vte_reconnect_items_on_close = Rc::clone(&self.vte_reconnect_items);
@@ -997,26 +1001,12 @@ impl TerminalNotebook {
                     return glib::Propagation::Stop;
                 }
 
-                // A connected tab asks before its session ends (issue #505).
+                // A connected tab, or a local shell with a command running
+                // (issue #616), asks before its session ends (issue #505).
                 // Nothing has been torn down yet: the question comes before the
                 // split cleanup, the sidebar count and the child's kill below.
-                let is_local = session_info
-                    .borrow()
-                    .get(&session_id)
-                    .is_some_and(|info| info.protocol == LOCAL_SHELL_PROTOCOL);
-                let liveness = detach::liveness_of(
-                    established_on_close.borrow().contains(session_id),
-                    disconnected_on_close.borrow().contains(&session_id),
-                );
-                if detach::close_confirmation_decision(
-                    confirm_close_on_close.get(),
-                    intent,
-                    liveness,
-                    is_local,
-                    detach::SplitCloseDecision::Close,
-                ) == detach::CloseConfirmation::Ask
-                {
-                    split_close_on_close.present_connected(page, session_id);
+                if let Some(ask) = split_close_on_close.close_ask(session_id) {
+                    split_close_on_close.present_connected(page, session_id, &ask);
                     return glib::Propagation::Stop;
                 }
             }

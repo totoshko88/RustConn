@@ -187,6 +187,7 @@ fn i18n_markers() -> Vec<String> {
         i18n("Quit"),
         i18n("Keyboard Shortcuts"),
         i18n("Help"),
+        i18n("Lock RustConn"),
         i18n("Connection History"),
         i18n("Statistics"),
         i18n("Password Generator"),
@@ -371,6 +372,7 @@ mod legacy {
             let search_entry = SearchEntry::builder()
                 .placeholder_text(i18n("Search shortcuts…"))
                 .build();
+            crate::dialogs::widgets::close_dialog_on_escape(&search_entry);
             content.append(&search_entry);
 
             let scrolled = ScrolledWindow::builder()

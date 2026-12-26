@@ -32,7 +32,7 @@ const DEFAULT_HEIGHT: i32 = 720;
 type SessionCallback = Rc<RefCell<Option<Box<dyn Fn(Uuid)>>>>;
 
 /// Callback asking whether closing a session needs the user's confirmation now.
-type SessionQuery = Rc<RefCell<Option<Box<dyn Fn(Uuid) -> bool>>>>;
+type SessionQuery = Rc<RefCell<Option<Box<dyn Fn(Uuid) -> Option<crate::terminal::CloseAsk>>>>>;
 
 /// Callback with no argument (the set of hosted tabs changed).
 type PlainCallback = Rc<RefCell<Option<Box<dyn Fn()>>>>;
@@ -463,27 +463,29 @@ const fn window_close(closing: bool, live: usize, sole_asks: bool) -> WindowClos
 }
 
 /// Asks `would_ask` about a session, unless the window already knows it ended.
-fn session_asks(
+fn session_ask(
     would_ask: &SessionQuery,
     disconnected: &RefCell<HashSet<Uuid>>,
     session_id: Uuid,
-) -> bool {
-    !disconnected.borrow().contains(&session_id)
-        && would_ask
-            .try_borrow()
-            .ok()
-            .and_then(|query| query.as_ref().map(|ask| ask(session_id)))
-            .unwrap_or(false)
+) -> Option<crate::terminal::CloseAsk> {
+    if disconnected.borrow().contains(&session_id) {
+        return None;
+    }
+    would_ask
+        .try_borrow()
+        .ok()
+        .and_then(|query| query.as_ref().and_then(|ask| ask(session_id)))
 }
 
-/// Asks before ending one connected session: **Cancel** (default) or
-/// **Close Tab**. The dialog is the main window's own.
+/// Asks before ending one connected session or running task: **Cancel**
+/// (default) or **Close Tab**. The dialog is the main window's own.
 fn ask_end_connected(
     window: &adw::ApplicationWindow,
+    ask: &crate::terminal::CloseAsk,
     name: &str,
     on_answer: impl Fn(bool) + 'static,
 ) {
-    let dialog = crate::terminal::connected_close_dialog(name);
+    let dialog = crate::terminal::close_dialog(ask, name);
     dialog.connect_response(None, move |_, response| {
         on_answer(response == "close");
     });
@@ -630,6 +632,7 @@ impl SessionGroupWindow {
         let header = adw::HeaderBar::new();
         header.set_title_widget(Some(&adw::WindowTitle::new(title, "")));
         header.pack_start(&attach_button);
+        crate::window::fullscreen_header::add_window_buttons(&header, &window);
         header.pack_end(&broadcast_toggle);
         header.pack_end(&tile_toggle);
 
@@ -844,17 +847,22 @@ impl SessionGroupWindow {
                 // A connected session asks before its tab goes (issue #505).
                 // Nothing has been torn down yet; the answer comes back through
                 // this handler as a confirmed close.
+                let tab_ask = session_ask(&would_ask, &disconnected, session_id);
                 if connected_tab_needs_confirm(
                     sessions_in_tab,
                     leaving.borrow().contains(&session_id) || was_confirmed || closing.get(),
-                    session_asks(&would_ask, &disconnected, session_id),
+                    tab_ask.is_some(),
                 ) && let Some(window) = window.upgrade()
                 {
                     tab_view.close_page_finish(page, false);
                     if asking.borrow_mut().insert(session_id) {
                         let (tab_view, page) = (tab_view.clone(), page.clone());
                         let (confirmed, asking) = (Rc::clone(&confirmed), Rc::clone(&asking));
-                        ask_end_connected(&window, &page.title(), move |close| {
+                        ask_end_connected(
+                            &window,
+                            &tab_ask.unwrap_or(crate::terminal::CloseAsk::Connected),
+                            &page.title(),
+                            move |close| {
                             asking.borrow_mut().remove(&session_id);
                             if close {
                                 confirmed.borrow_mut().insert(session_id);
@@ -924,7 +932,8 @@ impl SessionGroupWindow {
             } else {
                 None
             };
-            let sole_asks = sole.is_some_and(|id| session_asks(&would_ask, &disconnected, id));
+            let sole_ask = sole.and_then(|id| session_ask(&would_ask, &disconnected, id));
+            let sole_asks = sole_ask.is_some();
             let question = window_close(closing.get(), live, sole_asks);
             if question == WindowClose::AskConnected
                 && let Some(session_id) = sole
@@ -936,13 +945,18 @@ impl SessionGroupWindow {
                     .unwrap_or_default();
                 let window_weak = window.downgrade();
                 let closing = Rc::clone(&closing);
-                ask_end_connected(window, &name, move |close| {
-                    if close && let Some(window) = window_weak.upgrade() {
-                        // Set before closing, so the request goes through.
-                        closing.set(true);
-                        window.close();
-                    }
-                });
+                ask_end_connected(
+                    window,
+                    &sole_ask.unwrap_or(crate::terminal::CloseAsk::Connected),
+                    &name,
+                    move |close| {
+                        if close && let Some(window) = window_weak.upgrade() {
+                            // Set before closing, so the request goes through.
+                            closing.set(true);
+                            window.close();
+                        }
+                    },
+                );
                 return glib::Propagation::Stop;
             }
             if question == WindowClose::AskAll {
@@ -1091,6 +1105,15 @@ impl SessionGroupWindow {
             .borrow()
             .get(&session_id)
             .map(|member| member.content.clone())
+    }
+
+    /// The place of a session's tab among this window's tabs.
+    #[must_use]
+    pub fn position_of(&self, session_id: Uuid) -> Option<i32> {
+        self.members
+            .borrow()
+            .get(&session_id)
+            .map(|member| self.tab_view.page_position(&member.page))
     }
 
     /// Moves a session's tab to `position` (clamped to the view) and selects it.
@@ -1318,7 +1341,7 @@ impl SessionGroupWindow {
         &self.window
     }
 
-    /// The tab bar of the window, for the tab menu's action group.
+    /// The tab bar of the window.
     #[must_use]
     pub fn tab_bar(&self) -> &adw::TabBar {
         &self.tiling.tab_bar
@@ -1355,7 +1378,7 @@ impl SessionGroupWindow {
     /// window that is already open.
     pub fn set_close_would_ask<F>(&self, query: F)
     where
-        F: Fn(Uuid) -> bool + 'static,
+        F: Fn(Uuid) -> Option<crate::terminal::CloseAsk> + 'static,
     {
         *self.would_ask.borrow_mut() = Some(Box::new(query));
     }
@@ -1491,14 +1514,16 @@ mod tests {
     /// A session the window knows ended never asks, whatever the query says.
     #[test]
     fn a_session_the_window_marked_disconnected_never_asks() {
-        let would_ask: SessionQuery = Rc::new(RefCell::new(Some(Box::new(|_| true))));
+        let would_ask: SessionQuery = Rc::new(RefCell::new(Some(Box::new(|_| {
+            Some(crate::terminal::CloseAsk::Connected)
+        }))));
         let disconnected = RefCell::new(HashSet::new());
         let id = Uuid::from_u128(1);
-        assert!(session_asks(&would_ask, &disconnected, id));
+        assert!(session_ask(&would_ask, &disconnected, id).is_some());
         disconnected.borrow_mut().insert(id);
-        assert!(!session_asks(&would_ask, &disconnected, id));
+        assert!(session_ask(&would_ask, &disconnected, id).is_none());
         let none: SessionQuery = Rc::new(RefCell::new(None));
-        assert!(!session_asks(&none, &RefCell::new(HashSet::new()), id));
+        assert!(session_ask(&none, &RefCell::new(HashSet::new()), id).is_none());
     }
 
     fn leaves_of(count: usize) -> Vec<usize> {
@@ -1761,7 +1786,9 @@ mod tests {
         let _ = app.register(None::<&gio::Cancellable>);
         let group = SessionGroupWindow::new(&app, "");
         let asks = Rc::clone(asks);
-        group.set_close_would_ask(move |_| asks.get());
+        group.set_close_would_ask(move |_| {
+            asks.get().then_some(crate::terminal::CloseAsk::Connected)
+        });
         let ended = Rc::new(Cell::new(0));
         let counter = Rc::clone(&ended);
         group.set_on_close(move |_| counter.set(counter.get() + 1));

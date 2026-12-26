@@ -54,6 +54,7 @@ Before writing any code, stop at the first rung that holds:
 - When two `std` approaches are the same size, pick the edge-case-correct one. Lazy means less code, not the flimsier algorithm.
 - Mark intentional simplifications with a `// ponytail:` comment that names the ceiling and the upgrade path, e.g. `// ponytail: O(n²) scan, fine for <100 hosts; index if the list grows`.
 - **Never lazy about** (these are never on the chopping block): trust-boundary input validation, error handling that prevents data loss, security/credentials (see Absolute Rules), accessibility (see GNOME HIG).
+- Code you move or merge keeps its error handling and validation: a dedup or dead-code refactor is where a `?`, a check or a `Zeroizing` wrapper gets lost.
 - Tests are **not** subject to laziness: the existing test policy below stands — keep at least the rustconn-core property-test coverage; never drop a test to "save code".
 - **Lazy code without its check is unfinished.** The rule above is a prohibition; this is the matching obligation, and it was missing until 2026-08-20. Non-trivial logic leaves behind ONE runnable check — the smallest thing that fails if the logic breaks. In this repo that is a property test in `rustconn-core/tests/properties/` (registered in `mod.rs`) or an integration test in `tests/integration/`; for a `-sys` crate it is the contract test that asserts the precondition guard, since the FFI call itself is not reachable from a test harness. No frameworks, no fixtures beyond `tempfile`. A trivial one-liner needs no test — the bar is "would a reader be able to tell this broke?".
 
@@ -162,9 +163,10 @@ glued-together command lines, stale output, and `bash-5.2$` prompt artifacts.
 The terminal architecture cannot be fixed from rules — only the collisions can.
 Apply this discipline to avoid them:
 
-- **One terminal owner at a time.** While a sub-agent that may touch the terminal
-  is running (`rust-quality-check` and any cargo-running agent), the main agent
-  MUST NOT run any bash command — wait for the sub-agent's result.
+- **One cargo and one `verify.sh`/`release.sh` at a time.** While a sub-agent
+  that runs cargo is working (`rust-quality-check` and any cargo-running agent),
+  start no cargo or runner of your own; short commands are fine. The rule and
+  its evidence: `shell-environment.md`, `shell-environment-why.md`.
 - **Never delegate cargo runs to more than one sub-agent in parallel.** Centralize
   all `cargo build/clippy/test` through a single `rust-quality-check` invocation.
 - **No polling loops.** Never use `sleep N; tail …` to watch progress. Run the

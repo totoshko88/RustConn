@@ -488,16 +488,34 @@ fn connection_menu_items(
             &conn_id.to_variant(),
         ));
     }
-    tools.push(ContextMenuItem::action(
-        &i18n("Check if Online"),
-        "check-host-online",
-    ));
-    if has_wol {
-        tools.push(ContextMenuItem::action(&i18n("Wake-on-LAN"), "wake-on-lan"));
-    }
     items.push(ContextMenuItem::Submenu {
         label: i18n("Tools"),
         items: tools,
+    });
+    // What to do when a connection does not work: probe it, explain why, or
+    // read its credentials again.
+    let mut troubleshoot = vec![
+        ContextMenuItem::action_with_target(
+            &i18n("Diagnose Connection…"),
+            "diagnose-connection",
+            &conn_id.to_variant(),
+        ),
+        ContextMenuItem::action(&i18n("Check if Online"), "check-host-online"),
+    ];
+    if has_wol {
+        troubleshoot.push(ContextMenuItem::action(&i18n("Wake-on-LAN"), "wake-on-lan"));
+    }
+    // A live session would be duplicated, so only an idle connection offers it.
+    if !is_connected && !has_external_session {
+        troubleshoot.push(ContextMenuItem::action_with_target(
+            &i18n("Refresh Credentials and Reconnect"),
+            "refresh-credentials-reconnect",
+            &conn_id.to_variant(),
+        ));
+    }
+    items.push(ContextMenuItem::Submenu {
+        label: i18n("Troubleshoot"),
+        items: troubleshoot,
     });
     if offers_key_setup {
         items.push(ContextMenuItem::action(

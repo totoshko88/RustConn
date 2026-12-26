@@ -55,7 +55,10 @@ const PREVIEW_LINES: usize = 12;
 /// Reading the clipboard is asynchronous, so this returns immediately and the
 /// paste (or the dialog) happens once the text has arrived.
 pub fn paste_into_terminal(terminal: &Terminal) {
-    if !CONFIRM_MULTILINE_PASTE.with(Cell::get) {
+    // A production terminal confirms whatever the setting says: the switch in
+    // Settings cannot turn this guard off.
+    let production = terminal.has_css_class(crate::environment_ui::PRODUCTION_CSS_CLASS);
+    if !production && !CONFIRM_MULTILINE_PASTE.with(Cell::get) {
         terminal.paste_clipboard();
         return;
     }
@@ -77,7 +80,8 @@ pub fn paste_into_terminal(terminal: &Terminal) {
         if is_multiline(&text) {
             confirm_and_paste(&terminal, &text);
         } else {
-            terminal.paste_clipboard();
+            // Paste the text that was just classified, not a second read.
+            terminal.paste_text(&text);
         }
     });
 }
@@ -173,9 +177,12 @@ fn confirm_and_paste(terminal: &Terminal, text: &str) {
     dialog.set_close_response("cancel");
 
     let terminal_for_response = terminal.clone();
+    // Paste the text the dialog showed; the clipboard may have changed since.
+    // VTE's `paste_text` applies bracketed paste like `paste_clipboard` does.
+    let text = text.to_owned();
     dialog.connect_response(None, move |_, response| {
         if response == "paste" {
-            terminal_for_response.paste_clipboard();
+            terminal_for_response.paste_text(&text);
         }
     });
 

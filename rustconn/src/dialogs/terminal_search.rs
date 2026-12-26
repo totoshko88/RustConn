@@ -161,11 +161,20 @@ impl TerminalSearchBar {
         top_row.append(&prev_btn);
         top_row.append(&next_btn);
         top_row.append(&close_btn);
-        let options_row = GtkBox::new(Orientation::Horizontal, 12);
-        options_row.append(&case_sensitive);
-        options_row.append(&regex_toggle);
-        options_row.append(&highlight_all);
-        options_row.append(&match_label);
+        // The three toggles and the match label are about 400 px in a row; a
+        // FlowBox moves the last ones to a second line in a 360 px window.
+        let options_row = gtk4::FlowBox::builder()
+            .selection_mode(gtk4::SelectionMode::None)
+            .homogeneous(false)
+            .column_spacing(12)
+            .row_spacing(0)
+            .max_children_per_line(4)
+            .build();
+        options_row.insert(&case_sensitive, -1);
+        options_row.insert(&regex_toggle, -1);
+        options_row.insert(&highlight_all, -1);
+        options_row.insert(&match_label, -1);
+        crate::dialogs::widgets::make_flow_box_layout_only(&options_row);
 
         let bar = GtkBox::new(Orientation::Vertical, 6);
         bar.set_widget_name(BAR_NAME);

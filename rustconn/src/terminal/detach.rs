@@ -258,28 +258,65 @@ pub(super) enum CloseConfirmation {
     Ask,
 }
 
-/// Decides whether closing a tab must be confirmed because it is connected
-/// (pure).
+/// What a local shell tab is doing, for the question before it closes
+/// (issue #616).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum ShellState {
+    /// The tab is not a local shell: a connection, judged by its liveness.
+    NotShell,
+    /// A local shell waiting at its prompt: nothing to lose.
+    Idle,
+    /// A local shell with a command running in the foreground.
+    Busy,
+}
+
+/// Whether the foreground process group of a shell's terminal is something
+/// other than the shell (pure).
 ///
-/// Asks only when the setting is on, the user closed the tab themselves, the
-/// session is connected, it is not a local shell (a shell is not a connection)
-/// and the tab does not host a split, whose own dialog already asks and covers
-/// it. A tab that is still connecting closes at once, so a hung attempt stays
-/// one keystroke to abort; a disconnected tab holds nothing to lose; an
-/// application close (Disconnect, scripts, clusters) and a bulk close the user
-/// already confirmed never ask again.
+/// The shell leads its own group (`setsid`), and at the prompt it keeps the
+/// terminal, so its group id is its pid. A command it runs in the foreground
+/// gets a group of its own and takes the terminal. An unreadable terminal
+/// (`None`) or a nonsensical group id counts as idle: never ask on a guess.
+#[must_use]
+pub(super) const fn foreground_is_busy(foreground_pgrp: Option<i32>, shell_pid: i32) -> bool {
+    matches!(foreground_pgrp, Some(pgrp) if pgrp > 0 && pgrp != shell_pid)
+}
+
+/// Turns the raw name the kernel reports for a process into display text
+/// (pure): trimmed, and `None` when nothing printable is left.
+#[must_use]
+pub(super) fn clean_command_name(raw: &str) -> Option<String> {
+    let name: String = raw.trim().chars().filter(|c| !c.is_control()).collect();
+    (!name.is_empty()).then_some(name)
+}
+
+/// Decides whether closing a tab must be confirmed because it holds something
+/// to lose (pure).
+///
+/// Asks only when the setting is on, the user closed the tab themselves and the
+/// tab does not host a split, whose own dialog already asks and covers it.
+/// Then a connection asks when it is connected, and a local shell asks when a
+/// command runs in it (issue #616); an idle shell closes silently. A tab that
+/// is still connecting closes at once, so a hung attempt stays one keystroke
+/// to abort; a disconnected tab holds nothing to lose; an application close
+/// (Disconnect, scripts, clusters) and a bulk close the user already confirmed
+/// never ask again.
 #[must_use]
 pub(super) const fn close_confirmation_decision(
     setting_on: bool,
     intent: CloseIntent,
     liveness: Liveness,
-    is_local: bool,
+    shell: ShellState,
     split: SplitCloseDecision,
 ) -> CloseConfirmation {
+    let something_to_lose = match shell {
+        ShellState::NotShell => matches!(liveness, Liveness::Connected),
+        ShellState::Busy => !matches!(liveness, Liveness::Disconnected),
+        ShellState::Idle => false,
+    };
     if setting_on
         && matches!(intent, CloseIntent::User)
-        && matches!(liveness, Liveness::Connected)
-        && !is_local
+        && something_to_lose
         && matches!(split, SplitCloseDecision::Close)
     {
         CloseConfirmation::Ask
@@ -1056,8 +1093,8 @@ mod split_close_decision_tests {
 #[cfg(test)]
 mod close_confirmation_tests {
     use super::{
-        CloseConfirmation, CloseIntent, Liveness, SplitCloseDecision, close_confirmation_decision,
-        liveness_of,
+        CloseConfirmation, CloseIntent, Liveness, ShellState, SplitCloseDecision,
+        clean_command_name, close_confirmation_decision, foreground_is_busy, liveness_of,
     };
 
     const INTENTS: [CloseIntent; 3] = [
@@ -1072,28 +1109,35 @@ mod close_confirmation_tests {
     ];
     const SPLITS: [SplitCloseDecision; 2] = [SplitCloseDecision::Close, SplitCloseDecision::Ask];
 
-    /// All 3 x 3 x 2 x 2 x 2 combinations: exactly one asks.
+    const SHELLS: [ShellState; 3] = [ShellState::NotShell, ShellState::Idle, ShellState::Busy];
+
+    /// Every combination: a connected connection asks, and so does a busy local
+    /// shell that has not ended; nothing else does.
     #[test]
-    fn asks_only_for_a_user_close_of_a_connected_non_local_non_split_tab_with_the_setting_on() {
+    fn asks_for_a_connected_connection_or_a_busy_shell_only() {
         let mut asking = 0;
         for setting_on in [false, true] {
             for intent in INTENTS {
                 for liveness in LIVENESS {
-                    for is_local in [false, true] {
+                    for shell in SHELLS {
                         for split in SPLITS {
+                            let lose = match shell {
+                                ShellState::NotShell => liveness == Liveness::Connected,
+                                ShellState::Busy => liveness != Liveness::Disconnected,
+                                ShellState::Idle => false,
+                            };
                             let expected = setting_on
                                 && intent == CloseIntent::User
-                                && liveness == Liveness::Connected
-                                && !is_local
+                                && lose
                                 && split == SplitCloseDecision::Close;
                             let got = close_confirmation_decision(
-                                setting_on, intent, liveness, is_local, split,
+                                setting_on, intent, liveness, shell, split,
                             );
                             assert_eq!(
                                 got == CloseConfirmation::Ask,
                                 expected,
                                 "setting={setting_on} intent={intent:?} liveness={liveness:?} \
-                                 local={is_local} split={split:?}"
+                                 shell={shell:?} split={split:?}"
                             );
                             asking += usize::from(got == CloseConfirmation::Ask);
                         }
@@ -1101,7 +1145,44 @@ mod close_confirmation_tests {
                 }
             }
         }
-        assert_eq!(asking, 1);
+        // Connected + not a shell, and busy + connecting or connected.
+        assert_eq!(asking, 3);
+    }
+
+    #[test]
+    fn an_idle_local_shell_closes_silently() {
+        for liveness in LIVENESS {
+            assert_eq!(
+                close_confirmation_decision(
+                    true,
+                    CloseIntent::User,
+                    liveness,
+                    ShellState::Idle,
+                    SplitCloseDecision::Close,
+                ),
+                CloseConfirmation::Close
+            );
+        }
+    }
+
+    #[test]
+    fn the_foreground_group_decides_whether_the_shell_is_busy() {
+        // At the prompt the shell holds the terminal.
+        assert!(!foreground_is_busy(Some(4242), 4242));
+        // A command took it.
+        assert!(foreground_is_busy(Some(4300), 4242));
+        // Unreadable or nonsensical: never ask on a guess.
+        assert!(!foreground_is_busy(None, 4242));
+        assert!(!foreground_is_busy(Some(0), 4242));
+        assert!(!foreground_is_busy(Some(-1), 4242));
+    }
+
+    #[test]
+    fn a_command_name_is_trimmed_and_emptiness_is_none() {
+        assert_eq!(clean_command_name("sleep\n").as_deref(), Some("sleep"));
+        assert_eq!(clean_command_name("a\x1bb").as_deref(), Some("ab"));
+        assert_eq!(clean_command_name(" \n"), None);
+        assert_eq!(clean_command_name(""), None);
     }
 
     /// A split host keeps its own three-answer dialog: no second one.
@@ -1112,7 +1193,7 @@ mod close_confirmation_tests {
                 true,
                 CloseIntent::User,
                 Liveness::Connected,
-                false,
+                ShellState::NotShell,
                 SplitCloseDecision::Ask,
             ),
             CloseConfirmation::Close

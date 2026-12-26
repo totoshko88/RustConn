@@ -59,7 +59,7 @@ pub fn create_network_group() -> NetworkPageWidgets {
     // text next to the plain value of the rows around it.
     let jump_host_row = adw::ComboRow::builder()
         .title(i18n("Global Jump Host"))
-        .subtitle(i18n("Reach every inheriting connection through this one"))
+        .subtitle(super::search_hints::jump_host_subtitle())
         .model(&StringList::new(&[i18n("(None)").as_str()]))
         .build();
     // `enable_search(true)` alone shows a dead search box — the row needs an

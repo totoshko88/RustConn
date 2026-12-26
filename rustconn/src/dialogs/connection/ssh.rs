@@ -671,8 +671,8 @@ fn create_connection_group() -> ConnectionGroupWidgets {
     let jump_host_dropdown = DropDown::new(Some(jump_host_list), gtk4::Expression::NONE);
     jump_host_dropdown.set_selected(0);
     crate::dialogs::widgets::enable_string_search(&jump_host_dropdown);
-    // Limit width so long hostnames don't stretch the dialog
-    jump_host_dropdown.set_size_request(200, -1);
+    // Limit width so long hostnames do not stretch the dialog; 140 px keeps 360 px windows free of overflow
+    jump_host_dropdown.set_size_request(140, -1);
     jump_host_dropdown.set_hexpand(false);
     // A row suffix is not labelled by the row title, so name it for Orca.
     jump_host_dropdown.update_property(&[gtk4::accessible::Property::Label(&i18n("Jump Host"))]);

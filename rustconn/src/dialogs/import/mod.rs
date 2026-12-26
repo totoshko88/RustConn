@@ -6,6 +6,7 @@
 //!
 //! Updated for GTK 4.10+ compatibility using Window instead of Dialog.
 
+mod preview;
 mod sources;
 
 use std::cell::{Cell, RefCell};
@@ -22,9 +23,9 @@ use rustconn_core::import::{
     AnsibleInventoryImporter, AsbruImporter, ImportResult, ImportSource, ImportWarning,
     LibvirtDaemonImporter, LibvirtXmlImporter, RemminaImporter, SshConfigImporter,
 };
+use rustconn_core::models::Connection;
 use rustconn_core::progress::LocalProgressReporter;
 
-use crate::dialogs::widgets::dialog_pack_action;
 use crate::i18n::{i18n, i18n_f};
 
 /// Import dialog for importing connections from external sources
@@ -34,8 +35,13 @@ pub struct ImportDialog {
     source_list: ListBox,
     progress_bar: ProgressBar,
     progress_label: Label,
+    result_header: Label,
     result_label: Label,
     result_details: Label,
+    review: preview::ReviewParts,
+    cancel_button: Button,
+    /// Saved connections the review compares the import against.
+    existing: Rc<RefCell<Vec<Connection>>>,
     import_button: Button,
     // Note: close_button is not stored as a field since its click handler
     // is connected inline in the constructor and it's not accessed elsewhere
@@ -44,6 +50,55 @@ pub struct ImportDialog {
     on_complete: super::ImportCallback,
     on_complete_with_source: super::ImportWithSourceCallback,
     parent: Option<gtk4::Window>,
+}
+
+/// What the result page says when the import found no connections.
+struct EmptyOutcome {
+    /// Page title.
+    title: String,
+    /// Summary line; never claims an import that has not happened.
+    summary: String,
+    /// Groups, snippets or smart folders wait for the user's confirmation, so
+    /// the page offers Import and Cancel instead of a lone Close.
+    importable: bool,
+}
+
+/// Sets the primary header button text, tooltip and accessible label together,
+/// so assistive technology never announces "Import" on a "Close" button.
+fn set_primary_action(button: &Button, text: &str) {
+    button.set_label(text);
+    button.set_tooltip_text(Some(text));
+    button.update_property(&[gtk4::accessible::Property::Label(text)]);
+}
+
+/// Title, summary and button mode for a result without connections.
+fn empty_outcome(result: &ImportResult) -> EmptyOutcome {
+    let groups = result.groups.len();
+    let snippets = result.snippets.len();
+    let folders = result.smart_folders.len();
+    if groups + snippets + folders > 0 {
+        return EmptyOutcome {
+            title: i18n("Review Import"),
+            summary: i18n_f(
+                "No connections were found. You can import {} group(s), {} snippet(s) and {} smart folder(s).",
+                &[
+                    &groups.to_string(),
+                    &snippets.to_string(),
+                    &folders.to_string(),
+                ],
+            ),
+            importable: true,
+        };
+    }
+    EmptyOutcome {
+        title: if result.errors.is_empty() {
+            i18n("Import Complete")
+        } else {
+            i18n("Import Failed")
+        },
+        summary: ImportDialog::format_summary(result, None),
+        importable: false,
+    }
 }
 
 impl ImportDialog {
@@ -62,7 +117,14 @@ impl ImportDialog {
         import_button.set_tooltip_text(Some(&i18n("Import")));
         import_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Import"))]);
         import_button.add_css_class("suggested-action");
-        dialog_pack_action(&header, &import_button);
+        // Cancel only shows on the review page, where leaving must clearly
+        // change nothing. Like the App Lock dialog it is packed first (start)
+        // and Import last (end), the GNOME HIG order, instead of using
+        // `dialog_pack_action`.
+        let cancel_button = Button::with_label(&i18n("Cancel"));
+        cancel_button.set_visible(false);
+        header.pack_start(&cancel_button);
+        header.pack_end(&import_button);
 
         // Create main layout with header at top using ToolbarView
         let toolbar_view = adw::ToolbarView::new();
@@ -98,7 +160,8 @@ impl ImportDialog {
         stack.add_named(&progress_page, Some("progress"));
 
         // === Result Page ===
-        let (result_page, result_label, result_details) = Self::create_result_page();
+        let (result_page, result_header, result_label, result_details, preview_box) =
+            Self::create_result_page();
         stack.add_named(&result_page, Some("result"));
 
         // Set initial page
@@ -108,14 +171,24 @@ impl ImportDialog {
         let on_complete_with_source: super::ImportWithSourceCallback = Rc::new(RefCell::new(None));
         let source_name: Rc<RefCell<String>> = Rc::new(RefCell::new(String::new()));
 
+        let result_label_for_review = result_label.clone();
         let dialog_inst = Self {
             dialog,
             stack,
             source_list: source_page.1,
             progress_bar,
             progress_label,
+            result_header,
             result_label,
             result_details,
+            review: preview::ReviewParts {
+                container: preview_box,
+                headline: result_label_for_review,
+                import_button: import_button.clone(),
+                cell: Rc::new(RefCell::new(None)),
+            },
+            cancel_button,
+            existing: Rc::new(RefCell::new(Vec::new())),
             import_button,
             result: Rc::new(RefCell::new(None)),
             source_name,
@@ -183,7 +256,7 @@ impl ImportDialog {
         (vbox, progress_bar, progress_label)
     }
 
-    fn create_result_page() -> (GtkBox, Label, Label) {
+    fn create_result_page() -> (GtkBox, Label, Label, Label, GtkBox) {
         let vbox = GtkBox::new(Orientation::Vertical, 12);
 
         let header = Label::builder()
@@ -196,10 +269,22 @@ impl ImportDialog {
         let result_label = Label::builder()
             .halign(gtk4::Align::Start)
             .wrap(true)
+            .xalign(0.0)
             .build();
         vbox.append(&result_label);
 
         vbox.append(&Separator::new(Orientation::Horizontal));
+
+        let scrolled = ScrolledWindow::builder()
+            .hscrollbar_policy(gtk4::PolicyType::Never)
+            .vscrollbar_policy(gtk4::PolicyType::Automatic)
+            .vexpand(true)
+            .build();
+        let inner = GtkBox::new(Orientation::Vertical, 6);
+
+        // Rows of the review step; empty when there is nothing to choose.
+        let preview_box = GtkBox::new(Orientation::Vertical, 6);
+        inner.append(&preview_box);
 
         let details_header = Label::builder()
             .label(i18n("Details"))
@@ -207,25 +292,21 @@ impl ImportDialog {
             .halign(gtk4::Align::Start)
             .margin_top(8)
             .build();
-        vbox.append(&details_header);
-
-        let scrolled = ScrolledWindow::builder()
-            .hscrollbar_policy(gtk4::PolicyType::Never)
-            .vscrollbar_policy(gtk4::PolicyType::Automatic)
-            .vexpand(true)
-            .build();
+        inner.append(&details_header);
 
         let result_details = Label::builder()
             .halign(gtk4::Align::Start)
             .valign(gtk4::Align::Start)
             .wrap(true)
+            .xalign(0.0)
             .selectable(true)
             .build();
-        scrolled.set_child(Some(&result_details));
+        inner.append(&result_details);
+        scrolled.set_child(Some(&inner));
 
         vbox.append(&scrolled);
 
-        (vbox, result_label, result_details)
+        (vbox, header, result_label, result_details, preview_box)
     }
 
     /// Gets the selected import source ID
@@ -445,6 +526,9 @@ impl ImportDialog {
                 "Connection '{}' was an FTP session, imported as SFTP — RustConn has no FTP client. Check the port (SFTP uses 22), the credentials and whether the server speaks SFTP before connecting.",
                 &[connection_name],
             ),
+            ImportWarning::RemminaKeyringUnavailable => i18n(
+                "Remmina passwords were not imported: the Secret Service (GNOME Keyring, KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or allow access to org.freedesktop.secrets in a sandbox, and import again. The connections ask for a password on connect.",
+            ),
             ImportWarning::ConnectionNameEmpty { position } => i18n_f(
                 "Connection {} has no name. It was imported as it is; give it a name.",
                 &[&position.to_string()],
@@ -535,6 +619,73 @@ impl ImportDialog {
         }
 
         details
+    }
+
+    /// Gives the dialog the saved connections the review compares against.
+    pub fn set_existing_connections(&self, connections: Vec<Connection>) {
+        *self.existing.borrow_mut() = connections;
+    }
+
+    /// Takes the pending result, keeping only what the review left ticked.
+    fn confirmed_result(
+        result_cell: &Rc<RefCell<Option<ImportResult>>>,
+        review: &preview::ReviewParts,
+    ) -> Option<ImportResult> {
+        let result = result_cell.borrow_mut().take()?;
+        let preview = review.cell.borrow_mut().take();
+        Some(match preview {
+            Some(p) => p.confirmed_result(result),
+            None => result,
+        })
+    }
+
+    /// Fills the result page: the review list when the import found
+    /// connections, otherwise the plain outcome with a Close button.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "mirrors the widgets of the result page 1:1"
+    )]
+    fn show_review(
+        review: &preview::ReviewParts,
+        result_cell: &Rc<RefCell<Option<ImportResult>>>,
+        existing: &[Connection],
+        source_name: &str,
+        header: &Label,
+        summary: &Label,
+        details: &Label,
+        import_button: &Button,
+        cancel_button: &Button,
+    ) {
+        let guard = result_cell.borrow();
+        let Some(result) = guard.as_ref() else { return };
+        *review.cell.borrow_mut() = None;
+
+        if result.connections.is_empty() {
+            // Nothing to choose from. File importers always write a
+            // "Successfully imported" line, so replace it with a truthful one.
+            let outcome = empty_outcome(result);
+            header.set_text(&outcome.title);
+            summary.set_text(&outcome.summary);
+            while let Some(child) = review.container.first_child() {
+                review.container.remove(&child);
+            }
+            if outcome.importable {
+                set_primary_action(&import_button, &i18n("Import"));
+                cancel_button.set_visible(true);
+            } else {
+                set_primary_action(&import_button, &i18n("Close"));
+                cancel_button.set_visible(false);
+            }
+            import_button.set_sensitive(true);
+            return;
+        }
+
+        header.set_text(&i18n("Review Import"));
+        details.set_text(&preview::format_notes(result, Self::format_warning));
+        summary.set_text("");
+        set_primary_action(&import_button, &i18n("Import"));
+        cancel_button.set_visible(true);
+        preview::populate(review, result, existing, source_name);
     }
 
     /// Runs the dialog and calls the callback with the result
@@ -631,7 +782,7 @@ impl ImportDialog {
 
                         *result_cell_c.borrow_mut() = Some(result);
                         stack_c.set_visible_child_name("result");
-                        btn_c.set_label(&i18n("Done"));
+                        set_primary_action(&btn_c, &i18n("Import"));
                         btn_c.set_sensitive(true);
                     },
                 );
@@ -668,34 +819,89 @@ impl ImportDialog {
         let source_name_cell = self.source_name.clone();
         let on_complete_with_source = self.on_complete_with_source.clone();
         let parent_window = self.parent.clone();
+        let review = self.review.clone();
+        let existing = self.existing.clone();
+        let result_header = self.result_header.clone();
+        let cancel_button = self.cancel_button.clone();
 
-        // Closing from the result page (Esc, ✕) applies the import exactly as
-        // "Done" does, so the "Successfully imported" summary stays true. Done
-        // takes the result first, which makes this a no-op after it.
+        // Review step: whichever importer filled the result and switched to
+        // the result page, list what it found and let the user pick. Runs in
+        // an idle so the importer's own code has finished setting its texts.
         {
+            let review = review.clone();
+            let existing = existing.clone();
             let result_cell = result_cell.clone();
             let source_name_cell = source_name_cell.clone();
-            let on_complete_with_source = on_complete_with_source.clone();
-            dialog.connect_closed(move |_| {
-                let pending = result_cell.borrow_mut().take();
-                if pending.is_some()
-                    && let Some(ref cb) = *on_complete_with_source.borrow()
-                {
-                    let source = source_name_cell.borrow().clone();
-                    cb(pending, source);
+            let result_label = result_label.clone();
+            let result_details = result_details.clone();
+            let import_button = import_button.clone();
+            let cancel_button = cancel_button.clone();
+            let result_header = result_header.clone();
+            self.stack.connect_visible_child_name_notify(move |stack| {
+                if stack.visible_child_name().as_deref() != Some("result") {
+                    return;
                 }
+                let review = review.clone();
+                let existing = existing.clone();
+                let result_cell = result_cell.clone();
+                let source_name_cell = source_name_cell.clone();
+                let result_label = result_label.clone();
+                let result_details = result_details.clone();
+                let import_button = import_button.clone();
+                let cancel_button = cancel_button.clone();
+                let result_header = result_header.clone();
+                gtk4::glib::idle_add_local_once(move || {
+                    Self::show_review(
+                        &review,
+                        &result_cell,
+                        &existing.borrow(),
+                        &source_name_cell.borrow(),
+                        &result_header,
+                        &result_label,
+                        &result_details,
+                        &import_button,
+                        &cancel_button,
+                    );
+                });
             });
         }
+
+        cancel_button.connect_clicked({
+            let dialog = dialog.clone();
+            move |_| {
+                dialog.close();
+            }
+        });
+
+        // Closing the dialog (Cancel, Esc, ✕) never imports: only the Import
+        // button on the review page does. The pending result is dropped.
+        dialog.connect_closed({
+            let result_cell = result_cell.clone();
+            let review = review.clone();
+            move |_| {
+                result_cell.borrow_mut().take();
+                review.cell.borrow_mut().take();
+            }
+        });
 
         // Wire import button click to do_import()
         import_button.connect_clicked(move |btn| {
             let current_page = stack.visible_child_name();
 
             if current_page.as_deref() == Some("result") {
-                // Done - close dialog
+                // Import the ticked entries and close the dialog
                 if let Some(ref cb) = *on_complete_with_source.borrow() {
                     let source = source_name_cell.borrow().clone();
-                    cb(result_cell.borrow_mut().take(), source);
+                    // An import that found nothing only closes.
+                    let result = Self::confirmed_result(&result_cell, &review).filter(|r| {
+                        !(r.connections.is_empty()
+                            && r.groups.is_empty()
+                            && r.snippets.is_empty()
+                            && r.smart_folders.is_empty())
+                    });
+                    if result.is_some() {
+                        cb(result, source);
+                    }
                 }
                 dialog.close();
                 return;
@@ -962,7 +1168,7 @@ impl ImportDialog {
 
                         *result_cell_c.borrow_mut() = Some(result);
                         stack_c.set_visible_child_name("result");
-                        btn_c.set_label(&i18n("Done"));
+                        set_primary_action(&btn_c, &i18n("Import"));
                         btn_c.set_sensitive(true);
                     },
                 );
@@ -1180,14 +1386,100 @@ mod tests {
 
     use rustconn_core::error::ImportError;
     use rustconn_core::import::{ImportResult, ImportWarning, SkippedEntry};
-    use rustconn_core::models::{Connection, ProtocolConfig, SshConfig};
+    use rustconn_core::models::{Connection, ConnectionGroup, ProtocolConfig, Snippet, SshConfig};
 
-    use super::ImportDialog;
+    use super::{EmptyOutcome, ImportDialog, empty_outcome};
 
-    // `format_import_details` and `format_summary` are pure `&ImportResult ->
-    // String` functions, so none of these tests initialise GTK. `i18n()` with
-    // no bound text domain returns the msgid, which is what the assertions
-    // below compare against.
+    /// The header button carries an explicit accessible Label, so a direct
+    /// `set_label` would leave tooltip and Label stale. Widgets cannot be
+    /// realized in unit tests, hence this source-level guard.
+    #[test]
+    fn primary_button_text_only_changes_through_set_primary_action() {
+        for (name, src) in [
+            ("mod.rs", include_str!("mod.rs")),
+            ("sources.rs", include_str!("sources.rs")),
+        ] {
+            for (i, line) in src.lines().enumerate() {
+                let direct = ["btn_clone", "btn_c", "import_button"]
+                    .iter()
+                    .any(|b| line.contains(&format!("{b}.set_label(")));
+                assert!(!direct, "{name}:{}: use set_primary_action", i + 1);
+            }
+        }
+    }
+
+    fn assert_truthful(o: &EmptyOutcome) {
+        assert!(
+            !o.summary.contains("Successfully"),
+            "an empty result must not claim success: {}",
+            o.summary
+        );
+    }
+
+    #[test]
+    fn nothing_found_is_complete_and_closes() {
+        let o = empty_outcome(&ImportResult::new());
+        assert_truthful(&o);
+        assert_eq!(o.title, "Import Complete");
+        assert!(!o.importable);
+    }
+
+    #[test]
+    fn errors_only_is_failed_and_closes() {
+        let mut r = ImportResult::new();
+        r.add_error(parse_error("bad file"));
+        let o = empty_outcome(&r);
+        assert_truthful(&o);
+        assert_eq!(o.title, "Import Failed");
+        assert!(!o.importable);
+    }
+
+    #[test]
+    fn groups_only_waits_for_confirmation() {
+        let mut r = ImportResult::new();
+        r.groups.push(ConnectionGroup::new("g".to_string()));
+        let o = empty_outcome(&r);
+        assert_truthful(&o);
+        assert_eq!(o.title, "Review Import");
+        assert!(o.importable);
+        assert!(
+            o.summary.contains("No connections were found"),
+            "{}",
+            o.summary
+        );
+    }
+
+    #[test]
+    fn other_content_only_waits_for_confirmation() {
+        let mut r = ImportResult::new();
+        r.snippets
+            .push(Snippet::new("s".to_string(), "ls".to_string()));
+        let o = empty_outcome(&r);
+        assert_truthful(&o);
+        assert!(o.importable);
+        assert!(!o.summary.contains("Nothing was imported"), "{}", o.summary);
+    }
+
+    #[test]
+    fn errors_with_groups_do_not_say_failed_beside_import() {
+        let mut r = ImportResult::new();
+        r.add_error(parse_error("bad entry"));
+        r.groups.push(ConnectionGroup::new("g".to_string()));
+        let o = empty_outcome(&r);
+        assert_truthful(&o);
+        assert_eq!(o.title, "Review Import");
+        assert!(o.importable);
+    }
+
+    #[test]
+    fn connections_keep_the_success_summary() {
+        let mut r = ImportResult::new();
+        r.add_connection(ssh_connection("a", "a.example.com", 22));
+        assert_eq!(
+            ImportDialog::format_summary(&r, None),
+            "Successfully imported 1 connection(s) and 0 group(s)."
+        );
+    }
 
     fn ssh_connection(name: &str, host: &str, port: u16) -> Connection {
         Connection::new(
@@ -1353,6 +1645,7 @@ mod tests {
                 port: 22,
             },
             ImportWarning::CloudSyncImportMode,
+            ImportWarning::RemminaKeyringUnavailable,
             ImportWarning::TemplatesNotImported { count: 1 },
             ImportWarning::ClustersNotImported { count: 2 },
             ImportWarning::VariablesNotImported { count: 3 },

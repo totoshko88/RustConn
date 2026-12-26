@@ -216,6 +216,9 @@ fn expand_tilde(path: &Path) -> std::path::PathBuf {
 }
 
 /// Parses a host:port string, returning (host, `Option<port>`)
+///
+/// An IPv6 address without brackets has no port: `2001:db8::1` is a whole address,
+/// not host `2001:db8:` on port 1.
 #[must_use]
 pub fn parse_host_port(server: &str) -> (String, Option<u16>) {
     // Handle IPv6 addresses like [::1]:22
@@ -237,12 +240,44 @@ pub fn parse_host_port(server: &str) -> (String, Option<u16>) {
         let host = &server[..colon_pos];
         let port_str = &server[colon_pos + 1..];
         // Only treat as port if it's numeric
-        if let Ok(port) = port_str.parse::<u16>() {
+        if !host.contains(':')
+            && let Ok(port) = port_str.parse::<u16>()
+        {
             return (host.to_string(), Some(port));
         }
     }
 
     (server.to_string(), None)
+}
+
+/// Splits a line into its words, as ssh and a shell do: quotes group a word and are
+/// removed, a backslash escapes a quote or a backslash, and a `#` at the start of a
+/// word begins a comment.
+pub(super) fn split_words(value: &str) -> Vec<String> {
+    let mut words = Vec::new();
+    let mut word: Option<String> = None;
+    let mut quote: Option<char> = None;
+    let mut chars = value.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\\'
+            && let Some(escaped) = chars.next_if(|next| matches!(next, '"' | '\'' | '\\'))
+        {
+            word.get_or_insert_default().push(escaped);
+        } else if quote == Some(c) {
+            quote = None;
+        } else if quote.is_none() && matches!(c, '"' | '\'') {
+            quote = Some(c);
+            word.get_or_insert_default();
+        } else if quote.is_none() && c.is_whitespace() {
+            words.extend(word.take());
+        } else if quote.is_none() && c == '#' && word.is_none() {
+            break;
+        } else {
+            word.get_or_insert_default().push(c);
+        }
+    }
+    words.extend(word);
+    words
 }
 
 /// Strips trailing INI escape sequences and control characters from imported
@@ -346,6 +381,18 @@ mod tests {
         let (host, port) = parse_host_port("[::1]:22");
         assert_eq!(host, "::1");
         assert_eq!(port, Some(22));
+    }
+
+    #[test]
+    fn a_bare_ipv6_address_has_no_port() {
+        for address in [
+            "::1",
+            "2001:db8::1",
+            "fe80::1%eth0",
+            "2001:db8:1:2:3:4:5:22",
+        ] {
+            assert_eq!(parse_host_port(address), (address.to_string(), None));
+        }
     }
 
     #[test]

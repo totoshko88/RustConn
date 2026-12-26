@@ -425,7 +425,7 @@ impl RoyalTsImporter {
     ///
     /// Returns `None` for entities that are not predefined in XML, since the
     /// documents carry no DTD to resolve them against.
-    fn resolve_reference(reference: &quick_xml::events::BytesRef<'_>) -> Option<String> {
+    pub(super) fn resolve_reference(reference: &quick_xml::events::BytesRef<'_>) -> Option<String> {
         if let Ok(Some(character)) = reference.resolve_char_ref() {
             return Some(character.to_string());
         }

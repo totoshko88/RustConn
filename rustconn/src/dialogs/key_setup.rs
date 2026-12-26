@@ -1099,7 +1099,6 @@ fn secret_from_row(row: &adw::PasswordEntryRow) -> Option<SecretString> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
 
     use rustconn_core::ssh_key_setup::PublicKeyError;
 

@@ -16,7 +16,14 @@ impl MainWindow {
         // Focus sidebar action
         let focus_sidebar_action = gio::SimpleAction::new("focus-sidebar", None);
         let sidebar_clone = sidebar.clone();
+        let split_view_weak = self.overlay_split_view.downgrade();
         focus_sidebar_action.connect_activate(move |_, _| {
+            // As for Ctrl+F: a hidden sidebar cannot show where the focus went.
+            if let Some(split_view) = split_view_weak.upgrade()
+                && !split_view.shows_sidebar()
+            {
+                split_view.set_show_sidebar(true);
+            }
             sidebar_clone.list_view().grab_focus();
         });
         window.add_action(&focus_sidebar_action);
@@ -83,8 +90,10 @@ impl MainWindow {
         let state_clone = state.clone();
         let sidebar_clone = sidebar.clone();
         let notebook_clone = terminal_notebook.clone();
+        let split_view_clone = self.split_view.clone();
         let monitoring_clone = self.monitoring.clone();
         let bridges_clone = self.session_split_bridges.clone();
+        let activity_clone = self.activity_coordinator.clone();
         switch_tab_action.connect_activate(move |_, _| {
             if let Some(win) = window_weak.upgrade() {
                 Self::show_command_palette(
@@ -92,8 +101,10 @@ impl MainWindow {
                     &state_clone,
                     &sidebar_clone,
                     &notebook_clone,
+                    &split_view_clone,
                     &monitoring_clone,
                     &bridges_clone,
+                    &activity_clone,
                     "%",
                 );
             }
@@ -262,6 +273,8 @@ impl MainWindow {
         let bridges_for_action = session_split_bridges.clone();
         let toast_for_action = self.toast_overlay.clone();
         let broadcast_toggle_widget = self.broadcast_toggle.clone();
+        let window_for_action = window.downgrade();
+        let confirmed_for_production = Rc::new(std::cell::Cell::new(false));
         toggle_broadcast_action.connect_activate(move |action, _| {
             let Some(session_id) = notebook_for_action.get_active_session_id() else {
                 return;
@@ -270,6 +283,32 @@ impl MainWindow {
                 return;
             };
             let new_state = !bridge.broadcast_active.get();
+            // Any production pane: ask before the first keystroke
+            // can reach them, and enable through the same code on accept.
+            if new_state {
+                let sessions = bridge.active_sessions();
+                let production = super::group_broadcast::production_session_count(
+                    &notebook_for_action,
+                    &sessions,
+                );
+                if rustconn_core::models::broadcast_needs_production_confirmation(production)
+                    && !confirmed_for_production.replace(false)
+                    && let Some(win) = window_for_action.upgrade()
+                {
+                    let action = action.clone();
+                    let confirmed = Rc::clone(&confirmed_for_production);
+                    super::group_broadcast::confirm_large_group_broadcast(
+                        &win,
+                        sessions.len(),
+                        production,
+                        move || {
+                            confirmed.set(true);
+                            action.activate(None);
+                        },
+                    );
+                    return;
+                }
+            }
             bridge.broadcast_active.set(new_state);
             // Each terminal panel gets its Broadcast check box, or loses it.
             bridge.refresh_broadcast_controls();
@@ -596,6 +635,11 @@ pub(super) fn wire_broadcast_for_session(
     let notebook_for_cb = notebook.clone();
 
     notebook.connect_commit(sid, move |text| {
+        // Text RustConn sends itself (auto-login, expect answers, macros,
+        // snippets) is not what the user typed and must not be mirrored.
+        if crate::terminal::script_recorder::in_automated_send() {
+            return;
+        }
         if !bridge_for_cb.broadcast_active.get() {
             return;
         }

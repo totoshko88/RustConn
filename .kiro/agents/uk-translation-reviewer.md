@@ -9,7 +9,9 @@ tools: ["read", "write"]
 # The term table below looks like a lookup a cheap model could apply, but the
 # hard part is Ukrainian morphology — genitive `з'єднанка`, в/у euphony, the
 # -и genitive ending — and the only arbiter is a reader. A wrong ending ships to
-# users in the release.
+# users in the release. Nothing re-checks this agent's verdict, so it stays on
+# Opus 5.5 (2.0x), the "unattended judgement" tier (maintainer decision,
+# 2026-12-19).
 model: claude-opus-5.5
 ---
 

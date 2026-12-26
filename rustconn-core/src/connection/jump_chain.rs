@@ -46,6 +46,13 @@ pub struct JumpChain {
 }
 
 impl JumpChain {
+    /// Appends the hops of a free-text `proxy_jump`, none of which has a
+    /// connection behind it.
+    fn push_proxy_jump(&mut self, proxy_jump: &str) {
+        self.hops.extend(split_proxy_jump(proxy_jump));
+        self.hop_ids.resize(self.hops.len(), None);
+    }
+
     /// Returns `true` when no bastion is configured.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -84,9 +91,11 @@ impl JumpChain {
 
 /// Formats a connection as an OpenSSH hop spec: `[user@]host[:port]`.
 ///
-/// The port is omitted when it is 22, matching what the GUI resolvers emit.
-pub(super) fn hop_spec(conn: &Connection) -> String {
-    let mut spec = conn.host.clone();
+/// The port is omitted when it is 22. An IPv6 address goes in brackets, which
+/// `-J` requires even without a port.
+#[must_use]
+pub fn hop_spec(conn: &Connection) -> String {
+    let mut spec = crate::remote_editor::bracket_host(&conn.host);
     if let Some(user) = &conn.username {
         spec = format!("{user}@{spec}");
     }
@@ -94,6 +103,19 @@ pub(super) fn hop_spec(conn: &Connection) -> String {
         spec = format!("{spec}:{}", conn.port);
     }
     spec
+}
+
+/// Splits a free-text `proxy_jump` into its hops, **target-first**.
+///
+/// The field holds OpenSSH syntax, which lists the hops client-first, so they
+/// come back in the opposite order.
+pub fn split_proxy_jump(proxy_jump: &str) -> impl Iterator<Item = String> {
+    proxy_jump
+        .split(',')
+        .map(str::trim)
+        .filter(|hop| !hop.is_empty())
+        .rev()
+        .map(ToString::to_string)
 }
 
 /// Returns the free-text `proxy_jump` of an SSH-family connection.
@@ -128,10 +150,10 @@ pub(super) fn proxy_jump_of(conn: &Connection) -> Option<&str> {
 /// Returns an empty chain when nothing is configured. Terminates on a
 /// self-reference or cycle, and after [`MAX_HOPS`] hops.
 ///
-/// A free-text `proxy_jump` holding several comma-separated hops is kept as one
-/// opaque entry: the field mirrors OpenSSH syntax, so the user has already
-/// written those hops client-first and reordering them would break the value
-/// they tested by hand.
+/// A free-text `proxy_jump` holding several comma-separated hops becomes one
+/// entry per hop: the field mirrors OpenSSH syntax, so the user wrote those hops
+/// client-first and [`split_proxy_jump`] turns them around. Reversing the chain
+/// again for `-J` gives back the value they tested by hand.
 #[must_use]
 pub fn resolve_jump_chain(
     connection: &Connection,
@@ -144,8 +166,7 @@ pub fn resolve_jump_chain(
     let mut chain = JumpChain::default();
 
     if let Some(proxy) = resolve_ssh_proxy_jump(connection, groups, network) {
-        chain.hops.push(proxy);
-        chain.hop_ids.push(None);
+        chain.push_proxy_jump(&proxy);
     }
 
     let mut visited = HashSet::new();
@@ -165,12 +186,9 @@ pub fn resolve_jump_chain(
         chain.hop_ids.push(Some(id));
 
         // A `proxy_jump` on the hop sits between the hop and the client, so it
-        // belongs one position further out — i.e. immediately before the entry
-        // just pushed in target-first order.
+        // belongs further out, which is after the hop in target-first order.
         if let Some(proxy) = proxy_jump_of(hop) {
-            let insert_at = chain.hops.len() - 1;
-            chain.hops.insert(insert_at, proxy.to_string());
-            chain.hop_ids.insert(insert_at, None);
+            chain.push_proxy_jump(proxy);
         }
 
         current = hop.jump_host_id();
@@ -735,13 +753,41 @@ mod tests {
         assert_eq!(
             chain.hops,
             vec![
-                "gw.example.com".to_string(),
-                "b@near.example.com".to_string()
+                "b@near.example.com".to_string(),
+                "gw.example.com".to_string()
             ]
         );
+        assert_eq!(chain.hop_ids, vec![Some(near.id), None]);
+        // `-J` lists the hop the client contacts first.
         assert_eq!(
             chain.proxy_jump_value(),
-            Some("b@near.example.com,gw.example.com".to_string())
+            Some("gw.example.com,b@near.example.com".to_string())
+        );
+    }
+
+    #[test]
+    fn a_multi_hop_proxy_jump_keeps_the_order_it_was_written_in() {
+        let mut conn = ssh("target", "target.example.com", 22, None);
+        set_proxy_jump(&mut conn, Some("gw.example.com, ops@near.example.com:2222"));
+
+        let chain = resolve_jump_chain(&conn, &[], &[], &NetworkSettings::default());
+        assert_eq!(chain.hops, ["ops@near.example.com:2222", "gw.example.com"]);
+        assert_eq!(chain.hop_ids, [None, None]);
+        assert_eq!(
+            chain.proxy_jump_value().as_deref(),
+            Some("gw.example.com,ops@near.example.com:2222")
+        );
+    }
+
+    #[test]
+    fn an_ipv6_hop_is_bracketed() {
+        assert_eq!(
+            hop_spec(&ssh("v6", "2001:db8::5", 22, None)),
+            "[2001:db8::5]"
+        );
+        assert_eq!(
+            hop_spec(&ssh("v6", "2001:db8::5", 2222, Some("me"))),
+            "me@[2001:db8::5]:2222"
         );
     }
 

@@ -966,6 +966,9 @@ pub fn show_new_group_dialog_with_parent(
 /// Shows the import dialog
 pub fn show_import_dialog(window: &gtk4::Window, state: SharedAppState, sidebar: SharedSidebar) {
     let dialog = ImportDialog::new(Some(&window.clone().upcast()));
+    if let Ok(s) = state.try_borrow() {
+        dialog.set_existing_connections(s.list_connections_owned());
+    }
 
     let window_clone = window.clone();
     dialog.run_with_source(move |result, source_name| {
@@ -973,80 +976,9 @@ pub fn show_import_dialog(window: &gtk4::Window, state: SharedAppState, sidebar:
             return;
         };
 
-        // Detect duplicates by name before applying (same case-insensitive
-        // rule the importer uses for auto-renaming) and let the user decide
-        // instead of silently creating renamed copies.
-        let duplicate_names: std::collections::HashSet<String> = state
-            .try_borrow()
-            .map(|s| {
-                import_result
-                    .connections
-                    .iter()
-                    .filter(|c| s.connection_exists_by_name(&c.name))
-                    .map(|c| c.name.to_lowercase())
-                    .collect()
-            })
-            .unwrap_or_default();
-        let duplicate_count = import_result
-            .connections
-            .iter()
-            .filter(|c| duplicate_names.contains(&c.name.to_lowercase()))
-            .count();
-
-        if duplicate_count == 0 {
-            apply_import_result(&window_clone, &state, &sidebar, import_result, &source_name);
-            return;
-        }
-
-        let confirm = adw::AlertDialog::new(
-            Some(&i18n("Import Duplicates?")),
-            Some(&i18n_f(
-                "{} of {} connections have the same name as existing ones. Imported copies are kept alongside the existing connections under a numbered name.",
-                &[
-                    &duplicate_count.to_string(),
-                    &import_result.connections.len().to_string(),
-                ],
-            )),
-        );
-        confirm.add_response("cancel", &i18n("Cancel"));
-        confirm.add_response("skip", &i18n("Skip Duplicates"));
-        confirm.add_response("all", &i18n("Import All"));
-        confirm.set_response_appearance("all", adw::ResponseAppearance::Suggested);
-        confirm.set_default_response(Some("all"));
-        confirm.set_close_response("cancel");
-
-        // The result is consumed by exactly one response; Fn closures
-        // cannot move it out directly, hence the Cell.
-        let pending = std::rc::Rc::new(std::cell::RefCell::new(Some(import_result)));
-        let window2 = window_clone.clone();
-        let state2 = state.clone();
-        let sidebar2 = sidebar.clone();
-        let source2 = source_name.clone();
-        confirm.connect_response(None, move |_, response| {
-            let Some(mut import_result) = pending.borrow_mut().take() else {
-                return;
-            };
-            match response {
-                "skip" => {
-                    let existing: std::collections::HashMap<String, uuid::Uuid> = state2
-                        .try_borrow()
-                        .map(|s| {
-                            s.list_connections()
-                                .into_iter()
-                                .map(|c| (c.name.to_lowercase(), c.id))
-                                .collect()
-                        })
-                        .unwrap_or_default();
-                    import_result.skip_existing(&existing);
-                    apply_import_result(&window2, &state2, &sidebar2, import_result, &source2);
-                }
-                "all" => {
-                    apply_import_result(&window2, &state2, &sidebar2, import_result, &source2);
-                }
-                _ => {}
-            }
-        });
-        confirm.present(Some(&window_clone));
+        // The dialog's review step already let the user pick which entries
+        // to add, duplicates included, so the result is applied as it is.
+        apply_import_result(&window_clone, &state, &sidebar, import_result, &source_name);
     });
 }
 
@@ -1055,23 +987,38 @@ fn apply_import_result(
     window: &gtk4::Window,
     state: &SharedAppState,
     sidebar: &SharedSidebar,
-    import_result: rustconn_core::import::ImportResult,
+    mut import_result: rustconn_core::import::ImportResult,
     source_name: &str,
 ) {
     let Ok(mut state_mut) = state.try_borrow_mut() else {
+        // The user already confirmed the review; do not drop it silently.
+        // Reuses the existing "Import Failed" texts (no new msgid).
+        alert::show_error(
+            window,
+            &i18n("Import Failed"),
+            &i18n_f(
+                "Import failed with {} error(s). No connections were imported.",
+                &["1"],
+            ),
+        );
         return;
     };
     let connection_count = import_result.connections.len();
     tracing::info!(count = connection_count, "Importing connections");
 
-    match state_mut.import_connections_with_source(&import_result, source_name) {
+    match state_mut.import_connections_with_source(&mut import_result, source_name) {
         Ok(outcome) => {
             let count = outcome.connections;
-            // Merge snippets if present (native format)
-            let snippet_count = import_result.snippets.len();
+            // Merge snippets if present (native format). One that is still
+            // saved under its id is not replaced by its old copy.
+            let mut snippet_count = 0_usize;
             for snippet in import_result.snippets {
-                if let Err(e) = state_mut.create_snippet(snippet) {
-                    tracing::warn!("Failed to import snippet: {e}");
+                if state_mut.get_snippet(snippet.id).is_some() {
+                    continue;
+                }
+                match state_mut.create_snippet(snippet) {
+                    Ok(_) => snippet_count += 1,
+                    Err(e) => tracing::warn!("Failed to import snippet: {e}"),
                 }
             }
             let settings = state_mut.settings().clone();

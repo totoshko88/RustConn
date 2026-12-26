@@ -6,33 +6,18 @@ inclusion: always
 
 A semantic graph of this codebase lives in `.kirograph/`. Prefer its MCP tools over
 grep/glob/file reads for anything structural. Full parameter reference and workflows:
-steering `kirograph-reference.md` (manual).
+steering `kirograph-reference.md` (manual), which also holds the question-to-tool
+table (tests a change affects, paths, dead code, cycles, hotspots, architecture).
 
-| Question | Tool |
-|----------|------|
-| Where do I start on this task? | `kirograph_context` |
-| Find a symbol by name | `kirograph_search` |
-| What is this symbol / show its code | `kirograph_node` (`detail: "full"`) |
-| Who calls X? / What does X call? | `kirograph_callers` / `kirograph_callees` |
-| What breaks if I rename or change X? | `kirograph_rename_preview` |
-| Which tests cover my changed files? | `kirograph_affected` |
-| How are X and Y connected? | `kirograph_path` |
-| What implements this trait? | `kirograph_type_hierarchy` |
-| What is the public API of this module? | `kirograph_module_api` |
-| Which code is never called? | `kirograph_dead_code` |
-| Import cycles? | `kirograph_circular_deps` |
-| Most critical symbols? | `kirograph_hotspots` |
-| Unexpected cross-crate coupling? | `kirograph_surprising` |
-| Packages, layers, coupling? | `kirograph_architecture`, `kirograph_coupling`, `kirograph_package` |
-
-Typical loop: `kirograph_context` to orient → `kirograph_node` to read →
+Typical loop: `kirograph_context` to orient → `kirograph_search` to find a symbol
+by name → `kirograph_node` (`detail: "full"`) to read →
 `kirograph_callers`/`kirograph_callees` to trace → `kirograph_rename_preview` before editing.
 
 ## Known gotchas
 
 - **Tools are gated by flags in `.kirograph/config.json`** (git-ignored, so a fresh
   checkout has none): `enableCodeHealth`, `enableNavigation` and `enableArchitecture`
-  expose the tools in the table above that are missing from a bare install. All three
+  expose the tools in `kirograph-reference.md` that are missing from a bare install. All three
   are `true` here. If a tool in the table is missing from the tool list, check the flag
   first; changing one needs an MCP restart. The CLI `kirograph status` via
   `kirograph_exec` gives index health when the MCP server is unavailable. Which flag

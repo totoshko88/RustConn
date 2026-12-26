@@ -9,6 +9,7 @@ rustconn/assets/io.github.totoshko88.RustConn.metainfo.xml
 rustconn/src/i18n.rs
 rustconn/src/i18n_markers.rs
 rustconn/src/app.rs
+rustconn/src/app_lock.rs
 rustconn/src/portal_check.rs
 rustconn/src/toast.rs
 rustconn/src/alert.rs
@@ -67,6 +68,7 @@ rustconn/src/window/split_view_actions.rs
 rustconn/src/window/ui.rs
 rustconn/src/window/workspaces.rs
 rustconn/src/dialogs/mod.rs
+rustconn/src/dialogs/app_lock.rs
 rustconn/src/dialogs/ask_prompt.rs
 rustconn/src/dialogs/backend_profiles.rs
 rustconn/src/dialogs/connection/advanced_tab.rs
@@ -80,6 +82,7 @@ rustconn/src/dialogs/connection/dialog/passwords.rs
 rustconn/src/dialogs/connection/dialog/populate.rs
 rustconn/src/dialogs/connection/dialog/rows.rs
 rustconn/src/dialogs/connection/dialog/save.rs
+rustconn/src/dialogs/connection/dialog/search.rs
 rustconn/src/dialogs/connection/general_tab.rs
 rustconn/src/dialogs/connection/ssh.rs
 rustconn/src/dialogs/connection/rdp.rs
@@ -113,8 +116,10 @@ rustconn/src/dialogs/settings/logging_tab.rs
 rustconn/src/dialogs/settings/monitoring_tab.rs
 rustconn/src/dialogs/settings/keybindings_tab.rs
 rustconn/src/dialogs/settings/network_tab.rs
+rustconn/src/dialogs/settings/search_hints.rs
 rustconn/src/dialogs/export.rs
 rustconn/src/dialogs/import/mod.rs
+rustconn/src/dialogs/import/preview.rs
 rustconn/src/dialogs/install_client.rs
 rustconn/src/dialogs/import/sources.rs
 rustconn/src/dialogs/history.rs
@@ -142,6 +147,7 @@ rustconn/src/dialogs/variables.rs
 rustconn/src/dialogs/variable_setup.rs
 rustconn/src/dialogs/vault_entry.rs
 rustconn/src/dialogs/widgets.rs
+rustconn/src/environment_ui.rs
 rustconn/src/dialogs/backend_missing.rs
 rustconn/src/dialogs/bitwarden_unlock.rs
 rustconn/src/dialogs/cluster.rs
@@ -155,6 +161,8 @@ rustconn/src/dialogs/tunnel_builder/path_diagram.rs
 rustconn/src/dialogs/tunnel_builder/step_connection.rs
 rustconn/src/dialogs/tunnel_builder/step_forwards.rs
 rustconn/src/dialogs/tunnel_builder/step_review.rs
+rustconn/src/dialogs/diagnostics.rs
+rustconn/src/dialogs/diagnostics_text.rs
 rustconn/src/dialogs/wol.rs
 rustconn/src/dialogs/network_scan.rs
 rustconn/src/dialogs/workspace.rs

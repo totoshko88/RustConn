@@ -273,6 +273,8 @@ proptest! {
         dup_name in name_strategy(),
         dup_host in host_strategy(),
     ) {
+        // The "new" connection must not collide with the existing one by name and host.
+        prop_assume!(new_name != dup_name || new_host != dup_host);
         let mut result = ImportResult::new();
         result.add_connection(create_ssh_connection(new_name, new_host, 22));
         result.add_connection(create_ssh_connection(dup_name.clone(), dup_host.clone(), 3389));
@@ -448,6 +450,7 @@ fn test_preview_connection_fields() {
     let preview_conn = PreviewConnection {
         connection: conn.clone(),
         is_duplicate: true,
+        kind: rustconn_core::import::PreviewKind::PotentialDuplicate,
         existing_id: Some(existing_id),
         suggested_action: DuplicateAction::Update,
     };

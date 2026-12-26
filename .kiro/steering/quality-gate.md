@@ -171,4 +171,4 @@ Both also run in CI as the `i18n` job.
 - **Never** pipe cargo output through `tail`, `grep`, or any filter.
 - **Never** start cargo if another instance is already running (`pgrep -f 'cargo'`).
 - A full `cargo test --workspace` is ~2.5 min wall (~45s tests + ~1m49s compile) — this is normal, do not assume timeout.
-- One terminal owner at a time — do not run bash while a sub-agent is active.
+- One cargo and one `verify.sh` at a time, across all sessions (`shell-environment.md`).

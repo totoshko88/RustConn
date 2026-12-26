@@ -169,7 +169,7 @@ impl ConnectionPage {
         );
         jump_host_dropdown.set_selected(0);
         jump_host_dropdown.set_valign(gtk4::Align::Center);
-        jump_host_dropdown.set_size_request(200, -1);
+        jump_host_dropdown.set_size_request(140, -1);
         jump_host_dropdown.set_hexpand(false);
         crate::dialogs::widgets::enable_string_search(&jump_host_dropdown);
         // A row suffix is not labelled by the row title, so name it for Orca.
@@ -1561,6 +1561,13 @@ impl ConnectionPage {
         search.connect_activate(move |_| {
             if let Some(button) = filter_activate() {
                 button.emit_clicked();
+            }
+        });
+        // The entry consumes Escape, so the popover would stay open.
+        let popover_stop = popover.downgrade();
+        search.connect_stop_search(move |_| {
+            if let Some(popover) = popover_stop.upgrade() {
+                popover.popdown();
             }
         });
         // Escape clears the text first and only then closes the popover; Down

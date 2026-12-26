@@ -3,8 +3,6 @@
 //! This module provides structures and functions for persisting and restoring
 //! session state across application restarts.
 
-use std::path::PathBuf;
-
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
@@ -273,67 +271,11 @@ impl SessionRestoreState {
         }
         Ok(state)
     }
-
-    /// Saves the state to a file
-    ///
-    /// # Errors
-    /// Returns an error if writing fails
-    pub fn save_to_file(&self, path: &PathBuf) -> Result<(), SessionRestoreError> {
-        use std::io::Write;
-
-        let json = self.to_json().map_err(SessionRestoreError::Serialization)?;
-
-        // Create parent directories if needed
-        if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent).map_err(SessionRestoreError::Io)?;
-        }
-
-        // Owner-only (0600) on unix. The restore file holds connection names,
-        // hosts and protocols — session metadata that should not be world-
-        // readable under the process umask. The mode is set in the open itself
-        // so there is no window where the file is created wider and narrowed
-        // afterwards.
-        let mut open_opts = std::fs::OpenOptions::new();
-        open_opts.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            open_opts.mode(0o600);
-        }
-        let mut file = open_opts.open(path).map_err(SessionRestoreError::Io)?;
-        // `mode()` above only takes effect when the file is created. A restore
-        // file written by an earlier build keeps its old, possibly world-
-        // readable bits across the truncating reopen, so tighten it explicitly.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = file.set_permissions(std::fs::Permissions::from_mode(0o600));
-        }
-        file.write_all(json.as_bytes())
-            .map_err(SessionRestoreError::Io)
-    }
-
-    /// Loads the state from a file
-    ///
-    /// # Errors
-    /// Returns an error if reading or parsing fails
-    pub fn load_from_file(path: &PathBuf) -> Result<Self, SessionRestoreError> {
-        let json = std::fs::read_to_string(path).map_err(SessionRestoreError::Io)?;
-        Self::from_json(&json)
-    }
 }
 
 /// Errors that can occur during session restore operations
 #[derive(Debug, thiserror::Error)]
 pub enum SessionRestoreError {
-    /// I/O error
-    #[error("I/O error: {0}")]
-    Io(#[from] std::io::Error),
-
-    /// Serialization error
-    #[error("Serialization error: {0}")]
-    Serialization(serde_json::Error),
-
     /// Deserialization error
     #[error("Deserialization error: {0}")]
     Deserialization(serde_json::Error),
@@ -463,26 +405,6 @@ mod tests {
         assert_eq!(restored.session_count(), 1);
         assert_eq!(restored.window_geometry, Some((100, 100, 800, 600)));
         assert!(!restored.window_maximized);
-    }
-
-    #[test]
-    fn test_session_restore_state_file_roundtrip() {
-        let temp_dir = tempfile::tempdir().expect("temp dir should be created");
-        let path = temp_dir.path().join("sessions.json");
-
-        let mut state = SessionRestoreState::new();
-        state.add_session(SessionRestoreData::new(
-            Uuid::new_v4(),
-            "File Test".to_string(),
-            "vnc".to_string(),
-            SessionType::External,
-        ));
-
-        state.save_to_file(&path).expect("save should succeed");
-        let loaded = SessionRestoreState::load_from_file(&path).expect("load should succeed");
-
-        assert_eq!(loaded.session_count(), 1);
-        assert_eq!(loaded.sessions[0].connection_name, "File Test");
     }
 
     #[test]

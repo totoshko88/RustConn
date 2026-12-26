@@ -275,6 +275,7 @@ pub fn show_snippets_manager(
 
     // Search entry and sort order, side by side
     let search_entry = gtk4::SearchEntry::new();
+    crate::dialogs::widgets::close_dialog_on_escape(&search_entry);
     search_entry.set_placeholder_text(Some(&i18n("Search snippets…")));
     search_entry.set_hexpand(true);
     let sort_dropdown = build_sort_dropdown();
@@ -668,13 +669,7 @@ pub fn show_snippet_picker(
         populate_snippets_list(&state_clone, &list_clone, &query);
     });
 
-    // The search entry has focus on open and GtkSearchEntry binds Escape to
-    // `stop-search`, which consumes the key before adw::Dialog's own
-    // close-on-Escape sees it (#537). Close the dialog from that signal.
-    let dialog_for_esc = picker_dialog.clone();
-    search_entry.connect_stop_search(move |_| {
-        dialog_for_esc.close();
-    });
+    crate::dialogs::widgets::close_dialog_on_escape(&search_entry);
 
     // Connect row activation (double-click or Enter)
     let state_clone = state;
@@ -807,21 +802,16 @@ pub fn show_variable_input_dialog(
     content.set_margin_start(12);
     content.set_margin_end(12);
 
-    let grid = gtk4::Grid::builder()
-        .row_spacing(8)
-        .column_spacing(12)
-        .build();
+    let grid = adw::PreferencesGroup::new();
 
-    let mut entries: Vec<(String, gtk4::Entry)> = Vec::new();
+    let mut entries: Vec<(String, adw::EntryRow)> = Vec::new();
     let variables = rustconn_core::snippet::SnippetManager::extract_variables(&snippet.command);
 
-    for (i, var_name) in variables.iter().enumerate() {
-        let label = Label::builder()
-            .label(format!("{var_name}:"))
-            .halign(gtk4::Align::End)
+    for var_name in &variables {
+        let entry = adw::EntryRow::builder()
+            .title(var_name.as_str())
+            .use_markup(false)
             .build();
-
-        let entry = gtk4::Entry::builder().hexpand(true).build();
 
         // Set default value if available (prefilled from Global Variables takes priority)
         if let Some(prefilled_value) = prefilled.get(var_name) {
@@ -832,20 +822,21 @@ pub fn show_variable_input_dialog(
             entry.set_text(default);
         }
 
-        // Set placeholder from snippet variable description
+        // The variable description (a placeholder before) is the row tooltip
+        // and the accessible description
         if let Some(var_def) = snippet.variables.iter().find(|v| &v.name == var_name)
             && let Some(ref desc) = var_def.description
         {
-            entry.set_placeholder_text(Some(desc));
+            entry.set_tooltip_text(Some(desc));
+            // adw::EntryRow implements gtk::Accessible only with libadwaita's
+            // gtk_v4_10 feature, which the v1_5 baseline does not enable; the
+            // Widget upcast reaches the same accessible object.
+            entry
+                .upcast_ref::<gtk4::Widget>()
+                .update_property(&[gtk4::accessible::Property::Description(desc)]);
         }
 
-        #[expect(
-            clippy::cast_possible_wrap,
-            reason = "value range fits the target signed type by construction in this code path"
-        )]
-        let row_idx = i as i32;
-        grid.attach(&label, 0, row_idx, 1, 1);
-        grid.attach(&entry, 1, row_idx, 1, 1);
+        grid.add(&entry);
         entries.push((var_name.clone(), entry));
     }
 

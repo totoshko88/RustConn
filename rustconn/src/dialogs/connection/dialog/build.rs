@@ -33,7 +33,8 @@ impl ConnectionDialog {
     )]
     pub fn new(parent: Option<&gtk4::Window>, state: crate::state::SharedAppState) -> Self {
         let (dialog, header, save_btn, test_btn) = Self::create_window_with_header(parent);
-        let (view_stack, dynamic_banner) = Self::create_view_stack(&dialog, &header);
+        let (view_stack, dynamic_banner, search_ui, view_switcher) =
+            Self::create_view_stack(&dialog, &header);
 
         // === Basic Tab ===
         let basic = crate::dialogs::connection::general_tab::create_basic_tab();
@@ -48,6 +49,7 @@ impl ConnectionDialog {
         let network_mode_row = basic.network_mode_row.clone();
         let fallback_jump_hosts = basic.fallback_jump_hosts.clone();
         let offer_as_jump_host_row = basic.offer_as_jump_host_row.clone();
+        let environment_rows = basic.environment_rows.clone();
         let username_entry = basic.username_entry.clone();
         let username_row = basic.username_row.clone();
         let domain_entry = basic.domain_entry.clone();
@@ -646,6 +648,7 @@ impl ConnectionDialog {
             &network_mode_row,
             &fallback_jump_hosts,
             &offer_as_jump_host_row,
+            &environment_rows,
             &ssh_jump_host_dropdown,
             &ssh_proxy_entry,
             &ssh_proxy_command_entry,
@@ -876,6 +879,9 @@ impl ConnectionDialog {
             &spa_allow_ip_combo,
         );
 
+        search_ui.wire(&view_stack);
+        Self::name_switcher_buttons(&view_stack, &view_switcher);
+
         let result = Self {
             dialog,
             parent: parent.map(|p| p.clone().upcast::<gtk4::Widget>()),
@@ -931,6 +937,7 @@ impl ConnectionDialog {
             network_mode_row,
             fallback_jump_hosts,
             offer_as_jump_host_row,
+            environment_rows,
             dynamic_banner,
             ssh_jump_host_dropdown,
             ssh_jump_host_row,
@@ -1607,12 +1614,12 @@ impl ConnectionDialog {
 
                         match result {
                             Some((true, stdout, _, _)) => {
-                                let preview = if stdout.len() > 40 {
-                                    format!("{}…", &stdout[..40])
-                                } else if stdout.is_empty() {
+                                // The output is the password, so it is never
+                                // shown, whatever its length.
+                                let preview = if stdout.is_empty() {
                                     i18n("(empty output)")
                                 } else {
-                                    "●".repeat(stdout.len())
+                                    "●".repeat(stdout.chars().count().min(40))
                                 };
                                 alert::show_success(
                                     &window_clone,
@@ -1626,10 +1633,9 @@ impl ConnectionDialog {
                                 let msg = if stderr.is_empty() {
                                     format!("{}{code_str}", i18n("Command failed"))
                                 } else {
-                                    let preview = if stderr.len() > 120 {
-                                        format!("{}…", &stderr[..120])
-                                    } else {
-                                        stderr
+                                    let preview = match stderr.char_indices().nth(120) {
+                                        Some((end, _)) => format!("{}…", &stderr[..end]),
+                                        None => stderr,
                                     };
                                     format!("{preview}{code_str}")
                                 };

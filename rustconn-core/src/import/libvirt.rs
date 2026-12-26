@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use quick_xml::Reader;
 use quick_xml::events::Event;
 
+use super::royalts::RoyalTsImporter;
 use super::traits::{ImportResult, ImportSource, SkippedEntry, read_import_file};
 use crate::error::ImportError;
 use crate::models::{
@@ -103,7 +104,8 @@ impl LibvirtXmlImporter {
     fn parse_domain_xml(content: &str) -> Option<DomainInfo> {
         let content = content.trim_start_matches('\u{feff}');
         let mut reader = Reader::from_str(content);
-        reader.config_mut().trim_text(true);
+        // The text around an entity comes in pieces, whose spaces count.
+        reader.config_mut().trim_text(false);
 
         let mut domain = DomainInfo {
             name: String::new(),
@@ -153,8 +155,12 @@ impl LibvirtXmlImporter {
                         Self::parse_listen_element(&e, last_gfx);
                     }
                 }
-                Ok(Event::Text(e)) => {
-                    text_buf = e.as_ref().to_string();
+                Ok(Event::Text(e)) => text_buf.push_str(e.as_ref()),
+                Ok(Event::GeneralRef(e)) => {
+                    // &amp;, &#39; and friends arrive as their own event.
+                    if let Some(resolved) = RoyalTsImporter::resolve_reference(&e) {
+                        text_buf.push_str(&resolved);
+                    }
                 }
                 Ok(Event::End(_)) => {
                     if let Some(tag) = depth.pop() {
@@ -569,6 +575,15 @@ mod tests {
         f.write_all(content.as_bytes()).expect("write");
         f.flush().expect("flush");
         f
+    }
+
+    #[test]
+    fn an_entity_in_the_description_does_not_cut_it() {
+        let domain = LibvirtXmlImporter::parse_domain_xml(
+            "<domain><name>vm</name><description>Web &amp; mail\nserver</description></domain>",
+        )
+        .unwrap();
+        assert_eq!(domain.description.as_deref(), Some("Web & mail\nserver"));
     }
 
     #[test]

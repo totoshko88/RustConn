@@ -837,7 +837,7 @@ pub(super) fn create_rdp_options(
     let rdp_jump_host_dropdown = DropDown::new(Some(rdp_jump_host_list), gtk4::Expression::NONE);
     rdp_jump_host_dropdown.set_selected(0);
     crate::dialogs::widgets::enable_string_search(&rdp_jump_host_dropdown);
-    rdp_jump_host_dropdown.set_size_request(200, -1);
+    rdp_jump_host_dropdown.set_size_request(140, -1);
     rdp_jump_host_dropdown.set_hexpand(false);
     // A row suffix is not labelled by the row title, so name it for Orca.
     rdp_jump_host_dropdown

@@ -460,25 +460,22 @@ fn build_h264_codec_row() -> adw::ActionRow {
     {
         let status_label = status_label.clone();
         let download_button = download_button.clone();
-        remove_button.connect_clicked(move |btn| {
-            use rustconn_core::rdp_client::openh264_download;
-            match openh264_download::remove_openh264() {
-                Ok(_) => {
-                    openh264_download::invalidate_loader_cache();
-                    status_label.set_label("");
-                    status_label.remove_css_class("success");
-                    status_label.remove_css_class("error");
-                    status_label.set_tooltip_text(None);
-                    download_button.set_visible(true);
-                    download_button.set_sensitive(true);
-                    btn.set_visible(false);
-                }
-                Err(error) => {
-                    tracing::error!(?error, "OpenH264 remove failed");
-                    status_label.set_label(&i18n("Remove failed"));
-                    status_label.add_css_class("error");
-                    status_label.set_tooltip_text(Some(&error.to_string()));
-                }
+        remove_button.connect_clicked(move |btn| match openh264_download::remove_openh264() {
+            Ok(_) => {
+                openh264_download::invalidate_loader_cache();
+                status_label.set_label("");
+                status_label.remove_css_class("success");
+                status_label.remove_css_class("error");
+                status_label.set_tooltip_text(None);
+                download_button.set_visible(true);
+                download_button.set_sensitive(true);
+                btn.set_visible(false);
+            }
+            Err(error) => {
+                tracing::error!(?error, "OpenH264 remove failed");
+                status_label.set_label(&i18n("Remove failed"));
+                status_label.add_css_class("error");
+                status_label.set_tooltip_text(Some(&error.to_string()));
             }
         });
     }

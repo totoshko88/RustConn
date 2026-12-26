@@ -11,6 +11,7 @@ mod completions;
 mod connect;
 mod credential_move;
 mod delete;
+mod diagnose;
 mod duplicate;
 mod dynamic_folder;
 #[cfg(feature = "client-launch")]
@@ -187,6 +188,7 @@ pub fn dispatch(
             backspace_sends,
             delete_sends,
             offer_as_jump_host,
+            environment,
             rdp_display_mode,
             rdp_resolution,
             rdp_freerdp_client,
@@ -339,6 +341,7 @@ pub fn dispatch(
                         backspace_sends: backspace_sends.as_deref(),
                         delete_sends: delete_sends.as_deref(),
                         offer_as_jump_host,
+                        environment: environment.as_deref(),
                     },
                     rdp_display_mode: rdp_display_mode.as_deref(),
                     rdp_resolution: rdp_resolution.as_deref(),
@@ -435,6 +438,18 @@ pub fn dispatch(
                 crate::cli::OutputFormat::effective(format),
             )
         }
+        Commands::Diagnose {
+            name,
+            timeout,
+            detailed,
+            format,
+        } => diagnose::cmd_diagnose(
+            config_path,
+            &name,
+            timeout,
+            detailed,
+            crate::cli::OutputFormat::effective(format),
+        ),
         Commands::Delete { name, force } => delete::cmd_delete(config_path, &name, force),
         Commands::Show { name, format } => show::cmd_show(
             config_path,
@@ -552,6 +567,7 @@ pub fn dispatch(
             backspace_sends,
             delete_sends,
             offer_as_jump_host,
+            environment,
             rdp_display_mode,
             rdp_resolution,
             rdp_freerdp_client,
@@ -697,6 +713,7 @@ pub fn dispatch(
                     backspace_sends: backspace_sends.as_deref(),
                     delete_sends: delete_sends.as_deref(),
                     offer_as_jump_host,
+                    environment: environment.as_deref(),
                 },
                 rdp_display_mode: rdp_display_mode.as_deref(),
                 rdp_resolution: rdp_resolution.as_deref(),

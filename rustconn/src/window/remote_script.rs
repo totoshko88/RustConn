@@ -186,6 +186,9 @@ fn launch_error_text(error: &LaunchError) -> String {
         LaunchError::SpawnFailed { program, detail } => {
             i18n_f("{} could not be started: {}", &[program, detail])
         }
+        LaunchError::ProductionNotConfirmed => {
+            i18n("This is a production host and the run was not confirmed for production")
+        }
         LaunchError::SessionNeedsSsh => i18n("A session script needs an SSH connection, not WinRM"),
     }
 }
@@ -483,6 +486,7 @@ fn open_picker(form: &Rc<TargetForm>, parent: &adw::Dialog) {
     };
 
     let search = gtk4::SearchEntry::new();
+    crate::dialogs::widgets::close_dialog_on_escape(&search);
     search.set_placeholder_text(Some(&i18n("Search")));
     search.update_property(&[gtk4::accessible::Property::Label(&i18n("Search"))]);
     {
@@ -699,6 +703,7 @@ fn open_script_picker(
     }
 
     let search = gtk4::SearchEntry::new();
+    crate::dialogs::widgets::close_dialog_on_escape(&search);
     search.set_placeholder_text(Some(&i18n("Search")));
     search.update_property(&[gtk4::accessible::Property::Label(&i18n("Search"))]);
     {
@@ -1265,6 +1270,8 @@ pub(super) fn open_dialog(
                 // The window refuses an unknown host key; only
                 // `run-script --accept-new-host-keys` relaxes it.
                 accept_new_host_keys: false,
+                // Set by the confirmation dialog when the user accepts.
+                production_confirmed: false,
             };
             confirm_and_start(
                 &view,
@@ -1320,6 +1327,29 @@ pub(super) fn open_dialog(
     }
 }
 
+/// Whether the connection's effective environment is Production. A state
+/// that cannot be read counts as production: the host is then asked about, and
+/// the core refuses it unless the run was confirmed for production.
+fn is_production(state: &SharedAppState, connection: &Connection) -> bool {
+    state.try_borrow().map_or(true, |s| {
+        rustconn_core::models::effective_environment(connection, &s.list_groups_owned())
+            .is_production()
+    })
+}
+
+/// The names of the production hosts among `ids`.
+fn production_host_names(state: &SharedAppState, ids: &[Uuid]) -> Vec<String> {
+    let Ok(state_ref) = state.try_borrow() else {
+        return Vec::new();
+    };
+    let groups = state_ref.list_groups_owned();
+    ids.iter()
+        .filter_map(|id| state_ref.get_connection(*id))
+        .filter(|c| rustconn_core::models::effective_environment(c, &groups).is_production())
+        .map(|c| c.name.clone())
+        .collect()
+}
+
 /// Running code on many machines at once deserves one explicit question.
 ///
 /// The typed passwords are already in `view.typed_passwords`. Once the run is
@@ -1341,15 +1371,26 @@ fn confirm_and_start(
     password_rows: Vec<adw::PasswordEntryRow>,
 ) {
     let count = u32::try_from(host_names.len()).unwrap_or(u32::MAX);
-    let confirm = adw::AlertDialog::new(
-        Some(&i18n_f("Run ‘{}’?", &[file_name.as_str()])),
-        Some(&ni18n_f(
-            "It will run on {} host as its login user, and its changes cannot be undone.",
-            "It will run on {} hosts as their login users, and its changes cannot be undone.",
-            count,
-            &[&count.to_string()],
-        )),
+    let production = production_host_names(state, &host_ids);
+    let mut body = ni18n_f(
+        "It will run on {} host as its login user, and its changes cannot be undone.",
+        "It will run on {} hosts as their login users, and its changes cannot be undone.",
+        count,
+        &[&count.to_string()],
     );
+    if !production.is_empty() {
+        body.push_str("\n\n");
+        body.push_str(&i18n_f(
+            "Production hosts: {}",
+            &[production.join(", ").as_str()],
+        ));
+    }
+    let heading = if production.is_empty() {
+        i18n_f("Run ‘{}’?", &[file_name.as_str()])
+    } else {
+        i18n_f("Run ‘{}’ on production?", &[file_name.as_str()])
+    };
+    let confirm = adw::AlertDialog::new(Some(&heading), Some(&body));
     // The names go in a scrolled list, not the body: sixty of them joined
     // with commas made the alert taller than the screen. Widened through the
     // child, as gnome-hig.md describes for an AlertDialog that is read.
@@ -1389,8 +1430,10 @@ fn confirm_and_start(
     let start = Cell::new(Some((host_ids, host_names, script, options)));
     confirm.connect_response(None, move |_, response| {
         if response == "run"
-            && let Some((ids, names, script, options)) = start.take()
+            && let Some((ids, names, script, mut options)) = start.take()
         {
+            // This dialog is the question the core's guard waits for.
+            options.production_confirmed = true;
             for row in &password_rows {
                 row.set_text("");
             }
@@ -1594,9 +1637,11 @@ fn build_hosts(
             record_outcome(&view, row, ScriptOutcome::NotStarted);
             return glib::ControlFlow::Continue;
         };
+        let production = is_production(&state, &connection);
         hosts.push(RemoteHost {
             name: connection.name,
             transport,
+            production,
         });
         row_of_host.push(row);
         glib::ControlFlow::Continue

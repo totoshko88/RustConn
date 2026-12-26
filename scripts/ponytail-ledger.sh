@@ -3,6 +3,15 @@
 # grouped by crate, and flags the ones that do not name both a ceiling and an
 # upgrade path.
 #
+# Two spellings are read: `ponytail:`, this repo's own, and `shortcut:`, the name
+# upstream Ponytail switched to in v5.1.0, which agents have written since. A
+# marker counts only when a comment leader (`//` in Rust, `#` in scripts/*.sh)
+# opens it on the same line, with no double quote between the two and no
+# backtick right before the word: `rustconn/src/dialogs/shortcuts.rs` builds the
+# string "shortcut:" in code and `rows.rs` translates "Shortcut:", and neither
+# is debt. This script is not scanned, because its own comments quote both
+# spellings.
+#
 # A ponytail marker records a deliberate simplification. Project rules require it
 # to name two things: the ceiling it is fine below, and what to do when the
 # ceiling is reached. A marker with only the first half is how "later" becomes
@@ -53,51 +62,66 @@ if [ "${#src_dirs[@]}" -eq 0 ]; then
     exit 1
 fi
 
-ledger=$(
-    for dir in "${src_dirs[@]}"; do
-        crate=${dir%/src}
-        find "$dir" -name '*.rs' -type f -print0 2>/dev/null |
-            xargs -0 -r awk -v crate="$crate" '
-            function flush() {
-                if (start == 0) return
-                gsub(/[[:space:]]+/, " ", text)
-                sub(/^ /, "", text)
-                sub(/ $/, "", text)
-                # A complete marker names a ceiling and then what to do about
-                # it. In practice the two halves are separated by a semicolon or
-                # a sentence break. This is a heuristic, and the report says so.
-                complete = (text ~ /;/ || text ~ /\. [A-Z]/) ? "OK  " : "FLAG"
-                printf "%s\t%s\t%s:%d\t%s\n", complete, crate, FILENAME, start, text
-                start = 0
-                text = ""
-            }
-            {
-                line = $0
-            }
-            /ponytail:/ {
-                flush()
-                start = FNR
-                sub(/^.*ponytail:[[:space:]]*/, "", line)
-                text = line
-                capturing = 1
+# One pass over the files on stdin (NUL-separated). `group` labels the ledger
+# section, `lead` is the comment-leader regex of the language.
+scan_awk='
+    BEGIN {
+        marker = lead "([^\"]*[^A-Za-z_`\"])?(ponytail|shortcut):"
+        cont = "^[[:space:]]*" lead
+    }
+    function flush() {
+        if (start == 0) return
+        gsub(/[[:space:]]+/, " ", text)
+        sub(/^ /, "", text)
+        sub(/ $/, "", text)
+        # A complete marker names a ceiling and then what to do about
+        # it. In practice the two halves are separated by a semicolon or
+        # a sentence break. This is a heuristic, and the report says so.
+        complete = (text ~ /;/ || text ~ /\. [A-Z]/) ? "OK  " : "FLAG"
+        printf "%s\t%s\t%s:%d\t%s\n", complete, group, FILENAME, start, text
+        start = 0
+        text = ""
+    }
+    {
+        line = $0
+    }
+    line ~ marker {
+        flush()
+        start = FNR
+        sub(/^.*(ponytail|shortcut):[[:space:]]*/, "", line)
+        text = line
+        capturing = 1
+        next
+    }
+    capturing == 1 {
+        # Continuation: another comment line, no new marker, and not
+        # blank once the comment leader is stripped.
+        if (line ~ cont) {
+            sub(cont "[[:space:]]*", "", line)
+            if (line != "") {
+                text = text " " line
                 next
             }
-            capturing == 1 {
-                # Continuation: another comment line, no new marker, and not
-                # blank once the comment leader is stripped.
-                if (line ~ /^[[:space:]]*(\/\/\/|\/\/!|\/\/)/) {
-                    sub(/^[[:space:]]*(\/\/\/|\/\/!|\/\/)[[:space:]]*/, "", line)
-                    if (line != "") {
-                        text = text " " line
-                        next
-                    }
-                }
-                flush()
-                capturing = 0
-            }
-            END { flush() }
-        '
-    done | sort
+        }
+        flush()
+        capturing = 0
+    }
+    END { flush() }
+'
+scan() {
+    xargs -0 -r awk -v group="$1" -v lead="$2" "$scan_awk"
+}
+
+ledger=$(
+    {
+        for dir in "${src_dirs[@]}"; do
+            find "$dir" -name '*.rs' -type f -print0 2>/dev/null |
+                scan "${dir%/src}" '(///|//!|//)'
+        done
+        find scripts -maxdepth 1 -name '*.sh' -type f \
+            ! -name ponytail-ledger.sh -print0 2>/dev/null |
+            scan scripts '#'
+    } | sort -t $'\t' -k2,2 -k1,1 -k3,3 # group first, so FLAG lines do not split one
 )
 
 if [ -z "$ledger" ]; then
@@ -108,7 +132,7 @@ fi
 total=$(printf '%s\n' "$ledger" | wc -l | tr -d ' ')
 flagged=$(printf '%s\n' "$ledger" | grep -c '^FLAG' || true)
 
-printf 'Ponytail debt ledger — %s markers in %s crates\n\n' \
+printf 'Ponytail debt ledger — %s markers in %s trees\n\n' \
     "$total" "$(printf '%s\n' "$ledger" | cut -f2 | sort -u | wc -l | tr -d ' ')"
 
 current=""

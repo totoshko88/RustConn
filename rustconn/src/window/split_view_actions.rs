@@ -4,6 +4,22 @@
 
 use super::*;
 
+/// Whether joining would put the first Production session into a split whose
+/// Broadcast is already on.
+///
+/// Enabling Broadcast asks for confirmation when a Production pane takes part;
+/// adding the pane afterwards must not skip that question. Placement is
+/// synchronous, so it is refused instead of asked.
+const fn joining_adds_first_production(
+    broadcast_active: bool,
+    production_before: usize,
+    incoming_production: usize,
+) -> bool {
+    broadcast_active
+        && !rustconn_core::models::broadcast_needs_production_confirmation(production_before)
+        && rustconn_core::models::broadcast_needs_production_confirmation(incoming_production)
+}
+
 /// Reports whether a "Select Tab" placement must be refused, and says why.
 ///
 /// Asked **before** the session's widget is resolved and reparented: once
@@ -226,6 +242,23 @@ impl PanelPlacement {
             return false;
         };
 
+        // Broadcast already on: the Production confirmation was given (or not
+        // needed) for the current members only. Refuse before anything moves.
+        if self.bridge.broadcast_active.get() {
+            let members = self.bridge.active_sessions();
+            if joining_adds_first_production(
+                true,
+                super::group_broadcast::production_session_count(&self.notebook, &members),
+                super::group_broadcast::production_session_count(&self.notebook, &[session_id]),
+            ) {
+                tracing::warn!(%session_id, origin, "Production session refused: split Broadcast is on");
+                crate::toast::show_warning_toast_on_active_window(&crate::i18n::i18n(
+                    "Turn off Broadcast before adding a Production session to this split.",
+                ));
+                return false;
+            }
+        }
+
         self.clear_from_other_layouts(session_id);
 
         let color_index = match self
@@ -261,8 +294,21 @@ impl PanelPlacement {
         // The session is not in the bridge's internal `sessions` map (move does
         // not register it), so we resolve the name from the notebook.
         if let Some(info) = self.notebook.get_session_info(session_id) {
+            let name = self
+                .notebook
+                .session_environment_badge(session_id)
+                .map_or_else(
+                    || info.name.clone(),
+                    |badge| {
+                        format!(
+                            "{badge}{}{}",
+                            rustconn_core::tab_title::ENVIRONMENT_SEPARATOR,
+                            info.name
+                        )
+                    },
+                );
             self.bridge
-                .set_panel_label_by_uuid(panel_uuid, session_id, &info.name, &info.protocol);
+                .set_panel_label_by_uuid(panel_uuid, session_id, &name, &info.protocol);
         }
 
         // The layout now has one more occupied pane, so the broadcast toggle may
@@ -1630,8 +1676,21 @@ pub(super) fn focus_split_pane(
 
 #[cfg(test)]
 mod tests {
-    use super::{SplitPaneLocation, SplitPaneMiss, locate_split_pane};
+    use super::{
+        SplitPaneLocation, SplitPaneMiss, joining_adds_first_production, locate_split_pane,
+    };
     use uuid::Uuid;
+
+    #[test]
+    fn only_the_first_production_session_joining_live_broadcast_is_refused() {
+        assert!(joining_adds_first_production(true, 0, 1));
+        assert!(!joining_adds_first_production(false, 0, 1), "broadcast off");
+        assert!(
+            !joining_adds_first_production(true, 1, 1),
+            "already confirmed"
+        );
+        assert!(!joining_adds_first_production(true, 0, 0), "not Production");
+    }
 
     #[test]
     fn a_guest_is_found_by_its_pane_not_its_session_id() {

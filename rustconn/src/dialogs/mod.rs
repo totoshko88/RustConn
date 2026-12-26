@@ -53,6 +53,7 @@ pub(crate) fn rdp_keyboard_hook_label(
     }
 }
 
+pub mod app_lock;
 mod ask_prompt;
 mod backend_missing;
 pub mod backend_profiles;
@@ -62,6 +63,8 @@ mod command_palette;
 pub(crate) mod connection;
 pub mod connection_wizard;
 pub mod credential_transfer;
+mod diagnostics;
+mod diagnostics_text;
 mod export;
 mod flatpak_components;
 mod history;
@@ -112,6 +115,7 @@ pub use cluster::{ClusterCallback, ClusterDialog, ClusterListDialog, ClusterSumm
 pub use command_palette::{CommandPaletteDialog, OpenTabInfo, SnippetSummary};
 pub use connection::ConnectionDialog;
 pub use connection_wizard::{ConnectionWizard, PartialConnection, WizardResult};
+pub use diagnostics::{ActionHandler as DiagnosticsActionHandler, present_diagnostics};
 pub use export::{ExportCallback, ExportDialog};
 pub use flatpak_components::{FlatpakComponentsDialog, should_show_flatpak_components_menu};
 pub use history::HistoryDialog;

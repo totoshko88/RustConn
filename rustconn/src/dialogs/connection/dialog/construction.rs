@@ -234,7 +234,12 @@ impl ConnectionDialog {
     pub(super) fn create_view_stack(
         dialog: &adw::Dialog,
         header: &adw::HeaderBar,
-    ) -> (adw::ViewStack, adw::Banner) {
+    ) -> (
+        adw::ViewStack,
+        adw::Banner,
+        super::search::SearchUi,
+        adw::ViewSwitcher,
+    ) {
         let view_stack = adw::ViewStack::new();
         // The dialog has a fixed content size and every page brings its own
         // ScrolledWindow, so nothing needs the stack to be as large as its
@@ -245,11 +250,28 @@ impl ConnectionDialog {
         view_stack.set_hhomogeneous(false);
         view_stack.set_vhomogeneous(false);
 
-        // Bottom tab bar — always visible (GNOME HIG for dialogs with many pages)
-        let view_switcher_bar = adw::ViewSwitcherBar::builder()
+        // Bottom tab bar, always visible (GNOME HIG for dialogs with many pages).
+        // A ViewSwitcher in a toolbar instead of a ViewSwitcherBar, because the
+        // bar cannot drop its labels: six of them do not fit 360 px. Below 560sp
+        // a breakpoint switches the policy to Narrow (icons only; see `new`).
+        let view_switcher = adw::ViewSwitcher::builder()
             .stack(&view_stack)
-            .reveal(true)
+            .policy(adw::ViewSwitcherPolicy::Wide)
+            .halign(gtk4::Align::Center)
             .build();
+        let view_switcher_bar = GtkBox::builder().css_classes(["toolbar"]).build();
+        view_switcher_bar.append(&view_switcher);
+        let narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
+            adw::BreakpointConditionLengthType::MaxWidth,
+            560.0,
+            adw::LengthUnit::Sp,
+        ));
+        narrow.add_setter(
+            &view_switcher,
+            "policy",
+            Some(&adw::ViewSwitcherPolicy::Narrow.to_value()),
+        );
+        dialog.add_breakpoint(narrow);
 
         // Header bar shows the dialog title, no switcher
         header.set_title_widget(None::<&gtk4::Widget>);
@@ -261,6 +283,11 @@ impl ConnectionDialog {
         main_box.set_width_request(360);
         main_box.set_height_request(400);
         main_box.append(header);
+        // Search over the rows; wired by `new` once every tab exists.
+        let search = super::search::SearchUi::new();
+        header.pack_start(&search.toggle);
+        search.add_shortcut(&main_box);
+        main_box.append(&search.bar);
         // Shown by `set_connection` for a connection a dynamic folder made: a
         // refresh recreates those from the folder's output, keeping only the
         // credentials (`dynamic_folder::keep_user_credentials`).
@@ -273,7 +300,36 @@ impl ConnectionDialog {
         main_box.append(&view_switcher_bar);
         dialog.set_child(Some(&main_box));
 
-        (view_stack, dynamic_banner)
+        (view_stack, dynamic_banner, search, view_switcher)
+    }
+
+    /// Gives every button of the view switcher its page title as a tooltip, so
+    /// the icon-only (narrow) layout still names the tab. The buttons are in
+    /// page order; call after all pages exist.
+    pub(super) fn name_switcher_buttons(view_stack: &adw::ViewStack, switcher: &adw::ViewSwitcher) {
+        fn buttons(w: &gtk4::Widget, out: &mut Vec<gtk4::Widget>) {
+            let mut child = w.first_child();
+            while let Some(c) = child {
+                child = c.next_sibling();
+                if c.type_().name() == "AdwViewSwitcherButton" {
+                    out.push(c);
+                } else {
+                    buttons(&c, out);
+                }
+            }
+        }
+        let mut found = Vec::new();
+        buttons(switcher.upcast_ref(), &mut found);
+        let pages = view_stack.pages();
+        for (i, button) in found.iter().enumerate() {
+            let page = u32::try_from(i)
+                .ok()
+                .and_then(|i| pages.item(i))
+                .and_downcast::<adw::ViewStackPage>();
+            if let Some(title) = page.and_then(|p| p.title()) {
+                button.set_tooltip_text(Some(&title));
+            }
+        }
     }
 
     /// Creates the protocol stack and adds it to the view stack

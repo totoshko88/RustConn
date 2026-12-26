@@ -157,15 +157,14 @@ mod tray_impl {
     }
 
     /// Sends `msg` to the GTK main loop together with the click's activation token.
-    fn forward(sender: &async_channel::Sender<TrayMessage>, msg: TrayMessage) {
-        let token = (0..5).find_map(|_| {
-            ksni::current_xdg_activation_token().or_else(|| {
-                // ksni: the token may arrive slightly after the click event.
-                // ponytail: at most 8 ms on the D-Bus thread; GNOME never sends one.
-                std::thread::sleep(std::time::Duration::from_millis(2));
-                None
-            })
-        });
+    ///
+    /// ksni 0.4 waits up to 20 ms (its default) for a token that arrives after
+    /// the click before it calls back; GNOME never sends one.
+    fn forward(
+        sender: &async_channel::Sender<TrayMessage>,
+        msg: TrayMessage,
+        token: Option<String>,
+    ) {
         match ACTIVATION_TOKEN.lock() {
             Ok(mut t) => *t = token,
             Err(e) => *e.into_inner() = token,
@@ -218,8 +217,8 @@ mod tray_impl {
         fn id(&self) -> String {
             "io.github.totoshko88.RustConn".to_string()
         }
-        fn activate(&mut self, _x: i32, _y: i32) {
-            forward(&self.sender, TrayMessage::ToggleWindow);
+        fn activate(&mut self, _x: i32, _y: i32, xdg_token: Option<String>) {
+            forward(&self.sender, TrayMessage::ToggleWindow, xdg_token);
         }
 
         fn menu(&self) -> Vec<MenuItem<Self>> {
@@ -246,8 +245,8 @@ mod tray_impl {
             };
             items.push(MenuItem::Standard(StandardItem {
                 label: toggle_label,
-                activate: Box::new(|tray: &mut Self| {
-                    forward(&tray.sender, TrayMessage::ToggleWindow);
+                activate: Box::new(|tray: &mut Self, token: Option<String>| {
+                    forward(&tray.sender, TrayMessage::ToggleWindow, token);
                 }),
                 ..Default::default()
             }));
@@ -263,14 +262,14 @@ mod tray_impl {
                         let conn_id = *id;
                         MenuItem::Standard(StandardItem {
                             label: name.clone(),
-                            activate: Box::new(move |tray: &mut Self| {
-                                forward(&tray.sender, TrayMessage::Connect(conn_id));
+                            activate: Box::new(move |tray: &mut Self, token: Option<String>| {
+                                forward(&tray.sender, TrayMessage::Connect(conn_id), token);
                             }),
                             ..Default::default()
                         })
                     })
                     .collect();
-                items.push(MenuItem::SubMenu(ksni::menu::SubMenu {
+                items.push(MenuItem::Submenu(ksni::menu::Submenu {
                     label: gettext("Favorites"),
                     submenu: favorite_items,
                     ..Default::default()
@@ -286,14 +285,14 @@ mod tray_impl {
                         let conn_id = *id;
                         MenuItem::Standard(StandardItem {
                             label: name.clone(),
-                            activate: Box::new(move |tray: &mut Self| {
-                                forward(&tray.sender, TrayMessage::Connect(conn_id));
+                            activate: Box::new(move |tray: &mut Self, token: Option<String>| {
+                                forward(&tray.sender, TrayMessage::Connect(conn_id), token);
                             }),
                             ..Default::default()
                         })
                     })
                     .collect();
-                items.push(MenuItem::SubMenu(ksni::menu::SubMenu {
+                items.push(MenuItem::Submenu(ksni::menu::Submenu {
                     label: gettext("Recent Connections"),
                     submenu: recent_items,
                     ..Default::default()
@@ -303,15 +302,15 @@ mod tray_impl {
 
             items.push(MenuItem::Standard(StandardItem {
                 label: gettext("Quick Connect…"),
-                activate: Box::new(|tray: &mut Self| {
-                    forward(&tray.sender, TrayMessage::QuickConnect);
+                activate: Box::new(|tray: &mut Self, token: Option<String>| {
+                    forward(&tray.sender, TrayMessage::QuickConnect, token);
                 }),
                 ..Default::default()
             }));
             items.push(MenuItem::Standard(StandardItem {
                 label: gettext("Local Shell"),
-                activate: Box::new(|tray: &mut Self| {
-                    forward(&tray.sender, TrayMessage::LocalShell);
+                activate: Box::new(|tray: &mut Self, token: Option<String>| {
+                    forward(&tray.sender, TrayMessage::LocalShell, token);
                 }),
                 ..Default::default()
             }));
@@ -332,15 +331,15 @@ mod tray_impl {
 
             items.push(MenuItem::Standard(StandardItem {
                 label: gettext("About RustConn"),
-                activate: Box::new(|tray: &mut Self| {
-                    forward(&tray.sender, TrayMessage::About);
+                activate: Box::new(|tray: &mut Self, token: Option<String>| {
+                    forward(&tray.sender, TrayMessage::About, token);
                 }),
                 ..Default::default()
             }));
             items.push(MenuItem::Standard(StandardItem {
                 label: gettext("Quit"),
-                activate: Box::new(|tray: &mut Self| {
-                    forward(&tray.sender, TrayMessage::Quit);
+                activate: Box::new(|tray: &mut Self, token: Option<String>| {
+                    forward(&tray.sender, TrayMessage::Quit, token);
                 }),
                 ..Default::default()
             }));
@@ -397,7 +396,7 @@ mod tray_impl {
                         // Drain any extra coalesced signals so we do one
                         // update per burst.
                         while update_rx.try_recv().is_ok() {}
-                        if bg_handle.is_closed() {
+                        if bg_handle.is_stopped() {
                             break;
                         }
                         let _ = bg_handle.update(|_| {});

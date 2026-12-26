@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::sync::{OnceLock, RwLock};
 
 use crate::models::{Connection, ConnectionGroup, SshKeySource};
+use crate::remote_editor::bracket_host;
 
 /// Information about a running ssh-agent instance.
 ///
@@ -381,6 +382,7 @@ pub fn build_sftp_uri(username: Option<&str>, host: &str, port: u16, path: Optio
     let user_part = username.map_or_else(String::new, |u| {
         format!("{}@", percent_encode_uri_part(u, false))
     });
+    let host = bracket_host(host);
     let base = if port == 22 {
         format!("sftp://{user_part}{host}")
     } else {
@@ -729,10 +731,12 @@ pub fn build_sftp_command(
         cmd.push(key_path.to_string_lossy().into_owned());
     }
 
+    // `sftp` reads what follows a colon as a remote path.
+    let host = bracket_host(&connection.host);
     let target = if let Some(ref user) = connection.username {
-        format!("{user}@{}", connection.host)
+        format!("{user}@{host}")
     } else {
-        connection.host.clone()
+        host
     };
     cmd.push(target);
 
@@ -1072,16 +1076,17 @@ pub fn build_mc_sftp_command(connection: &Connection) -> Option<Vec<String>> {
 
     // Append /~ so mc opens the remote user's home directory
     // instead of the filesystem root.
+    let host = bracket_host(&connection.host);
     let target = if let Some(ref user) = connection.username {
         if connection.port == 22 {
-            format!("sh://{user}@{}/~", connection.host)
+            format!("sh://{user}@{host}/~")
         } else {
-            format!("sh://{user}@{}:{}/~", connection.host, connection.port)
+            format!("sh://{user}@{host}:{}/~", connection.port)
         }
     } else if connection.port == 22 {
-        format!("sh://{}/~", connection.host)
+        format!("sh://{host}/~")
     } else {
-        format!("sh://{}:{}/~", connection.host, connection.port)
+        format!("sh://{host}:{}/~", connection.port)
     };
 
     let local_dir = get_downloads_dir();
@@ -1254,6 +1259,24 @@ pub fn resolve_linux_sftp_client(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn an_ipv6_host_is_bracketed() {
+        assert_eq!(
+            build_sftp_uri(Some("u"), "2001:db8::1", 2222, None),
+            "sftp://u@[2001:db8::1]:2222"
+        );
+        let mut conn = Connection::new_ssh("v6".to_string(), "2001:db8::1".to_string(), 22);
+        conn.username = Some("u".to_string());
+        let sftp = build_sftp_command(&conn, &[], &[], &crate::config::NetworkSettings::default())
+            .unwrap();
+        assert_eq!(sftp.last().map(String::as_str), Some("u@[2001:db8::1]"));
+        let mc = build_mc_sftp_command(&conn).unwrap();
+        assert_eq!(
+            mc.last().map(String::as_str),
+            Some("sh://u@[2001:db8::1]/~")
+        );
+    }
 
     #[test]
     fn gtk_thread_waits_for_agent_only_when_no_socket_is_known() {

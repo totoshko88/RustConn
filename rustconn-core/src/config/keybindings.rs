@@ -216,6 +216,8 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
         ),
         // F1 is Help in the GNOME HIG; it used to open the shortcuts window.
         KeybindingDef::new("app.help", "F1", "Help", Application),
+        // Unbound: most desktops keep the usual lock chords for the screen.
+        KeybindingDef::new("app.lock", "", "Lock RustConn", Application),
         // Connections
         KeybindingDef::new(
             "win.new-connection",
@@ -650,6 +652,26 @@ pub fn is_valid_accelerator(accel: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Keyboard passthrough keeps its toggle, quit and fullscreen active, also
+    /// for a settings file that never named the exceptions.
+    #[test]
+    fn passthrough_keeps_toggle_quit_and_fullscreen() {
+        let settings: KeybindingSettings = toml::from_str("").unwrap();
+        assert_eq!(
+            settings.passthrough_exceptions,
+            [
+                "win.toggle-passthrough",
+                "app.quit",
+                "win.toggle-fullscreen"
+            ]
+        );
+        assert!(
+            default_keybindings()
+                .iter()
+                .any(|def| def.action == "win.toggle-passthrough")
+        );
+    }
 
     #[test]
     fn default_keybindings_are_non_empty() {

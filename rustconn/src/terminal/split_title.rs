@@ -47,6 +47,11 @@ pub(super) struct SessionTitles {
     pub(super) header: String,
     /// The session's tab group.
     pub(super) group: Option<String>,
+    /// Whether the session's effective environment is Production. `None`
+    /// when the context was not available (state busy, Local Shell): the
+    /// terminal keeps the class it has, so a busy state never switches the
+    /// paste guard off.
+    pub(super) production: Option<bool>,
 }
 
 /// What a split tab currently derives its title from, per owner session.
@@ -138,7 +143,9 @@ impl TabChrome {
                 info.title_host = Some(resolved);
             }
         }
+        let production = context.as_ref().map(|c| c.production);
         Some(SessionTitles {
+            production,
             tab: session_tab_name(&name, custom_label, context.as_ref()),
             header: tooltip_header(
                 &session_tooltip_name(&name, context.as_ref()),
@@ -535,6 +542,7 @@ impl TerminalNotebook {
             tab: name,
             header: own_header,
             group,
+            ..
         }) = self.tab_chrome().session_titles(owner)
         else {
             return;
@@ -1042,6 +1050,8 @@ mod tests {
                 format: TabTitleFormat::Host,
                 folders: Vec::new(),
                 host: Some(provider_host.borrow().clone()),
+                environment: None,
+                production: false,
             })
         }));
         let tab = |chrome: &super::TabChrome| chrome.session_titles(session_id).map(|t| t.tab);
@@ -1054,5 +1064,63 @@ mod tests {
             info.title_host = None;
         }
         assert_eq!(tab(&chrome).as_deref(), Some("PVE / 10.0.0.9"));
+    }
+
+    /// A saved Environment change reaches an open session at its next
+    /// retitle, and a busy state (no context) leaves the Production class
+    /// alone instead of switching the paste guard off.
+    #[test]
+    fn production_follows_the_saved_environment_and_survives_a_busy_state() {
+        use rustconn_core::config::TabTitleFormat;
+        use rustconn_core::tab_title::TabTitleContext;
+
+        let session_id = Uuid::new_v4();
+        let info = crate::terminal::TerminalSession {
+            id: session_id,
+            connection_id: Uuid::new_v4(),
+            name: "db".to_owned(),
+            custom_label: false,
+            protocol: "ssh".to_owned(),
+            is_embedded: true,
+            host: None,
+            log_file: None,
+            history_entry_id: None,
+            tab_group: None,
+            tab_color_index: None,
+            connected_at: chrono::Utc::now(),
+            reconnected_at: None,
+            title_host: None,
+        };
+        let chrome = super::TabChrome {
+            sessions: Rc::default(),
+            session_info: Rc::new(RefCell::new(HashMap::from([(session_id, info)]))),
+            split_tab_titles: Rc::default(),
+            session_cwd: Rc::default(),
+            on_session_relabelled: Rc::default(),
+            terminals: Rc::default(),
+            session_widgets: Rc::default(),
+            view_only_sessions: Rc::default(),
+            on_split_view_only: Rc::default(),
+            title_context: Rc::default(),
+        };
+        // `None` stands for a state held for writing.
+        let saved: Rc<RefCell<Option<bool>>> = Rc::new(RefCell::new(Some(false)));
+        let provider = Rc::clone(&saved);
+        *chrome.title_context.borrow_mut() = Some(Rc::new(move |_| {
+            (*provider.borrow()).map(|production| TabTitleContext {
+                format: TabTitleFormat::ConnectionName,
+                folders: Vec::new(),
+                host: None,
+                environment: None,
+                production,
+            })
+        }));
+        let production =
+            |chrome: &super::TabChrome| chrome.session_titles(session_id).map(|t| t.production);
+        assert_eq!(production(&chrome), Some(Some(false)));
+        *saved.borrow_mut() = Some(true);
+        assert_eq!(production(&chrome), Some(Some(true)));
+        *saved.borrow_mut() = None;
+        assert_eq!(production(&chrome), Some(None));
     }
 }

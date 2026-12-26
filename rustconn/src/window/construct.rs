@@ -494,14 +494,16 @@ impl MainWindow {
         // Focus-based accelerator suspend (#197): when the VTE gains focus,
         // suspend the single-Ctrl accelerators that collide with readline
         // chords; restore them from settings when focus leaves. Honors the
-        // `terminal_passthrough_ctrl` setting live (off → leave accels as-is,
-        // composing with the global passthrough). A weak `app` ref avoids a
+        // `terminal_passthrough_ctrl` setting live (off → leave accels as-is).
+        // In global passthrough the accelerators are already gone, and both
+        // branches would register some of them again. A weak `app` ref avoids a
         // reference cycle (the application owns the window).
         {
             let state_for_focus = state.clone();
             let app_weak = app.downgrade();
             let window_for_focus = window.downgrade();
             terminal_notebook.set_on_terminal_focus(move |focused| {
+                crate::app::set_terminal_focused(focused);
                 // Command-macro accels live only while a terminal has focus, and
                 // follow focus between split panes; the dispatcher re-reads the
                 // focused session on the next idle.
@@ -511,7 +513,7 @@ impl MainWindow {
                 let passthrough = with_state(&state_for_focus, |s| {
                     s.settings().ui.terminal_passthrough_ctrl
                 });
-                if !passthrough {
+                if !passthrough || crate::app::passthrough_active() {
                     return;
                 }
                 let Some(app) = app_weak.upgrade() else {
@@ -606,138 +608,157 @@ impl MainWindow {
             let sidebar_for_reconnect = sidebar.clone();
             let monitoring_for_reconnect = monitoring.clone();
             let activity_for_reconnect = activity_coordinator.clone();
-            terminal_notebook.set_on_reconnect(move |session_id, connection_id| {
-                let Some(notebook_for_reconnect) = notebook_for_reconnect.upgrade() else {
-                    return;
-                };
-                tracing::info!(
-                    %session_id,
-                    %connection_id,
-                    "Reconnecting session in-place"
-                );
-
-                // Determine the protocol of the disconnected session
-                let protocol = notebook_for_reconnect
-                    .get_session_info(session_id)
-                    .map(|info| info.protocol.clone());
-
-                // A local shell has no saved connection to dial again: start a
-                // new shell in the same terminal.
-                if protocol.as_deref() == Some(LOCAL_SHELL_PROTOCOL) {
-                    if notebook_for_reconnect.prepare_for_reconnect(session_id) {
-                        let terminal_settings = state_for_reconnect
-                            .try_borrow()
-                            .map(|s| s.settings().terminal.clone())
-                            .unwrap_or_default();
-                        Self::start_local_shell_process(
-                            &notebook_for_reconnect,
-                            session_id,
-                            &terminal_settings,
-                        );
-                    }
-                    return;
-                }
-
-                // For VTE-based sessions, reconnect in-place (reuse existing tab)
-                let is_vte_protocol = protocol.as_deref().is_some_and(|p| {
-                    p == "ssh"
-                        || p == "telnet"
-                        || p == "winrm"
-                        || p == "serial"
-                        || p == "kubernetes"
-                        || p == "mosh"
-                        || p.starts_with("zerotrust")
-                });
-                if is_vte_protocol {
-                    let success = if protocol.as_deref() == Some("ssh") {
-                        protocols::reconnect_ssh_in_place(
-                            &state_for_reconnect,
-                            &notebook_for_reconnect,
-                            &sidebar_for_reconnect,
-                            &monitoring_for_reconnect,
-                            session_id,
-                            connection_id,
-                        )
-                    } else {
-                        protocols::reconnect_generic_vte_in_place(
-                            &state_for_reconnect,
-                            &notebook_for_reconnect,
-                            &sidebar_for_reconnect,
-                            session_id,
-                            connection_id,
-                        )
-                    };
-                    if success {
-                        // In-place reconnect reuses the terminal, so the VTE
-                        // signal handlers persist; only the coordinator session
-                        // entry must be recreated so monitoring/menu resume.
-                        Self::reactivate_activity_monitoring(
-                            &state_for_reconnect,
-                            &activity_for_reconnect,
-                            connection_id,
-                            session_id,
-                        );
+            let reconnect = Rc::new(
+                move |session_id: Uuid, connection_id: Uuid, refresh: bool| {
+                    let Some(notebook_for_reconnect) = notebook_for_reconnect.upgrade() else {
                         return;
-                    }
-                    tracing::warn!(
+                    };
+                    tracing::info!(
                         %session_id,
-                        "In-place reconnect failed, falling back to close+create"
+                        %connection_id,
+                        "Reconnecting session in-place"
                     );
-                }
 
-                // Snapshot placement before close tears down the old tab/window.
-                let was_detached = notebook_for_reconnect.is_detached(session_id);
-                let presentation = was_detached.then(|| {
-                    detached_window_registry()
-                        .and_then(|registry| registry.presentation(session_id))
-                        .unwrap_or_default()
-                });
-                let tab_position = if was_detached {
-                    None
-                } else {
-                    let sessions = notebook_for_reconnect.sessions_map();
-                    let sessions_ref = sessions.borrow();
-                    sessions_ref
-                        .get(&session_id)
-                        .map(|page| notebook_for_reconnect.tab_view().page_position(page))
-                };
+                    // A refresh drops every cached copy of the credentials first.
+                    // The in-place paths below do not resolve credentials again, so
+                    // a refresh always takes the close and start path.
+                    if refresh {
+                        crate::state::forget_cached_credentials(
+                            &state_for_reconnect,
+                            connection_id,
+                        );
+                    }
 
-                notebook_for_reconnect.close_tab(session_id);
+                    // Determine the protocol of the disconnected session
+                    let protocol = notebook_for_reconnect
+                        .get_session_info(session_id)
+                        .map(|info| info.protocol.clone());
 
-                let notebook_for_observer = Rc::downgrade(&notebook_for_reconnect);
-                let observer = types::SessionStartObserver::new(move |new_session_id| {
-                    let Some(notebook) = notebook_for_observer.upgrade() else {
-                        return;
-                    };
-                    if let Some(presentation) = presentation {
-                        if !notebook.request_detach(new_session_id, presentation) {
-                            tracing::warn!(
-                                session = %new_session_id,
-                                "could not restore detached placement after reconnect"
+                    // A local shell has no saved connection to dial again: start a
+                    // new shell in the same terminal.
+                    if protocol.as_deref() == Some(LOCAL_SHELL_PROTOCOL) {
+                        if notebook_for_reconnect.prepare_for_reconnect(session_id) {
+                            let terminal_settings = state_for_reconnect
+                                .try_borrow()
+                                .map(|s| s.settings().terminal.clone())
+                                .unwrap_or_default();
+                            Self::start_local_shell_process(
+                                &notebook_for_reconnect,
+                                session_id,
+                                &terminal_settings,
                             );
                         }
-                    } else if let Some(original_pos) = tab_position {
-                        let page = notebook
-                            .sessions_map()
-                            .borrow()
-                            .get(&new_session_id)
-                            .cloned();
-                        if let Some(page) = page {
-                            notebook.tab_view().reorder_page(&page, original_pos);
-                        }
+                        return;
                     }
-                });
 
-                Self::start_connection_with_credential_resolution_observed(
-                    state_for_reconnect.clone(),
-                    notebook_for_reconnect,
-                    split_view_for_reconnect.clone(),
-                    sidebar_for_reconnect.clone(),
-                    monitoring_for_reconnect.clone(),
-                    connection_id,
-                    Some(activity_for_reconnect.clone()),
-                    Some(observer),
-                );
+                    // For VTE-based sessions, reconnect in-place (reuse existing tab)
+                    let is_vte_protocol = protocol.as_deref().is_some_and(|p| {
+                        p == "ssh"
+                            || p == "telnet"
+                            || p == "winrm"
+                            || p == "serial"
+                            || p == "kubernetes"
+                            || p == "mosh"
+                            || p.starts_with("zerotrust")
+                    });
+                    if is_vte_protocol && !refresh {
+                        let success = if protocol.as_deref() == Some("ssh") {
+                            protocols::reconnect_ssh_in_place(
+                                &state_for_reconnect,
+                                &notebook_for_reconnect,
+                                &sidebar_for_reconnect,
+                                &monitoring_for_reconnect,
+                                session_id,
+                                connection_id,
+                            )
+                        } else {
+                            protocols::reconnect_generic_vte_in_place(
+                                &state_for_reconnect,
+                                &notebook_for_reconnect,
+                                &sidebar_for_reconnect,
+                                session_id,
+                                connection_id,
+                            )
+                        };
+                        if success {
+                            // In-place reconnect reuses the terminal, so the VTE
+                            // signal handlers persist; only the coordinator session
+                            // entry must be recreated so monitoring/menu resume.
+                            Self::reactivate_activity_monitoring(
+                                &state_for_reconnect,
+                                &activity_for_reconnect,
+                                connection_id,
+                                session_id,
+                            );
+                            return;
+                        }
+                        tracing::warn!(
+                            %session_id,
+                            "In-place reconnect failed, falling back to close+create"
+                        );
+                    }
+
+                    // Snapshot placement before close tears down the old tab/window.
+                    let was_detached = notebook_for_reconnect.is_detached(session_id);
+                    let presentation = was_detached.then(|| {
+                        detached_window_registry()
+                            .and_then(|registry| registry.presentation(session_id))
+                            .unwrap_or_default()
+                    });
+                    let tab_position = if was_detached {
+                        None
+                    } else {
+                        let sessions = notebook_for_reconnect.sessions_map();
+                        let sessions_ref = sessions.borrow();
+                        sessions_ref
+                            .get(&session_id)
+                            .map(|page| notebook_for_reconnect.tab_view().page_position(page))
+                    };
+
+                    notebook_for_reconnect.close_tab(session_id);
+
+                    let notebook_for_observer = Rc::downgrade(&notebook_for_reconnect);
+                    let observer = types::SessionStartObserver::new(move |new_session_id| {
+                        let Some(notebook) = notebook_for_observer.upgrade() else {
+                            return;
+                        };
+                        if let Some(presentation) = presentation {
+                            if !notebook.request_detach(new_session_id, presentation) {
+                                tracing::warn!(
+                                    session = %new_session_id,
+                                    "could not restore detached placement after reconnect"
+                                );
+                            }
+                        } else if let Some(original_pos) = tab_position {
+                            let page = notebook
+                                .sessions_map()
+                                .borrow()
+                                .get(&new_session_id)
+                                .cloned();
+                            if let Some(page) = page {
+                                notebook.tab_view().reorder_page(&page, original_pos);
+                            }
+                        }
+                    });
+
+                    Self::start_connection_with_credential_resolution_observed(
+                        state_for_reconnect.clone(),
+                        notebook_for_reconnect,
+                        split_view_for_reconnect.clone(),
+                        sidebar_for_reconnect.clone(),
+                        monitoring_for_reconnect.clone(),
+                        connection_id,
+                        Some(activity_for_reconnect.clone()),
+                        Some(observer),
+                    );
+                },
+            );
+            let reconnect_plain = Rc::clone(&reconnect);
+            terminal_notebook.set_on_reconnect(move |session_id, connection_id| {
+                reconnect_plain(session_id, connection_id, false);
+            });
+            terminal_notebook.set_on_refresh_reconnect(move |session_id, connection_id| {
+                reconnect(session_id, connection_id, true);
             });
         }
 
@@ -800,7 +821,7 @@ impl MainWindow {
         // The header goes in through the fullscreen chrome, which hides it — and
         // the tab bar it adopts in fullscreen — as one block (issue #354). It
         // must stay the first top bar, above the banners.
-        let fullscreen_chrome = fullscreen_header::Chrome::new(&header_bar);
+        let fullscreen_chrome = fullscreen_header::Chrome::new(&header_bar, &window);
         toolbar_view.add_top_bar(fullscreen_chrome.widget());
 
         // Persistent banner for config files startup could not read, or found
@@ -1381,12 +1402,17 @@ impl MainWindow {
                     // few hundred folders; pass a borrowed slice if it grows.
                     let groups = state_ref.list_groups_owned();
                     let host = protocols::tab_title_host(&state_ref, connection);
-                    Some(rustconn_core::tab_title::TabTitleContext::for_connection(
+                    let mut context = rustconn_core::tab_title::TabTitleContext::for_connection(
                         state_ref.settings().ui.tab_title_format,
                         connection.group_id,
                         &groups,
                         Some(&host),
-                    ))
+                    );
+                    let environment =
+                        rustconn_core::models::effective_environment(connection, &groups);
+                    context.environment = crate::environment_ui::short_badge(&environment);
+                    context.production = environment.is_production();
+                    Some(context)
                 });
         }
 

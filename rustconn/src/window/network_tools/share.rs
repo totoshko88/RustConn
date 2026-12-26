@@ -776,7 +776,6 @@ fn url_host(ip: IpAddr) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use vte4::prelude::TerminalExt;
 
     #[test]
     fn only_the_lookup_button_grants_stun_consent() {

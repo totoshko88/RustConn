@@ -6,7 +6,7 @@ use crate::cli::{HistoryCommands, OutputFormat};
 use crate::color;
 use crate::error::CliError;
 use crate::format::escape_csv_field;
-use crate::util::{Confirmation, confirm_on_terminal, create_config_manager};
+use crate::util::{Confirmation, confirm_on_terminal, create_config_manager, truncate};
 
 /// History command dispatcher
 ///
@@ -112,16 +112,8 @@ fn cmd_history_list(
                 } else {
                     format!("{}FAIL{}", color::red(), color::reset())
                 };
-                let name_display = if entry.connection_name.len() > 18 {
-                    format!("{}…", &entry.connection_name[..17])
-                } else {
-                    entry.connection_name.clone()
-                };
-                let host_display = if entry.host.len() > 18 {
-                    format!("{}…", &entry.host[..17])
-                } else {
-                    entry.host.clone()
-                };
+                let name_display = truncate(&entry.connection_name, 18, "…");
+                let host_display = truncate(&entry.host, 18, "…");
                 println!(
                     "{:<36}  {:<20}  {:<20}  {:<6}  {:<7}  {}",
                     entry.id,

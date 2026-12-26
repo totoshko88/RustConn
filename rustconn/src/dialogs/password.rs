@@ -8,7 +8,7 @@ use std::rc::Rc;
 
 use adw::prelude::*;
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, Button, CheckButton, Entry, Grid, Label, Orientation, PasswordEntry};
+use gtk4::{Box as GtkBox, Button, Label, Orientation};
 use libadwaita as adw;
 use rustconn_core::secret::CancellationToken;
 use secrecy::SecretString;
@@ -33,9 +33,9 @@ pub struct PasswordDialogResult {
 /// Password prompt dialog
 pub struct PasswordDialog {
     dialog: adw::Dialog,
-    username_entry: Entry,
-    password_entry: PasswordEntry,
-    domain_entry: Entry,
+    username_entry: adw::EntryRow,
+    password_entry: adw::PasswordEntryRow,
+    domain_entry: adw::EntryRow,
     migrate_button: Button,
     connect_button: Button,
     #[expect(dead_code, reason = "Widget handle; the spinner is owned by its box")]
@@ -101,12 +101,8 @@ impl PasswordDialog {
         spinner_box.append(&spinner_label);
         content.append(&spinner_box);
 
-        // Grid for fields
-        let grid = Grid::builder().row_spacing(8).column_spacing(12).build();
-        content.append(&grid);
-
         let (domain_entry, username_entry, password_entry, save_check, migrate_button) =
-            Self::build_form_fields(&grid);
+            Self::build_form_fields(&content);
 
         let result: Rc<RefCell<Option<PasswordDialogResult>>> = Rc::new(RefCell::new(None));
         let migrate_requested: Rc<RefCell<bool>> = Rc::new(RefCell::new(false));
@@ -142,71 +138,48 @@ impl PasswordDialog {
         }
     }
 
-    fn build_form_fields(grid: &Grid) -> (Entry, Entry, PasswordEntry, CheckButton, Button) {
-        let mut row = 0;
+    fn build_form_fields(
+        content: &GtkBox,
+    ) -> (
+        adw::EntryRow,
+        adw::EntryRow,
+        adw::PasswordEntryRow,
+        adw::SwitchRow,
+        Button,
+    ) {
+        let group = adw::PreferencesGroup::new();
+        content.append(&group);
 
         // Domain
-        let domain_label = Label::builder()
-            .label(i18n("Domain:"))
-            .halign(gtk4::Align::End)
+        let domain_entry = adw::EntryRow::builder()
+            .title(i18n("Domain (optional)"))
             .build();
-        let domain_entry = Entry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("(optional)"))
-            .build();
-        domain_entry.update_relation(&[gtk4::accessible::Relation::LabelledBy(&[
-            domain_label.upcast_ref()
-        ])]);
-        grid.attach(&domain_label, 0, row, 1, 1);
-        grid.attach(&domain_entry, 1, row, 1, 1);
-        row += 1;
+        group.add(&domain_entry);
 
         // Username
-        let username_label = Label::builder()
-            .label(i18n("Username:"))
-            .halign(gtk4::Align::End)
-            .build();
-        let username_entry = Entry::builder()
-            .hexpand(true)
-            .placeholder_text(i18n("username"))
-            .build();
-        username_entry.update_relation(&[gtk4::accessible::Relation::LabelledBy(&[
-            username_label.upcast_ref(),
-        ])]);
-        grid.attach(&username_label, 0, row, 1, 1);
-        grid.attach(&username_entry, 1, row, 1, 1);
-        row += 1;
+        let username_entry = adw::EntryRow::builder().title(i18n("Username")).build();
+        group.add(&username_entry);
 
-        // Password (HIG-04: use PasswordEntry instead of Entry with visibility=false)
-        let password_label = Label::builder()
-            .label(i18n("Password:"))
-            .halign(gtk4::Align::End)
+        // Password (HIG-04: a masked row with a built-in reveal icon)
+        let password_entry = adw::PasswordEntryRow::builder()
+            .title(i18n("Password"))
             .build();
-        let password_entry = PasswordEntry::builder()
-            .hexpand(true)
-            .show_peek_icon(true)
-            .build();
-        password_entry.update_relation(&[gtk4::accessible::Relation::LabelledBy(&[
-            password_label.upcast_ref(),
-        ])]);
-        grid.attach(&password_label, 0, row, 1, 1);
-        grid.attach(&password_entry, 1, row, 1, 1);
-        row += 1;
+        group.add(&password_entry);
 
-        // Save credentials checkbox
-        let save_check = CheckButton::builder()
-            .label(i18n("Save Credentials"))
+        // Save credentials switch
+        let save_check = adw::SwitchRow::builder()
+            .title(i18n("Save Credentials"))
             .build();
-        grid.attach(&save_check, 1, row, 1, 1);
-        row += 1;
+        group.add(&save_check);
 
         // Save to KeePass button (hidden by default)
         let migrate_button = Button::builder()
             .label(i18n("Save to KeePass"))
             .tooltip_text(i18n("Migrate credentials from system keyring to KeePass"))
+            .halign(gtk4::Align::End)
             .visible(false)
             .build();
-        grid.attach(&migrate_button, 1, row, 1, 1);
+        content.append(&migrate_button);
 
         (
             domain_entry,
@@ -225,10 +198,10 @@ impl PasswordDialog {
         dialog: &adw::Dialog,
         connect_btn: &Button,
         migrate_button: &Button,
-        username_entry: &Entry,
-        password_entry: &PasswordEntry,
-        domain_entry: &Entry,
-        save_check: &CheckButton,
+        username_entry: &adw::EntryRow,
+        password_entry: &adw::PasswordEntryRow,
+        domain_entry: &adw::EntryRow,
+        save_check: &adw::SwitchRow,
         result: &Rc<RefCell<Option<PasswordDialogResult>>>,
         migrate_requested: &Rc<RefCell<bool>>,
     ) {
@@ -267,7 +240,7 @@ impl PasswordDialog {
 
         // Connect Enter key in password field
         let connect_btn_for_enter = connect_btn.clone();
-        password_entry.connect_activate(move |_| {
+        password_entry.connect_entry_activated(move |_| {
             connect_btn_for_enter.emit_clicked();
         });
     }
@@ -291,7 +264,7 @@ impl PasswordDialog {
     ///
     /// This is useful for async operations that need to update the password field.
     #[must_use]
-    pub fn password_entry(&self) -> &PasswordEntry {
+    pub fn password_entry(&self) -> &adw::PasswordEntryRow {
         &self.password_entry
     }
 

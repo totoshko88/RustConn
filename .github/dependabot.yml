@@ -22,6 +22,23 @@ updates:
           - patch
     open-pull-requests-limit: 5
 
+  # rust-toolchain.toml `channel`. The PR edits only that file, so the Hygiene
+  # job ("Toolchain pin matches both workflows") stays red until the same PR
+  # also bumps RUST_TOOLCHAIN in .github/workflows/ci.yml and release.yml. That
+  # red is the reminder, not a fault. Before merging, re-run clippy on the new
+  # compiler (see the comment in rust-toolchain.toml).
+  - package-ecosystem: rust-toolchain
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: "build"
+      include: scope
+    labels:
+      - dependencies
+    open-pull-requests-limit: 1
+
   # GitHub Actions — keep action versions pinned and current
   - package-ecosystem: github-actions
     directory: /

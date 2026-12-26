@@ -202,6 +202,7 @@ impl ConnectionDialog {
             .set_value(Some(conn.id), &conn.fallback_jump_host_ids);
         self.offer_as_jump_host_row
             .set_active(conn.offer_as_jump_host);
+        self.environment_rows.set(&conn.environment);
         // Protocol and protocol-specific fields
         match &conn.protocol_config {
             ProtocolConfig::Ssh(ssh) => {

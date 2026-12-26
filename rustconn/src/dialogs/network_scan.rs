@@ -383,7 +383,9 @@ impl ScanView {
             .subtitle(describe_ports(host))
             .build();
 
-        // One button per open port RustConn can connect to.
+        // One entry per open port RustConn can connect to, in a popover: up to
+        // four suffix buttons did not fit a 360 px dialog.
+        let entries = GtkBox::new(Orientation::Vertical, 0);
         for known in host
             .open_ports
             .iter()
@@ -393,7 +395,7 @@ impl ScanView {
                 continue;
             }
             let button = Button::with_label(known.service);
-            button.set_valign(gtk4::Align::Center);
+            button.add_css_class("flat");
             let tooltip = i18n_f("Add a {} connection to this host", &[known.service]);
             button.set_tooltip_text(Some(&tooltip));
             button.update_property(&[gtk4::accessible::Property::Label(&tooltip)]);
@@ -405,8 +407,27 @@ impl ScanView {
                     button.set_sensitive(false);
                     button.set_icon_name("object-select-symbolic");
                 }
+                if let Some(popover) = button.ancestor(gtk4::Popover::static_type()) {
+                    popover
+                        .downcast_ref::<gtk4::Popover>()
+                        .map(gtk4::Popover::popdown);
+                }
             });
-            row.add_suffix(&button);
+            entries.append(&button);
+        }
+        if entries.first_child().is_some() {
+            let popover = gtk4::Popover::new();
+            popover.set_child(Some(&entries));
+            let add_menu = gtk4::MenuButton::builder()
+                .label(i18n("Add"))
+                .popover(&popover)
+                .valign(gtk4::Align::Center)
+                .tooltip_text(i18n("Add a connection to this host"))
+                .build();
+            add_menu.update_property(&[gtk4::accessible::Property::Label(&i18n(
+                "Add a connection to this host",
+            ))]);
+            row.add_suffix(&add_menu);
         }
 
         let mut listed = self.listed.borrow_mut();

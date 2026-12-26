@@ -22,7 +22,7 @@ use rustconn_core::remote_script::{
 use rustconn_core::secret::{CredentialResolver, SecretManager};
 use rustconn_core::ssh_key_setup::{DeployCredentials, SshTarget};
 use rustconn_core::ssh_tunnel::{
-    HopHostKeys, SshTunnelParams, proxy_jump_arg, ssh_config_declares_proxy,
+    HopHostKeys, SshTunnelParams, proxy_jump_arg, split_hop, ssh_config_declares_proxy,
     target_password_askpass_allowed,
 };
 use rustconn_core::variables::{Variable, VariableManager, VariableScope};
@@ -189,7 +189,7 @@ pub(super) fn cmd_run_script(
     skipped.extend(refused);
     let left_out = skipped.len();
 
-    if !params.assume_yes && !runnable.is_empty() && !confirmed(&label, &runnable)? {
+    if !params.assume_yes && !runnable.is_empty() && !confirmed(&label, &runnable, &groups)? {
         return Ok(());
     }
 
@@ -222,6 +222,8 @@ pub(super) fn cmd_run_script(
         parallel: params.parallel,
         timeout: Duration::from_secs(params.timeout_secs),
         accept_new_host_keys: params.host_keys == HopHostKeys::AcceptNew,
+        // Reached only after the prompt above was answered yes, or with --yes.
+        production_confirmed: true,
         ..RunOptions::default()
     };
     let script = Arc::new(script);
@@ -291,17 +293,42 @@ const fn command_ran(outcome: ScriptOutcome) -> bool {
     )
 }
 
+/// Whether the connection's effective environment is Production.
+fn is_production(connection: &Connection, groups: &[ConnectionGroup]) -> bool {
+    rustconn_core::models::effective_environment(connection, groups).is_production()
+}
+
 /// Asks on the terminal before running `what` on `runnable`; `Ok(false)` when
-/// the answer is no.
+/// the answer is no. Production hosts are named in the question.
 ///
 /// # Errors
 ///
 /// Returns [`CliError::Refused`] (exit code 1) with no terminal to ask on:
 /// `--yes` is needed.
-fn confirmed(what: &str, runnable: &[Connection]) -> Result<bool, CliError> {
+fn confirmed(
+    what: &str,
+    runnable: &[Connection],
+    groups: &[ConnectionGroup],
+) -> Result<bool, CliError> {
     let names: Vec<&str> = runnable.iter().map(|c| c.name.as_str()).collect();
     eprintln!("Hosts: {}", names.join(", "));
-    let prompt = format!("Run '{what}' on {} host(s)?", names.len());
+    let production: Vec<&str> = runnable
+        .iter()
+        .filter(|c| is_production(c, groups))
+        .map(|c| c.name.as_str())
+        .collect();
+    if !production.is_empty() {
+        eprintln!("PRODUCTION hosts: {}", production.join(", "));
+    }
+    let prompt = if production.is_empty() {
+        format!("Run '{what}' on {} host(s)?", names.len())
+    } else {
+        format!(
+            "Run '{what}' on {} host(s), {} of them PRODUCTION?",
+            names.len(),
+            production.len()
+        )
+    };
     match confirm_on_terminal(&prompt) {
         Confirmation::Confirmed => Ok(true),
         Confirmation::Declined => Ok(false),
@@ -920,11 +947,14 @@ fn winrm_tunnel(
         .flatten()
         .and_then(|id| connections.iter().find(|c| c.id == id));
     let (jump_host, jump_port) = hop.map_or_else(
-        || match closest.rsplit_once(':') {
-            Some((host, port)) if port.parse::<u16>().is_ok() => {
-                (host.to_string(), port.parse().unwrap_or(22))
-            }
-            _ => (closest.clone(), 22),
+        || {
+            let (user, host, port) = split_hop(closest);
+            let destination =
+                user.map_or_else(|| host.to_string(), |user| format!("{user}@{host}"));
+            (
+                destination,
+                port.and_then(|port| port.parse().ok()).unwrap_or(22),
+            )
         },
         |hop| {
             let host = hop
@@ -1077,6 +1107,7 @@ fn script_host(
         let password = passwords.of_target(connection);
         return Some(RemoteHost {
             name: routed.name.clone(),
+            production: is_production(&routed, groups),
             transport: ScriptTransport::WinRm(WinRmTarget::for_connection(
                 &routed, password, tunnel,
             )?),
@@ -1264,6 +1295,7 @@ fn ssh_script_host(
 
     Some(RemoteHost {
         name: routed.name.clone(),
+        production: is_production(routed, groups),
         transport: ScriptTransport::Ssh {
             target: SshTarget::new(
                 routed.host.clone(),

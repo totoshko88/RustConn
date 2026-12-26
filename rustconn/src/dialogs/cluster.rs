@@ -307,6 +307,7 @@ impl ClusterDialog {
         let search_entry = gtk4::SearchEntry::builder()
             .placeholder_text(i18n("Filter connections…"))
             .build();
+        crate::dialogs::widgets::close_dialog_on_escape(&search_entry);
         group.add(&search_entry);
 
         let scrolled = ScrolledWindow::builder()

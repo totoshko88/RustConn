@@ -261,41 +261,15 @@ impl PortableStoreFile {
     /// claiming `m_cost: 4194304` would have the process try to allocate 4 GiB
     /// before anyone typed a passphrase.
     ///
-    /// The ceilings are four times the defaults (64 MiB / 3 / 4), which leaves
-    /// room for a future cost bump while keeping the worst case something a
-    /// desktop survives. They are deliberately *not* generous: Argon2 is a
-    /// CPU-and-memory-bound loop inside `hash_password_into`, so there is no
-    /// honest way to cancel a derivation once it starts — a timeout would report
-    /// failure while the thread kept running. The ceiling is therefore the only
-    /// real bound on how long an unlock attempt can take, which is why it is
-    /// picked to be survivable rather than merely non-fatal.
+    /// The ceilings are in [`PassphraseKdfParams::check_cost`]. Checked here, as
+    /// the file is read, so the error comes before the passphrase prompt.
     ///
     /// # Errors
     /// Returns [`SecretError::RetrieveFailed`] if any cost exceeds its ceiling.
     fn check_kdf_cost(&self) -> SecretResult<()> {
-        /// Memory ceiling in KiB (256 MiB — 4× the 64 MiB default).
-        const MAX_M_COST: u32 = 256 * 1024;
-        /// Iteration ceiling (4× the default of 3, rounded up).
-        const MAX_T_COST: u32 = 12;
-        /// Parallelism ceiling (4× the default of 4).
-        const MAX_P_COST: u32 = 16;
-
-        let p = &self.kdf_params;
-        if p.m_cost > MAX_M_COST || p.t_cost > MAX_T_COST || p.p_cost > MAX_P_COST {
-            return Err(SecretError::RetrieveFailed(format!(
-                "portable store demands implausible key-derivation cost \
-                 (m={}, t={}, p={}); refusing to open it",
-                p.m_cost, p.t_cost, p.p_cost
-            )));
-        }
-        // Argon2 itself rejects a zero/too-small memory cost, but a clear error
-        // beats "Invalid Argon2 passphrase params" leaking out of the KDF.
-        if p.m_cost == 0 || p.t_cost == 0 || p.p_cost == 0 {
-            return Err(SecretError::RetrieveFailed(
-                "portable store has a zero key-derivation cost".to_string(),
-            ));
-        }
-        Ok(())
+        self.kdf_params.check_cost().map_err(|e| {
+            SecretError::RetrieveFailed(format!("portable store: {e}; refusing to open it"))
+        })
     }
 
     /// Returns the raw KDF salt.

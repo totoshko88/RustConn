@@ -174,6 +174,13 @@ impl PtyRelay {
         input.send_blocking(Zeroizing::new(data.to_vec())).is_ok()
     }
 
+    /// The process group in the foreground of the child's terminal, when it can
+    /// be read (issue #616). Equal to the shell's pid while it waits at its
+    /// prompt; another group while it runs a command.
+    pub fn foreground_pgrp(&self) -> Option<i32> {
+        rustconn_pty_sys::pty_foreground_pgrp(&self.winsize_fd).ok()
+    }
+
     /// Whether the child's terminal echoes input.
     ///
     /// `false` while a program reads a password. An error reading the state
@@ -291,7 +298,6 @@ fn write_loop(write_fd: OwnedFd, input: &async_channel::Receiver<Zeroizing<Vec<u
 
 #[cfg(test)]
 mod tests {
-    use std::io::{Read, Write};
 
     use super::*;
 

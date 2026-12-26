@@ -27,8 +27,9 @@ payload=$(cat) || exit 0
 command -v jq >/dev/null 2>&1 || exit 0
 
 # fs_write / fs_append / str_replace use `path`, delete_file uses `targetFile`,
-# the KiroGraph write tools use `file`.
-path=$(printf '%s' "$payload" | jq -r '.tool_input.path // .tool_input.targetFile // .tool_input.file // ""' 2>/dev/null) || exit 0
+# the KiroGraph write tools use `file`, smart_relocate `destinationPath` (the end
+# of the move that lands in a crate).
+path=$(printf '%s' "$payload" | jq -r '.tool_input.path // .tool_input.targetFile // .tool_input.file // .tool_input.destinationPath // ""' 2>/dev/null) || exit 0
 [ -n "$path" ] || exit 0
 case "$path" in
 *.rs) ;;
@@ -42,6 +43,18 @@ esac
 content=$(printf '%s' "$payload" | jq -r '
     .tool_input | .text // .newStr // .new_str // .content // .rewrite
     // ([.pairs[]?.new_str | strings] | join("\n")) // ""' 2>/dev/null) || exit 0
+
+# smart_relocate carries no text: what it introduces at the destination is the
+# source file as it is on disk now, before the move. Since 2026-12-19, because a
+# move could carry `use gtk4` into rustconn-core past this guard (the verify.sh
+# GUI-import gate only caught it later). A directory move is not read: the `*.rs`
+# test above already let it through, which the fail-open contract accepts.
+if [ -z "$content" ]; then
+    src=$(printf '%s' "$payload" | jq -r '.tool_input.sourcePath // ""' 2>/dev/null) || exit 0
+    if [ -n "$src" ] && [ -f "$src" ]; then
+        content=$(cat -- "$src" 2>/dev/null || true)
+    fi
+fi
 [ -n "$content" ] || exit 0
 
 # Normalise to a repo-relative path so the crate prefixes below match whether

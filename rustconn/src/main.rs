@@ -63,10 +63,12 @@
 pub mod activity_coordinator;
 pub mod alert;
 mod app;
+mod app_lock;
 pub mod async_utils;
 #[cfg(feature = "rdp-audio")]
 pub mod audio;
 pub mod automation;
+mod banner_layout;
 pub mod cairo_buffer;
 mod cairo_css;
 pub mod command_macros;
@@ -83,6 +85,7 @@ pub mod embedded_vnc;
 pub mod embedded_vnc_types;
 #[cfg(feature = "web-embedded")]
 pub mod embedded_web;
+mod environment_ui;
 pub mod external_session;
 pub mod fontawesome;
 mod frame_viewport;

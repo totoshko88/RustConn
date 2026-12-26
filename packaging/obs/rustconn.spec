@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.29.3
+Version:        0.30.0
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,34 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Sat Dec 26 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.0-0
+- Version bump to 0.30.0
+- Added: App Lock, an optional password for the RustConn windows and rustconn-cli, with an option to encrypt the connections and settings on disk (PR #609, #610, @alsoGAMER)
+- Added: Diagnose Connection dialog and rustconn-cli diagnose check a connection in five steps and end in a verdict
+- Added: Environment labels (Production, Staging, Development or custom) for connections and groups, with a text badge and guardrails for Production hosts
+- Added: Import shows a review step: untick entries and see exact and potential duplicates before anything is saved
+- Added: Refresh Credentials and Reconnect in the Troubleshoot menu of a connection and in the menu of a disconnected tab
+- Added: Search in the connection editor; Settings search also finds rows by synonyms
+- Added: Connection Details shows the description, group path, tags, password source, jump hosts, environment and last connection time
+- Added: Duplicate Tab in a detached or tabbed window (PR #613, @roms2000)
+- Added: Minimize in the fullscreen header, which a session in its own window now has too (PR #615, @roms2000)
+- Added: Closing a local shell with a running command asks first (issue #616, requested by fp1us)
+- Fixed: Snippets, templates, clusters and global variables saved by the GUI and rustconn-cli at the same time are merged, not overwritten
+- Fixed: Importing a RustConn export no longer replaces saved connections or snippets, and imports keep group settings, jump hosts and, in batch imports, passwords and snippets (PR #618, #625, @roms2000)
+- Fixed: The ssh_config, Ansible, Asbru-CM, Remmina, SecureCRT and libvirt import and export keep every host and option (PR #621, @roms2000)
+- Fixed: Jump host chains reach every hop in order, and IPv6 addresses work for jump hosts, tunnels, port forwards, external viewers and SFTP (PR #619, #622, @roms2000)
+- Fixed: Remmina import reads passwords through the Secret Service, so it works in Flatpak and Snap
+- Fixed: Simple Sync reports changes it could not apply and rolls back variables when the settings cannot be saved
+- Fixed: Remove from agent no longer guesses a key file
+- Fixed: A crash after the only tab of a window is dragged out, and banners covering the tab bar or a fullscreen session (PR #611, #612, #615, @roms2000)
+- Fixed: The command palette Connect resolves credentials and opens RDP, and Enter runs the selected result (issue #606, reported by runguyenhuu)
+- Fixed: Keyboard passthrough lets no application shortcut back in, Ctrl+W stays with the shell after it is turned off, and the header bar keeps its height (PR #614, #623, #628, #632, @roms2000)
+- Fixed: Broadcast no longer mirrors text RustConn sends itself, a split with Broadcast on refuses its first Production session, and safe paste inserts the text shown in its dialog
+- Fixed: rustconn-cli tables no longer crash on non-Latin names, and Test Script always masks the password (PR #620, @roms2000)
+- Fixed: Escape closes a dialog from its search field, Focus Sidebar shows a hidden sidebar, and buttons keep their width in the compact interface (PR #626, #633, #634, @roms2000)
+- Fixed: The connection editor, the New Connection wizard, Network Scan, Components, the detached window and a monitored session fit a 360 px window (PR #631, @roms2000)
+- Fixed: Screen readers get the right descriptions for sidebar rows, snippet variables and the Import button, and Tab skips layout-only wrappers
+- Dependencies: ksni 0.4.0 (the tray on zbus 6, so the zbus 5 stack is gone), rpassword 8.0.0, zbus 6.9.0, cc 1.16.0, proc-macro2 1.0.109, pastey 0.2.4, rtoolbox 0.0.8, wasm-bindgen 0.2.131; lzma-rust2 stays at 0.26 because zip needs it
 * Thu Dec 24 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.3-0
 - Version bump to 0.29.3
 - Added: an optional Quick Connect button in the header bar, after the sidebar button (issue #606)

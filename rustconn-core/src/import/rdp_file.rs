@@ -526,7 +526,7 @@ fn parse_gateway(fields: &RdpFileFields) -> Option<RdpGateway> {
         .get_u16("gatewayport")
         .filter(|port| *port > 0)
         .unwrap_or(DEFAULT_GATEWAY_PORT);
-    let (hostname, port) = split_gateway_host(raw_host, default_port);
+    let (hostname, port) = split_host_port(raw_host, default_port);
 
     Some(RdpGateway {
         hostname,
@@ -543,12 +543,12 @@ fn parse_gateway(fields: &RdpFileFields) -> Option<RdpGateway> {
     })
 }
 
-/// Splits `host[:port]` from a `gatewayhostname` value.
+/// Splits `host[:port]` from a `full address` or `gatewayhostname` value.
 ///
-/// Bare IPv6 literals are left intact — RD Gateway endpoints are DNS names, and
-/// `::1` would otherwise be read as host `::` on port 1 — while the bracketed
+/// Bare IPv6 literals are left intact — `::1` would otherwise be read as host
+/// `::` on port 1 — while the bracketed
 /// `[addr]:port` form is split.
-fn split_gateway_host(value: &str, default_port: u16) -> (String, u16) {
+fn split_host_port(value: &str, default_port: u16) -> (String, u16) {
     if let Some(rest) = value.strip_prefix('[')
         && let Some((addr, tail)) = rest.split_once(']')
     {
@@ -601,12 +601,7 @@ fn decode_utf16(bytes: &[u8], unit: fn([u8; 2]) -> u16) -> Option<String> {
 
 /// Parses `host:port` or `host` from the `full address` field.
 fn parse_rdp_address(address: &str) -> (String, u16) {
-    if let Some((host, port_str)) = address.rsplit_once(':')
-        && let Ok(port) = port_str.parse::<u16>()
-    {
-        return (host.to_string(), port);
-    }
-    (address.to_string(), 3389)
+    split_host_port(address, 3389)
 }
 
 #[cfg(test)]
@@ -620,6 +615,20 @@ mod tests {
         let (host, port) = parse_rdp_address("server.example.com:3390");
         assert_eq!(host, "server.example.com");
         assert_eq!(port, 3390);
+    }
+
+    #[test]
+    fn an_ipv6_rdp_address_keeps_its_last_group() {
+        for (address, port) in [
+            ("2001:db8::1", 3389),
+            ("[2001:db8::1]", 3389),
+            ("[2001:db8::1]:3390", 3390),
+        ] {
+            assert_eq!(
+                parse_rdp_address(address),
+                ("2001:db8::1".to_string(), port)
+            );
+        }
     }
 
     #[test]
@@ -842,23 +851,23 @@ desktopheight:i:1080
     }
 
     #[test]
-    fn split_gateway_host_handles_ipv6_and_defaults() {
+    fn split_host_port_handles_ipv6_and_defaults() {
         assert_eq!(
-            split_gateway_host("gw.example.com", 443),
+            split_host_port("gw.example.com", 443),
             ("gw.example.com".to_string(), 443)
         );
         assert_eq!(
-            split_gateway_host("gw.example.com:0", 443),
+            split_host_port("gw.example.com:0", 443),
             ("gw.example.com:0".to_string(), 443)
         );
         // Bare IPv6 must not be split into host `::` on port 1.
-        assert_eq!(split_gateway_host("::1", 443), ("::1".to_string(), 443));
+        assert_eq!(split_host_port("::1", 443), ("::1".to_string(), 443));
         assert_eq!(
-            split_gateway_host("[2001:db8::1]:444", 443),
+            split_host_port("[2001:db8::1]:444", 443),
             ("2001:db8::1".to_string(), 444)
         );
         assert_eq!(
-            split_gateway_host("[2001:db8::1]", 443),
+            split_host_port("[2001:db8::1]", 443),
             ("2001:db8::1".to_string(), 443)
         );
     }

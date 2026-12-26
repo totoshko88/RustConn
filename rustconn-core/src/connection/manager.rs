@@ -16,7 +16,10 @@ use super::spa_vault;
 use crate::config::ConfigManager;
 use crate::config::merge::{SharedBase, merge_three_way, same_entries, shared_base, try_lock_base};
 use crate::error::{ConfigError, ConfigResult};
-use crate::models::{Connection, ConnectionGroup, ProtocolConfig, WindowMode};
+use crate::models::{
+    Connection, ConnectionGroup, Environment, ProtocolConfig, WindowMode,
+    effective_environment_with,
+};
 use crate::monitoring::MonitoringOverride;
 use crate::sync::SyncMode;
 
@@ -982,6 +985,13 @@ impl ConnectionManager {
     ///
     /// Returns an error if the group doesn't exist or persistence fails.
     pub fn delete_group(&mut self, id: Uuid) -> ConfigResult<()> {
+        // The environment the group gives its members, read while it and its
+        // parents are still in the map. Members and child groups that only
+        // inherited it keep it as their own value, so removing the group does
+        // not silently drop a Production guardrail.
+        let inherited = effective_environment_with(&Environment::Inherit, Some(id), |gid| {
+            self.groups.get(&gid)
+        });
         let group = self
             .groups
             .remove(&id)
@@ -996,6 +1006,9 @@ impl ConnectionManager {
         for conn in self.connections.values_mut() {
             if conn.group_id == Some(id) {
                 conn.group_id = None;
+                if conn.environment.is_inherit() {
+                    conn.environment = inherited.clone();
+                }
                 conn.touch();
             }
         }
@@ -1004,6 +1017,10 @@ impl ConnectionManager {
         for child_group in self.groups.values_mut() {
             if child_group.parent_id == Some(id) {
                 child_group.parent_id = parent_id;
+                // Its new parent chain no longer includes the deleted group.
+                if child_group.environment.is_inherit() && !group.environment.is_inherit() {
+                    child_group.environment = group.environment.clone();
+                }
             }
         }
 
@@ -3112,6 +3129,71 @@ mod tests {
 
         manager.delete_group(group_id).unwrap();
         assert!(manager.get_connection(conn_id).unwrap().group_id.is_none());
+    }
+
+    #[tokio::test]
+    async fn delete_group_keeps_the_effective_environment_on_members() {
+        use crate::models::effective_environment;
+
+        let (mut manager, _temp) = create_test_manager();
+        let top = manager.create_group("Top".to_string()).unwrap();
+        let mid = manager
+            .create_group_with_parent("Mid".to_string(), top)
+            .unwrap();
+        let sub = manager
+            .create_group_with_parent("Sub".to_string(), mid)
+            .unwrap();
+        let mut top_group = manager.get_group(top).unwrap().clone();
+        top_group.environment = Environment::Production;
+        manager.update_group(top, top_group).unwrap();
+        let in_mid = manager
+            .create_connection(
+                "a".into(),
+                "h".into(),
+                22,
+                ProtocolConfig::Ssh(SshConfig::default()),
+            )
+            .unwrap();
+        manager.move_connection_to_group(in_mid, Some(mid)).unwrap();
+
+        // Deleting the middle group: the connection is ungrouped, the child
+        // group moves under `top`; both keep Production.
+        manager.delete_group(mid).unwrap();
+        let groups = manager.list_groups_owned();
+        let conn = manager.get_connection(in_mid).unwrap();
+        assert_eq!(
+            effective_environment(conn, &groups),
+            Environment::Production
+        );
+        assert_eq!(
+            crate::models::effective_group_environment(sub, &groups),
+            Environment::Production
+        );
+
+        // Deleting the Production group itself: the child group keeps it.
+        manager.delete_group(top).unwrap();
+        let groups = manager.list_groups_owned();
+        assert_eq!(
+            crate::models::effective_group_environment(sub, &groups),
+            Environment::Production
+        );
+    }
+
+    #[tokio::test]
+    async fn delete_group_without_environment_changes_nothing() {
+        let (mut manager, _temp) = create_test_manager();
+        let g = manager.create_group("Plain".to_string()).unwrap();
+        let c = manager
+            .create_connection(
+                "a".into(),
+                "h".into(),
+                22,
+                ProtocolConfig::Ssh(SshConfig::default()),
+            )
+            .unwrap();
+        manager.move_connection_to_group(c, Some(g)).unwrap();
+        manager.delete_group(g).unwrap();
+        assert!(manager.get_connection(c).unwrap().environment.is_inherit());
     }
 
     #[tokio::test]

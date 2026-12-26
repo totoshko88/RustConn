@@ -9,7 +9,7 @@ use super::*;
 /// Passthrough disables every one of them so the chord reaches the session;
 /// leaving it restores the full default set, which is what the TabView is built
 /// with, so toggling twice is a no-op.
-const fn tab_view_shortcuts_for_passthrough(enabled: bool) -> adw::TabViewShortcuts {
+pub const fn tab_view_shortcuts_for_passthrough(enabled: bool) -> adw::TabViewShortcuts {
     if enabled {
         adw::TabViewShortcuts::NONE
     } else {
@@ -216,9 +216,10 @@ impl TerminalNotebook {
             {
                 window.disconnect(handler);
             }
-            if let Some(viewer) = viewer.upgrade()
-                && !passthrough.get()
-            {
+            // In passthrough too: the next session to get the focus asks again,
+            // and once this window has no focused session nothing else would give
+            // the shortcuts of a detached window's surface back.
+            if let Some(viewer) = viewer.upgrade() {
                 set_system_shortcuts_inhibited(&viewer, false);
             }
             if !passthrough.get() {

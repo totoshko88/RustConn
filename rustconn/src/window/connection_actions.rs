@@ -172,6 +172,85 @@ impl MainWindow {
         });
         window.add_action(&connect_all_action);
 
+        // Refresh Credentials and Reconnect: drop every cached copy of the
+        // connection's credentials, then connect through the normal credential
+        // resolution (vault unlock flow included). The saved connection is not
+        // changed. Target: the connection id as a string.
+        let refresh_action = gio::SimpleAction::new(
+            "refresh-credentials-reconnect",
+            Some(glib::VariantTy::STRING),
+        );
+        let state_clone = state.clone();
+        let notebook_clone = self.terminal_notebook.clone();
+        let split_view_clone = self.split_view.clone();
+        let sidebar_clone = sidebar.clone();
+        let monitoring_clone = self.monitoring.clone();
+        let activity_clone_refresh = self.activity_coordinator.clone();
+        refresh_action.connect_activate(move |_, param| {
+            if let Some(param) = param
+                && let Some(id_str) = param.get::<String>()
+                && let Ok(conn_id) = Uuid::parse_str(&id_str)
+            {
+                // Only the fact is logged: never a user name, secret or vault key.
+                tracing::info!(%conn_id, "Refreshing credentials and reconnecting");
+                crate::state::forget_cached_credentials(&state_clone, conn_id);
+                sidebar_clone.update_connection_status(&conn_id.to_string(), "connecting");
+                Self::start_connection_with_credential_resolution(
+                    state_clone.clone(),
+                    notebook_clone.clone(),
+                    split_view_clone.clone(),
+                    sidebar_clone.clone(),
+                    monitoring_clone.clone(),
+                    conn_id,
+                    Some(activity_clone_refresh.clone()),
+                );
+            }
+        });
+        window.add_action(&refresh_action);
+
+        // Diagnose Connection: opens the diagnostics dialog for a connection.
+        // Every entry point (context menu, tab menu, Connection Details) runs
+        // this one action with the connection id as a string.
+        let diagnose_action =
+            gio::SimpleAction::new("diagnose-connection", Some(glib::VariantTy::STRING));
+        let window_weak = window.downgrade();
+        let state_clone = state.clone();
+        diagnose_action.connect_activate(move |_, param| {
+            let Some(win) = window_weak.upgrade() else {
+                return;
+            };
+            let Some(conn_id) = param
+                .and_then(glib::Variant::get::<String>)
+                .and_then(|s| Uuid::parse_str(&s).ok())
+            else {
+                return;
+            };
+            let handler: crate::dialogs::DiagnosticsActionHandler = {
+                let win = win.downgrade();
+                let state = state_clone.clone();
+                Rc::new(move |action| {
+                    let Some(win) = win.upgrade() else {
+                        return;
+                    };
+                    match action {
+                        rustconn_core::diagnostics::RecommendedAction::UnlockVault => {
+                            crate::secret_lock::present_unlock(&win, &state, None);
+                        }
+                        rustconn_core::diagnostics::RecommendedAction::EditConnection(_) => {
+                            let _ = gtk4::prelude::WidgetExt::activate_action(
+                                &win,
+                                "win.edit-connection-by-id",
+                                Some(&conn_id.to_string().to_variant()),
+                            );
+                        }
+                        _ => {}
+                    }
+                })
+            };
+            crate::dialogs::present_diagnostics(&win, &state_clone, conn_id, Some(handler));
+        });
+        window.add_action(&diagnose_action);
+
         // Sync Now action — exports Master groups, imports Import groups
         let sync_now_action = gio::SimpleAction::new("sync-now", None);
         let state_clone = state.clone();

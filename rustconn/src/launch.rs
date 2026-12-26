@@ -249,16 +249,18 @@ std::thread_local! {
     /// The first launch's requests, kept for `build_ui`: the `command-line`
     /// handler stores them before it activates the application, and
     /// `build_ui` opens them once the window exists. A later launch finds the
-    /// window and opens its requests there at once, so nothing else waits here.
+    /// window and opens its requests there at once, unless App Lock is engaged:
+    /// then they wait here for the unlock.
     static PENDING: RefCell<Vec<LaunchRequest>> = const { RefCell::new(Vec::new()) };
 }
 
-/// Keeps the first launch's requests until the window exists.
-pub fn set_pending(requests: Vec<LaunchRequest>) {
-    PENDING.set(requests);
+/// Keeps a launch's requests until the window exists or is unlocked, after those
+/// of an earlier launch that still wait.
+pub fn add_pending(requests: Vec<LaunchRequest>) {
+    PENDING.with_borrow_mut(|pending| pending.extend(requests));
 }
 
-/// Takes the requests [`set_pending`] kept, leaving none behind.
+/// Takes the requests [`add_pending`] kept, leaving none behind.
 pub fn take_pending() -> Vec<LaunchRequest> {
     PENDING.take()
 }

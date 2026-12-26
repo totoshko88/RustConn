@@ -16,6 +16,7 @@
     reason = "CLI binary uses stderr for warnings/errors"
 )]
 
+mod app_lock;
 mod cli;
 mod color;
 mod commands;
@@ -33,7 +34,8 @@ fn main() {
     color::init(cli.no_color || std::env::var_os("NO_COLOR").is_some_and(|v| !v.is_empty()));
     setup_logging(cli.verbose, cli.quiet);
 
-    let result = commands::dispatch(config_path, cli.command, cli.quiet);
+    let result = app_lock::guard(config_path, &cli.command)
+        .and_then(|()| commands::dispatch(config_path, cli.command, cli.quiet));
 
     if let Err(e) = result {
         tracing::error!("{e}");
