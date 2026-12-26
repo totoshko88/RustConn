@@ -3,7 +3,7 @@
 //! Extracted from `state.rs` as part of ARCH-5 decomposition.
 
 use rustconn_core::import::ImportResult;
-use rustconn_core::models::{Connection, ConnectionGroup};
+use rustconn_core::models::{Connection, ConnectionGroup, ProtocolConfig};
 use rustconn_core::sync::{
     FullMergeResult, FullSyncExport, LocalState, SyncEntityType, SyncManager, SyncReport, Tombstone,
 };
@@ -111,14 +111,13 @@ impl AppState {
                     .map_err(|e| format!("{e}"))?;
 
                 // Update group sync_file (if not set) and last_synced_at
-                let mut updated = group;
-                if updated.sync_file.is_none() {
-                    updated.sync_file = Some(
-                        rustconn_core::sync::group_export::group_name_to_filename(&updated.name),
-                    );
-                }
-                updated.last_synced_at = Some(chrono::Utc::now());
-                if let Err(e) = self.connection_manager.update_group(group_id, updated) {
+                let sync_file =
+                    rustconn_core::sync::group_export::group_name_to_filename(&group.name);
+                if let Err(e) = self.connection_manager.record_group_sync(
+                    group_id,
+                    chrono::Utc::now(),
+                    Some(sync_file),
+                ) {
                     tracing::warn!(?e, "Failed to update group after export");
                 }
 
@@ -153,16 +152,9 @@ impl AppState {
                 self.apply_group_merge_result(group_id, &merge_result);
 
                 // Update last_synced_at on the group
-                if let Some(group) = self
-                    .connection_manager
-                    .list_groups()
-                    .into_iter()
-                    .find(|g| g.id == group_id)
-                {
-                    let mut updated = group.clone();
-                    updated.last_synced_at = Some(chrono::Utc::now());
-                    let _ = self.connection_manager.update_group(group_id, updated);
-                }
+                let _ =
+                    self.connection_manager
+                        .record_group_sync(group_id, chrono::Utc::now(), None);
 
                 Ok(report)
             }
@@ -314,9 +306,9 @@ impl AppState {
                 self.apply_group_merge_result(group.id, merge_result);
 
                 // Update last_synced_at
-                let mut updated = group.clone();
-                updated.last_synced_at = Some(report.timestamp);
-                let _ = self.connection_manager.update_group(group.id, updated);
+                let _ = self
+                    .connection_manager
+                    .record_group_sync(group.id, report.timestamp, None);
             }
             reports.push(report.clone());
         }
@@ -511,14 +503,18 @@ impl AppState {
             self.persist_tombstones();
         }
 
-        // Re-export only when this import actually changed something locally —
-        // otherwise two devices would ping-pong import↔export forever. Once the
-        // data and tombstone sets converge, the import is a no-op and we stop.
+        // Re-export only when the file lacks something we have, or this import
+        // changed something: otherwise two devices would ping-pong import↔export
+        // forever. Once the data and tombstone sets converge we stop.
         //
         // Not when a remote change failed to apply: the shared file would be
         // overwritten with a state that lacks it, and the other devices would
         // lose it for good. The next sync retries from the unchanged file.
-        if (!report.is_empty() || tombstones_changed)
+        let unpublished = rustconn_core::sync::has_unpublished_changes(
+            &self.build_simple_sync_local_state(),
+            &remote,
+        );
+        if (!report.is_empty() || tombstones_changed || unpublished)
             && !report.has_failures()
             && let Err(e) = self.simple_sync_export()
         {
@@ -696,7 +692,7 @@ impl AppState {
                         }
                         match self
                             .connection_manager
-                            .update_connection(action.id, merged_conn)
+                            .update_connection_from_sync(action.id, merged_conn)
                         {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
@@ -708,7 +704,10 @@ impl AppState {
                 }
                 SyncEntityType::Template => {
                     if let Some(t) = remote.templates.iter().find(|t| t.id == action.id) {
-                        match self.template_manager.update_template(action.id, t.clone()) {
+                        match self
+                            .template_manager
+                            .update_template_from_sync(action.id, t.clone())
+                        {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
                                 report.failed += 1;
@@ -719,7 +718,10 @@ impl AppState {
                 }
                 SyncEntityType::Snippet => {
                     if let Some(s) = remote.snippets.iter().find(|s| s.id == action.id) {
-                        match self.snippet_manager.update_snippet(action.id, s.clone()) {
+                        match self
+                            .snippet_manager
+                            .update_snippet_from_sync(action.id, s.clone())
+                        {
                             Ok(()) => report.updated += 1,
                             Err(e) => {
                                 report.failed += 1;
@@ -1069,8 +1071,8 @@ impl AppState {
 }
 
 /// `remote` with this device's own copy of the fields a Simple Sync export
-/// strips (issue #411): the KeePass database path and the backend profile
-/// and vault entry choices. Without `local` the remote copy is used as is.
+/// strips (issue #411): the KeePass database path, the backend profile and
+/// vault entry choices, the port check and the web zoom. Without `local` the remote copy is used as is.
 fn merge_remote_connection(remote: &Connection, local: Option<&Connection>) -> Connection {
     let mut merged = remote.clone();
     if let Some(local) = local {
@@ -1081,6 +1083,12 @@ fn merge_remote_connection(remote: &Connection, local: Option<&Connection>) -> C
         merged.secret_backend_off = local.secret_backend_off;
         merged.vault_entry.clone_from(&local.vault_entry);
         merged.vault_entry_off = local.vault_entry_off;
+        merged.skip_port_check = local.skip_port_check;
+        if let (ProtocolConfig::Web(web), ProtocolConfig::Web(local_web)) =
+            (&mut merged.protocol_config, &local.protocol_config)
+        {
+            web.zoom_level = local_web.zoom_level;
+        }
     }
     merged
 }
@@ -1119,9 +1127,9 @@ fn adopt_remote_variables<E>(
 
 #[cfg(test)]
 mod tests {
-    use super::{SimpleSyncReport, adopt_remote_variables, merge_remote_connection};
-    use rustconn_core::models::Connection;
-    use rustconn_core::variables::Variable;
+    use super::*;
+    use rustconn_core::config::ConfigManager;
+    use std::path::{Path, PathBuf};
 
     /// A rename arriving by Simple Sync migrates the password in the backend
     /// the connection uses here. The export clears that choice, so the
@@ -1137,8 +1145,10 @@ mod tests {
             id: "item".into(),
             name: "Login".into(),
         });
+        local.skip_port_check = true;
         let mut remote = local.clone();
         remote.name = "database".into();
+        remote.skip_port_check = false;
         remote.secret_backend = None;
         remote.kdbx_path_override = None;
         remote.vault_entry = None;
@@ -1151,6 +1161,7 @@ mod tests {
         );
         assert_eq!(merged.kdbx_path_override, local.kdbx_path_override);
         assert_eq!(merged.vault_entry, local.vault_entry);
+        assert!(merged.skip_port_check);
         assert_eq!(
             rustconn_core::secret::resolve_secret_backend(&remote, &[]),
             None,
@@ -1170,6 +1181,68 @@ mod tests {
         assert!(report.is_empty());
         assert!(report.has_failures());
         assert!(!SimpleSyncReport::default().has_failures());
+    }
+
+    /// A device with Simple Sync on, and the path of the file it shares in `dir`.
+    fn simple_sync_device(dir: &Path) -> (AppState, PathBuf) {
+        let config = ConfigManager::with_config_dir(dir.join("config"));
+        let mut state = AppState::with_config_manager(config).unwrap();
+        state.settings.sync.simple_sync_enabled = true;
+        state.settings.sync.sync_dir = Some(dir.to_path_buf());
+        state.sync_manager = SyncManager::new(state.settings.sync.clone());
+        (state, dir.join("full-sync.rcn"))
+    }
+
+    /// Writes the shared file as another device would.
+    fn publish(file: &Path, connections: Vec<Connection>, groups: Vec<ConnectionGroup>) {
+        FullSyncExport::build(
+            "0".into(),
+            Uuid::new_v4(),
+            "other".into(),
+            connections,
+            groups,
+            Vec::new(),
+            Vec::new(),
+            Vec::new(),
+            &[],
+            Vec::new(),
+        )
+        .to_file(file)
+        .unwrap();
+    }
+
+    /// Published with one change missing, the file would lose that change on the
+    /// other devices too. It waits for a sync that applies everything.
+    #[test]
+    fn nothing_is_exported_while_a_change_cannot_be_applied() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut state, file) = simple_sync_device(temp.path());
+        let mine = Connection::new_ssh("mine".into(), "10.0.0.1".into(), 22);
+        let mine = state
+            .connection_manager
+            .create_connection_from(mine)
+            .unwrap();
+        let theirs = Connection::new_ssh("theirs".into(), "10.0.0.2".into(), 22);
+        let mut broken = Connection::new_ssh(String::new(), "10.0.0.3".into(), 22);
+        publish(&file, vec![theirs, broken.clone()], Vec::new());
+        let published = std::fs::read(&file).unwrap();
+
+        let report = state.simple_sync_import_and_apply().unwrap();
+        assert_eq!((report.created, report.failed), (1, 1));
+        assert!(
+            std::fs::read(&file).unwrap() == published,
+            "the shared file was written"
+        );
+
+        broken.name = "repaired".into();
+        publish(&file, vec![broken], Vec::new());
+        let report = state.simple_sync_import_and_apply().unwrap();
+        assert_eq!((report.created, report.failed), (1, 0));
+        let exported = FullSyncExport::from_file(&file).unwrap();
+        assert_eq!(exported.connections.len(), 3);
+        assert!(exported.connections.iter().any(|c| c.id == mine));
     }
 
     fn var(name: &str, secret: bool) -> Variable {
