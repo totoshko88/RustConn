@@ -9597,14 +9597,14 @@ msgstr "Obnovit výchozí klávesovou zkratku"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Ponechat zkratky Ukončit a Celá obrazovka v režimu passthrough"
+msgstr "Ponechat zkratky Ukončit a Celá obrazovka v průchodu klávesnice"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""
 "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 "the session"
 msgstr ""
-"Jinak předávání klávesnice posílá relaci všechny zkratky kromě vlastního "
+"Jinak průchod klávesnice posílá relaci všechny zkratky kromě vlastního "
 "přepínače"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
@@ -17484,7 +17484,7 @@ msgstr "Minimalizovat"
 
 #: rustconn/src/window/fullscreen_header.rs:171
 msgid "Move the pointer to the top edge to leave fullscreen"
-msgstr "Přesunutím ukazatele k hornímu okraji ukončíte režim celé obrazovky"
+msgstr "Přesunutím ukazatele k hornímu okraji ukončíte celou obrazovku"
 
 #: rustconn/src/window/fullscreen_header.rs:229
 #: rustconn/src/window/fullscreen_header.rs:231

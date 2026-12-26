@@ -9661,14 +9661,15 @@ msgstr "Restablecer atajo de teclado predeterminado"
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
 msgstr ""
-"Mantener los atajos de Salir y Pantalla completa en el modo passthrough"
+"Mantener los atajos de Salir y Pantalla completa en el paso directo del "
+"teclado"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""
 "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 "the session"
 msgstr ""
-"Si no, el passthrough del teclado envía a la sesión todos los atajos salvo "
+"Si no, el paso directo del teclado envía a la sesión todos los atajos salvo "
 "su propio interruptor"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
@@ -17630,7 +17631,7 @@ msgstr "Minimizar"
 
 #: rustconn/src/window/fullscreen_header.rs:171
 msgid "Move the pointer to the top edge to leave fullscreen"
-msgstr "Mueva el puntero al borde superior para salir de pantalla completa"
+msgstr "Mueve el puntero al borde superior para salir de pantalla completa"
 
 #: rustconn/src/window/fullscreen_header.rs:229
 #: rustconn/src/window/fullscreen_header.rs:231

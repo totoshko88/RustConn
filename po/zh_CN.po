@@ -9326,7 +9326,7 @@ msgstr "重置快捷键为默认值"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "在直通模式中保留退出和全屏快捷键"
+msgstr "在键盘直通中保留退出和全屏快捷键"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""

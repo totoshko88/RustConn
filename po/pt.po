@@ -9662,15 +9662,15 @@ msgstr "Repor atalho predefinido"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Manter os atalhos Sair e Ecrã inteiro no passthrough"
+msgstr "Manter os atalhos Sair e Ecrã inteiro na passagem direta do teclado"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""
 "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 "the session"
 msgstr ""
-"Caso contrário, o passthrough do teclado envia à sessão todos os atalhos, "
-"exceto o seu próprio alternador"
+"Caso contrário, a passagem direta do teclado envia à sessão todos os "
+"atalhos, exceto o seu próprio alternador"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
 msgid "Reset All to Defaults"

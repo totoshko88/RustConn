@@ -9638,15 +9638,16 @@ msgstr "ღილაკების მიბმის ნაგულისხ�
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "შენარჩუნდეს გამოსვლისა და სრული ეკრანის მალსახმობები passthrough-ში"
+msgstr ""
+"გასვლისა და სრული ეკრანის მალსახმობების დატოვება გამჭოლი კლავიატურის რეჟიმში"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""
 "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 "the session"
 msgstr ""
-"წინააღმდეგ შემთხვევაში კლავიატურის passthrough სესიას უგზავნის ყველა "
-"მალსახმობს, საკუთარი გადამრთველის გარდა"
+"წინააღმდეგ შემთხვევაში გამჭოლი კლავიატურა სესიას უგზავნის ყველა მალსახმობს, "
+"საკუთარი გადამრთველის გარდა"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
 msgid "Reset All to Defaults"
@@ -17847,11 +17848,11 @@ msgstr "ღრუბელთან სინქრონიზაცია ჩ�
 
 #: rustconn/src/window/navigation_actions.rs:23
 msgid "Ctrl+Q and F11 now go to the session"
-msgstr "Ctrl+Q და F11 ახლა სესიაში გადადის"
+msgstr "Ctrl+Q და F11 ახლა სესიას ეგზავნება"
 
 #: rustconn/src/window/navigation_actions.rs:35
 msgid "Keep in RustConn"
-msgstr "დარჩეს RustConn-ში"
+msgstr "RustConn-ში დატოვება"
 
 #: rustconn/src/window/navigation_actions.rs:304
 msgid "Keyboard passthrough enabled — shortcuts disabled"

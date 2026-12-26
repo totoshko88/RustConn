@@ -9718,14 +9718,16 @@ msgstr "Réinitialiser le raccourci par défaut"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Conserver les raccourcis Quitter et Plein écran en mode passthrough"
+msgstr ""
+"Conserver les raccourcis Quitter et Plein écran dans le passage direct du "
+"clavier"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""
 "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 "the session"
 msgstr ""
-"Sinon, le passthrough du clavier envoie à la session tous les raccourcis "
+"Sinon, le passage direct du clavier envoie à la session tous les raccourcis "
 "sauf son propre interrupteur"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175

@@ -17493,7 +17493,7 @@ msgstr "Minimer"
 
 #: rustconn/src/window/fullscreen_header.rs:171
 msgid "Move the pointer to the top edge to leave fullscreen"
-msgstr "Flyt markøren til den øverste kant for at forlade fuldskærm"
+msgstr "Flyt markøren til den øverste kant for at forlade fuld skærm"
 
 #: rustconn/src/window/fullscreen_header.rs:229
 #: rustconn/src/window/fullscreen_header.rs:231

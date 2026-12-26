@@ -9603,15 +9603,15 @@ msgstr "Пернетақта тіркесімін әдепкіге қайтар�
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Passthrough режимінде Шығу және Толық экран тіркесімдерін сақтау"
+msgstr "Шығу және Толық экран тіркесімдерін пернетақта берілуінде сақтау"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""
 "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 "the session"
 msgstr ""
-"Әйтпесе пернетақта passthrough режимі өз ауыстырғышынан басқа барлық "
-"тіркесімді сеансқа жібереді"
+"Әйтпесе пернетақта берілуі өз ауыстырғышынан басқа барлық тіркесімді сеансқа "
+"жібереді"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
 msgid "Reset All to Defaults"

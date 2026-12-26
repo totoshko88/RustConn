@@ -9569,14 +9569,14 @@ msgstr "Đặt lại tổ hợp phím về mặc định"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Giữ phím tắt Thoát và Toàn màn hình trong chế độ passthrough"
+msgstr "Giữ phím tắt Thoát và Toàn màn hình trong chuyển thẳng bàn phím"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""
 "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 "the session"
 msgstr ""
-"Nếu không, passthrough bàn phím sẽ gửi mọi phím tắt tới phiên, trừ công tắc "
+"Nếu không, chuyển thẳng bàn phím sẽ gửi mọi phím tắt tới phiên, trừ công tắc "
 "của chính nó"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175

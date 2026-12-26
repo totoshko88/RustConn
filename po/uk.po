@@ -9603,14 +9603,14 @@ msgstr "Скинь прив'язку до стандартної"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Залишити в passthrough комбінації виходу та повного екрана"
+msgstr "Залишати скорочення виходу та повного екрана в передачі клавіатури"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""
 "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 "the session"
 msgstr ""
-"Інакше passthrough клавіатури передає сеансу всі комбінації, крім власного "
+"Інакше передача клавіатури надсилає до сеансу всі скорочення, крім власного "
 "перемикача"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
@@ -17785,11 +17785,11 @@ msgstr "Хмарна синхронізація «{}» не вдалася: {}"
 
 #: rustconn/src/window/navigation_actions.rs:23
 msgid "Ctrl+Q and F11 now go to the session"
-msgstr "Ctrl+Q і F11 тепер надходять у сеанс"
+msgstr "Ctrl+Q і F11 тепер надсилаються до сеансу"
 
 #: rustconn/src/window/navigation_actions.rs:35
 msgid "Keep in RustConn"
-msgstr "Залишити в RustConn"
+msgstr "Залиш у RustConn"
 
 #: rustconn/src/window/navigation_actions.rs:304
 msgid "Keyboard passthrough enabled — shortcuts disabled"

@@ -9602,14 +9602,14 @@ msgstr "Qısayolu standarta qaytar"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:157
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
-msgstr "Passthrough rejimində Çıxış və Tam ekran qısayollarını saxla"
+msgstr "Çıx və Tam ekran qısayollarını klaviatura ötürməsində saxla"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 msgid ""
 "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 "the session"
 msgstr ""
-"Əks halda klaviatura passthrough-su öz açarından başqa bütün qısayolları "
+"Əks halda klaviatura ötürməsi öz dəyişdiricisindən başqa bütün qısayolları "
 "sessiyaya göndərir"
 
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:175
