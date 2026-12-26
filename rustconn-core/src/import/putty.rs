@@ -82,7 +82,7 @@ impl PuttyImporter {
                 if let Some(name) = current_name.take() {
                     Self::finish_session(&name, &current_values, &mut result);
                 }
-                current_values = HashMap::new();
+                current_values.clear();
                 current_name = Some(session_name);
             } else if line.starts_with('[') {
                 // A registry section that is not a PuTTY session (some other
@@ -91,7 +91,7 @@ impl PuttyImporter {
                 if let Some(name) = current_name.take() {
                     Self::finish_session(&name, &current_values, &mut result);
                 }
-                current_values = HashMap::new();
+                current_values.clear();
             } else if current_name.is_some()
                 && let Some((key, value)) = parse_value_line(line)
             {
