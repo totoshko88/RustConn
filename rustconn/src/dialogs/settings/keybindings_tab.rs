@@ -153,10 +153,13 @@ pub fn create_keybindings_page() -> (
         group.add(&expander);
     }
 
+    let passthrough_group = adw::PreferencesGroup::builder()
+        .title(i18n("Keyboard Passthrough"))
+        .build();
     let keep_row = adw::SwitchRow::builder()
         .title(i18n("Keep Quit and Fullscreen shortcuts in passthrough"))
         .subtitle(i18n(
-            "Otherwise keyboard passthrough sends every shortcut but its own toggle to the session",
+            "When off, the Quit and Fullscreen shortcuts go to the session like every other shortcut",
         ))
         .build();
     let overrides_clone = overrides_cell.clone();
@@ -165,9 +168,10 @@ pub fn create_keybindings_page() -> (
             .borrow_mut()
             .set_keeps_quit_and_fullscreen(row.is_active());
     });
-    group.add(&keep_row);
+    passthrough_group.add(&keep_row);
 
     page.add(&group);
+    page.add(&passthrough_group);
 
     // Reset All button at the bottom
     let reset_all_group = adw::PreferencesGroup::new();
