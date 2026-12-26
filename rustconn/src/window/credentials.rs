@@ -24,6 +24,7 @@ impl MainWindow {
         connection_id: Uuid,
         activity: Option<types::SharedActivityCoordinator>,
     ) {
+        fullscreen_header::close_sidebar_for_session(sidebar.widget());
         Self::start_connection_with_credential_resolution_observed(
             state,
             notebook,

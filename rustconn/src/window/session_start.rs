@@ -179,6 +179,7 @@ impl MainWindow {
 
         let id_str = conn_item.id();
         if let Ok(conn_id) = Uuid::parse_str(&id_str) {
+            fullscreen_header::close_sidebar_for_session(sidebar.widget());
             if Self::show_running_session(notebook, session_split_bridges, conn_id) {
                 return;
             }
@@ -269,6 +270,8 @@ impl MainWindow {
             {
                 let id_str = conn_item.id();
                 if let Ok(conn_id) = Uuid::parse_str(&id_str) {
+                    // Also when its session runs in the tab already shown.
+                    fullscreen_header::close_sidebar_for_session(sidebar.widget());
                     // Issue #242: the preference restores the pre-0.18.3
                     // behavior for users who keep several concurrent sessions
                     // on one host. Read into a `bool` so no state borrow is
