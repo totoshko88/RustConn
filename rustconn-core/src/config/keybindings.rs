@@ -228,9 +228,10 @@ impl KeybindingSettings {
         !self.passthrough_notice_shown && !self.keeps_quit_and_fullscreen()
     }
 
-    /// Resets all overrides.
+    /// Resets all overrides, and the passthrough exceptions with them.
     pub fn reset_all(&mut self) {
         self.overrides.clear();
+        self.passthrough_exceptions = default_passthrough_exceptions();
     }
 }
 
@@ -893,6 +894,19 @@ mod tests {
             .insert("win.paste".into(), "<Control>v".into());
         settings.reset_all();
         assert!(!settings.has_overrides());
+    }
+
+    #[test]
+    fn settings_reset_all_drops_quit_and_fullscreen_from_the_exceptions() {
+        let mut settings = KeybindingSettings::default();
+        settings.set_keeps_quit_and_fullscreen(true);
+        assert!(settings.keeps_quit_and_fullscreen());
+        settings.reset_all();
+        assert!(!settings.keeps_quit_and_fullscreen());
+        assert_eq!(
+            settings.passthrough_exceptions,
+            default_passthrough_exceptions()
+        );
     }
 
     #[test]

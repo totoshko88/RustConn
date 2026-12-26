@@ -183,6 +183,7 @@ pub fn create_keybindings_page() -> (
 
     let overrides_clone = overrides_cell.clone();
     let accel_labels_clone = accel_labels.clone();
+    let keep_row_clone = keep_row.clone();
     reset_all_btn.connect_clicked(move |btn| {
         // Mass reset wipes every customized shortcut at once — confirm first
         // (GNOME HIG: destructive actions need an explicit decision).
@@ -200,9 +201,11 @@ pub fn create_keybindings_page() -> (
 
         let overrides_for_reset = overrides_clone.clone();
         let labels_for_reset = accel_labels_clone.clone();
+        let keep_row_for_reset = keep_row_clone.clone();
         confirm.connect_response(Some("reset"), move |_, _| {
             overrides_for_reset.borrow_mut().reset_all();
             refresh_accel_labels(&labels_for_reset);
+            keep_row_for_reset.set_active(false);
         });
         confirm.present(Some(btn));
     });
