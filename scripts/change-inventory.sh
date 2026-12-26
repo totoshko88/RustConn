@@ -87,8 +87,8 @@ added_lines() {
         return 0
     fi
     git diff -U0 --no-color "$base" -- "$1" 2>/dev/null | awk '
-        /^@@/ { s = $0; sub(/^@@ -[0-9,]+ [+]/, "", s); sub(/[ ,].*/, "", s); n = s + 0; inh = 1; next }
-        !inh { next }
+        /^@@/ { s = $0; sub(/^@@ -[0-9,]+ [+]/, "", s); sub(/[ ,].*/, "", s); n = s + 0; in_hunk = 1; next }
+        !in_hunk { next }
         /^[+]/ { print n "\t" substr($0, 2); n++ }
     '
 }
