@@ -2756,6 +2756,8 @@ Serial, Kubernetes, and Zero Trust connections from a single application.",
             "Henrik https://github.com/h3nnes",
             "cocide https://github.com/cocide",
             "Austin Eschweiler https://github.com/Eschguy",
+            "Mark · me@alsogamer.com https://github.com/alsoGAMER",
+            "roms2000 https://github.com/roms2000",
         ])
         // The attribution in this line and the "Made in Ukraine" section
         // below are the Appropriate Legal Notices that NOTICE (GPL-3.0

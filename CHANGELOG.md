@@ -5,7 +5,7 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.30.0] - 2026-12-25
+## [0.30.0] - 2026-12-26
 
 ### Added
 
@@ -101,6 +101,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The last route of each connection is stored in the configuration directory** - `connection-routes.json` holds host and user names, so it moved from `~/.local/share/rustconn` to `~/.config/rustconn`, where App Lock can encrypt it. The existing file is moved at the next start. (`rustconn-core/src/connection/routing_memory.rs`)
 - **Remmina import reads passwords through the Secret Service directly** - the importer looks up the `org.remmina.Password` item (attributes `filename` and `key`) with the built-in `oo7` client instead of starting `secret-tool`, so it works in Flatpak and Snap, where `secret-tool` is not shipped. `secret-tool` is used only when no Secret Service answers. If neither works, the import shows one warning that Remmina passwords were not imported, instead of failing silently. The lookup runs on the import worker thread and keeps its 30 s limit. A keyring that fails or times out is not asked again for the remaining files, and an empty answer for one file does not switch the lookups off for the others. (`rustconn-core/src/import/remmina.rs`, `rustconn-core/src/secret/remmina_keyring.rs`)
 - **Duplicate Tab in a tabbed window opens the new tab in that window**, next to the one it was taken from, instead of in the main window. (`rustconn/src/window/detach_actions.rs`, `rustconn/src/terminal/tab_menu_hosted.rs`) Contributed by @roms2000 ([PR #613](https://github.com/totoshko88/RustConn/pull/613)).
+- **About names the new contributors** - Mark (@alsoGAMER) and @roms2000 are listed under Developers. (`rustconn/src/app.rs`)
 - **Leave Fullscreen has the icon of the Restore button** - the button in the fullscreen header now uses `window-restore-symbolic`, so it reads as a window button beside **Minimize**. (`rustconn/src/window/fullscreen_header.rs`) Contributed by @roms2000 ([PR #615](https://github.com/totoshko88/RustConn/pull/615)).
 
 ### Known limits
@@ -109,7 +110,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Settings dialog still replaces the global variables as a whole** - `rustconn-cli variable set` and Simple Sync are merged by name, but saving the variables from Settings overwrites what another process wrote in between.
 - **App Lock does not see the screen lock in Flatpak or Snap without a permission** - Flatpak needs a session-bus override and Snap does not report suspend; set the idle time instead (see the User Guide and `docs/INSTALL.md`). `rustconn-cli` refuses to run with App Lock on when there is no terminal to ask for the password.
 - **App Lock does not cover the passphrase of the portable store** - locking RustConn clears the cached credentials and takes the SSH keys out of the agent, but a portable file passphrase that is already unlocked stays in memory until you lock the store yourself from Settings > Secrets or quit. The portable file itself stays encrypted under its own passphrase.
-- **Keyboard passthrough keeps its old defaults for terminals** - the changes of [PR #614](https://github.com/totoshko88/RustConn/pull/614) parts B and C (a shortcut inhibitor for terminals and a new default list of exceptions) are not in this release; they and issue #615 are planned for 0.30.1.
+- **Keyboard passthrough keeps its old defaults for terminals** - the changes of [PR #614](https://github.com/totoshko88/RustConn/pull/614) parts B and C (a shortcut inhibitor for terminals and a new default list of exceptions) are not in this release; they are planned for 0.30.1.
 
 ## [0.29.3] - 2026-12-24
 
