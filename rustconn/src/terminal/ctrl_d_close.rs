@@ -296,17 +296,39 @@ pub(super) fn close_where_shown(
     }
 }
 
-/// Closes the Welcome page the way its close button does.
+/// The Welcome page of `tab_view`, if one is shown.
+fn find_welcome_page(tab_view: &adw::TabView) -> Option<adw::TabPage> {
+    (0..tab_view.n_pages())
+        .map(|position| tab_view.nth_page(position))
+        .find(|page| TabPageContainer::is_welcome(&page.child()))
+}
+
+/// Closes the Welcome page the way its close button does, then puts the
+/// keyboard focus on the Welcome page that takes its place, so the focus is not
+/// lost with the destroyed widget and a further Ctrl+D still reaches it.
 fn close_welcome_page(context: &CtrlDContext) {
     let Some(tab_view) = context.tab_view.upgrade() else {
         return;
     };
-    let welcome = (0..tab_view.n_pages())
-        .map(|position| tab_view.nth_page(position))
-        .find(|page| TabPageContainer::is_welcome(&page.child()));
-    if let Some(page) = welcome {
-        tab_view.close_page(&page);
-    }
+    let Some(page) = find_welcome_page(&tab_view) else {
+        return;
+    };
+    tab_view.close_page(&page);
+    let tab_view = tab_view.downgrade();
+    glib::idle_add_local_once(move || {
+        let Some(tab_view) = tab_view.upgrade() else {
+            return;
+        };
+        // None when the Welcome tab is turned off or a session took its place.
+        let Some(page) = find_welcome_page(&tab_view) else {
+            return;
+        };
+        tab_view.set_selected_page(&page);
+        let child = page.child();
+        if !child.grab_focus() {
+            child.child_focus(gtk4::DirectionType::TabForward);
+        }
+    });
 }
 
 /// Gives `widget` the Ctrl+D close for the tab `resolve` names at the time
