@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **CI actions** - `taiki-e/install-action` 2.91.7 and `softprops/action-gh-release` 3.1.0.
+- **Development toolchain** - pinned to Rust 1.101.0 (was 1.99.0); MSRV unchanged at 1.95. Fixed the clippy and rustdoc lints that 1.101 reports.
 
 ## [0.30.0] - 2026-12-26
 
