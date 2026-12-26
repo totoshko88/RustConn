@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Sidebar search finds WinRM connections when `protocol:winrm` is combined with other terms** - a query such as `group:servers protocol:winrm` showed no results, because the search did not know `winrm` as a protocol name and looked for the whole query as plain text. (`rustconn-core/src/search/mod.rs`)
+
 ## [0.30.0] - 2026-12-26
 
 ### Added
