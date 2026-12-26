@@ -342,16 +342,29 @@ fn masked(key: &str, value: &Value) -> Value {
 }
 
 /// Whether `text` has a password that [`is_sensitive_arg`] does not look for: in a
-/// URL (`http://user:password@proxy`), or right after a `-p`.
+/// URL (`http://user:password@proxy`), right after a `-p`, in a `--pass=`, `--pwd=`,
+/// `/pwd:` or `/assistance:` option, after `sshpass`, or in one of those inside a
+/// text of several words.
 fn holds_login(text: &str) -> bool {
+    const PREFIXES: [&str; 4] = ["--pass=", "--pwd=", "/pwd:", "/assistance:"];
     let in_url = text.split_once("://").is_some_and(|(_, rest)| {
         let authority = rest.split(['/', '?', '#']).next().unwrap_or(rest);
         authority.contains('@')
     });
+    let word = |word: &str| {
+        let lower = word.to_ascii_lowercase();
+        PREFIXES.iter().any(|prefix| lower.starts_with(prefix))
+            || is_sensitive_arg(word)
+            || word
+                .strip_prefix("-p")
+                .is_some_and(|value| !value.is_empty())
+    };
     in_url
+        || text.split_whitespace().any(word)
         || text
-            .strip_prefix("-p")
-            .is_some_and(|value| !value.is_empty())
+            .split_whitespace()
+            .next()
+            .is_some_and(|first| first.rsplit('/').next() == Some("sshpass"))
 }
 
 #[cfg(test)]
@@ -591,6 +604,12 @@ mod tests {
             &["-p$"],
             &["--token", "$"],
             &["--proxy", "http://me:$@proxy:3128/x"],
+            &["--pass=$"],
+            &["--pwd=$"],
+            &["/pwd:$"],
+            &["/assistance:$"],
+            &["/u:me /p:$"],
+            &["sshpass -p $ ssh gate"],
         ] {
             let args = [&["-quiet"][..], args].concat();
             let update = update(conn("new-pw", &args), &conn("old-pw", &args), false).unwrap();
