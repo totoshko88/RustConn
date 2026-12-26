@@ -147,6 +147,7 @@
           <li>Escape closes a dialog from its search field, Focus Sidebar shows a hidden sidebar, and buttons keep their width in the compact interface (contributed by roms2000).</li>
           <li>The connection editor, the New Connection wizard, Network Scan, Components, the detached window and a monitored session fit a 360 px window (contributed by roms2000).</li>
           <li>Screen readers get the right descriptions for sidebar rows, snippet variables and the Import button, and Tab skips layout-only wrappers.</li>
+          <li>Dependencies: ksni 0.4.0, which moves the tray icon to zbus 6, rpassword 8.0.0, zbus 6.9.0 and smaller updates.</li>
         </ul>
       </description>
     </release>

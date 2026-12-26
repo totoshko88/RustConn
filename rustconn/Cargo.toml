@@ -39,7 +39,7 @@ thiserror = { workspace = true }
 dirs = { workspace = true }
 # Tray icon support via StatusNotifierItem D-Bus protocol
 # Requires libdbus-1-dev on Ubuntu/Debian or dbus-devel on Fedora
-ksni = { version = "0.3", features = ["blocking"], optional = true }
+ksni = { version = "0.4", features = ["blocking"], optional = true }
 # SVG rendering for tray icon (renders SVG to ARGB32 pixmap)
 resvg = { version = "0.51", optional = true }
 # macOS tray icon via NSStatusItem (cross-platform crate, used only on macOS)

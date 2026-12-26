@@ -26,7 +26,7 @@ clap = { version = "4.5.60", features = ["derive", "env"] }
 clap_complete = "4.5"
 clap_mangen = "0.3"
 chrono = { workspace = true }
-rpassword = "7.4"
+rpassword = "8"
 secrecy = { workspace = true }
 zeroize = { workspace = true }
 tracing = { workspace = true }

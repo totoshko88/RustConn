@@ -104,6 +104,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **About names the new contributors** - Mark (@alsoGAMER) and @roms2000 are listed under Developers. (`rustconn/src/app.rs`)
 - **Leave Fullscreen has the icon of the Restore button** - the button in the fullscreen header now uses `window-restore-symbolic`, so it reads as a window button beside **Minimize**. (`rustconn/src/window/fullscreen_header.rs`) Contributed by @roms2000 ([PR #615](https://github.com/totoshko88/RustConn/pull/615)).
 
+### Dependencies
+
+- **ksni 0.3.9 → 0.4.0** - the tray icon library moved to zbus 6, which RustConn already uses, so the zbus 5 stack (zbus, zbus_macros, zbus_names, zvariant, zvariant_derive, zvariant_utils, async-broadcast, enumflags2, futures-lite, arc-swap) is gone from the build. ksni now hands the XDG activation token of a tray click to the callback, so RustConn no longer polls for it. (`rustconn/src/tray.rs`)
+- **rpassword 7.5.5 → 8.0.0** - the terminal password prompts of `rustconn-cli` (App Lock, `secret`, `run-script`) use the rewritten reader; Ctrl+C at a prompt still interrupts it.
+- **Updated**: zbus 6.8.0 → 6.9.0, cc 1.15.0 → 1.16.0, proc-macro2 1.0.107 → 1.0.109, pastey 0.2.3 → 0.2.4, rtoolbox 0.0.7 → 0.0.8, wasm-bindgen 0.2.130 → 0.2.131 (with js-sys and web-sys 0.3.108, wasm-bindgen-futures 0.4.81). lzma-rust2 stays at 0.26 because zip 9.10 needs it; generic-array, crypto-mac, picky and target-lexicon are held by the crates that pin them.
+
 ### Known limits
 
 - **Environment guardrails know only the exact aliases** - a custom label such as `prod-eu` does not turn them on; the editor shows a hint, and the CLI does not warn about it. Pick **Production** for such hosts.

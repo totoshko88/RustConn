@@ -427,6 +427,7 @@ done
 - Fixed: Escape closes a dialog from its search field, Focus Sidebar shows a hidden sidebar, and buttons keep their width in the compact interface (PR #626, #633, #634, @roms2000)
 - Fixed: The connection editor, the New Connection wizard, Network Scan, Components, the detached window and a monitored session fit a 360 px window (PR #631, @roms2000)
 - Fixed: Screen readers get the right descriptions for sidebar rows, snippet variables and the Import button, and Tab skips layout-only wrappers
+- Dependencies: ksni 0.4.0 (the tray on zbus 6, so the zbus 5 stack is gone), rpassword 8.0.0, zbus 6.9.0, cc 1.16.0, proc-macro2 1.0.109, pastey 0.2.4, rtoolbox 0.0.8, wasm-bindgen 0.2.131; lzma-rust2 stays at 0.26 because zip needs it
 * Thu Dec 24 2026 Anton Isaiev <totoshko88@gmail.com> - 0.29.3-0
 - Version bump to 0.29.3
 - Added: an optional Quick Connect button in the header bar, after the sidebar button (issue #606)

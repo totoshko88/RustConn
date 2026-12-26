@@ -57,6 +57,10 @@ rustconn (0.30.0-1) unstable; urgency=medium
     window (PR #631, @roms2000)
   * Fixed: Screen readers get the right descriptions for sidebar rows, snippet
     variables and the Import button, and Tab skips layout-only wrappers
+  * Dependencies: ksni 0.4.0 (the tray on zbus 6, so the zbus 5 stack is
+    gone), rpassword 8.0.0, zbus 6.9.0, cc 1.16.0, proc-macro2 1.0.109, pastey
+    0.2.4, rtoolbox 0.0.8, wasm-bindgen 0.2.131; lzma-rust2 stays at 0.26
+    because zip needs it
  -- Anton Isaiev <totoshko88@gmail.com>  Sat, 26 Dec 2026 12:00:40 +0200
 rustconn (0.29.3-1) unstable; urgency=medium
   * Version bump to 0.29.3
