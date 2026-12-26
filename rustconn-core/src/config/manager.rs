@@ -2358,7 +2358,7 @@ mod tests {
         let names: Vec<_> = fs::read_dir(manager.config_dir())
             .unwrap()
             .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
-            .filter(|n| n.ends_with(".tmp"))
+            .filter(|n| n.contains(".tmp"))
             .collect();
         assert!(names.is_empty(), "no temporary file is left: {names:?}");
     }
