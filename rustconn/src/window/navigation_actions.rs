@@ -17,6 +17,17 @@ fn show_passthrough_notice(
     }) {
         return;
     }
+    // The toast goes to this window's overlay. When the switch came from a detached
+    // window the main one is hidden or covered, and the one-time notice would be
+    // spent unseen: leave it for the next switch from here.
+    let shown_here = window.is_mapped()
+        && window
+            .application()
+            .and_then(|app| app.active_window())
+            .is_none_or(|active| &active == window.upcast_ref::<gtk4::Window>());
+    if !shown_here {
+        return;
+    }
     update_keybindings(state, |keybindings| {
         keybindings.passthrough_notice_shown = true;
     });
