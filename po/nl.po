@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 22:04+0200\n"
+"POT-Creation-Date: 2026-12-27 02:19+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Dutch\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2697
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2665
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -113,7 +113,7 @@ msgstr "Sluiten"
 msgid "Cancel"
 msgstr "Annuleren"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2892
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2860
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:297
 msgid "OK"
 msgstr "OK"
@@ -171,23 +171,23 @@ msgstr ""
 msgid "Settings"
 msgstr "Instellingen"
 
-#: rustconn/src/app.rs:2153
+#: rustconn/src/app.rs:2121
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr ""
 "{} is vergrendeld. Ontgrendel de kluis om de opgeslagen wachtwoorden te "
 "gebruiken."
 
-#: rustconn/src/app.rs:2156
+#: rustconn/src/app.rs:2124
 msgid "Unlock…"
 msgstr "Ontgrendelen…"
 
-#: rustconn/src/app.rs:2164 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2132 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:858
 msgid "Open Settings"
 msgstr "Instellingen openen"
 
-#: rustconn/src/app.rs:2185
+#: rustconn/src/app.rs:2153
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -197,7 +197,7 @@ msgstr ""
 "sudo snap connect rustconn:password-manager-service — of open Instellingen "
 "en vervolgens Geheimen om een andere backend te kiezen."
 
-#: rustconn/src/app.rs:2190
+#: rustconn/src/app.rs:2158
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -205,7 +205,7 @@ msgstr ""
 "{} is geselecteerd, maar kan nog geen wachtwoorden opslaan: {}. Open "
 "Instellingen en vervolgens Geheimen."
 
-#: rustconn/src/app.rs:2648
+#: rustconn/src/app.rs:2616
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -213,7 +213,7 @@ msgstr ""
 "De gebruikershandleiding kon niet worden geopend. Controleer je "
 "standaardbrowser en probeer het opnieuw. Details: {}"
 
-#: rustconn/src/app.rs:2673
+#: rustconn/src/app.rs:2641
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -225,15 +225,15 @@ msgstr ""
 "map. Wachtwoorden worden nooit gelogd, maar het logboek bevat hostnamen, "
 "gebruikersnamen en bestandspaden. Lees het door voordat je het deelt."
 
-#: rustconn/src/app.rs:2675 rustconn/src/dialogs/settings/mod.rs:417
+#: rustconn/src/app.rs:2643 rustconn/src/dialogs/settings/mod.rs:417
 msgid "Debug Logging"
 msgstr "Foutopsporingslog"
 
-#: rustconn/src/app.rs:2698 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2666 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Opdracht kopiëren"
 
-#: rustconn/src/app.rs:2714
+#: rustconn/src/app.rs:2682
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -243,43 +243,43 @@ msgstr ""
 "Beheer SSH-, RDP-, VNC-, SPICE-, Telnet-, Seriële, Kubernetes- en Zero Trust-"
 "verbindingen vanuit één applicatie."
 
-#: rustconn/src/app.rs:2795
+#: rustconn/src/app.rs:2763
 msgid "User Guide"
 msgstr "Gebruikershandleiding"
 
-#: rustconn/src/app.rs:2797
+#: rustconn/src/app.rs:2765
 msgid "Installation"
 msgstr "Installatie"
 
-#: rustconn/src/app.rs:2801
+#: rustconn/src/app.rs:2769
 msgid "Releases"
 msgstr "Releases"
 
-#: rustconn/src/app.rs:2805
+#: rustconn/src/app.rs:2773
 msgid "Changelog"
 msgstr "Wijzigingslogboek"
 
-#: rustconn/src/app.rs:2815
+#: rustconn/src/app.rs:2783
 msgid "Special Thanks"
 msgstr "Speciale dank"
 
-#: rustconn/src/app.rs:2831
+#: rustconn/src/app.rs:2799
 msgid "Made in Ukraine"
 msgstr "Made in Ukraine"
 
-#: rustconn/src/app.rs:2832
+#: rustconn/src/app.rs:2800
 msgid "All contributors and supporters"
 msgstr "Alle bijdragers en ondersteuners"
 
-#: rustconn/src/app_lock.rs:299
+#: rustconn/src/app_lock.rs:284
 msgid "Sessions are open. Unlock RustConn to quit."
 msgstr "Er zijn sessies geopend. Ontgrendel RustConn om af te sluiten."
 
-#: rustconn/src/app_lock.rs:316
+#: rustconn/src/app_lock.rs:301
 msgid "Changes Are Not Being Saved"
 msgstr "Wijzigingen worden niet opgeslagen"
 
-#: rustconn/src/app_lock.rs:318
+#: rustconn/src/app_lock.rs:303
 msgid ""
 "The configuration files were encrypted after this RustConn started. Restart "
 "RustConn and enter the App Lock password. Changes made until then are lost."
@@ -288,18 +288,18 @@ msgstr ""
 "Herstart RustConn en voer het wachtwoord van de appvergrendeling in. "
 "Wijzigingen die u tot dan maakt, gaan verloren."
 
-#: rustconn/src/app_lock.rs:538 rustconn/src/dialogs/bitwarden_unlock.rs:194
+#: rustconn/src/app_lock.rs:523 rustconn/src/dialogs/bitwarden_unlock.rs:194
 #: rustconn/src/dialogs/key_unlock.rs:148
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1421
 #: rustconn/src/secret_popover.rs:103
 msgid "Unlocking…"
 msgstr "Ontgrendelen…"
 
-#: rustconn/src/app_lock.rs:654 rustconn/src/app_lock.rs:718
+#: rustconn/src/app_lock.rs:638 rustconn/src/app_lock.rs:702
 msgid "RustConn Is Locked"
 msgstr "RustConn is vergrendeld"
 
-#: rustconn/src/app_lock.rs:664
+#: rustconn/src/app_lock.rs:648
 #: rustconn/src/dialogs/connection/general_tab.rs:344
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -314,7 +314,7 @@ msgstr "RustConn is vergrendeld"
 msgid "Password"
 msgstr "Wachtwoord"
 
-#: rustconn/src/app_lock.rs:672 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:656 rustconn/src/dialogs/bitwarden_unlock.rs:158
 #: rustconn/src/dialogs/diagnostics_text.rs:200
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
@@ -324,15 +324,15 @@ msgstr "Wachtwoord"
 msgid "Unlock"
 msgstr "Ontgrendelen"
 
-#: rustconn/src/app_lock.rs:706
+#: rustconn/src/app_lock.rs:690
 msgid "The App Lock settings cannot be read: {}"
 msgstr "De instellingen van de appvergrendeling kunnen niet worden gelezen: {}"
 
-#: rustconn/src/app_lock.rs:782 rustconn/src/dialogs/app_lock.rs:279
+#: rustconn/src/app_lock.rs:766 rustconn/src/dialogs/app_lock.rs:279
 msgid "Incorrect password"
 msgstr "Onjuist wachtwoord"
 
-#: rustconn/src/app_lock.rs:786 rustconn/src/app_lock.rs:788
+#: rustconn/src/app_lock.rs:770 rustconn/src/app_lock.rs:772
 #: rustconn/src/dialogs/app_lock.rs:288 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
@@ -420,8 +420,7 @@ msgstr "Sneltoetsen"
 msgid "Help"
 msgstr "Hulp"
 
-#: rustconn/src/detached_window.rs:574 rustconn/src/tray.rs:333
-#: rustconn/src/tray.rs:713 rustconn/src/window/ui.rs:426
+#: rustconn/src/detached_window.rs:574 rustconn/src/window/ui.rs:426
 msgid "About RustConn"
 msgstr "Over RustConn"
 
@@ -1151,8 +1150,8 @@ msgstr "Nieuwe groep"
 #: rustconn/src/dialogs/shortcuts.rs:203
 #: rustconn/src/split_view/adapter.rs:2240
 #: rustconn/src/split_view/adapter.rs:2291
-#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:311
-#: rustconn/src/tray.rs:706 rustconn/src/window/ui.rs:198
+#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:298
+#: rustconn/src/tray.rs:634 rustconn/src/window/ui.rs:198
 #: rustconn/src/window/ui.rs:342
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:18
 msgid "Local Shell"
@@ -12190,8 +12189,8 @@ msgstr "Gesplitste weergave"
 msgid "View"
 msgstr "Weergave"
 
-#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:340
-#: rustconn/src/tray.rs:719
+#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:307
+#: rustconn/src/tray.rs:641
 msgid "Quit"
 msgstr "Afsluiten"
 
@@ -13640,8 +13639,7 @@ msgstr "Verbinden…"
 msgid "Disconnect"
 msgstr "Verbinding verbreken"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the
-#. connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Extern bureaublad {}"
@@ -13669,14 +13667,12 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Rechter Ctrl laat de toetsenbord- en muisgreep los"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{}-sessie - {} (ingesloten)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{}-sessie - {} (extern venster)"
@@ -13796,17 +13792,17 @@ msgid "No text to type"
 msgstr "Geen tekst om te typen"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:84
-#: rustconn/src/embedded_vnc/ui.rs:965
+#: rustconn/src/embedded_vnc/ui.rs:978
 msgid "Copied {} chars"
 msgstr "Gekopieerd: {} tekens"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:92
-#: rustconn/src/embedded_vnc/ui.rs:941
+#: rustconn/src/embedded_vnc/ui.rs:954
 msgid "No remote clipboard data"
 msgstr "Geen externe klembordgegevens"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:217
-#: rustconn/src/embedded_vnc/ui.rs:1037
+#: rustconn/src/embedded_vnc/ui.rs:1050
 msgid "Pasted {} chars"
 msgstr "Geplakt: {} tekens"
 
@@ -14331,7 +14327,7 @@ msgstr ""
 "De verbinding is mogelijk verbroken terwijl de computer in slaapstand stond"
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:182
-#: rustconn/src/embedded_vnc/mod.rs:821
+#: rustconn/src/embedded_vnc/mod.rs:842
 msgid "Copy remote clipboard to local"
 msgstr "Extern klembord naar lokaal kopiëren"
 
@@ -14360,13 +14356,13 @@ msgstr "RTT: {} ms | {} | MPTCP"
 msgid "RTT: {} ms | {}"
 msgstr "RTT: {} ms | {}"
 
-#: rustconn/src/embedded_rdp/resize.rs:230
-#: rustconn/src/embedded_rdp/resize.rs:488
+#: rustconn/src/embedded_rdp/resize.rs:57
+#: rustconn/src/embedded_rdp/resize.rs:529
 msgid "Resizing…"
 msgstr "Formaat wijzigen…"
 
-#: rustconn/src/embedded_rdp/resize.rs:258
-#: rustconn/src/embedded_rdp/resize.rs:506
+#: rustconn/src/embedded_rdp/resize.rs:292
+#: rustconn/src/embedded_rdp/resize.rs:547
 msgid "Reconnecting…"
 msgstr "Opnieuw verbinden…"
 
@@ -14489,7 +14485,7 @@ msgstr "Op werkelijke grootte tonen en scrollen in plaats van schalen"
 msgid "Show session toolbar"
 msgstr "Sessiewerkbalk weergeven"
 
-#: rustconn/src/embedded_vnc/mod.rs:699
+#: rustconn/src/embedded_vnc/mod.rs:720
 msgid ""
 "VNC encryption not supported. Install TigerVNC and enable 'Accept "
 "Certificate'."
@@ -14497,7 +14493,7 @@ msgstr ""
 "VNC-versleuteling niet ondersteund. Installeer TigerVNC en schakel "
 "'Certificaat accepteren' in."
 
-#: rustconn/src/embedded_vnc/mod.rs:784
+#: rustconn/src/embedded_vnc/mod.rs:805
 msgid "Using external viewer (unsupported encryption)"
 msgstr "Externe viewer wordt gebruikt (niet-ondersteunde versleuteling)"
 
@@ -16151,41 +16147,33 @@ msgstr "Info"
 msgid "Undo"
 msgstr "Ongedaan maken"
 
-#: rustconn/src/tray.rs:204 rustconn/src/window/sessions.rs:245
+#: rustconn/src/tray.rs:64 rustconn/src/window/sessions.rs:245
 msgid "{} active session(s)"
 msgstr "{} actieve sessie(s)"
 
-#: rustconn/src/tray.rs:208
+#: rustconn/src/tray.rs:68
 msgid "No active sessions"
 msgstr "Geen actieve sessies"
 
-#: rustconn/src/tray.rs:242 rustconn/src/tray.rs:627
-msgid "Hide Window"
-msgstr "Venster verbergen"
-
-#: rustconn/src/tray.rs:244 rustconn/src/tray.rs:629
+#: rustconn/src/tray.rs:236 rustconn/src/tray.rs:583
 msgid "Show Window"
 msgstr "Venster tonen"
 
-#: rustconn/src/tray.rs:273 rustconn/src/tray.rs:646
+#: rustconn/src/tray.rs:262 rustconn/src/tray.rs:594
 #: rustconn/src/window/sorting.rs:195
 msgid "Favorites"
 msgstr "Favorieten"
 
-#: rustconn/src/tray.rs:296 rustconn/src/tray.rs:665
+#: rustconn/src/tray.rs:284 rustconn/src/tray.rs:612
 msgid "Recent Connections"
 msgstr "Recente verbindingen"
 
-#: rustconn/src/tray.rs:304 rustconn/src/tray.rs:700
+#: rustconn/src/tray.rs:291 rustconn/src/tray.rs:628
 #: rustconn/src/window/ui.rs:341
 msgid "Quick Connect…"
 msgstr "Snel verbinden…"
 
-#: rustconn/src/tray.rs:321 rustconn/src/tray.rs:685
-msgid "{} Active Session(s)"
-msgstr "{} actieve sessie(s)"
-
-#: rustconn/src/utils.rs:258
+#: rustconn/src/utils.rs:272
 msgid "An internal error interrupted the operation"
 msgstr "Een interne fout heeft de bewerking onderbroken"
 
@@ -19795,6 +19783,12 @@ msgstr "Verbindingsbeheer"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Hide Window"
+#~ msgstr "Venster verbergen"
+
+#~ msgid "{} Active Session(s)"
+#~ msgstr "{} actieve sessie(s)"
 
 #~ msgid ""
 #~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "

@@ -29,11 +29,10 @@ use uuid::Uuid;
 /// Messages sent from the tray icon to the main application
 #[derive(Debug, Clone)]
 pub enum TrayMessage {
-    /// Show the main window
+    /// Show the main window and bring it to the front
     ShowWindow,
-    /// Hide the main window
-    HideWindow,
-    /// Toggle window visibility
+    /// A click on the icon: hide the window if it is the active one, show and
+    /// raise it otherwise
     ToggleWindow,
     /// Connect to a specific connection by ID
     Connect(Uuid),
@@ -41,14 +40,12 @@ pub enum TrayMessage {
     QuickConnect,
     /// Open local shell
     LocalShell,
-    /// Show about dialog
-    About,
     /// Quit the application
     Quit,
 }
 
 /// Tray icon state
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct TrayState {
     /// Number of active sessions
     pub active_sessions: u32,
@@ -56,18 +53,19 @@ pub struct TrayState {
     pub favorites: Vec<(Uuid, String)>,
     /// Recent connections (id, name)
     pub recent_connections: Vec<(Uuid, String)>,
-    /// Whether the main window is visible
-    pub window_visible: bool,
 }
 
-impl Default for TrayState {
-    fn default() -> Self {
-        Self {
-            active_sessions: 0,
-            favorites: Vec::new(),
-            recent_connections: Vec::new(),
-            window_visible: true,
-        }
+/// The tray tooltip's line about sessions. The count lives here and not in the
+/// menu: a menu holds commands.
+#[cfg(any(feature = "tray", feature = "tray-macos"))]
+fn sessions_description(active_sessions: u32) -> String {
+    if active_sessions > 0 {
+        rustconn_core::placeholders::fill(
+            &gettext("{} active session(s)"),
+            &[&active_sessions.to_string()],
+        )
+    } else {
+        gettext("No active sessions")
     }
 }
 
@@ -199,14 +197,7 @@ mod tray_impl {
                 Ok(s) => s,
                 Err(e) => e.into_inner(),
             };
-            let description = if state.active_sessions > 0 {
-                rustconn_core::placeholders::fill(
-                    &gettext("{} active session(s)"),
-                    &[&state.active_sessions.to_string()],
-                )
-            } else {
-                gettext("No active sessions")
-            };
+            let description = sessions_description(state.active_sessions);
             ksni::ToolTip {
                 icon_name: String::new(),
                 icon_pixmap: Vec::new(),
@@ -223,30 +214,28 @@ mod tray_impl {
 
         fn menu(&self) -> Vec<MenuItem<Self>> {
             // Read state — lock is held briefly just to clone data.
-            let (window_visible, favorites, recent_connections, active_sessions) = {
+            let (favorites, recent_connections) = {
                 let state = match self.state.lock() {
                     Ok(s) => s,
                     Err(e) => e.into_inner(),
                 };
-                (
-                    state.window_visible,
-                    state.favorites.clone(),
-                    state.recent_connections.clone(),
-                    state.active_sessions,
-                )
+                (state.favorites.clone(), state.recent_connections.clone())
             };
 
+            // Three groups, separated only between them: the window, what to
+            // connect to, and Quit. A separator never follows a submenu or
+            // another separator; the session count is in the tooltip, since a
+            // menu holds commands and a disabled entry reads as one that is
+            // unavailable.
             let mut items: Vec<MenuItem<Self>> = Vec::new();
 
-            let toggle_label = if window_visible {
-                gettext("Hide Window")
-            } else {
-                gettext("Show Window")
-            };
+            // Always "show": it raises a window that is behind others too, which
+            // is what reaching for the tray icon usually means. Hiding stays on
+            // the icon itself, for a window that is in front.
             items.push(MenuItem::Standard(StandardItem {
-                label: toggle_label,
+                label: gettext("Show Window"),
                 activate: Box::new(|tray: &mut Self, token: Option<String>| {
-                    forward(&tray.sender, TrayMessage::ToggleWindow, token);
+                    forward(&tray.sender, TrayMessage::ShowWindow, token);
                 }),
                 ..Default::default()
             }));
@@ -274,7 +263,6 @@ mod tray_impl {
                     submenu: favorite_items,
                     ..Default::default()
                 }));
-                items.push(MenuItem::Separator);
             }
 
             if !recent_connections.is_empty() {
@@ -297,7 +285,6 @@ mod tray_impl {
                     submenu: recent_items,
                     ..Default::default()
                 }));
-                items.push(MenuItem::Separator);
             }
 
             items.push(MenuItem::Standard(StandardItem {
@@ -316,26 +303,6 @@ mod tray_impl {
             }));
             items.push(MenuItem::Separator);
 
-            if active_sessions > 0 {
-                let label = rustconn_core::placeholders::fill(
-                    &gettext("{} Active Session(s)"),
-                    &[&active_sessions.to_string()],
-                );
-                items.push(MenuItem::Standard(StandardItem {
-                    label,
-                    enabled: false,
-                    ..Default::default()
-                }));
-                items.push(MenuItem::Separator);
-            }
-
-            items.push(MenuItem::Standard(StandardItem {
-                label: gettext("About RustConn"),
-                activate: Box::new(|tray: &mut Self, token: Option<String>| {
-                    forward(&tray.sender, TrayMessage::About, token);
-                }),
-                ..Default::default()
-            }));
             items.push(MenuItem::Standard(StandardItem {
                 label: gettext("Quit"),
                 activate: Box::new(|tray: &mut Self, token: Option<String>| {
@@ -454,15 +421,6 @@ mod tray_impl {
             }
         }
 
-        pub fn set_window_visible(&self, visible: bool) {
-            if let Ok(mut state) = self.state.lock()
-                && state.window_visible != visible
-            {
-                state.window_visible = visible;
-                self.request_update();
-            }
-        }
-
         /// Returns a clone of the tray message receiver for the GTK main
         /// loop to await on (event-driven, no polling).
         #[must_use]
@@ -510,10 +468,9 @@ mod tray_macos_impl {
     }
 
     /// Menu item IDs for the macOS tray
-    const ID_TOGGLE_WINDOW: &str = "toggle-window";
+    const ID_SHOW_WINDOW: &str = "show-window";
     const ID_QUICK_CONNECT: &str = "quick-connect";
     const ID_LOCAL_SHELL: &str = "local-shell";
-    const ID_ABOUT: &str = "about";
     const ID_QUIT: &str = "quit";
     const ID_CONNECT_PREFIX: &str = "connect:";
 
@@ -593,10 +550,9 @@ mod tray_macos_impl {
                     while let Ok(event) = menu_rx.recv() {
                         let id_str = event.id().0.as_str();
                         let msg = match id_str {
-                            ID_TOGGLE_WINDOW => Some(TrayMessage::ToggleWindow),
+                            ID_SHOW_WINDOW => Some(TrayMessage::ShowWindow),
                             ID_QUICK_CONNECT => Some(TrayMessage::QuickConnect),
                             ID_LOCAL_SHELL => Some(TrayMessage::LocalShell),
-                            ID_ABOUT => Some(TrayMessage::About),
                             ID_QUIT => Some(TrayMessage::Quit),
                             other if other.starts_with(ID_CONNECT_PREFIX) => {
                                 let uuid_str = &other[ID_CONNECT_PREFIX.len()..];
@@ -619,20 +575,12 @@ mod tray_macos_impl {
         }
 
         fn build_menu(state: &Arc<Mutex<TrayState>>) -> Menu {
+            // The same three groups as the Linux menu (see `RustConnTray::menu`).
             let menu = Menu::new();
 
-            let toggle_label = {
-                let s = state.lock().unwrap_or_else(|e| e.into_inner());
-                if s.window_visible {
-                    gettext("Hide Window")
-                } else {
-                    gettext("Show Window")
-                }
-            };
-
             let _ = menu.append(&MenuItem::with_id(
-                muda::MenuId(ID_TOGGLE_WINDOW.into()),
-                &toggle_label,
+                muda::MenuId(ID_SHOW_WINDOW.into()),
+                &gettext("Show Window"),
                 true,
                 None,
             ));
@@ -654,7 +602,6 @@ mod tray_macos_impl {
                         ));
                     }
                     let _ = menu.append(&submenu);
-                    let _ = menu.append(&PredefinedMenuItem::separator());
                 }
             }
 
@@ -673,25 +620,6 @@ mod tray_macos_impl {
                         ));
                     }
                     let _ = menu.append(&submenu);
-                    let _ = menu.append(&PredefinedMenuItem::separator());
-                }
-            }
-
-            // Active sessions count (informational, disabled)
-            {
-                let s = state.lock().unwrap_or_else(|e| e.into_inner());
-                if s.active_sessions > 0 {
-                    let label = rustconn_core::placeholders::fill(
-                        &gettext("{} Active Session(s)"),
-                        &[&s.active_sessions.to_string()],
-                    );
-                    let _ = menu.append(&MenuItem::with_id(
-                        muda::MenuId("active-sessions".into()),
-                        &label,
-                        false,
-                        None,
-                    ));
-                    let _ = menu.append(&PredefinedMenuItem::separator());
                 }
             }
 
@@ -708,12 +636,6 @@ mod tray_macos_impl {
                 None,
             ));
             let _ = menu.append(&PredefinedMenuItem::separator());
-            let _ = menu.append(&MenuItem::with_id(
-                muda::MenuId(ID_ABOUT.into()),
-                &gettext("About RustConn"),
-                true,
-                None,
-            ));
             let _ = menu.append(&MenuItem::with_id(
                 muda::MenuId(ID_QUIT.into()),
                 &gettext("Quit"),
@@ -750,7 +672,8 @@ mod tray_macos_impl {
                 false
             };
             if changed {
-                self.rebuild_menu();
+                let tooltip = format!("RustConn\n{}", sessions_description(count));
+                let _ = self.tray_icon.set_tooltip(Some(tooltip));
             }
         }
 
@@ -776,22 +699,6 @@ mod tray_macos_impl {
                     false
                 } else {
                     state.recent_connections = connections;
-                    true
-                }
-            } else {
-                false
-            };
-            if changed {
-                self.rebuild_menu();
-            }
-        }
-
-        pub fn set_window_visible(&self, visible: bool) {
-            let changed = if let Ok(mut state) = self.state.lock() {
-                if state.window_visible == visible {
-                    false
-                } else {
-                    state.window_visible = visible;
                     true
                 }
             } else {
@@ -847,7 +754,6 @@ mod tray_stub {
         pub fn set_active_sessions(&self, _count: u32) {}
         pub fn set_favorites(&self, _connections: Vec<(Uuid, String)>) {}
         pub fn set_recent_connections(&self, _connections: Vec<(Uuid, String)>) {}
-        pub fn set_window_visible(&self, _visible: bool) {}
         pub fn force_refresh(&self) {}
         /// Returns an already-closed receiver: the stub never produces
         /// messages, so the consumer loop exits immediately.
@@ -874,7 +780,67 @@ pub use tray_stub::TrayManager;
 
 #[cfg(all(test, feature = "tray"))]
 mod tests {
-    use super::tray_impl::render_svg_to_pixmap;
+    use std::sync::{Arc, Mutex};
+
+    use ksni::{MenuItem, Tray};
+    use uuid::Uuid;
+
+    use super::TrayState;
+    use super::tray_impl::{RustConnTray, render_svg_to_pixmap};
+
+    /// The menu in each combination of optional sections, as one character per
+    /// entry: `i` an item, `>` a submenu, `-` a separator.
+    fn layouts() -> Vec<(String, Vec<MenuItem<RustConnTray>>)> {
+        let entry = || vec![(Uuid::new_v4(), "srv".to_owned())];
+        [(false, false), (true, false), (false, true), (true, true)]
+            .into_iter()
+            .map(|(favorites, recent)| {
+                let state = TrayState {
+                    active_sessions: 4,
+                    favorites: if favorites { entry() } else { Vec::new() },
+                    recent_connections: if recent { entry() } else { Vec::new() },
+                };
+                let (sender, _receiver) = async_channel::unbounded();
+                let tray = RustConnTray {
+                    state: Arc::new(Mutex::new(state)),
+                    sender,
+                    icon_pixmap: Vec::new(),
+                };
+                let items = tray.menu();
+                let shape = items
+                    .iter()
+                    .map(|item| match item {
+                        MenuItem::Separator => '-',
+                        MenuItem::Submenu(_) => '>',
+                        _ => 'i',
+                    })
+                    .collect();
+                (shape, items)
+            })
+            .collect()
+    }
+
+    /// The screenshot behind this showed two separators in a row: one followed
+    /// a submenu and one a section that may be empty.
+    #[test]
+    fn separators_only_divide_the_three_groups() {
+        for (shape, items) in layouts() {
+            assert_eq!(shape.matches('-').count(), 2, "{shape}");
+            assert!(!shape.contains(">-") && !shape.contains("--"), "{shape}");
+            assert!(shape.starts_with("i-") && !shape.ends_with('-'), "{shape}");
+            let MenuItem::Standard(first) = &items[0] else {
+                panic!("the first entry is a command: {shape}");
+            };
+            assert_eq!(first.label, "Show Window");
+            assert!(
+                items.iter().all(|item| match item {
+                    MenuItem::Standard(entry) => entry.enabled,
+                    _ => true,
+                }),
+                "no disabled entry stands in for information: {shape}"
+            );
+        }
+    }
 
     #[test]
     fn test_render_svg_to_pixmap_32x32() {

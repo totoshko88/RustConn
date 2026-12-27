@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.20.2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 22:04+0200\n"
+"POT-Creation-Date: 2026-12-27 02:19+0200\n"
 "PO-Revision-Date: 2026-08-19 09:53+0200\n"
 "Last-Translator: Ekaterine Papava <papava.e@gtu.ge>\n"
 "Language-Team: Georgian <(nothing)>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Poedit 3.9\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2697
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2665
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -114,7 +114,7 @@ msgstr "დახურვა"
 msgid "Cancel"
 msgstr "გაუქმება"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2892
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2860
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:297
 msgid "OK"
 msgstr "დიახ"
@@ -172,21 +172,21 @@ msgstr ""
 msgid "Settings"
 msgstr "მორგება"
 
-#: rustconn/src/app.rs:2153
+#: rustconn/src/app.rs:2121
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr "{} ჩაკეტილია. შენახული პაროლების გამოსაყენებლად განბლოკეთ საცავი."
 
-#: rustconn/src/app.rs:2156
+#: rustconn/src/app.rs:2124
 msgid "Unlock…"
 msgstr "განბლოკვა…"
 
-#: rustconn/src/app.rs:2164 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2132 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:858
 msgid "Open Settings"
 msgstr "პარამეტრების გახსნა"
 
-#: rustconn/src/app.rs:2185
+#: rustconn/src/app.rs:2153
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -196,7 +196,7 @@ msgstr ""
 "sudo snap connect rustconn:password-manager-service — ან გახსენით მორგების "
 "ფანჯარა, გადართეთ საიდუმლოებზე და აირჩიეთ სხვა უკანაბოლო."
 
-#: rustconn/src/app.rs:2190
+#: rustconn/src/app.rs:2158
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -204,7 +204,7 @@ msgstr ""
 "{} არჩეულია, მაგრამ ის ჯერ ვერ ინახავს პაროლებს: {}. გახსენით პარამეტრები, "
 "შემდეგ საიდუმლოებები."
 
-#: rustconn/src/app.rs:2648
+#: rustconn/src/app.rs:2616
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -212,7 +212,7 @@ msgstr ""
 "მომხმარებლის სახელმძღვანელოს გახსნა ვერ მოხერხდა. შეამოწმეთ ნაგულისხმევი "
 "ბრაუზერი და სცადეთ თავიდან. დეტალები: {}"
 
-#: rustconn/src/app.rs:2673
+#: rustconn/src/app.rs:2641
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -225,15 +225,15 @@ msgstr ""
 "სახელებს, მომხმარებლის სახელებს და ფაილების მისამართებს. გაზიარებამდე "
 "გადახედეთ."
 
-#: rustconn/src/app.rs:2675 rustconn/src/dialogs/settings/mod.rs:417
+#: rustconn/src/app.rs:2643 rustconn/src/dialogs/settings/mod.rs:417
 msgid "Debug Logging"
 msgstr "გამართვის ჟურნალი"
 
-#: rustconn/src/app.rs:2698 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2666 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "ბრძანების კოპირება"
 
-#: rustconn/src/app.rs:2714
+#: rustconn/src/app.rs:2682
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -243,43 +243,43 @@ msgstr ""
 "მართეთ SSH, RDP, VNC, SPICE, Telnet, სერიული, Kubernetes-ის და ნულოვანი "
 "წვდომის კავშირები ერთი აპლიკაციიდან."
 
-#: rustconn/src/app.rs:2795
+#: rustconn/src/app.rs:2763
 msgid "User Guide"
 msgstr "მომხმარებლის სახელმძღვანელო"
 
-#: rustconn/src/app.rs:2797
+#: rustconn/src/app.rs:2765
 msgid "Installation"
 msgstr "დაყენება"
 
-#: rustconn/src/app.rs:2801
+#: rustconn/src/app.rs:2769
 msgid "Releases"
 msgstr "რელიზი"
 
-#: rustconn/src/app.rs:2805
+#: rustconn/src/app.rs:2773
 msgid "Changelog"
 msgstr "ცვლილებების ჟურნალი"
 
-#: rustconn/src/app.rs:2815
+#: rustconn/src/app.rs:2783
 msgid "Special Thanks"
 msgstr "განსაკუთრებული მადლობა"
 
-#: rustconn/src/app.rs:2831
+#: rustconn/src/app.rs:2799
 msgid "Made in Ukraine"
 msgstr "დამზადებულია უკრაინაში"
 
-#: rustconn/src/app.rs:2832
+#: rustconn/src/app.rs:2800
 msgid "All contributors and supporters"
 msgstr "ყველა მოხალისე და მხარდამჭერი"
 
-#: rustconn/src/app_lock.rs:299
+#: rustconn/src/app_lock.rs:284
 msgid "Sessions are open. Unlock RustConn to quit."
 msgstr "სესიები გახსნილია. გასასვლელად განბლოკეთ RustConn."
 
-#: rustconn/src/app_lock.rs:316
+#: rustconn/src/app_lock.rs:301
 msgid "Changes Are Not Being Saved"
 msgstr "ცვლილებები არ ინახება"
 
-#: rustconn/src/app_lock.rs:318
+#: rustconn/src/app_lock.rs:303
 msgid ""
 "The configuration files were encrypted after this RustConn started. Restart "
 "RustConn and enter the App Lock password. Changes made until then are lost."
@@ -288,18 +288,18 @@ msgstr ""
 "RustConn და შეიყვანეთ აპის ბლოკირების პაროლი. მანამდე შეტანილი ცვლილებები "
 "დაიკარგება."
 
-#: rustconn/src/app_lock.rs:538 rustconn/src/dialogs/bitwarden_unlock.rs:194
+#: rustconn/src/app_lock.rs:523 rustconn/src/dialogs/bitwarden_unlock.rs:194
 #: rustconn/src/dialogs/key_unlock.rs:148
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1421
 #: rustconn/src/secret_popover.rs:103
 msgid "Unlocking…"
 msgstr "განბლოკვა…"
 
-#: rustconn/src/app_lock.rs:654 rustconn/src/app_lock.rs:718
+#: rustconn/src/app_lock.rs:638 rustconn/src/app_lock.rs:702
 msgid "RustConn Is Locked"
 msgstr "RustConn დაბლოკილია"
 
-#: rustconn/src/app_lock.rs:664
+#: rustconn/src/app_lock.rs:648
 #: rustconn/src/dialogs/connection/general_tab.rs:344
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -314,7 +314,7 @@ msgstr "RustConn დაბლოკილია"
 msgid "Password"
 msgstr "პაროლი"
 
-#: rustconn/src/app_lock.rs:672 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:656 rustconn/src/dialogs/bitwarden_unlock.rs:158
 #: rustconn/src/dialogs/diagnostics_text.rs:200
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
@@ -324,15 +324,15 @@ msgstr "პაროლი"
 msgid "Unlock"
 msgstr "განბლოკვა"
 
-#: rustconn/src/app_lock.rs:706
+#: rustconn/src/app_lock.rs:690
 msgid "The App Lock settings cannot be read: {}"
 msgstr "აპის ბლოკირების პარამეტრების წაკითხვა ვერ ხერხდება: {}"
 
-#: rustconn/src/app_lock.rs:782 rustconn/src/dialogs/app_lock.rs:279
+#: rustconn/src/app_lock.rs:766 rustconn/src/dialogs/app_lock.rs:279
 msgid "Incorrect password"
 msgstr "არასწორი პაროლი"
 
-#: rustconn/src/app_lock.rs:786 rustconn/src/app_lock.rs:788
+#: rustconn/src/app_lock.rs:770 rustconn/src/app_lock.rs:772
 #: rustconn/src/dialogs/app_lock.rs:288 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
@@ -420,8 +420,7 @@ msgstr "კლავიატურის მალსახმობები"
 msgid "Help"
 msgstr "დახმარება"
 
-#: rustconn/src/detached_window.rs:574 rustconn/src/tray.rs:333
-#: rustconn/src/tray.rs:713 rustconn/src/window/ui.rs:426
+#: rustconn/src/detached_window.rs:574 rustconn/src/window/ui.rs:426
 msgid "About RustConn"
 msgstr "RustConn-ის შესახებ"
 
@@ -1140,8 +1139,8 @@ msgstr "ახალი ჯგუფი"
 #: rustconn/src/dialogs/shortcuts.rs:203
 #: rustconn/src/split_view/adapter.rs:2240
 #: rustconn/src/split_view/adapter.rs:2291
-#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:311
-#: rustconn/src/tray.rs:706 rustconn/src/window/ui.rs:198
+#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:298
+#: rustconn/src/tray.rs:634 rustconn/src/window/ui.rs:198
 #: rustconn/src/window/ui.rs:342
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:18
 msgid "Local Shell"
@@ -12138,8 +12137,8 @@ msgstr "ხედის გაყოფა"
 msgid "View"
 msgstr "ხედი"
 
-#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:340
-#: rustconn/src/tray.rs:719
+#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:307
+#: rustconn/src/tray.rs:641
 msgid "Quit"
 msgstr "გასვლა"
 
@@ -13581,8 +13580,7 @@ msgstr "დაკავშირება…"
 msgid "Disconnect"
 msgstr "გათიშვა"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the
-#. connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "დაშორებული სამუშაო მაგიდა {}"
@@ -13610,14 +13608,12 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "მარჯვენა Ctrl ათავისუფლებს კლავიატურისა და თაგუნას ჩაჭერას"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{} სესია - {} (ჩაშენებული)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{} სესია - {} (გარე ფანჯარა)"
@@ -13737,17 +13733,17 @@ msgid "No text to type"
 msgstr "ასაკრეფი ტექსტის გარეშე"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:84
-#: rustconn/src/embedded_vnc/ui.rs:965
+#: rustconn/src/embedded_vnc/ui.rs:978
 msgid "Copied {} chars"
 msgstr "დაკოპირდა {} სიმბოლო"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:92
-#: rustconn/src/embedded_vnc/ui.rs:941
+#: rustconn/src/embedded_vnc/ui.rs:954
 msgid "No remote clipboard data"
 msgstr "დაშორებული ბუფერის მონაცემების გარეშე"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:217
-#: rustconn/src/embedded_vnc/ui.rs:1037
+#: rustconn/src/embedded_vnc/ui.rs:1050
 msgid "Pasted {} chars"
 msgstr "ჩასმულია {} სიმბოლო"
 
@@ -14258,7 +14254,7 @@ msgid "Connection may have been lost while the computer slept"
 msgstr "შეიძლება, კავშირი დაიკარგა, სანამ კომპიუტერს ეძინა"
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:182
-#: rustconn/src/embedded_vnc/mod.rs:821
+#: rustconn/src/embedded_vnc/mod.rs:842
 msgid "Copy remote clipboard to local"
 msgstr "დაშორებული ბუფერის კოპირება ლოკალურზე"
 
@@ -14287,13 +14283,13 @@ msgstr "RTT: {} მწმ | {} | MPTCP"
 msgid "RTT: {} ms | {}"
 msgstr "RTT: {} მწმ | {}"
 
-#: rustconn/src/embedded_rdp/resize.rs:230
-#: rustconn/src/embedded_rdp/resize.rs:488
+#: rustconn/src/embedded_rdp/resize.rs:57
+#: rustconn/src/embedded_rdp/resize.rs:529
 msgid "Resizing…"
 msgstr "ზომის შეცვლა…"
 
-#: rustconn/src/embedded_rdp/resize.rs:258
-#: rustconn/src/embedded_rdp/resize.rs:506
+#: rustconn/src/embedded_rdp/resize.rs:292
+#: rustconn/src/embedded_rdp/resize.rs:547
 msgid "Reconnecting…"
 msgstr "ხელახლა დაკავშირება…"
 
@@ -14417,7 +14413,7 @@ msgstr "ჩვენება რეალური ზომით და გ�
 msgid "Show session toolbar"
 msgstr "სესიის ხელსაწყოთა პანელის ჩვენება"
 
-#: rustconn/src/embedded_vnc/mod.rs:699
+#: rustconn/src/embedded_vnc/mod.rs:720
 msgid ""
 "VNC encryption not supported. Install TigerVNC and enable 'Accept "
 "Certificate'."
@@ -14425,7 +14421,7 @@ msgstr ""
 "VNC დაშიფვრა მხარდაჭერილი არაა. დააყენეთ TigerVNC და ჩართეთ 'სერტიფიკატის "
 "მიღება'."
 
-#: rustconn/src/embedded_vnc/mod.rs:784
+#: rustconn/src/embedded_vnc/mod.rs:805
 msgid "Using external viewer (unsupported encryption)"
 msgstr "გამოიყენება გარე დამთვალიერებელი (მხარდაუჭერელი დაშიფვრა)"
 
@@ -16071,41 +16067,33 @@ msgstr "ინფორმაცია"
 msgid "Undo"
 msgstr "ბრძანების გაუქმება"
 
-#: rustconn/src/tray.rs:204 rustconn/src/window/sessions.rs:245
+#: rustconn/src/tray.rs:64 rustconn/src/window/sessions.rs:245
 msgid "{} active session(s)"
 msgstr "{} აქტიური სესია"
 
-#: rustconn/src/tray.rs:208
+#: rustconn/src/tray.rs:68
 msgid "No active sessions"
 msgstr "აქტიური სესიების გარეშე"
 
-#: rustconn/src/tray.rs:242 rustconn/src/tray.rs:627
-msgid "Hide Window"
-msgstr "ფანჯრის დამალვა"
-
-#: rustconn/src/tray.rs:244 rustconn/src/tray.rs:629
+#: rustconn/src/tray.rs:236 rustconn/src/tray.rs:583
 msgid "Show Window"
 msgstr "ფანჯრის ჩვენება"
 
-#: rustconn/src/tray.rs:273 rustconn/src/tray.rs:646
+#: rustconn/src/tray.rs:262 rustconn/src/tray.rs:594
 #: rustconn/src/window/sorting.rs:195
 msgid "Favorites"
 msgstr "რჩეულები"
 
-#: rustconn/src/tray.rs:296 rustconn/src/tray.rs:665
+#: rustconn/src/tray.rs:284 rustconn/src/tray.rs:612
 msgid "Recent Connections"
 msgstr "ახლახანს მიერთებული"
 
-#: rustconn/src/tray.rs:304 rustconn/src/tray.rs:700
+#: rustconn/src/tray.rs:291 rustconn/src/tray.rs:628
 #: rustconn/src/window/ui.rs:341
 msgid "Quick Connect…"
 msgstr "სწრაფი დაკავშირება…"
 
-#: rustconn/src/tray.rs:321 rustconn/src/tray.rs:685
-msgid "{} Active Session(s)"
-msgstr "{} აქტიური სესია"
-
-#: rustconn/src/utils.rs:258
+#: rustconn/src/utils.rs:272
 msgid "An internal error interrupted the operation"
 msgstr "შიდა შეცდომამ ოპერაცია შეწყვიტა"
 
@@ -19674,6 +19662,12 @@ msgstr "კავშირების მმართველი"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Hide Window"
+#~ msgstr "ფანჯრის დამალვა"
+
+#~ msgid "{} Active Session(s)"
+#~ msgstr "{} აქტიური სესია"
 
 #~ msgid ""
 #~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "

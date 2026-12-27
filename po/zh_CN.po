@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 22:04+0200\n"
+"POT-Creation-Date: 2026-12-27 02:19+0200\n"
 "PO-Revision-Date: 2026-04-30 14:42+0800\n"
 "Last-Translator: GaaChun <zeonsinsang@163.com>\n"
 "Language-Team: Chinese(Simplified)\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2697
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2665
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -114,7 +114,7 @@ msgstr "关闭"
 msgid "Cancel"
 msgstr "取消"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2892
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2860
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:297
 msgid "OK"
 msgstr "确定"
@@ -169,21 +169,21 @@ msgstr "未从密钥环加载 KeePass 密码 — 请在设置中重新输入"
 msgid "Settings"
 msgstr "设置"
 
-#: rustconn/src/app.rs:2153
+#: rustconn/src/app.rs:2121
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr "{} 已锁定。请解锁以使用已保存的密码。"
 
-#: rustconn/src/app.rs:2156
+#: rustconn/src/app.rs:2124
 msgid "Unlock…"
 msgstr "解锁…"
 
-#: rustconn/src/app.rs:2164 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2132 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
 #: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:858
 msgid "Open Settings"
 msgstr "打开设置"
 
-#: rustconn/src/app.rs:2185
+#: rustconn/src/app.rs:2153
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -192,19 +192,19 @@ msgstr ""
 "已选择 {}，但系统密钥环不可访问。请执行：sudo snap connect rustconn:password-"
 "manager-service — 或打开\"设置\"，然后打开\"密钥\"，选择其他后端。"
 
-#: rustconn/src/app.rs:2190
+#: rustconn/src/app.rs:2158
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr "已选择 {}，但它还无法存储密码：{}。请打开“设置”，然后打开“机密”。"
 
-#: rustconn/src/app.rs:2648
+#: rustconn/src/app.rs:2616
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
 msgstr "无法打开用户指南。请检查默认浏览器后重试。详情：{}"
 
-#: rustconn/src/app.rs:2673
+#: rustconn/src/app.rs:2641
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -215,15 +215,15 @@ msgstr ""
 "rustconn.log。密码不会被记录，但日志包含主机名、用户名和文件路径。分享前请先"
 "查看。"
 
-#: rustconn/src/app.rs:2675 rustconn/src/dialogs/settings/mod.rs:417
+#: rustconn/src/app.rs:2643 rustconn/src/dialogs/settings/mod.rs:417
 msgid "Debug Logging"
 msgstr "调试日志"
 
-#: rustconn/src/app.rs:2698 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2666 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "复制命令"
 
-#: rustconn/src/app.rs:2714
+#: rustconn/src/app.rs:2682
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -232,43 +232,43 @@ msgstr ""
 "适用于 Linux 的现代化连接管理器，采用 GTK4/Wayland 原生界面。可通过单一应用程"
 "序管理 SSH、RDP、VNC、SPICE、Telnet、串口、Kubernetes 和零信任连接。"
 
-#: rustconn/src/app.rs:2795
+#: rustconn/src/app.rs:2763
 msgid "User Guide"
 msgstr "用户指南"
 
-#: rustconn/src/app.rs:2797
+#: rustconn/src/app.rs:2765
 msgid "Installation"
 msgstr "安装"
 
-#: rustconn/src/app.rs:2801
+#: rustconn/src/app.rs:2769
 msgid "Releases"
 msgstr "发布"
 
-#: rustconn/src/app.rs:2805
+#: rustconn/src/app.rs:2773
 msgid "Changelog"
 msgstr "更新日志"
 
-#: rustconn/src/app.rs:2815
+#: rustconn/src/app.rs:2783
 msgid "Special Thanks"
 msgstr "特别感谢"
 
-#: rustconn/src/app.rs:2831
+#: rustconn/src/app.rs:2799
 msgid "Made in Ukraine"
 msgstr "乌克兰制造"
 
-#: rustconn/src/app.rs:2832
+#: rustconn/src/app.rs:2800
 msgid "All contributors and supporters"
 msgstr "所有贡献者和支持者"
 
-#: rustconn/src/app_lock.rs:299
+#: rustconn/src/app_lock.rs:284
 msgid "Sessions are open. Unlock RustConn to quit."
 msgstr "有会话处于打开状态。请先解锁 RustConn 再退出。"
 
-#: rustconn/src/app_lock.rs:316
+#: rustconn/src/app_lock.rs:301
 msgid "Changes Are Not Being Saved"
 msgstr "更改未被保存"
 
-#: rustconn/src/app_lock.rs:318
+#: rustconn/src/app_lock.rs:303
 msgid ""
 "The configuration files were encrypted after this RustConn started. Restart "
 "RustConn and enter the App Lock password. Changes made until then are lost."
@@ -276,18 +276,18 @@ msgstr ""
 "配置文件在此 RustConn 启动后被加密。请重启 RustConn 并输入应用锁密码。在此之"
 "前所做的更改将会丢失。"
 
-#: rustconn/src/app_lock.rs:538 rustconn/src/dialogs/bitwarden_unlock.rs:194
+#: rustconn/src/app_lock.rs:523 rustconn/src/dialogs/bitwarden_unlock.rs:194
 #: rustconn/src/dialogs/key_unlock.rs:148
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1421
 #: rustconn/src/secret_popover.rs:103
 msgid "Unlocking…"
 msgstr "解锁中…"
 
-#: rustconn/src/app_lock.rs:654 rustconn/src/app_lock.rs:718
+#: rustconn/src/app_lock.rs:638 rustconn/src/app_lock.rs:702
 msgid "RustConn Is Locked"
 msgstr "RustConn 已锁定"
 
-#: rustconn/src/app_lock.rs:664
+#: rustconn/src/app_lock.rs:648
 #: rustconn/src/dialogs/connection/general_tab.rs:344
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -302,7 +302,7 @@ msgstr "RustConn 已锁定"
 msgid "Password"
 msgstr "密码"
 
-#: rustconn/src/app_lock.rs:672 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:656 rustconn/src/dialogs/bitwarden_unlock.rs:158
 #: rustconn/src/dialogs/diagnostics_text.rs:200
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
@@ -312,15 +312,15 @@ msgstr "密码"
 msgid "Unlock"
 msgstr "解锁"
 
-#: rustconn/src/app_lock.rs:706
+#: rustconn/src/app_lock.rs:690
 msgid "The App Lock settings cannot be read: {}"
 msgstr "无法读取应用锁设置：{}"
 
-#: rustconn/src/app_lock.rs:782 rustconn/src/dialogs/app_lock.rs:279
+#: rustconn/src/app_lock.rs:766 rustconn/src/dialogs/app_lock.rs:279
 msgid "Incorrect password"
 msgstr "密码不正确"
 
-#: rustconn/src/app_lock.rs:786 rustconn/src/app_lock.rs:788
+#: rustconn/src/app_lock.rs:770 rustconn/src/app_lock.rs:772
 #: rustconn/src/dialogs/app_lock.rs:288 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
@@ -404,8 +404,7 @@ msgstr "键盘快捷键"
 msgid "Help"
 msgstr "帮助"
 
-#: rustconn/src/detached_window.rs:574 rustconn/src/tray.rs:333
-#: rustconn/src/tray.rs:713 rustconn/src/window/ui.rs:426
+#: rustconn/src/detached_window.rs:574 rustconn/src/window/ui.rs:426
 msgid "About RustConn"
 msgstr "关于 RustConn"
 
@@ -1089,8 +1088,8 @@ msgstr "新建组"
 #: rustconn/src/dialogs/shortcuts.rs:203
 #: rustconn/src/split_view/adapter.rs:2240
 #: rustconn/src/split_view/adapter.rs:2291
-#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:311
-#: rustconn/src/tray.rs:706 rustconn/src/window/ui.rs:198
+#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:298
+#: rustconn/src/tray.rs:634 rustconn/src/window/ui.rs:198
 #: rustconn/src/window/ui.rs:342
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:18
 msgid "Local Shell"
@@ -11723,8 +11722,8 @@ msgstr "拆分视图"
 msgid "View"
 msgstr "视图"
 
-#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:340
-#: rustconn/src/tray.rs:719
+#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:307
+#: rustconn/src/tray.rs:641
 msgid "Quit"
 msgstr "退出"
 
@@ -13144,8 +13143,7 @@ msgstr "连接中…"
 msgid "Disconnect"
 msgstr "断开连接"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the
-#. connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "远程桌面 {}"
@@ -13171,14 +13169,12 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "右 Ctrl 释放键盘和鼠标捕获"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{} 会话 - {}（嵌入）"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{} 会话 - {}（外部窗口）"
@@ -13291,17 +13287,17 @@ msgid "No text to type"
 msgstr "没有要输入的文本"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:84
-#: rustconn/src/embedded_vnc/ui.rs:965
+#: rustconn/src/embedded_vnc/ui.rs:978
 msgid "Copied {} chars"
 msgstr "已复制 {} 个字符"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:92
-#: rustconn/src/embedded_vnc/ui.rs:941
+#: rustconn/src/embedded_vnc/ui.rs:954
 msgid "No remote clipboard data"
 msgstr "无远程剪贴板数据"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:217
-#: rustconn/src/embedded_vnc/ui.rs:1037
+#: rustconn/src/embedded_vnc/ui.rs:1050
 msgid "Pasted {} chars"
 msgstr "已粘贴 {} 个字符"
 
@@ -13769,7 +13765,7 @@ msgid "Connection may have been lost while the computer slept"
 msgstr "计算机睡眠期间连接可能已断开"
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:182
-#: rustconn/src/embedded_vnc/mod.rs:821
+#: rustconn/src/embedded_vnc/mod.rs:842
 msgid "Copy remote clipboard to local"
 msgstr "将远程剪贴板复制到本地"
 
@@ -13798,13 +13794,13 @@ msgstr "RTT：{} 毫秒 | {} | MPTCP"
 msgid "RTT: {} ms | {}"
 msgstr "RTT：{} 毫秒 | {}"
 
-#: rustconn/src/embedded_rdp/resize.rs:230
-#: rustconn/src/embedded_rdp/resize.rs:488
+#: rustconn/src/embedded_rdp/resize.rs:57
+#: rustconn/src/embedded_rdp/resize.rs:529
 msgid "Resizing…"
 msgstr "正在调整大小…"
 
-#: rustconn/src/embedded_rdp/resize.rs:258
-#: rustconn/src/embedded_rdp/resize.rs:506
+#: rustconn/src/embedded_rdp/resize.rs:292
+#: rustconn/src/embedded_rdp/resize.rs:547
 msgid "Reconnecting…"
 msgstr "重新连接中…"
 
@@ -13927,13 +13923,13 @@ msgstr "按实际大小显示并滚动，而不是缩放"
 msgid "Show session toolbar"
 msgstr "显示会话工具栏"
 
-#: rustconn/src/embedded_vnc/mod.rs:699
+#: rustconn/src/embedded_vnc/mod.rs:720
 msgid ""
 "VNC encryption not supported. Install TigerVNC and enable 'Accept "
 "Certificate'."
 msgstr "不支持 VNC 加密。请安装 TigerVNC 并启用「接受证书」。"
 
-#: rustconn/src/embedded_vnc/mod.rs:784
+#: rustconn/src/embedded_vnc/mod.rs:805
 msgid "Using external viewer (unsupported encryption)"
 msgstr "使用外部查看器（不支持的加密）"
 
@@ -15555,41 +15551,33 @@ msgstr "信息"
 msgid "Undo"
 msgstr "撤销"
 
-#: rustconn/src/tray.rs:204 rustconn/src/window/sessions.rs:245
+#: rustconn/src/tray.rs:64 rustconn/src/window/sessions.rs:245
 msgid "{} active session(s)"
 msgstr "{} 个活动会话"
 
-#: rustconn/src/tray.rs:208
+#: rustconn/src/tray.rs:68
 msgid "No active sessions"
 msgstr "没有活动会话"
 
-#: rustconn/src/tray.rs:242 rustconn/src/tray.rs:627
-msgid "Hide Window"
-msgstr "隐藏窗口"
-
-#: rustconn/src/tray.rs:244 rustconn/src/tray.rs:629
+#: rustconn/src/tray.rs:236 rustconn/src/tray.rs:583
 msgid "Show Window"
 msgstr "显示窗口"
 
-#: rustconn/src/tray.rs:273 rustconn/src/tray.rs:646
+#: rustconn/src/tray.rs:262 rustconn/src/tray.rs:594
 #: rustconn/src/window/sorting.rs:195
 msgid "Favorites"
 msgstr "收藏夹"
 
-#: rustconn/src/tray.rs:296 rustconn/src/tray.rs:665
+#: rustconn/src/tray.rs:284 rustconn/src/tray.rs:612
 msgid "Recent Connections"
 msgstr "最近连接"
 
-#: rustconn/src/tray.rs:304 rustconn/src/tray.rs:700
+#: rustconn/src/tray.rs:291 rustconn/src/tray.rs:628
 #: rustconn/src/window/ui.rs:341
 msgid "Quick Connect…"
 msgstr "快速连接…"
 
-#: rustconn/src/tray.rs:321 rustconn/src/tray.rs:685
-msgid "{} Active Session(s)"
-msgstr "{} 个活动会话"
-
-#: rustconn/src/utils.rs:258
+#: rustconn/src/utils.rs:272
 msgid "An internal error interrupted the operation"
 msgstr "内部错误中断了操作"
 
@@ -18959,6 +18947,12 @@ msgstr "连接管理器"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Hide Window"
+#~ msgstr "隐藏窗口"
+
+#~ msgid "{} Active Session(s)"
+#~ msgstr "{} 个活动会话"
 
 #~ msgid ""
 #~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "

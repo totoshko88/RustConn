@@ -1644,10 +1644,9 @@ fn setup_tray_handling(
                 break;
             }
 
-            let tray_ref = tray_for_msgs.borrow();
-            let Some(tray) = tray_ref.as_ref() else {
+            if tray_for_msgs.borrow().is_none() {
                 break;
-            };
+            }
 
             // This path had no logging at all, which is why a tray item that did
             // nothing was indistinguishable from a click that never arrived: the
@@ -1671,29 +1670,23 @@ fn setup_tray_handling(
                     if let Some(win) = window_for_msgs.upgrade() {
                         crate::tray::present_activated(&win);
                     }
-                    tray.set_window_visible(true);
-                }
-                TrayMessage::HideWindow => {
-                    if let Some(win) = window_for_msgs.upgrade() {
-                        win.set_visible(false);
-                    }
-                    tray.set_window_visible(false);
                 }
                 TrayMessage::ToggleWindow => {
+                    // A window behind others is visible too, and hiding it then
+                    // is the opposite of what the click asks for: only the
+                    // window the user is working in hides (as KDE's own
+                    // status notifier items do); any other comes to the front.
                     if let Some(win) = window_for_msgs.upgrade() {
-                        if win.is_visible() {
+                        if win.is_visible() && win.is_active() {
                             win.set_visible(false);
-                            tray.set_window_visible(false);
                         } else {
                             crate::tray::present_activated(&win);
-                            tray.set_window_visible(true);
                         }
                     }
                 }
                 TrayMessage::Connect(conn_id) => {
                     if let Some(win) = window_for_msgs.upgrade() {
                         crate::tray::present_activated(&win);
-                        tray.set_window_visible(true);
                         gio::prelude::ActionGroupExt::activate_action(
                             &win,
                             TRAY_CONNECT_ACTION,
@@ -1704,7 +1697,6 @@ fn setup_tray_handling(
                 TrayMessage::QuickConnect => {
                     if let Some(win) = window_for_msgs.upgrade() {
                         crate::tray::present_activated(&win);
-                        tray.set_window_visible(true);
                         gio::prelude::ActionGroupExt::activate_action(
                             &win,
                             TRAY_QUICK_CONNECT_ACTION,
@@ -1715,20 +1707,12 @@ fn setup_tray_handling(
                 TrayMessage::LocalShell => {
                     if let Some(win) = window_for_msgs.upgrade() {
                         crate::tray::present_activated(&win);
-                        tray.set_window_visible(true);
                         gio::prelude::ActionGroupExt::activate_action(
                             &win,
                             TRAY_LOCAL_SHELL_ACTION,
                             None,
                         );
                     }
-                }
-                TrayMessage::About => {
-                    if let Some(win) = window_for_msgs.upgrade() {
-                        crate::tray::present_activated(&win);
-                        tray.set_window_visible(true);
-                    }
-                    gio::prelude::ActionGroupExt::activate_action(&app, "about", None);
                 }
                 TrayMessage::Quit => {
                     // Route through the `quit` action rather than calling
@@ -1768,7 +1752,6 @@ fn setup_tray_handling(
                         && let Some(win) = window_for_msgs.upgrade()
                     {
                         crate::tray::present_activated(&win);
-                        tray.set_window_visible(true);
                     }
                     gio::prelude::ActionGroupExt::activate_action(&app, "quit", None);
                 }
@@ -1777,8 +1760,7 @@ fn setup_tray_handling(
     });
 
     // --- Slow state sync (2 seconds) ---
-    // Updates session count, recent connections, and window visibility
-    // with dirty-flag tracking.
+    // Updates session count and recent connections with dirty-flag tracking.
     let state_clone = state;
     {
         let state = state_clone.clone();
@@ -1789,30 +1771,16 @@ fn setup_tray_handling(
     let window_for_state = window.gtk_window().downgrade();
     let notebook_for_state = window.notebook_rc();
 
-    // A lock hides the window and an unlock brings it back: the menu follows at
-    // once instead of at the next tick.
-    {
-        let tray = tray_for_state.clone();
-        let window = window_for_state.clone();
-        crate::app_lock::on_change(move || {
-            if let (Some(tray), Some(window)) = (tray.borrow().as_ref(), window.upgrade()) {
-                tray.set_window_visible(window.is_visible());
-            }
-        });
-    }
-
     glib::timeout_add_local(std::time::Duration::from_secs(2), move || {
         let tray_ref = tray_for_state.borrow();
         let Some(tray) = tray_ref.as_ref() else {
             return glib::ControlFlow::Continue;
         };
-        let Some(win) = window_for_state.upgrade() else {
+        if window_for_state.upgrade().is_none() {
             // Window has been finalized — stop polling to avoid
             // touching stale GTK objects.
             return glib::ControlFlow::Break;
-        };
-        // Sync window visibility so tray menu shows correct Show/Hide label
-        tray.set_window_visible(win.is_visible());
+        }
         // Same count the quit confirmation uses, so the tray and the dialog
         // never disagree about how many sessions are open.
         let external = crate::window::external_session_registry().map_or(0, |r| r.active_count());
