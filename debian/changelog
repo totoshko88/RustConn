@@ -20,7 +20,8 @@ rustconn (0.30.1-1) unstable; urgency=medium
     a switch in Settings to keep Quit and Fullscreen (PR #628, @roms2000)
   * Fixed: embedded RDP and VNC sessions change the picture once, without a
     gray frame, when the window goes fullscreen or back
-  * Fixed: the Ukrainian translation uses one name for keyboard passthrough
+  * Fixed: the Ukrainian translation follows the translator's style again
+    (terms by Mykola Zubkov)
   * Changed: the tray menu always offers Show Window, which brings the window
     to the front, and a click on the icon hides only the window in use
   * Changed: the toolchain is Rust 1.101.0 (MSRV 1.95), and the CI actions
