@@ -2277,11 +2277,17 @@ pub fn show_edit_group_dialog(
             let window = window_clone.clone();
             glib::idle_add_local_once(move || {
                 MainWindow::reload_sidebar_preserving_state(&state, &sidebar);
-                window.close();
+                window.force_close();
             });
         }
     });
 
+    let guarded = group_dialog.downgrade();
+    crate::dialogs::widgets::guard_unsaved_changes(&group_dialog, move || {
+        guarded
+            .upgrade()
+            .and_then(|d| crate::dialogs::widgets::widget_tree_signature(&d))
+    });
     group_dialog.present(Some(window));
 }
 
