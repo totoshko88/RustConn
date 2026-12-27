@@ -4194,3 +4194,48 @@ fn import_update_hides_passwords_in_arguments() {
         assert!(!out.contains("secret"), "{out}");
     }
 }
+
+/// A native file holds the snippet under its old name. Added again under the same
+/// id, that copy replaced the renamed one at the next load. A snippet that is not
+/// saved yet is still added.
+#[test]
+fn import_keeps_a_snippet_renamed_since_the_export() {
+    use rustconn_core::config::ConfigManager;
+    use rustconn_core::models::Snippet;
+
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let config_dir = temp_dir.path().join("config");
+    let manager = ConfigManager::with_config_dir(config_dir.clone());
+    let file = temp_dir.path().join("backup.rcn");
+    let path = file.to_str().expect("utf8");
+    let run = |args: &[&str]| {
+        let output = run_cli(args, Some(config_dir.as_path()));
+        assert!(output.status.success(), "stderr: {}", stderr_str(&output));
+        stdout_str(&output)
+    };
+    let saved = || -> Vec<(String, String)> {
+        let snippets = manager.load_snippets().expect("load");
+        snippets.into_iter().map(|s| (s.name, s.command)).collect()
+    };
+    let pair = |name: &str, command: &str| (name.to_owned(), command.to_owned());
+
+    let mut snippet = Snippet::new("old".into(), "echo old".into());
+    let other = Snippet::new("other".into(), "echo other".into());
+    manager
+        .save_snippets(&[snippet.clone(), other])
+        .expect("save");
+    run(&["export", "-f", "native", "-o", path]);
+    snippet.name = "new".into();
+    snippet.command = "echo new".into();
+
+    // "other" was deleted since, so it is the one the import adds.
+    manager.save_snippets(&[snippet]).expect("save");
+    let out = run(&["import", "-f", "native", path]);
+    assert!(out.contains("New snippets added: 1"), "{out}");
+    let expected = [pair("new", "echo new"), pair("other", "echo other")];
+    assert_eq!(saved(), expected);
+
+    let out = run(&["import", "-f", "native", path]);
+    assert!(out.contains("New snippets added: 0"), "{out}");
+    assert_eq!(saved(), expected);
+}
