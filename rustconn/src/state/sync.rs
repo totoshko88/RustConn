@@ -185,6 +185,7 @@ impl AppState {
             return;
         }
 
+        self.connection_manager.begin_persist_batch();
         for group in &plan.groups_to_create {
             if let Err(e) = self.connection_manager.create_group_from(group.clone()) {
                 tracing::warn!(name = %group.name, ?e, "Failed to create synced group");
@@ -221,6 +222,7 @@ impl AppState {
                 tracing::warn!(id = %group_id, ?e, "Failed to delete synced group");
             }
         }
+        self.connection_manager.end_persist_batch();
 
         // A rename or move on the Master changes the vault key of the
         // connection, and of every connection below a renamed or moved group
@@ -536,6 +538,10 @@ impl AppState {
     ) -> SimpleSyncReport {
         let mut report = SimpleSyncReport::default();
 
+        // One connection snapshot for the whole apply, not one list clone per
+        // entry (D2-01).
+        self.connection_manager.begin_persist_batch();
+
         // Creates: groups first (so connections have their parent present),
         // then connections, templates, snippets.
         for action in &result.to_create {
@@ -726,6 +732,8 @@ impl AppState {
                 report.failed += 1;
             }
         }
+
+        self.connection_manager.end_persist_batch();
 
         // Variables: name-keyed union. Variables carry no UUID or timestamp, so
         // the UUID merge engine cannot resolve them; instead we additively adopt
@@ -919,7 +927,9 @@ impl AppState {
             }
         }
 
-        // Import connections with automatic conflict resolution
+        // Import connections with automatic conflict resolution. One snapshot
+        // for the whole batch instead of one list clone per entry (D2-01).
+        self.connection_manager.begin_persist_batch();
         for conn in &result.connections {
             let mut connection = conn.clone();
 
@@ -980,6 +990,7 @@ impl AppState {
                 Err(e) => tracing::warn!(name = %conn.name, %e, "Failed to import connection"),
             }
         }
+        self.connection_manager.end_persist_batch();
 
         // Collect imported credentials keyed the way the resolver retrieves
         // them, for the caller to store into the backend the user actually chose.
