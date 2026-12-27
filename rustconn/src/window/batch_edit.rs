@@ -31,6 +31,37 @@ impl SshFlagChanges {
     }
 }
 
+/// Connection-level fields applied regardless of protocol.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+struct ConnectionFieldChanges {
+    /// New username; an empty string clears it.
+    username: Option<String>,
+    port: Option<u16>,
+}
+
+impl ConnectionFieldChanges {
+    fn is_empty(&self) -> bool {
+        *self == Self::default()
+    }
+}
+
+/// Converts a spin value to a valid TCP port (1..=65535).
+fn validated_port(value: f64) -> Option<u16> {
+    if value.fract() != 0.0 || !(1.0..=65535.0).contains(&value) {
+        return None;
+    }
+    u16::try_from(value as u32).ok()
+}
+
+fn apply_connection_fields(conn: &mut Connection, changes: &ConnectionFieldChanges) {
+    if let Some(username) = &changes.username {
+        conn.username = (!username.is_empty()).then(|| username.clone());
+    }
+    if let Some(port) = changes.port {
+        conn.port = port;
+    }
+}
+
 /// Applies the checked SSH flags. Returns `false` (connection untouched) when
 /// the connection is not SSH or SFTP, which share one `SshConfig`.
 fn apply_ssh_flags(conn: &mut Connection, changes: SshFlagChanges) -> bool {
@@ -200,18 +231,47 @@ pub fn show_batch_edit_dialog(
     let (compression_check, compression_row) =
         make_switch(&i18n("Compression"), &i18n("Apply compression change"));
 
+    // --- Username / Port -------------------------------------------------
+    let username_check = gtk4::CheckButton::new();
+    username_check.set_valign(gtk4::Align::Center);
+    username_check.set_tooltip_text(Some(&i18n("Apply username change")));
+    username_check.update_property(&[gtk4::accessible::Property::Label(&i18n(
+        "Apply username change",
+    ))]);
+    let username_row = adw::EntryRow::builder()
+        .title(i18n("Username (empty clears)"))
+        .build();
+    username_row.add_prefix(&username_check);
+    prefs_group.add(&username_row);
+
+    let port_check = gtk4::CheckButton::new();
+    port_check.set_valign(gtk4::Align::Center);
+    port_check.set_tooltip_text(Some(&i18n("Apply port change")));
+    port_check.update_property(&[gtk4::accessible::Property::Label(&i18n(
+        "Apply port change",
+    ))]);
+    let port_row = adw::SpinRow::with_range(1.0, 65535.0, 1.0);
+    port_row.set_title(&i18n("Port"));
+    port_row.set_value(22.0);
+    port_row.add_prefix(&port_check);
+    prefs_group.add(&port_row);
+
     // Apply is enabled only when at least one field is checked
     let update_apply_sensitivity = {
         let apply_btn = apply_btn.clone();
         let group_check = group_check.clone();
         let tags_check = tags_check.clone();
         let icon_check = icon_check.clone();
+        let username_check = username_check.clone();
+        let port_check = port_check.clone();
         let ssh_checks = [&x11_check, &agent_check, &compression_check].map(Clone::clone);
         move || {
             apply_btn.set_sensitive(
                 group_check.is_active()
                     || tags_check.is_active()
                     || icon_check.is_active()
+                    || username_check.is_active()
+                    || port_check.is_active()
                     || ssh_checks.iter().any(gtk4::CheckButton::is_active),
             );
         }
@@ -220,6 +280,8 @@ pub fn show_batch_edit_dialog(
         &group_check,
         &tags_check,
         &icon_check,
+        &username_check,
+        &port_check,
         &x11_check,
         &agent_check,
         &compression_check,
@@ -282,6 +344,16 @@ pub fn show_batch_edit_dialog(
             .map(std::string::ToString::to_string)
             .collect();
 
+        let Some(port) = validated_port(port_row.value()) else {
+            alert::show_validation_error(&dialog_clone, &i18n("Port must be between 1 and 65535"));
+            return;
+        };
+        let field_changes = ConnectionFieldChanges {
+            username: username_check
+                .is_active()
+                .then(|| username_row.text().trim().to_string()),
+            port: port_check.is_active().then_some(port),
+        };
         let ssh_changes = SshFlagChanges {
             x11_forwarding: x11_check.is_active().then(|| x11_row.is_active()),
             agent_forwarding: agent_check.is_active().then(|| agent_row.is_active()),
@@ -315,6 +387,9 @@ pub fn show_batch_edit_dialog(
                     } else {
                         Some(icon_text.clone())
                     };
+                }
+                if !field_changes.is_empty() {
+                    apply_connection_fields(&mut modified, &field_changes);
                 }
                 // Non-SSH connections are skipped only for the SSH-specific fields
                 let ssh_skipped =
@@ -430,5 +505,43 @@ mod tests {
             flags(Some(true), Some(true), Some(true))
         ));
         assert_eq!(c.protocol_config, before.protocol_config);
+    }
+
+    #[test]
+    fn connection_fields_change_only_checked() {
+        let mut c = Connection::new_rdp("r".into(), "h".into(), 3389);
+        c.username = Some("old".into());
+        apply_connection_fields(
+            &mut c,
+            &ConnectionFieldChanges {
+                port: Some(3390),
+                ..Default::default()
+            },
+        );
+        assert_eq!((c.port, c.username.as_deref()), (3390, Some("old")));
+    }
+
+    #[test]
+    fn empty_username_clears() {
+        let mut c = Connection::new_ssh("a".into(), "h".into(), 22);
+        c.username = Some("old".into());
+        apply_connection_fields(
+            &mut c,
+            &ConnectionFieldChanges {
+                username: Some(String::new()),
+                ..Default::default()
+            },
+        );
+        assert_eq!(c.username, None);
+        assert_eq!(c.port, 22);
+    }
+
+    #[test]
+    fn port_is_validated() {
+        assert_eq!(validated_port(22.0), Some(22));
+        assert_eq!(validated_port(65535.0), Some(65535));
+        assert_eq!(validated_port(0.0), None);
+        assert_eq!(validated_port(65536.0), None);
+        assert_eq!(validated_port(22.5), None);
     }
 }
