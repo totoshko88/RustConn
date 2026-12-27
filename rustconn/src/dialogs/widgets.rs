@@ -98,6 +98,90 @@ pub fn dialog_pack_action(header: &adw::HeaderBar, button: &impl IsA<gtk4::Widge
     }
 }
 
+/// Serialises a form's result for change detection, without the listed keys
+/// (ids and timestamps that differ on every build). `None` when it does not
+/// serialise. Kept in memory only, never logged.
+pub fn form_signature<T: serde::Serialize>(value: &T, skip: &[&str]) -> Option<String> {
+    let mut value = serde_json::to_value(value).ok()?;
+    if let Some(object) = value.as_object_mut() {
+        for key in skip {
+            object.remove(*key);
+        }
+    }
+    serde_json::to_string(&value).ok()
+}
+
+/// Asks before an editor dialog closes with edits that were not saved.
+///
+/// Cancel, Escape, the close button and a click outside all arrive as
+/// `close-attempt` because `can-close` is off. The save path must therefore end
+/// with `force_close()`, not `close()`. The first key press or click inside the
+/// dialog (seen in the capture phase, before the widget handles it) records
+/// `signature()` as the baseline, and closing compares it with the signature
+/// now. A dialog the user never touched closes at once, which keeps fields that
+/// fill in after the dialog opens from counting as edits.
+pub fn guard_unsaved_changes(
+    dialog: &adw::Dialog,
+    signature: impl Fn() -> Option<String> + 'static,
+) {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    dialog.set_can_close(false);
+    let signature: Rc<dyn Fn() -> Option<String>> = Rc::new(signature);
+    let baseline: Rc<RefCell<Option<Option<String>>>> = Rc::new(RefCell::new(None));
+
+    let arm = {
+        let signature = Rc::clone(&signature);
+        let baseline = Rc::clone(&baseline);
+        Rc::new(move || {
+            if baseline.borrow().is_none() {
+                *baseline.borrow_mut() = Some(signature());
+            }
+        })
+    };
+    let target: gtk4::Widget = dialog.child().unwrap_or_else(|| dialog.clone().upcast());
+    let keys = gtk4::EventControllerKey::new();
+    keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    let arm_keys = Rc::clone(&arm);
+    keys.connect_key_pressed(move |_, _, _, _| {
+        arm_keys();
+        gtk4::glib::Propagation::Proceed
+    });
+    target.add_controller(keys);
+    let clicks = gtk4::GestureClick::new();
+    clicks.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    clicks.connect_pressed(move |_, _, _, _| arm());
+    target.add_controller(clicks);
+
+    dialog.connect_close_attempt(move |dialog| {
+        let changed = baseline
+            .borrow()
+            .as_ref()
+            .is_some_and(|before| *before != signature());
+        if !changed {
+            dialog.force_close();
+            return;
+        }
+        let confirm = adw::AlertDialog::new(
+            Some(&i18n("Discard Changes?")),
+            Some(&i18n("Your unsaved changes will be lost.")),
+        );
+        confirm.add_response("keep", &i18n("Keep Editing"));
+        confirm.add_response("discard", &i18n("Discard"));
+        confirm.set_response_appearance("discard", adw::ResponseAppearance::Destructive);
+        confirm.set_default_response(Some("keep"));
+        confirm.set_close_response("keep");
+        let dialog_for_response = dialog.clone();
+        confirm.connect_response(None, move |_, response| {
+            if response == "discard" {
+                dialog_for_response.force_close();
+            }
+        });
+        confirm.present(Some(dialog));
+    });
+}
+
 /// Longest label a Jump Host entry may have before it is cut with an ellipsis, so
 /// a long path and host cannot stretch the dialog the dropdown sits in.
 const JUMP_HOST_LABEL_MAX_CHARS: usize = 60;

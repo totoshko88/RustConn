@@ -537,9 +537,13 @@ impl SnippetDialog {
             if let Some(ref cb) = *on_save.borrow() {
                 cb(snippet);
             }
-            dialog.close();
+            dialog.force_close();
         });
 
+        let form = self.form.clone();
+        super::widgets::guard_unsaved_changes(&self.dialog, move || {
+            super::widgets::form_signature(&form.build(), &["id"])
+        });
         self.dialog
             .present(self.parent.as_ref().map(|w| w as &gtk4::Widget));
     }
