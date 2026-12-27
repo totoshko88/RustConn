@@ -20,6 +20,7 @@ mod detection;
 mod edit_plan;
 mod encrypted_file;
 pub mod entries;
+mod factory;
 pub mod hierarchy;
 mod kdbx_backend;
 mod kdbx_keyring;
@@ -88,6 +89,7 @@ pub use detection::{
 };
 pub use encrypted_file::{EncryptedFileBackend, default_encrypted_store_path};
 pub use entries::{ConnectionHint, EntryDetails, VaultEntrySummary};
+pub use factory::{build_backend, keyring_backend, portable_backend_from_settings};
 pub use hierarchy::{
     GROUPS_SUBFOLDER, GroupCreationResult, KEEPASS_ROOT_GROUP, KeePassHierarchy, PATH_SEPARATOR,
 };

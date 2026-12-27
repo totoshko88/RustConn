@@ -240,39 +240,22 @@ async fn delete_connection_credentials(
 fn open_generic_backend(
     settings: &rustconn_core::config::AppSettings,
     backend_type: rustconn_core::config::SecretBackendType,
-) -> Result<Option<Box<dyn rustconn_core::secret::SecretBackend>>, CliError> {
+) -> Result<Option<std::sync::Arc<dyn rustconn_core::secret::SecretBackend>>, CliError> {
     use rustconn_core::config::SecretBackendType;
-    use rustconn_core::secret::{
-        BitwardenBackend, EncryptedFileBackend, OnePasswordBackend, PassboltBackend,
-        ProtonPassBackend,
-    };
-    Ok(Some(match backend_type {
-        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => return Ok(None),
-        SecretBackendType::LibSecret | SecretBackendType::MacOsKeychain => {
-            #[cfg(target_os = "macos")]
-            let backend = rustconn_core::secret::MacOsKeychainBackend::new();
-            #[cfg(not(target_os = "macos"))]
-            let backend = rustconn_core::secret::LibSecretBackend::new("rustconn");
-            Box::new(backend)
+    match backend_type {
+        SecretBackendType::KdbxFile | SecretBackendType::KeePassXc => Ok(None),
+        // The portable file asks for its passphrase interactively here.
+        SecretBackendType::PortableEncryptedFile => Ok(Some(std::sync::Arc::new(
+            open_portable_backend(&settings.secrets)?,
+        ))),
+        _ => {
+            let backend = rustconn_core::secret::build_backend(&settings.secrets, backend_type)
+                .ok_or_else(|| {
+                    CliError::Secret("system keyring support is not compiled in".into())
+                })?;
+            Ok(Some(backend))
         }
-        SecretBackendType::Bitwarden => {
-            Box::new(BitwardenBackend::new().with_settings_toggles(&settings.secrets))
-        }
-        SecretBackendType::OnePassword => {
-            Box::new(OnePasswordBackend::from_secret_settings(&settings.secrets))
-        }
-        SecretBackendType::Passbolt => {
-            Box::new(PassboltBackend::from_secret_settings(&settings.secrets))
-        }
-        SecretBackendType::Pass => Box::new(create_pass_backend(settings)),
-        SecretBackendType::ProtonPass => {
-            Box::new(ProtonPassBackend::from_secret_settings(&settings.secrets))
-        }
-        SecretBackendType::EncryptedFile => Box::new(EncryptedFileBackend::new()),
-        SecretBackendType::PortableEncryptedFile => {
-            Box::new(open_portable_backend(&settings.secrets)?)
-        }
-    }))
+    }
 }
 
 /// The `.kdbx` a group's own credential lives in: its own override, else an

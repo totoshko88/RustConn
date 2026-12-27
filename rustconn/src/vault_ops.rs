@@ -4293,10 +4293,12 @@ fn build_single_backend(
     rt: &tokio::runtime::Runtime,
 ) -> Result<std::sync::Arc<dyn rustconn_core::secret::SecretBackend>, String> {
     use rustconn_core::config::SecretBackendType;
-    use rustconn_core::secret::SecretBackend;
 
-    let backend: std::sync::Arc<dyn SecretBackend> = match backend_type {
-        SecretBackendType::Bitwarden => std::sync::Arc::new(rt.block_on(async {
+    // Bitwarden's construction includes an unlock (with a timeout); every other
+    // backend comes from the one core factory, which carries the read-only and
+    // root-search toggles.
+    if backend_type == SecretBackendType::Bitwarden {
+        let backend = rt.block_on(async {
             tokio::time::timeout(
                 std::time::Duration::from_secs(30),
                 rustconn_core::secret::auto_unlock(secret_settings),
@@ -4304,55 +4306,11 @@ fn build_single_backend(
             .await
             .map_err(|_| "Bitwarden auto-unlock timed out after 30s".to_string())?
             .map_err(|e| format!("{e}"))
-        })?),
-        // `from_secret_settings` (and `auto_unlock` above) carry the read-only and
-        // root-search toggles; building these by hand dropped them, so every
-        // write routed through here ignored read-only mode.
-        SecretBackendType::OnePassword => std::sync::Arc::new(
-            rustconn_core::secret::OnePasswordBackend::from_secret_settings(secret_settings),
-        ),
-        SecretBackendType::Passbolt => std::sync::Arc::new(
-            rustconn_core::secret::PassboltBackend::from_secret_settings(secret_settings),
-        ),
-        SecretBackendType::Pass => std::sync::Arc::new(
-            rustconn_core::secret::PassBackend::from_secret_settings(secret_settings),
-        ),
-        SecretBackendType::ProtonPass => std::sync::Arc::new(
-            rustconn_core::secret::ProtonPassBackend::from_secret_settings(secret_settings),
-        ),
-        #[cfg(target_os = "macos")]
-        SecretBackendType::MacOsKeychain => {
-            std::sync::Arc::new(rustconn_core::secret::MacOsKeychainBackend::new())
-        }
-        #[cfg(not(target_os = "macos"))]
-        SecretBackendType::MacOsKeychain => {
-            std::sync::Arc::new(rustconn_core::secret::LibSecretBackend::new("rustconn"))
-        }
-        SecretBackendType::LibSecret
-        | SecretBackendType::KeePassXc
-        | SecretBackendType::KdbxFile => {
-            // macOS uses the system Keychain; LibSecretBackend (oo7) is not
-            // compiled there (R10.1, R10.2). Non-macOS keeps libsecret.
-            #[cfg(target_os = "macos")]
-            {
-                std::sync::Arc::new(rustconn_core::secret::MacOsKeychainBackend::new())
-            }
-            #[cfg(not(target_os = "macos"))]
-            {
-                std::sync::Arc::new(rustconn_core::secret::LibSecretBackend::new("rustconn"))
-            }
-        }
-        SecretBackendType::EncryptedFile => {
-            // Application-managed encrypted file; addressed by the flat
-            // lookup key, same as the other app-managed backends.
-            std::sync::Arc::new(rustconn_core::secret::EncryptedFileBackend::new())
-        }
-        SecretBackendType::PortableEncryptedFile => {
-            // Passphrase-based portable encrypted file.
-            std::sync::Arc::new(portable_backend_from_settings(secret_settings))
-        }
-    };
-    Ok(backend)
+        })?;
+        return Ok(std::sync::Arc::new(backend));
+    }
+    rustconn_core::secret::build_backend(secret_settings, backend_type)
+        .ok_or_else(|| "System keyring support is not compiled in".to_string())
 }
 
 /// Serialises every vault backend operation across the process.
@@ -5067,33 +5025,7 @@ pub fn store_imported_credentials(
     .and_then(|r| r)
 }
 
-/// Selects the appropriate storage backend for variable secrets.
-///
-/// Mirrors `CredentialResolver::select_storage_backend` logic.
-/// Also used by connection password load/save and variable vault operations.
-/// Builds a portable-file backend from settings, unlocked when possible.
-///
-/// The passphrase comes from `SecretSettings::portable_passphrase`, the
-/// session-only field that the unlock dialog, the startup restore and the
-/// Settings page all write to. When it is absent the backend stays locked and
-/// its operations report [`rustconn_core::error::SecretError::PassphraseRequired`],
-/// which the connection path turns into an unlock prompt.
-///
-/// Exists so the path resolution and the unlock live in one place: four call
-/// sites each had their own copy, and every one of them had forgotten to set the
-/// passphrase at some point in this feature's history.
-#[must_use]
-pub fn portable_backend_from_settings(
-    settings: &rustconn_core::config::SecretSettings,
-) -> rustconn_core::secret::PortableEncryptedFileBackend {
-    let path =
-        rustconn_core::secret::resolve_portable_store_path(settings.portable_file_path.as_deref());
-    let backend = rustconn_core::secret::PortableEncryptedFileBackend::with_path(path);
-    if let Some(ref passphrase) = settings.portable_passphrase {
-        backend.set_passphrase(passphrase.clone());
-    }
-    backend
-}
+pub use rustconn_core::secret::portable_backend_from_settings;
 
 #[cfg(test)]
 mod tests {
