@@ -5,6 +5,35 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.30.2] - 2026-12-27
+
+### Added
+
+- **Batch Edit changes SSH flags, username and port** - Batch Edit gets an **SSH options** group with X11 Forwarding, Agent Forwarding and Compression, and Username and Port fields, each applied only when its check box is ticked. The SSH flags are applied to SSH and SFTP connections only, and the result message says how many other connections were skipped (`Updated N, skipped M non-SSH`); a connection for which only SSH options were ticked is not saved, so it gets no new change time and Cloud Sync does not export it. Username and Port apply to every selected connection, whatever its protocol. An empty Username clears the user name, and a Port outside 1-65535 is refused. (`rustconn/src/window/batch_edit.rs`) Requested by @mac-linux-free ([Discussion #627](https://github.com/totoshko88/RustConn/discussions/627)).
+
+### Fixed
+
+- **Closing an RDP tab while it connects no longer freezes the window** - a host that drops packets kept the main thread waiting for the connection attempt to give up, up to tens of seconds. The disconnect now cancels the attempt and does not wait for it; an established session is still waited for, so a reconnect to a single-session server sees the old session gone. (`rustconn-core/src/rdp_client/client/mod.rs`)
+- **The sidebar search no longer shows the results of an earlier query** - the 30-second result cache was keyed by the text alone, so `tag:prod` followed by `tag:dev` showed the first result. The key now includes the filters. **API change:** `get_cached_results` takes the `SearchQuery`. (`rustconn-core/src/search/mod.rs`)
+- **A failed keyring store no longer loses the saved password** - when a password was moved to the new key format, the old entry was deleted even if storing the new one failed. It is deleted only after the store succeeds, and a failure is logged and keeps the old entry. (`rustconn-core/src/secret/resolver.rs`)
+- **Copy on select follows the setting in open terminal tabs** - turning it off did not affect tabs that were already open, and each save of Settings added another selection handler. The handler is connected once per terminal and reads the current setting. (`rustconn/src/terminal/config.rs`)
+- **Names with `&` or `<` display correctly in lists** - a connection or group name such as `A & B <x>` broke the row title or logged Pango warnings in Workspaces, Statistics, Tunnels, the split-view picker, Remote Script, SSH Agent, Cloud Sync and Kubernetes. (`rustconn/src/dialogs/workspace.rs`, `rustconn/src/dialogs/statistics.rs`, `rustconn/src/dialogs/tunnel.rs`, `rustconn/src/split_view/bridge.rs`, `rustconn/src/window/remote_script.rs`, `rustconn/src/dialogs/settings/ssh_agent_tab.rs`, `rustconn/src/dialogs/settings/cloud_sync_tab.rs`, `rustconn/src/dialogs/connection/kubernetes.rs`)
+- **Security confirmations no longer highlight the risky answer** - "Accept new certificate" and "Use Legacy RDP Security?" showed the accepting button as the suggested one, while the same "Connect Anyway" for a jump host was red. They are marked destructive now. (`rustconn/src/window/rdp_vnc.rs`)
+- **`rustconn-cli import` keeps a snippet renamed since the export** - a native file made before the rename brought the old copy back under the same id, and it replaced the renamed snippet and its command, without a warning. A snippet already saved under its id is now skipped, as in the Import dialog. (`rustconn-cli/src/commands/export_import.rs`) Contributed by @roms2000 ([PR #644](https://github.com/totoshko88/RustConn/pull/644)).
+- **The KeePass and portable-file unlock dialogs clear the typed password when they close** - the Bitwarden and key dialogs already did; these two left it in the entry until the widget was destroyed, whether the unlock succeeded or was cancelled. (`rustconn/src/dialogs/kdbx_unlock.rs`, `rustconn/src/dialogs/portable_unlock.rs`)
+- **Simple Sync publishes a global variable again when another device dropped it from the shared file** - a device that exported without having read your new variable wrote the file whole, so the variable was missing from it, and your device kept it but published it only at its next export. A non-secret variable missing from the file now counts as unpublished, so it is published again at the next start. A variable deleted on another device can come back sooner than before, since variables have no deletion marks yet. Secret variables are not affected. (`rustconn-core/src/sync/full_merge.rs`, `rustconn/src/state/sync.rs`) Reported by @roms2000 ([#645](https://github.com/totoshko88/RustConn/issues/645)).
+
+### Changed
+
+- **Keyboard passthrough switches sit together in Settings** - the three passthrough switches moved from Appearance to the Keyboard Passthrough group in **Settings > Interface > Keyboard Shortcuts**. (`rustconn/src/dialogs/settings/keybindings_tab.rs`, `rustconn/src/dialogs/settings/ui_tab.rs`, `rustconn/src/dialogs/settings/mod.rs`)
+- **The connection logging switch says what applies when it is off** - the subtitle now reads "When off, the global setting in Settings → Terminal → Logging applies". (`rustconn/src/dialogs/connection/logging_tab.rs`)
+- **Linux builds with Rust 1.101 no longer fail on an unused dependency** - `rustconn-dock-sys` is needed only by the macOS Dock icon, so it is now a macOS-only dependency of `rustconn`; Cargo's `unused_dependencies` lint, an error in CI, flagged it on Linux. The crate stays a workspace member, so its tests and clippy still run everywhere. CI also runs the ignored Bitwarden spawn-counter test on its own. (`rustconn/Cargo.toml`, `.github/workflows/ci.yml`)
+
+### Documentation
+
+- **The `smartcard_enabled` comment is accurate** - the embedded RDP client ignores the flag, the external FreeRDP client honours it, and the GUI shows the switch. (`rustconn-core/src/rdp_client/config.rs`)
+- **The User Guide covers the new Batch Edit fields and the moved passthrough switches** - Group Operations Mode describes Username, Port and the SSH options, and the Interface page lists the Keyboard Passthrough group. (`docs/USER_GUIDE.md`)
+
 ## [0.30.1] - 2026-12-27
 
 ### Added

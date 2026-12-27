@@ -460,6 +460,7 @@ fn build_tunnel_row(
     let conn_row = adw::ActionRow::builder()
         .title(i18n("SSH Connection"))
         .subtitle(&conn_name)
+        .use_markup(false)
         .build();
     row.add_row(&conn_row);
 

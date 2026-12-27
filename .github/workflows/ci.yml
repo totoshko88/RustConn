@@ -562,6 +562,11 @@ jobs:
           GTK_A11Y: none
         run: xvfb-run -a scripts/run-ignored-gui-tests.sh
 
+      # Needs no display: a fake `bw` on a temp path. It sets the process-global
+      # `bw` command, so it stays `#[ignore]`d and runs alone here.
+      - name: Run the ignored Bitwarden spawn-counter test
+        run: cargo test -p rustconn-core --test bitwarden_spawn_counter -- --ignored --test-threads=1
+
   # Starts the real binary headlessly: catches a startup panic that no unit test
   # reaches (missing resource, bad schema, widget-tree assertion).
   gui-smoke:

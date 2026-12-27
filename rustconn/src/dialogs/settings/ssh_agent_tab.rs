@@ -399,6 +399,7 @@ pub fn populate_available_keys_list(
 
                     let key_row = adw::ActionRow::builder()
                         .title(&key_name)
+                        .use_markup(false)
                         .subtitle(&key_path_str)
                         .build();
 

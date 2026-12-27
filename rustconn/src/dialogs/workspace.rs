@@ -399,6 +399,7 @@ impl WorkspaceManagerDialog {
                 let subtitle = i18n_f("{} connections", &[&count.to_string()]);
                 let row = adw::ActionRow::builder()
                     .title(name)
+                    .use_markup(false)
                     .subtitle(subtitle)
                     .activatable(true)
                     .build();

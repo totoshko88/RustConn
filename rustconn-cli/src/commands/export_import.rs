@@ -460,7 +460,10 @@ pub(super) fn cmd_import(
         let snippets_base = rustconn_core::config::merge::shared_base(existing_snippets.clone());
 
         for snippet in import_result.snippets {
-            let is_duplicate = existing_snippets.iter().any(|s| s.name == snippet.name);
+            // By id too: the old copy of a renamed snippet would replace it.
+            let is_duplicate = existing_snippets
+                .iter()
+                .any(|s| s.id == snippet.id || s.name == snippet.name);
             if !is_duplicate {
                 existing_snippets.push(snippet);
             }

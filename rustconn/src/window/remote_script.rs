@@ -474,6 +474,7 @@ fn open_picker(form: &Rc<TargetForm>, parent: &adw::Dialog) {
                 };
                 let row = adw::ActionRow::builder()
                     .title(&connection.name)
+                    .use_markup(false)
                     .subtitle(&format!("{} · {protocol}", connection.host))
                     .activatable(true)
                     .build();

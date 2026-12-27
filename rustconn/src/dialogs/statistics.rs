@@ -376,6 +376,7 @@ impl StatisticsDialog {
             for (name, stat, protocol) in stats {
                 let row = adw::ActionRow::builder()
                     .title(name)
+                    .use_markup(false)
                     .subtitle(format!(
                         "{} • {} {} • {:.0}%",
                         protocol.to_uppercase(),

@@ -890,7 +890,7 @@ fn start_embedded_rdp_session(
                 "This server only supports Standard RDP Security, which is weaker than TLS or Network Level Authentication. Continue with the external RDP client?",
             ),
             &crate::i18n::i18n("Connect Anyway"),
-            false,
+            true,
             move |accepted| {
                 if let Some(decision) = decision.borrow_mut().take() {
                     decision(accepted);
@@ -921,7 +921,7 @@ fn start_embedded_rdp_session(
             &crate::i18n::i18n("Certificate changed"),
             message,
             &crate::i18n::i18n("Accept new certificate"),
-            false,
+            true,
             move |accepted| {
                 if accepted {
                     // The same dialog serves both the external FreeRDP client and
@@ -1238,7 +1238,7 @@ fn spawn_external_rdp_attempt(
                 &crate::i18n::i18n("Certificate changed"),
                 &message,
                 &crate::i18n::i18n("Accept new certificate"),
-                false,
+                true,
                 move |accepted| {
                     if !accepted {
                         return;

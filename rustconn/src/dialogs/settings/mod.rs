@@ -360,7 +360,11 @@ impl SettingsDialog {
             keybindings_overrides,
             keybindings_accel_labels,
             keybindings_keep_row,
-        ) = create_keybindings_page();
+        ) = create_keybindings_page(&[
+            &terminal_passthrough_ctrl,
+            &keyboard_passthrough,
+            &remote_desktop_auto_capture_shortcuts,
+        ]);
         mark("keybindings_page");
 
         let monitoring_widgets = MonitoringPageWidgets::new();

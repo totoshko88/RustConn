@@ -69,7 +69,9 @@ impl LoggingTab {
 
         let enabled_switch = adw::SwitchRow::builder()
             .title(i18n("Enable Logging"))
-            .subtitle(i18n("Record session output to log files"))
+            .subtitle(i18n(
+                "When off, the global setting in Settings → Terminal → Logging applies",
+            ))
             .active(false)
             .build();
         enable_group.add(&enabled_switch);

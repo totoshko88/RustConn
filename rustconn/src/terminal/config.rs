@@ -2,6 +2,7 @@
 //!
 //! This module handles VTE terminal appearance and behavior configuration.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use gtk4::prelude::*;
@@ -53,9 +54,10 @@ pub fn configure_terminal_with_settings(terminal: &Terminal, settings: &Terminal
     terminal.set_audible_bell(settings.audible_bell);
 
     // Copy on select (X11-style auto-copy)
-    if settings.copy_on_select {
-        setup_copy_on_select(terminal);
-    }
+    // The handler re-checks the flag per event, so turning the option off in
+    // Preferences applies to tabs that are already open.
+    COPY_ON_SELECT.with(|c| c.set(settings.copy_on_select));
+    setup_copy_on_select(terminal);
 
     // OSC 52 clipboard offers from the remote side. Recorded as a global for the
     // same reason as the safe-paste flag below: the filter that reads it runs on
@@ -194,12 +196,34 @@ pub const fn erase_bindings_for(
     (backspace_binding, delete_binding)
 }
 
+thread_local! {
+    /// Mirrors `TerminalSettings::copy_on_select`; read per selection event.
+    static COPY_ON_SELECT: Cell<bool> = const { Cell::new(false) };
+    /// Terminals that already have the selection handler connected.
+    static COPY_ON_SELECT_WIRED: std::cell::RefCell<Vec<glib::WeakRef<Terminal>>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
 /// Automatically copies selected text to the clipboard when the user
 /// finishes a selection (X11-style "copy on select").
 fn setup_copy_on_select(terminal: &Terminal) {
+    // Connect once per terminal: this runs again on every settings save.
+    let already = COPY_ON_SELECT_WIRED.with(|w| {
+        let mut w = w.borrow_mut();
+        w.retain(|t| t.upgrade().is_some());
+        if w.iter().any(|t| t.upgrade().as_ref() == Some(terminal)) {
+            true
+        } else {
+            w.push(terminal.downgrade());
+            false
+        }
+    });
+    if already {
+        return;
+    }
     let term = terminal.clone();
     terminal.connect_selection_changed(move |_| {
-        if term.has_selection() {
+        if COPY_ON_SELECT.with(Cell::get) && term.has_selection() {
             // Use text_selected + clipboard().set_text instead of
             // copy_clipboard_format to avoid the race where VTE clears
             // the selection during reparenting, triggering

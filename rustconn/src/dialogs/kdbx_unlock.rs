@@ -132,6 +132,15 @@ pub fn show_kdbx_unlock_dialog<F>(
     // With `can-close` off every exit below is an explicit `force_close`.
     dialog.set_can_close(false);
 
+    // Every exit (verified, cancelled, Escape) closes the dialog; the password must
+    // not outlive it in the entry.
+    let password_row_weak = password_row.downgrade();
+    dialog.connect_closed(move |_| {
+        if let Some(row) = password_row_weak.upgrade() {
+            row.set_text("");
+        }
+    });
+
     // Disable "Unlock" until the user types something
     dialog.set_response_enabled("unlock", false);
     let dialog_enable = dialog.clone();

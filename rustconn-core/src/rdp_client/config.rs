@@ -131,11 +131,11 @@ pub struct RdpClientConfig {
 
     /// Enable smart card redirection.
     ///
-    /// **Reserved / not yet implemented.** The embedded IronRDP client has no
-    /// smart-card (scard) virtual channel — `RustConnRdpdrBackend::handle_scard_call`
-    /// is a no-op — so setting this currently has no effect. The field is kept
-    /// so a future scard implementation and existing persisted configs round-trip
-    /// without a schema change; it is not surfaced in the GUI.
+    /// **Not implemented in the embedded client.** The embedded IronRDP client has
+    /// no smart-card (scard) virtual channel (`RustConnRdpdrBackend::handle_scard_call`
+    /// is a no-op), so it ignores this flag. The value is surfaced in the GUI
+    /// ("Smart Cards" switch) and is honoured only by the external FreeRDP client.
+    /// The field also keeps existing persisted configs round-tripping.
     #[serde(default)]
     pub smartcard_enabled: bool,
 

@@ -864,7 +864,7 @@ impl DebouncedSearchEngine {
             // Check cache first
             {
                 if let Ok(cache) = self.search_cache.lock()
-                    && let Some(cached_results) = cache.get(&query.text)
+                    && let Some(cached_results) = cache.get(&Self::cache_key(query))
                 {
                     self.search_pending.store(false, Ordering::SeqCst);
                     return Some(cached_results.to_vec());
@@ -877,7 +877,7 @@ impl DebouncedSearchEngine {
             // Cache the results
             {
                 if let Ok(mut cache) = self.search_cache.lock() {
-                    cache.insert(query.text.clone(), results.clone());
+                    cache.insert(Self::cache_key(query), results.clone());
                 }
             }
 
@@ -902,17 +902,23 @@ impl DebouncedSearchEngine {
         self.engine.search(query, connections, groups)
     }
 
+    /// Cache key covering the text and every filter, so `tag:prod` and
+    /// `tag:dev` never share an entry.
+    fn cache_key(query: &SearchQuery) -> String {
+        format!("{}\u{0}{:?}", query.text, query.filters)
+    }
+
     /// Returns cached results if available and still valid
     ///
     /// Results are considered valid if they match the current query
     /// and haven't exceeded the cache TTL.
     #[must_use]
-    pub fn get_cached_results(&self, query_text: &str) -> Option<Vec<ConnectionSearchResult>> {
+    pub fn get_cached_results(&self, query: &SearchQuery) -> Option<Vec<ConnectionSearchResult>> {
         let Ok(cache) = self.search_cache.lock() else {
             return None;
         };
         cache
-            .get(query_text)
+            .get(&Self::cache_key(query))
             .map(<[ConnectionSearchResult]>::to_vec)
     }
 
@@ -1483,9 +1489,38 @@ mod tests {
         let _ = engine.search_debounced(&query, &refs(&connections), &groups);
 
         // Get cached results
-        let cached = engine.get_cached_results("server");
+        let cached = engine.get_cached_results(&query);
         assert!(cached.is_some());
         assert!(!cached.unwrap().is_empty());
+    }
+
+    #[test]
+    fn test_debounced_search_cache_distinguishes_filters() {
+        let engine = DebouncedSearchEngine::for_search();
+        let mut prod = create_test_connection("server", "192.168.1.1", ProtocolType::Ssh);
+        prod.tags = vec!["prod".to_string()];
+        let mut dev = create_test_connection("server", "192.168.1.2", ProtocolType::Ssh);
+        dev.tags = vec!["dev".to_string()];
+        let connections = vec![prod, dev];
+        let groups = vec![];
+
+        let q_prod = SearchQuery::new().with_filter(SearchFilter::Tag("prod".to_string()));
+        let q_dev = SearchQuery::new().with_filter(SearchFilter::Tag("dev".to_string()));
+
+        let r_prod = engine
+            .search_debounced(&q_prod, &refs(&connections), &groups)
+            .unwrap();
+        assert_eq!(r_prod.len(), 1);
+
+        let r_dev = engine.get_cached_results(&q_dev);
+        assert!(
+            r_dev.is_none(),
+            "different filters must not share a cache entry"
+        );
+        assert_ne!(
+            DebouncedSearchEngine::cache_key(&q_prod),
+            DebouncedSearchEngine::cache_key(&q_dev)
+        );
     }
 
     #[test]
@@ -1507,7 +1542,7 @@ mod tests {
         engine.reset();
 
         // Cached results should be cleared
-        let cached = engine.get_cached_results("server");
+        let cached = engine.get_cached_results(&query);
         assert!(cached.is_none());
     }
 

@@ -162,6 +162,7 @@ pub fn add_synced_group_row(group: &adw::PreferencesGroup, name: &str, sync_mode
 
     let row = adw::ActionRow::builder()
         .title(name)
+        .use_markup(false)
         .subtitle(&subtitle)
         .build();
     group.add(&row);
@@ -177,6 +178,7 @@ pub fn add_available_file_row(
 ) {
     let row = adw::ActionRow::builder()
         .title(filename)
+        .use_markup(false)
         .subtitle(i18n("Available for import"))
         .build();
 

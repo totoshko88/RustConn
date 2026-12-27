@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.30.1** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.30.2** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -2929,7 +2929,7 @@ counts the selected items (**Selected: 3**).
 |--------|--------|
 | New Group | Create a new group |
 | Move to Group | Move all selected connections to a chosen group |
-| Batch Edit | Change the group, the tags or the icon of all selected connections at once (see below) |
+| Batch Edit | Change the group, tags, icon, username, port or SSH options of all selected connections at once (see below) |
 | Select All | Select all visible connections |
 | Clear Selection | Deselect all (stays in the mode) |
 | Delete Selected | Move all selected connections and groups to Trash (with confirmation) |
@@ -2942,7 +2942,7 @@ counts the selected items (**Selected: 3**).
 4. Confirm the action in the dialog
 5. Press **Escape** or click **Select Connections** again to leave the mode and drop the selection (use **Clear Selection** to stay in the mode)
 
-**Batch Edit:** the pencil button opens **Fields to change**. Tick the check box in front of a field to change it, fill the field in, and press **Apply**; unticked fields are left alone. **Group** moves the connections (a password stored in the Vault moves with them), **Tags** *replaces* the existing tags, and **Icon** sets an emoji or GTK icon name (empty clears it). A toast offers **Undo** for ten seconds.
+**Batch Edit:** the pencil button opens **Fields to change**. Tick the check box in front of a field to change it, fill the field in, and press **Apply**; unticked fields are left alone. **Group** moves the connections (a password stored in the Vault moves with them), **Tags** *replaces* the existing tags, and **Icon** sets an emoji or GTK icon name (empty clears it). **Username** sets the user name (empty clears it) and **Port** the port, for every selected connection whatever its protocol. The **SSH options** group (X11 Forwarding, Agent Forwarding, Compression) sets each ticked switch on SSH and SFTP connections only; when other connections are selected, the toast says how many were skipped (`Updated N, skipped M non-SSH`), and a connection for which only SSH options were ticked is left unsaved. A toast offers **Undo** for ten seconds.
 
 This is useful for reorganizing large numbers of connections, cleaning up after an import, or bulk-deleting obsolete entries.
 
@@ -4492,7 +4492,7 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 ### Interface page
 
-**Appearance group:** Theme (System, Light, Dark), Language (UI language selector, restart required), Rendering (see below, restart required), Sidebar width (180–500 pixels, default 320; the **Fit to Content** button at the end of the row puts in the width the longest visible connection or group name needs, counting every row that is not inside a collapsed group, and it is saved with Settings like a typed width), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows; a double click on the edge fits the width to the names and keeps it, and a second double click restores the width from before), Compact interface, Open session toolbar on hover, Session toolbar position, Sidebar row spacing, Sidebar text size, Send terminal control shortcuts to the session, Remember keyboard passthrough, and Auto-capture shortcuts in remote desktop.
+**Appearance group:** Theme (System, Light, Dark), Language (UI language selector, restart required), Rendering (see below, restart required), Sidebar width (180–500 pixels, default 320; the **Fit to Content** button at the end of the row puts in the width the longest visible connection or group name needs, counting every row that is not inside a collapsed group, and it is saved with Settings like a typed width), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows; a double click on the edge fits the width to the names and keeps it, and a second double click restores the width from before), Compact interface, Open session toolbar on hover, Session toolbar position, Sidebar row spacing and Sidebar text size. The keyboard passthrough switches described below are in the Keyboard Passthrough group of the same page.
 
 **Session toolbar position** chooses where the handle of the floating RDP, VNC and embedded-browser toolbar sits while the toolbar is hidden: Top centre (the default), Top left, Top right, Bottom centre, Bottom left or Bottom right. Move it off the top centre when the remote window's own title bar or the page's tab row lives there. It applies to sessions opened afterwards.
 
@@ -4515,6 +4515,8 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 **System Tray group:** the switch on the **System Tray** row turns the tray icon on or off (restart required); inside it, **Minimize to tray** hides the window instead of closing it. The window is only hidden when a tray icon actually exists; on a desktop without tray support, closing the window closes it as usual.
 
 **Session Restore group:** Enabled, Ask first, Max age (1–168 hours).
+
+**Keyboard Passthrough group:** Send terminal control shortcuts to the session, Remember keyboard passthrough, Auto-capture shortcuts in remote desktop (described above; they sat in the Appearance group before 0.30.2), and Keep Quit and Fullscreen shortcuts in passthrough.
 
 **Keyboard Shortcuts group:** Customizable keyboard shortcuts for 52 actions across 6 categories (Application, Connections, Navigation, Terminal, Split View, View). Record button to capture key combinations. Per-shortcut Reset and Reset All to Defaults.
 

@@ -9,9 +9,10 @@ rust-version.workspace = true
 
 # AppKit has no counterpart off Apple platforms, so the bindings are the one
 # thing here that must be target-gated — `objc2-app-kit` does not compile
-# elsewhere. The *crate* is not: it is an unconditional workspace member and an
-# unconditional dependency of `rustconn`, so its API, its precondition guard and
-# the guard's tests are built and run by Linux CI. Only the AppKit call itself is
+# elsewhere. The *crate* is not: it is an unconditional workspace member, so its
+# API, its precondition guard and the guard's tests are built and run by Linux
+# CI. (`rustconn` depends on it only on macOS since 0.30.2, because its one caller
+# is macOS-only and Cargo's `unused_dependencies` lint flags it elsewhere.) Only the AppKit call itself is
 # macOS-only, exactly as in `rustconn-pty-sys`, whose controlling-terminal setup
 # has the same shape. See "What CI actually checks" in src/lib.rs — that gap is
 # stated there rather than left to be discovered.

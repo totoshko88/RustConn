@@ -536,8 +536,8 @@ impl CredentialResolver {
         let legacy_key = Self::generate_keyring_key(connection);
         if let Some(creds) = self.secret_manager.retrieve(&legacy_key).await? {
             // Migrate to new format transparently
-            let _ = self.secret_manager.store(&hierarchical_key, &creds).await;
-            let _ = self.secret_manager.delete(&legacy_key).await;
+            self.migrate_legacy_key(&hierarchical_key, &legacy_key, &creds)
+                .await;
             return Ok(Some(creds));
         }
 
@@ -545,12 +545,29 @@ impl CredentialResolver {
         let connection_id = connection.id.to_string();
         if let Some(creds) = self.secret_manager.retrieve(&connection_id).await? {
             // Migrate to new format transparently
-            let _ = self.secret_manager.store(&hierarchical_key, &creds).await;
-            let _ = self.secret_manager.delete(&connection_id).await;
+            self.migrate_legacy_key(&hierarchical_key, &connection_id, &creds)
+                .await;
             return Ok(Some(creds));
         }
 
         Ok(None)
+    }
+
+    /// Copies credentials to the hierarchical key and removes the legacy key.
+    ///
+    /// The legacy entry is deleted only after the store succeeded, so a failed
+    /// store never destroys the only copy of the password.
+    async fn migrate_legacy_key(&self, new_key: &str, legacy_key: &str, creds: &Credentials) {
+        match self.secret_manager.store(new_key, creds).await {
+            Ok(()) => {
+                if let Err(e) = self.secret_manager.delete(legacy_key).await {
+                    warn!(error = %e, "Migrated credentials but failed to delete legacy keyring entry");
+                }
+            }
+            Err(e) => {
+                warn!(error = %e, "Failed to migrate credentials to hierarchical key; keeping legacy entry");
+            }
+        }
     }
 
     /// Resolves credentials from Bitwarden vault
@@ -1332,6 +1349,89 @@ mod tests {
 
         let key = CredentialResolver::generate_hierarchical_lookup_key(&conn, &groups);
         assert_eq!(key, "RustConn/Production/Web/Frontend/nginx-01");
+    }
+
+    /// In-memory backend whose `store` can be made to fail.
+    struct MemBackend {
+        data: std::sync::Mutex<std::collections::HashMap<String, Credentials>>,
+        fail_store: bool,
+    }
+
+    #[async_trait::async_trait]
+    impl crate::secret::SecretBackend for MemBackend {
+        async fn store(&self, id: &str, creds: &Credentials) -> SecretResult<()> {
+            if self.fail_store {
+                return Err(crate::error::SecretError::StoreFailed("boom".to_string()));
+            }
+            self.data
+                .lock()
+                .unwrap()
+                .insert(id.to_string(), creds.clone());
+            Ok(())
+        }
+        async fn retrieve(&self, id: &str) -> SecretResult<Option<Credentials>> {
+            Ok(self.data.lock().unwrap().get(id).cloned())
+        }
+        async fn delete(&self, id: &str) -> SecretResult<()> {
+            self.data.lock().unwrap().remove(id);
+            Ok(())
+        }
+        async fn is_available(&self) -> bool {
+            true
+        }
+        fn backend_id(&self) -> &'static str {
+            "mem"
+        }
+        fn display_name(&self) -> &'static str {
+            "Mem"
+        }
+    }
+
+    async fn migrate(fail_store: bool) -> (Arc<MemBackend>, String, String) {
+        let conn = create_test_connection("Srv", "10.0.0.1");
+        let legacy = CredentialResolver::generate_keyring_key(&conn);
+        let new_key = CredentialResolver::generate_keyring_key_with_hierarchy(&conn, &[]);
+        let backend = Arc::new(MemBackend {
+            data: std::sync::Mutex::new(std::collections::HashMap::new()),
+            fail_store,
+        });
+        backend
+            .data
+            .lock()
+            .unwrap()
+            .insert(legacy.clone(), Credentials::default());
+        let manager = Arc::new(SecretManager::new(vec![
+            Arc::clone(&backend) as Arc<dyn crate::secret::SecretBackend>
+        ]));
+        let resolver = CredentialResolver::new(manager, SecretSettings::default());
+        let found = resolver
+            .resolve_from_keyring_hierarchical(&conn, &[])
+            .await
+            .unwrap();
+        assert!(found.is_some());
+        (backend, legacy, new_key)
+    }
+
+    #[tokio::test]
+    async fn legacy_key_kept_when_migration_store_fails() {
+        let (backend, legacy, new_key) = migrate(true).await;
+        let (has_legacy, has_new) = {
+            let data = backend.data.lock().unwrap();
+            (data.contains_key(&legacy), data.contains_key(&new_key))
+        };
+        assert!(has_legacy, "legacy copy must survive");
+        assert!(!has_new);
+    }
+
+    #[tokio::test]
+    async fn legacy_key_deleted_after_successful_migration() {
+        let (backend, legacy, new_key) = migrate(false).await;
+        let (has_legacy, has_new) = {
+            let data = backend.data.lock().unwrap();
+            (data.contains_key(&legacy), data.contains_key(&new_key))
+        };
+        assert!(!has_legacy);
+        assert!(has_new);
     }
 
     #[test]
