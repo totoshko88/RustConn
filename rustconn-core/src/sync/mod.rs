@@ -45,6 +45,7 @@ pub use credential_check::CredentialResolutionResult;
 pub use full_export::FullSyncExport;
 pub use full_merge::{
     FullMergeEngine, FullMergeResult, LocalState, MergeAction, has_unpublished_changes,
+    non_secret_variable_names,
 };
 pub use group_apply::GroupSyncPlan;
 pub use group_export::{

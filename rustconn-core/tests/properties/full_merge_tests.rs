@@ -84,6 +84,7 @@ proptest! {
             templates: HashMap::new(),
             snippets: HashMap::new(),
             clusters: HashMap::new(),
+            variables: Default::default(),
             tombstones: Vec::new(),
             retention_days: 30,
         };
@@ -139,6 +140,7 @@ proptest! {
             templates: HashMap::new(),
             snippets: HashMap::new(),
             clusters: HashMap::new(),
+            variables: Default::default(),
             tombstones: Vec::new(),
             retention_days: 30,
         };
@@ -190,6 +192,7 @@ proptest! {
             templates: HashMap::new(),
             snippets: HashMap::new(),
             clusters: HashMap::new(),
+            variables: Default::default(),
             tombstones,
             retention_days,
         };
@@ -230,6 +233,7 @@ proptest! {
             templates: HashMap::new(),
             snippets: HashMap::new(),
             clusters: HashMap::new(),
+            variables: Default::default(),
             tombstones: Vec::new(),
             retention_days: 30,
         };

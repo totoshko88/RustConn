@@ -457,6 +457,9 @@ impl AppState {
             templates,
             snippets,
             clusters: std::collections::HashMap::new(), // excluded
+            variables: rustconn_core::sync::non_secret_variable_names(
+                &self.settings.global_variables,
+            ),
             tombstones: self.tombstones.clone(),
             retention_days: self.settings.sync.tombstone_retention_days,
         }
