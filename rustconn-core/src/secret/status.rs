@@ -848,19 +848,15 @@ b/c/dup
         );
     }
 
-    /// The end-to-end root read (spawning keepassxc-cli against a real kdbx)
-    /// has NO coverage here: the public readers spawn `keepassxc-cli` directly
-    /// rather than through the injectable `KeePassCli` trait (only the save
-    /// path is mockable), and this test harness has no temp-kdbx builder — the
-    /// existing reader tests only assert validation errors on fake paths. So a
-    /// faithful end-to-end test of `get_password_from_kdbx_root` requires live
-    /// `keepassxc-cli` plus a constructed database; it is intentionally NOT
-    /// written here rather than faked. The pure matcher above is what carries
-    /// the logic that could otherwise be wrong.
-    #[test]
-    fn root_reader_end_to_end_requires_live_keepassxc_cli() {
-        // Documentation marker; the pure matcher tests cover the decision logic.
-    }
+    // The end-to-end root read (spawning keepassxc-cli against a real kdbx)
+    // has NO coverage here: the public readers spawn `keepassxc-cli` directly
+    // rather than through the injectable `KeePassCli` trait (only the save
+    // path is mockable), and this test harness has no temp-kdbx builder — the
+    // existing reader tests only assert validation errors on fake paths. So a
+    // faithful end-to-end test of `get_password_from_kdbx_root` requires live
+    // `keepassxc-cli` plus a constructed database; it is intentionally NOT
+    // written here rather than faked. The pure matcher above is what carries
+    // the logic that could otherwise be wrong.
 
     // --- Issue #353: the vault-root matcher matches by connection NAME and
     // HOST, not only the UUID. `root_match_entry_path_multi` is the pure core
