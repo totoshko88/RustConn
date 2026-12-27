@@ -163,8 +163,20 @@ pub type ConnectionCallback = Rc<RefCell<Option<Box<dyn Fn(Option<ConnectionDial
 /// Type alias for import dialog callback
 pub type ImportCallback = Rc<RefCell<Option<Box<dyn Fn(Option<ImportResult>)>>>>;
 
-/// Type alias for import dialog callback with source name
-pub type ImportWithSourceCallback = Rc<RefCell<Option<Box<dyn Fn(Option<ImportResult>, String)>>>>;
+/// A saved connection the user chose to update from an import (update mode of the
+/// review step).
+#[derive(Debug, Clone)]
+pub struct ImportUpdate {
+    /// The saved connection with the settings of the import.
+    pub connection: Connection,
+    /// `updated_at` of the saved connection the review compared against. If the saved
+    /// one changed since, the update is not applied.
+    pub base_updated_at: chrono::DateTime<chrono::Utc>,
+}
+
+/// Type alias for import dialog callback with source name and the chosen updates
+pub type ImportWithSourceCallback =
+    Rc<RefCell<Option<Box<dyn Fn(Option<ImportResult>, String, Vec<ImportUpdate>)>>>>;
 
 /// Type alias for settings dialog callback
 pub type SettingsCallback = Rc<RefCell<Option<Box<dyn Fn(Option<AppSettings>)>>>>;

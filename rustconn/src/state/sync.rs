@@ -105,6 +105,48 @@ impl AppState {
         &self.sync_manager
     }
 
+    /// Applies the saved-connection updates the user ticked in the import review.
+    ///
+    /// Keeps a copy of `connections.toml` first (as the CLI's `--update` does) and
+    /// writes nothing if that fails. An update is skipped when the saved connection
+    /// changed after the review looked at it, so a change made meanwhile (a sync)
+    /// is not overwritten by a preview that no longer matches. Returns how many
+    /// were applied.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error text when the copy cannot be made.
+    pub fn apply_import_updates(
+        &mut self,
+        updates: Vec<crate::dialogs::ImportUpdate>,
+    ) -> Result<usize, String> {
+        if updates.is_empty() {
+            return Ok(0);
+        }
+        self.config_manager
+            .backup_connections_file_status("pre-import-update")
+            .map_err(|e| format!("Failed to back up the connections: {e}"))?;
+        let mut applied = 0;
+        self.connection_manager.begin_persist_batch();
+        for update in updates {
+            let id = update.connection.id;
+            let unchanged = self
+                .connection_manager
+                .get_connection(id)
+                .is_some_and(|saved| saved.updated_at == update.base_updated_at);
+            if !unchanged {
+                tracing::warn!(%id, "Import update skipped: the saved connection changed");
+                continue;
+            }
+            match self.update_connection(id, update.connection) {
+                Ok(()) => applied += 1,
+                Err(e) => tracing::warn!(%id, %e, "Import update failed"),
+            }
+        }
+        self.connection_manager.end_persist_batch();
+        Ok(applied)
+    }
+
     /// Gets mutable reference to the sync manager
     pub fn sync_manager_mut(&mut self) -> &mut SyncManager {
         &mut self.sync_manager
@@ -1440,6 +1482,59 @@ mod tests {
         )
         .to_file(file)
         .unwrap();
+    }
+
+    /// An update the user ticked in the import review is applied; one whose saved
+    /// connection changed after the review is left alone.
+    #[test]
+    fn import_updates_skip_a_saved_connection_that_changed_since_the_review() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut state, _) = simple_sync_device(temp.path());
+        let a = state
+            .connection_manager
+            .create_connection_from(Connection::new_ssh("a".into(), "10.0.0.1".into(), 22))
+            .unwrap();
+        let b = state
+            .connection_manager
+            .create_connection_from(Connection::new_ssh("b".into(), "10.0.0.2".into(), 22))
+            .unwrap();
+        let update = |id: Uuid, at| {
+            let mut connection = state.connection_manager.get_connection(id).unwrap().clone();
+            connection.description = Some("from import".into());
+            crate::dialogs::ImportUpdate {
+                connection,
+                base_updated_at: at,
+            }
+        };
+        let a_at = state
+            .connection_manager
+            .get_connection(a)
+            .unwrap()
+            .updated_at;
+        let ok = update(a, a_at);
+        let outdated = update(b, chrono::Utc::now() - chrono::Duration::days(1));
+
+        assert_eq!(state.apply_import_updates(vec![ok, outdated]).unwrap(), 1);
+        assert_eq!(
+            state
+                .connection_manager
+                .get_connection(a)
+                .unwrap()
+                .description
+                .as_deref(),
+            Some("from import")
+        );
+        assert_eq!(
+            state
+                .connection_manager
+                .get_connection(b)
+                .unwrap()
+                .description,
+            None
+        );
+        assert_eq!(state.apply_import_updates(Vec::new()).unwrap(), 0);
     }
 
     /// Published with one change missing, the file would lose that change on the

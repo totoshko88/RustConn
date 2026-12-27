@@ -971,14 +971,21 @@ pub fn show_import_dialog(window: &gtk4::Window, state: SharedAppState, sidebar:
     }
 
     let window_clone = window.clone();
-    dialog.run_with_source(move |result, source_name| {
+    dialog.run_with_source(move |result, source_name, updates| {
         let Some(import_result) = result else {
             return;
         };
 
         // The dialog's review step already let the user pick which entries
         // to add, duplicates included, so the result is applied as it is.
-        apply_import_result(&window_clone, &state, &sidebar, import_result, &source_name);
+        apply_import_result(
+            &window_clone,
+            &state,
+            &sidebar,
+            import_result,
+            &source_name,
+            updates,
+        );
     });
 }
 
@@ -989,6 +996,7 @@ fn apply_import_result(
     sidebar: &SharedSidebar,
     mut import_result: rustconn_core::import::ImportResult,
     source_name: &str,
+    updates: Vec<crate::dialogs::ImportUpdate>,
 ) {
     let Ok(mut state_mut) = state.try_borrow_mut() else {
         // The user already confirmed the review; do not drop it silently.
@@ -1003,6 +1011,35 @@ fn apply_import_result(
         );
         return;
     };
+    // Saved connections the user ticked in the review's update mode.
+    let changed = match state_mut.apply_import_updates(updates) {
+        Ok(n) => n,
+        Err(e) => {
+            drop(state_mut);
+            alert::show_error(window, &i18n("Import Failed"), &e);
+            return;
+        }
+    };
+    if import_result.connections.is_empty()
+        && import_result.groups.is_empty()
+        && import_result.snippets.is_empty()
+        && import_result.smart_folders.is_empty()
+    {
+        // Only updates: no empty "<source> Import" group is made for them.
+        drop(state_mut);
+        let state_clone = state.clone();
+        let sidebar_clone = sidebar.clone();
+        let window = window.clone();
+        glib::idle_add_local_once(move || {
+            MainWindow::reload_sidebar_preserving_state(&state_clone, &sidebar_clone);
+            crate::toast::show_toast_on_window(
+                &window,
+                &i18n_f("Updated {} saved connections", &[&changed.to_string()]),
+                crate::toast::ToastType::Success,
+            );
+        });
+        return;
+    }
     let connection_count = import_result.connections.len();
     tracing::info!(count = connection_count, "Importing connections");
 
@@ -1037,7 +1074,12 @@ fn apply_import_result(
             let source = source_name.to_string();
             glib::idle_add_local_once(move || {
                 MainWindow::reload_sidebar_preserving_state(&state_clone, &sidebar_clone);
-                let msg = if snippet_count > 0 {
+                let msg = if changed > 0 {
+                    i18n_f(
+                        "Imported {} connections to '{}' group, updated {} saved connections",
+                        &[&count.to_string(), &source, &changed.to_string()],
+                    )
+                } else if snippet_count > 0 {
                     i18n_f(
                         "Imported {} connections and {} snippets to '{}' group",
                         &[&count.to_string(), &snippet_count.to_string(), &source],
