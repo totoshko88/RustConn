@@ -224,6 +224,9 @@ impl VncClient {
     }
 }
 
+/// How soon after a refresh request the event channel is looked at again.
+const REPLY_POLL_DELAY: std::time::Duration = std::time::Duration::from_millis(4);
+
 /// Runs the VNC client protocol loop
 #[expect(
     clippy::too_many_lines,
@@ -341,6 +344,10 @@ async fn run_vnc_client(
     let mut last_refresh = std::time::Instant::now();
     let refresh_interval = std::time::Duration::from_millis(16); // ~60 FPS
     let mut full_refresh = FullRefresh::default();
+    // `poll_event` is a non-blocking `try_recv`: once it reports no event, it is
+    // not polled again until the next timer tick (<= 16 ms). Sleeping inside the
+    // branch instead would delay every queued command by the same time.
+    let mut poll_idle = false;
 
     loop {
         // Calculate time until next refresh
@@ -358,7 +365,11 @@ async fn run_vnc_client(
             // Time to refresh
             let _ = vnc.input(X11Event::Refresh).await;
             last_refresh = now;
-            refresh_interval
+            // Look at the channel again soon: a server on a LAN answers the
+            // request within a few ms, and waiting a whole tick would add up
+            // to 16 ms to every frame while `poll_idle` holds polling back.
+            poll_idle = true;
+            REPLY_POLL_DELAY
         } else {
             refresh_interval
                 .checked_sub(time_since_refresh)
@@ -436,7 +447,7 @@ async fn run_vnc_client(
                     }
                 }
             }
-            event = vnc.poll_event() => {
+            event = vnc.poll_event(), if !poll_idle => {
                 match event {
                     Ok(Some(event)) => {
                         let layout_changed = matches!(event, VncEvent::DesktopUpdate(_));
@@ -458,8 +469,9 @@ async fn run_vnc_client(
                         }
                     }
                     Ok(None) => {
-                        // No event, sleep briefly to prevent busy loop
-                        tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+                        // No event: stop polling until the next timer tick
+                        // (the former 1 ms sleep woke the task ~500 times/s).
+                        poll_idle = true;
                     }
                     Err(e) => {
                         let _ = event_tx.send(VncClientEvent::Error(e.to_string()));
@@ -479,7 +491,8 @@ async fn run_vnc_client(
                 request_desktop_size(&mut resize, &vnc, &resize_done_tx, &mut resize_task);
             }
             () = tokio::time::sleep(sleep_duration) => {
-                // Just wake up to check refresh logic at top of loop
+                // Wake up to check refresh logic at top of loop
+                poll_idle = false;
             }
         }
     }
