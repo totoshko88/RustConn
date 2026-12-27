@@ -56,6 +56,49 @@ pub struct ImportOutcome {
     pub credential_entries: Vec<(String, rustconn_core::models::Credentials)>,
 }
 
+/// Bookkeeping of one background Simple Sync export.
+///
+/// Holds the "export running" flag while it lives. Unless [`Self::finish`] says
+/// the export succeeded, dropping it sets the dirty flag again, so a failed
+/// export, or a worker that panicked and never reported, loses no change.
+struct ExportGuard {
+    dirty: std::rc::Rc<std::cell::Cell<bool>>,
+    in_flight: std::rc::Rc<std::cell::Cell<bool>>,
+    succeeded: bool,
+}
+
+impl ExportGuard {
+    /// Takes the dirty flag and marks an export as running. `None` when nothing
+    /// is due or an export is already running; the flag is then left as it is.
+    fn begin(
+        dirty: &std::rc::Rc<std::cell::Cell<bool>>,
+        in_flight: &std::rc::Rc<std::cell::Cell<bool>>,
+    ) -> Option<Self> {
+        if in_flight.get() || !dirty.replace(false) {
+            return None;
+        }
+        in_flight.set(true);
+        Some(Self {
+            dirty: dirty.clone(),
+            in_flight: in_flight.clone(),
+            succeeded: false,
+        })
+    }
+
+    fn finish(mut self, succeeded: bool) {
+        self.succeeded = succeeded;
+    }
+}
+
+impl Drop for ExportGuard {
+    fn drop(&mut self) {
+        self.in_flight.set(false);
+        if !self.succeeded {
+            self.dirty.set(true);
+        }
+    }
+}
+
 impl AppState {
     /// Gets the sync manager
     pub fn sync_manager(&self) -> &SyncManager {
@@ -160,6 +203,70 @@ impl AppState {
             }
             SyncMode::None => Err("Group is not configured for sync".to_string()),
         }
+    }
+
+    /// [`Self::sync_now_group`] for the periodic export: a Master group is
+    /// written on a worker thread (the sync directory is often a cloud or
+    /// network mount), then recorded on the main thread. `on_done` gets the
+    /// result on the main thread; the group's `last_synced_at` is only updated
+    /// when the write succeeded.
+    ///
+    /// Any other group mode takes the synchronous path.
+    ///
+    /// `shared` is this state, for the callback to borrow once the write ends.
+    pub fn start_group_export(
+        &mut self,
+        shared: super::SharedAppState,
+        group_id: Uuid,
+        on_done: impl FnOnce(Result<SyncReport, String>) + 'static,
+    ) {
+        use rustconn_core::sync::settings::SyncMode;
+
+        let Some(group) = self.connection_manager.get_group(group_id).cloned() else {
+            on_done(Err("Group not found".to_string()));
+            return;
+        };
+        if group.sync_mode != SyncMode::Master {
+            on_done(self.sync_now_group(group_id));
+            return;
+        }
+        let groups = self.connection_manager.list_groups_owned();
+        let connections = self.connection_manager.list_connections_owned();
+        let variables = self.settings.global_variables.clone();
+        let mut sync_manager = SyncManager::new(self.sync_manager.settings().clone());
+        let sync_file = rustconn_core::sync::group_export::group_name_to_filename(&group.name);
+        crate::utils::spawn_blocking_with_callback(
+            move || {
+                sync_manager
+                    .export_group(
+                        group_id,
+                        &groups,
+                        &connections,
+                        &variables,
+                        env!("CARGO_PKG_VERSION"),
+                    )
+                    .map_err(|e| format!("{e}"))
+            },
+            move |result| {
+                if let Ok(report) = &result {
+                    if let Ok(mut state) = shared.try_borrow_mut() {
+                        if let Err(e) = state.connection_manager.record_group_sync(
+                            group_id,
+                            chrono::Utc::now(),
+                            Some(sync_file),
+                        ) {
+                            tracing::warn!(?e, "Failed to update group after export");
+                        }
+                        let sync = state.sync_manager.state_mut(group_id);
+                        sync.last_synced_at = Some(report.timestamp);
+                        sync.last_error = None;
+                    } else {
+                        tracing::warn!("State busy: group export not recorded");
+                    }
+                }
+                on_done(result);
+            },
+        );
     }
 
     /// Applies a `GroupMergeResult` to the local connection manager.
@@ -367,9 +474,27 @@ impl AppState {
         }
     }
 
-    /// Returns whether a Simple Sync export is pending, clearing the flag.
-    pub fn take_simple_sync_dirty(&self) -> bool {
-        self.simple_sync_dirty.replace(false)
+    /// Starts a Simple Sync export on a worker thread when one is due.
+    ///
+    /// The data is copied here, on the main thread; serializing and the
+    /// fsynced write into the sync directory (often a cloud or network mount,
+    /// where a write can take seconds) happen on the worker, and `on_done`
+    /// gets the result back on the main thread.
+    ///
+    /// Does nothing when no export is due or one is already running: the dirty
+    /// flag stays set, so a change made meanwhile is exported by the next call.
+    /// A failed export, or a worker that dies without a result, sets the flag
+    /// again: the change is retried instead of being lost.
+    pub fn start_simple_sync_export(&self, on_done: impl FnOnce(Result<(), String>) + 'static) {
+        let Some(guard) = ExportGuard::begin(&self.simple_sync_dirty, &self.simple_sync_in_flight)
+        else {
+            return;
+        };
+        let job = self.simple_sync_export_job();
+        crate::utils::spawn_blocking_with_callback(job, move |result| {
+            guard.finish(result.is_ok());
+            on_done(result);
+        });
     }
 
     /// Writes the full Simple Sync export (`full-sync.rcn`) from current state.
@@ -379,23 +504,22 @@ impl AppState {
     /// conflicts reliably. Connections, groups, templates, snippets, and
     /// non-secret variables are synced.
     ///
+    /// Blocks on the write; the periodic export uses
+    /// [`Self::start_simple_sync_export`] instead.
+    ///
     /// # Errors
     ///
     /// Returns an error string if the export fails (sync directory missing or
     /// not writable).
     pub fn simple_sync_export(&self) -> Result<(), String> {
-        let connections: Vec<Connection> = self
-            .connection_manager
-            .list_connections()
-            .into_iter()
-            .cloned()
-            .collect();
-        let groups: Vec<ConnectionGroup> = self
-            .connection_manager
-            .list_groups()
-            .into_iter()
-            .cloned()
-            .collect();
+        self.simple_sync_export_job()()
+    }
+
+    /// Copies what a Simple Sync export needs and returns the write as a job
+    /// that can run on any thread.
+    fn simple_sync_export_job(&self) -> impl FnOnce() -> Result<(), String> + Send + 'static {
+        let connections: Vec<Connection> = self.connection_manager.list_connections_owned();
+        let groups: Vec<ConnectionGroup> = self.connection_manager.list_groups_owned();
         let templates: Vec<_> = self
             .template_manager
             .list_templates()
@@ -409,20 +533,24 @@ impl AppState {
             .cloned()
             .collect();
         let variables = self.settings.global_variables.clone();
-        let app_version = env!("CARGO_PKG_VERSION");
+        let tombstones = self.tombstones.clone();
+        // The export only reads the settings (directory, device identity).
+        let sync_manager = SyncManager::new(self.sync_manager.settings().clone());
 
-        self.sync_manager
-            .export_simple_sync(
-                connections,
-                groups,
-                templates,
-                snippets,
-                Vec::new(), // clusters excluded (no updated_at)
-                &variables,
-                self.tombstones.clone(),
-                app_version,
-            )
-            .map_err(|e| format!("Simple Sync export failed: {e}"))
+        move || {
+            sync_manager
+                .export_simple_sync(
+                    connections,
+                    groups,
+                    templates,
+                    snippets,
+                    Vec::new(), // clusters excluded (no updated_at)
+                    &variables,
+                    tombstones,
+                    env!("CARGO_PKG_VERSION"),
+                )
+                .map_err(|e| format!("Simple Sync export failed: {e}"))
+        }
     }
 
     /// Builds the [`LocalState`] snapshot used as merge input.
@@ -515,9 +643,9 @@ impl AppState {
         );
         if (!report.is_empty() || tombstones_changed || unpublished)
             && !report.has_failures()
-            && let Err(e) = self.simple_sync_export()
         {
-            tracing::warn!(error = %e, "Simple Sync re-export after import failed");
+            // The poll loop writes it off the main thread, and retries on failure.
+            self.mark_simple_sync_dirty();
         }
 
         Ok(report)
@@ -1143,6 +1271,48 @@ fn adopt_remote_variables<E>(
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    fn flags(dirty: bool) -> (Rc<Cell<bool>>, Rc<Cell<bool>>) {
+        (Rc::new(Cell::new(dirty)), Rc::new(Cell::new(false)))
+    }
+
+    #[test]
+    fn export_guard_does_nothing_when_not_dirty() {
+        let (dirty, in_flight) = flags(false);
+        assert!(ExportGuard::begin(&dirty, &in_flight).is_none());
+        assert!(!in_flight.get());
+    }
+
+    #[test]
+    fn export_guard_keeps_a_change_made_during_a_running_export() {
+        let (dirty, in_flight) = flags(true);
+        let guard = ExportGuard::begin(&dirty, &in_flight).expect("export due");
+        assert!(!dirty.get() && in_flight.get());
+        // An edit while the worker writes: no second export starts, the flag stays.
+        dirty.set(true);
+        assert!(ExportGuard::begin(&dirty, &in_flight).is_none());
+        assert!(dirty.get());
+        guard.finish(true);
+        assert!(!in_flight.get());
+        // The next tick exports the newer change.
+        assert!(ExportGuard::begin(&dirty, &in_flight).is_some());
+    }
+
+    #[test]
+    fn export_guard_restores_dirty_after_failure_or_a_lost_worker() {
+        let (dirty, in_flight) = flags(true);
+        ExportGuard::begin(&dirty, &in_flight)
+            .expect("export due")
+            .finish(false);
+        assert!(dirty.get() && !in_flight.get());
+
+        // The callback was dropped without running (worker panicked).
+        drop(ExportGuard::begin(&dirty, &in_flight).expect("export due"));
+        assert!(dirty.get() && !in_flight.get());
+    }
+
     use super::*;
     use rustconn_core::config::ConfigManager;
     use std::path::{Path, PathBuf};

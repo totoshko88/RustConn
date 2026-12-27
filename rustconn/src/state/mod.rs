@@ -263,7 +263,10 @@ pub struct AppState {
     tombstones: Vec<rustconn_core::sync::Tombstone>,
     /// Set when local data changed and Simple Sync should re-export (debounced
     /// by the poll loop in `app.rs`). Ignored when Simple Sync is disabled.
-    simple_sync_dirty: std::cell::Cell<bool>,
+    simple_sync_dirty: std::rc::Rc<std::cell::Cell<bool>>,
+    /// A background Simple Sync export is running; the poll loop starts no
+    /// second one and leaves `simple_sync_dirty` alone until it ends.
+    simple_sync_in_flight: std::rc::Rc<std::cell::Cell<bool>>,
     /// Workspace profile manager for named session sets
     workspace_manager: WorkspaceProfileManager,
     /// Shared folder connection tracker for conditional task execution
@@ -637,7 +640,8 @@ impl AppState {
             persistence_failures: Vec::new(),
             sync_manager,
             tombstones,
-            simple_sync_dirty: std::cell::Cell::new(false),
+            simple_sync_dirty: std::rc::Rc::new(std::cell::Cell::new(false)),
+            simple_sync_in_flight: std::rc::Rc::new(std::cell::Cell::new(false)),
             workspace_manager,
             folder_tracker: Arc::new(std::sync::Mutex::new(FolderConnectionTracker::new())),
             kdbx_keyring_failed: false,

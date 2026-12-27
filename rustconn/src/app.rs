@@ -979,6 +979,12 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
             let state_poll = state_for_export.clone();
             let sync_banner = window.sync_banner().clone();
             let debounce_ms = u64::from(debounce_secs.max(1)) * 1000;
+            let retry_groups: std::rc::Rc<
+                std::cell::RefCell<std::collections::HashSet<uuid::Uuid>>,
+            > = std::rc::Rc::default();
+            let running_groups: std::rc::Rc<
+                std::cell::RefCell<std::collections::HashSet<uuid::Uuid>>,
+            > = std::rc::Rc::default();
             glib::timeout_add_local(std::time::Duration::from_millis(debounce_ms), move || {
                 // Drain all pending group IDs from the channel
                 let mut pending = std::collections::HashSet::new();
@@ -986,64 +992,80 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                     while let Some(group_id) = state_mut.sync_manager_mut().try_recv_export() {
                         pending.insert(group_id);
                     }
-                    for group_id in &pending {
-                        match state_mut.sync_now_group(*group_id) {
-                            Ok(report) => {
-                                tracing::info!(
-                                    group = %report.group_name,
-                                    connections = report.connections_added,
-                                    "Auto-exported Master group"
-                                );
-                                // Successful sync clears the failure banner
-                                sync_banner.set_revealed(false);
-                            }
-                            Err(e) => {
-                                tracing::warn!(%e, "Auto-export failed");
-                                // Background failure would otherwise be
-                                // invisible — surface it in the persistent
-                                // sync banner (GNOME HIG: banner for state
-                                // that needs attention)
-                                let group_name = state_mut
-                                    .list_groups()
-                                    .iter()
-                                    .find(|g| g.id == *group_id)
-                                    .map_or_else(|| group_id.to_string(), |g| g.name.clone());
-                                crate::window::MainWindow::show_sync_error_banner(
-                                    &sync_banner,
-                                    &group_name,
-                                    &e,
-                                );
-                                // In Flatpak, show a one-time toast with actionable hint
-                                if rustconn_core::flatpak::is_flatpak()
-                                    && e.contains("not configured")
-                                {
+                    // A group whose export failed, or is still running, is tried
+                    // again on the next tick instead of being dropped.
+                    pending.extend(retry_groups.borrow_mut().drain());
+                    for group_id in pending {
+                        if !running_groups.borrow_mut().insert(group_id) {
+                            retry_groups.borrow_mut().insert(group_id);
+                            continue;
+                        }
+                        let banner = sync_banner.clone();
+                        let retry = retry_groups.clone();
+                        let running = running_groups.clone();
+                        let group_name = state_mut
+                            .list_groups()
+                            .iter()
+                            .find(|g| g.id == group_id)
+                            .map_or_else(|| group_id.to_string(), |g| g.name.clone());
+                        state_mut.start_group_export(state_poll.clone(), group_id, move |result| {
+                            running.borrow_mut().remove(&group_id);
+                            match result {
+                                Ok(report) => {
                                     tracing::info!(
-                                        "Flatpak: grant filesystem access with: \
-                                         flatpak override --user --filesystem=/path/to/sync \
-                                         io.github.totoshko88.RustConn"
+                                        group = %report.group_name,
+                                        connections = report.connections_added,
+                                        "Auto-exported Master group"
                                     );
+                                    // Successful sync clears the failure banner
+                                    banner.set_revealed(false);
+                                }
+                                Err(e) => {
+                                    tracing::warn!(%e, "Auto-export failed");
+                                    retry.borrow_mut().insert(group_id);
+                                    // Background failure would otherwise be
+                                    // invisible: surface it in the persistent
+                                    // sync banner (GNOME HIG: banner for state
+                                    // that needs attention)
+                                    crate::window::MainWindow::show_sync_error_banner(
+                                        &banner,
+                                        &group_name,
+                                        &e,
+                                    );
+                                    // In Flatpak, show a one-time toast with actionable hint
+                                    if rustconn_core::flatpak::is_flatpak()
+                                        && e.contains("not configured")
+                                    {
+                                        tracing::info!(
+                                            "Flatpak: grant filesystem access with: \
+                                             flatpak override --user --filesystem=/path/to/sync \
+                                             io.github.totoshko88.RustConn"
+                                        );
+                                    }
                                 }
                             }
-                        }
+                        });
                     }
 
                     // Simple Sync: debounced whole-store export when local data
-                    // changed since the last tick.
-                    if state_mut.simple_sync_enabled() && state_mut.take_simple_sync_dirty() {
-                        match state_mut.simple_sync_export() {
+                    // changed since the last tick. The write runs off the main
+                    // thread; a failed one sets the dirty flag again.
+                    if state_mut.simple_sync_enabled() {
+                        let banner = sync_banner.clone();
+                        state_mut.start_simple_sync_export(move |result| match result {
                             Ok(()) => {
                                 tracing::debug!("Simple Sync auto-exported");
-                                sync_banner.set_revealed(false);
+                                banner.set_revealed(false);
                             }
                             Err(e) => {
                                 tracing::warn!(%e, "Simple Sync auto-export failed");
                                 crate::window::MainWindow::show_sync_error_banner(
-                                    &sync_banner,
+                                    &banner,
                                     "Simple Sync",
                                     &e,
                                 );
                             }
-                        }
+                        });
                     }
                 }
                 glib::ControlFlow::Continue
