@@ -92,13 +92,6 @@ rustconn-locale-sys = { path = "../rustconn-locale-sys", version = "0.30.1" }
 # unconditional dependency is what gets the guard compiled and its contract
 # tests run on every job rather than on the one macOS job alone.
 rustconn-env-sys = { path = "../rustconn-env-sys", version = "0.30.1" }
-# The macOS Dock tile image, for launches LaunchServices cannot find an icon for
-# (a bare binary from a shell, or an .app whose CFBundleExecutable execs a binary
-# outside the bundle). `-[NSApplication setApplicationIconImage:]` is the only
-# interface that works there, GDK exposes no Dock API, and `unsafe` is forbidden
-# here. Unconditional for the same reason as the three above; the AppKit bindings
-# it needs are target-gated inside that crate, since they build nowhere else.
-rustconn-dock-sys = { path = "../rustconn-dock-sys", version = "0.30.1" }
 # The macOS screen-lock and sleep notifications, fed into rustconn-core's
 # `lock_events` so the SSH keys RustConn added are removed there too. Observing
 # them takes `unsafe` objc2 calls, forbidden here. Unconditional like the four
@@ -119,6 +112,14 @@ webkit6 = { version = "0.6", optional = true }
 #   would open the `sftp://` URI before handing it to `open`, because on many
 #   Macs that app is VLC (see `sftp_opener`).
 [target.'cfg(target_os = "macos")'.dependencies]
+# The macOS Dock tile image, for launches LaunchServices cannot find an icon for
+# (a bare binary from a shell, or an .app whose CFBundleExecutable execs a binary
+# outside the bundle). `-[NSApplication setApplicationIconImage:]` is the only
+# interface that works there, GDK exposes no Dock API, and `unsafe` is forbidden
+# here. Gated to macOS because its only caller (`apply_macos_dock_icon`) is: an
+# unconditional entry trips Cargo's `unused_dependencies` lint (1.100+) on Linux.
+# The crate stays a workspace member, so its tests and clippy run on every job.
+rustconn-dock-sys = { path = "../rustconn-dock-sys", version = "0.30.1" }
 objc2-app-kit = { version = "0.3", default-features = false, features = [
     "std",
     "NSWorkspace",
