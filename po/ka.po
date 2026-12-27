@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.20.2\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 02:19+0200\n"
+"POT-Creation-Date: 2026-12-27 17:15+0200\n"
 "PO-Revision-Date: 2026-08-19 09:53+0200\n"
 "Last-Translator: Ekaterine Papava <papava.e@gtu.ge>\n"
 "Language-Team: Georgian <(nothing)>\n"
@@ -28,7 +28,7 @@ msgstr ""
 #: rustconn/src/dialogs/key_setup.rs:1037
 #: rustconn/src/dialogs/portable_passphrase_change.rs:376
 #: rustconn/src/dialogs/recording.rs:818 rustconn/src/dialogs/recording.rs:830
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:238
+#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:240
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
@@ -63,15 +63,15 @@ msgstr "დახურვა"
 #: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/recording.rs:586
 #: rustconn/src/dialogs/script.rs:845
 #: rustconn/src/dialogs/settings/clients_tab.rs:511
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:196
-#: rustconn/src/dialogs/settings/mod.rs:649
-#: rustconn/src/dialogs/settings/mod.rs:1029
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:201
+#: rustconn/src/dialogs/settings/mod.rs:653
+#: rustconn/src/dialogs/settings/mod.rs:1033
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:495
 #: rustconn/src/dialogs/settings/terminal_tab.rs:907
 #: rustconn/src/dialogs/settings/terminal_tab.rs:966
 #: rustconn/src/dialogs/split_tabs.rs:71 rustconn/src/dialogs/statistics.rs:86
 #: rustconn/src/dialogs/template_manager.rs:191
-#: rustconn/src/dialogs/tunnel.rs:737
+#: rustconn/src/dialogs/tunnel.rs:738
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:571
 #: rustconn/src/dialogs/variable_setup.rs:85
 #: rustconn/src/dialogs/workspace.rs:237 rustconn/src/dialogs/workspace.rs:303
@@ -86,7 +86,7 @@ msgstr "დახურვა"
 #: rustconn/src/terminal/split_close.rs:567
 #: rustconn/src/terminal/tab_menu.rs:485 rustconn/src/terminal/tab_menu.rs:806
 #: rustconn/src/terminal/tab_menu.rs:1203 rustconn/src/vault_ops.rs:315
-#: rustconn/src/window/batch_edit.rs:61 rustconn/src/window/clusters.rs:379
+#: rustconn/src/window/batch_edit.rs:125 rustconn/src/window/clusters.rs:379
 #: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2301
 #: rustconn/src/window/edit_group.rs:2350
 #: rustconn/src/window/edit_group.rs:3092
@@ -104,9 +104,9 @@ msgstr "დახურვა"
 #: rustconn/src/window/operations.rs:119 rustconn/src/window/operations.rs:613
 #: rustconn/src/window/operations.rs:1014
 #: rustconn/src/window/operations.rs:1207
-#: rustconn/src/window/remote_script.rs:545
-#: rustconn/src/window/remote_script.rs:746
-#: rustconn/src/window/remote_script.rs:1421
+#: rustconn/src/window/remote_script.rs:546
+#: rustconn/src/window/remote_script.rs:747
+#: rustconn/src/window/remote_script.rs:1422
 #: rustconn/src/window/session_start.rs:1296
 #: rustconn/src/window/session_start.rs:1360
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
@@ -225,11 +225,11 @@ msgstr ""
 "სახელებს, მომხმარებლის სახელებს და ფაილების მისამართებს. გაზიარებამდე "
 "გადახედეთ."
 
-#: rustconn/src/app.rs:2643 rustconn/src/dialogs/settings/mod.rs:417
+#: rustconn/src/app.rs:2643 rustconn/src/dialogs/settings/mod.rs:421
 msgid "Debug Logging"
 msgstr "გამართვის ჟურნალი"
 
-#: rustconn/src/app.rs:2666 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2666 rustconn/src/dialogs/settings/cloud_sync_tab.rs:245
 msgid "Copy Command"
 msgstr "ბრძანების კოპირება"
 
@@ -409,7 +409,7 @@ msgstr "ჩანართის დუბლირება"
 
 #: rustconn/src/detached_window.rs:572
 #: rustconn/src/dialogs/command_palette.rs:711
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:60
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:62
 #: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:347
 #: rustconn/src/split_view/bridge.rs:2468 rustconn/src/window/ui.rs:424
 msgid "Keyboard Shortcuts"
@@ -759,7 +759,7 @@ msgstr "შექმნა"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:919
 #: rustconn/src/dialogs/connection/general_tab.rs:115
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
-#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2222
+#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2226
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:190
 #: rustconn/src/dialogs/snippet.rs:354 rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
@@ -791,7 +791,7 @@ msgstr "შესვლის ბრძანება"
 #: rustconn/src/embedded_session_toolbar.rs:1266
 #: rustconn/src/embedded_session_toolbar.rs:1276
 #: rustconn/src/monitor_mode.rs:99 rustconn/src/monitor_mode.rs:110
-#: rustconn/src/sidebar_ui.rs:307 rustconn/src/terminal/config.rs:454
+#: rustconn/src/sidebar_ui.rs:307 rustconn/src/terminal/config.rs:478
 #: rustconn/src/terminal/tab_menu.rs:1674
 #: rustconn/src/terminal/tab_menu_hosted.rs:183
 #: rustconn/src/window/connection_details.rs:260
@@ -1025,7 +1025,7 @@ msgid "Select at least one connection or set an auto-membership pattern"
 msgstr "აირჩიეთ მინიმუმ ერთი კავშირი ან დააყენეთ ავტომატური წევრობის შაბლონი"
 
 #: rustconn/src/dialogs/cluster.rs:298
-#: rustconn/src/dialogs/settings/ui_tab.rs:554
+#: rustconn/src/dialogs/settings/ui_tab.rs:552
 #: rustconn/src/dialogs/shortcuts.rs:181 rustconn/src/sidebar_ui.rs:1554
 msgid "Connections"
 msgstr "კავშირები"
@@ -1040,11 +1040,11 @@ msgstr "კავშირების გაფილტვრა…"
 
 #: rustconn/src/dialogs/cluster.rs:333
 #: rustconn/src/dialogs/import/preview.rs:174 rustconn/src/sidebar_ui.rs:1416
-#: rustconn/src/terminal/config.rs:464 rustconn/src/window/remote_script.rs:509
+#: rustconn/src/terminal/config.rs:488 rustconn/src/window/remote_script.rs:510
 msgid "Select All"
 msgstr "ყველაფრის მონიშვნა"
 
-#: rustconn/src/dialogs/cluster.rs:334 rustconn/src/window/remote_script.rs:510
+#: rustconn/src/dialogs/cluster.rs:334 rustconn/src/window/remote_script.rs:511
 msgid "Deselect All"
 msgstr "მონიშვნის მოხსნა ყველაფერზე"
 
@@ -1134,8 +1134,8 @@ msgstr "ახალი ჯგუფი"
 
 #: rustconn/src/dialogs/command_palette.rs:699
 #: rustconn/src/dialogs/settings/terminal_tab.rs:551
-#: rustconn/src/dialogs/settings/ui_tab.rs:659
-#: rustconn/src/dialogs/settings/ui_tab.rs:996
+#: rustconn/src/dialogs/settings/ui_tab.rs:657
+#: rustconn/src/dialogs/settings/ui_tab.rs:994
 #: rustconn/src/dialogs/shortcuts.rs:203
 #: rustconn/src/split_view/adapter.rs:2240
 #: rustconn/src/split_view/adapter.rs:2291
@@ -1177,7 +1177,7 @@ msgstr "სწრაფი დაკავშირება"
 #: rustconn/src/dialogs/import/sources.rs:1433
 #: rustconn/src/dialogs/import/sources.rs:1549
 #: rustconn/src/dialogs/import/sources.rs:1700
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:184
+#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:186
 #: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1185
 #: rustconn/src/split_view/bridge.rs:2349
 #: rustconn/src/window/edit_group.rs:1065
@@ -1289,7 +1289,7 @@ msgid "Override terminal colors for this connection"
 msgstr "ფერების გადაფარვა ამ კავშირისთვის"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:91
-#: rustconn/src/dialogs/settings/ui_tab.rs:602
+#: rustconn/src/dialogs/settings/ui_tab.rs:600
 msgid "Custom"
 msgstr "ხელით"
 
@@ -1348,7 +1348,7 @@ msgid "Reset Theme"
 msgstr "თემის ჩამოყრა"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:291
-#: rustconn/src/dialogs/settings/mod.rs:1030
+#: rustconn/src/dialogs/settings/mod.rs:1034
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "ჩამოყრა"
@@ -1559,7 +1559,7 @@ msgid "IP address to authorize in the SPA packet"
 msgstr "IP მისამართი SPA პაკეტის ავტორიზაიციისთვის"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:612
-#: rustconn/src/dialogs/settings/mod.rs:433
+#: rustconn/src/dialogs/settings/mod.rs:437
 msgid "Highlight Rules"
 msgstr "გამოკვეთის წესები"
 
@@ -1568,13 +1568,13 @@ msgid "Regex-based text highlighting for this connection"
 msgstr "რეგგამოსზე ბაზირებული ტექსტის გამოკვეთა ამ კავშირისთვის"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:628
-#: rustconn/src/dialogs/settings/mod.rs:2124
+#: rustconn/src/dialogs/settings/mod.rs:2128
 msgid "No highlight rules"
 msgstr "გამოკვეთის წესების გარეშე"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:641
 #: rustconn/src/dialogs/connection/automation_tab.rs:176
-#: rustconn/src/dialogs/settings/mod.rs:438
+#: rustconn/src/dialogs/settings/mod.rs:442
 #: rustconn/src/window/edit_group.rs:1528
 msgid "Add Rule"
 msgstr "წესის დამატება"
@@ -1642,13 +1642,13 @@ msgstr "გლობალური პარამეტრის გამო�
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:830
 #: rustconn/src/dialogs/connection/dialog/rows.rs:450
-#: rustconn/src/dialogs/settings/ui_tab.rs:717
+#: rustconn/src/dialogs/settings/ui_tab.rs:715
 #: rustconn/src/window/edit_group.rs:2632
 msgid "Enabled"
 msgstr "ჩართულია"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:831
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:492
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:497
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "გამორთულია"
@@ -1668,7 +1668,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:932
 #: rustconn/src/dialogs/connection/advanced_tab.rs:936
-#: rustconn/src/dialogs/settings/mod.rs:2242
+#: rustconn/src/dialogs/settings/mod.rs:2246
 msgid "Pattern (regex)"
 msgstr "ნიმუში (რეგგამოსი)"
 
@@ -1680,22 +1680,22 @@ msgstr "ხაზგასმული"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:980
 #: rustconn/src/dialogs/connection/advanced_tab.rs:983
-#: rustconn/src/dialogs/settings/mod.rs:2186
-#: rustconn/src/dialogs/settings/mod.rs:2188
+#: rustconn/src/dialogs/settings/mod.rs:2190
+#: rustconn/src/dialogs/settings/mod.rs:2192
 msgid "Enable rule"
 msgstr "წესის ჩართვა"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:988
 #: rustconn/src/dialogs/connection/dialog/rows.rs:288
 #: rustconn/src/dialogs/connection/dialog/rows.rs:290
-#: rustconn/src/dialogs/settings/mod.rs:2203
+#: rustconn/src/dialogs/settings/mod.rs:2207
 #: rustconn/src/window/edit_group.rs:2468
 #: rustconn/src/window/edit_group.rs:2470
 msgid "Delete rule"
 msgstr "წესის წაშლა"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:992
-#: rustconn/src/dialogs/settings/mod.rs:2207
+#: rustconn/src/dialogs/settings/mod.rs:2211
 msgid "Delete highlight rule"
 msgstr "გამოკვეთის წესის წაშლა"
 
@@ -3034,7 +3034,7 @@ msgid "Identity"
 msgstr "იდენტიფიკაცია"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:109
-#: rustconn/src/dialogs/settings/ui_tab.rs:463
+#: rustconn/src/dialogs/settings/ui_tab.rs:461
 msgid "Connection name"
 msgstr "კავშირის სახელი"
 
@@ -3076,7 +3076,7 @@ msgstr "ნულოვანი ნდობა"
 #: rustconn/src/dialogs/connection/vnc.rs:410
 #: rustconn/src/dialogs/connection/winrm.rs:23
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:131
-#: rustconn/src/dialogs/settings/mod.rs:492
+#: rustconn/src/dialogs/settings/mod.rs:496
 #: rustconn/src/dialogs/template.rs:756
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:84
 #: rustconn/src/dialogs/wol.rs:65 rustconn/src/dialogs/wol.rs:71
@@ -3091,7 +3091,8 @@ msgstr "SSH, Well-Known"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:627
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:294
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/batch_edit.rs:254
+#: rustconn/src/window/copy_field_actions.rs:294
 #: rustconn/src/window/edit_dialogs.rs:992
 #: rustconn/src/window/network_tools/tftp.rs:124
 #: rustconn/src/window/network_tools/tftp.rs:127
@@ -3223,7 +3224,7 @@ msgstr "არცერთი"
 #: rustconn/src/window/copy_field_actions.rs:241
 #: rustconn/src/window/edit_group.rs:1179
 #: rustconn/src/window/edit_group.rs:1234
-#: rustconn/src/window/remote_script.rs:648
+#: rustconn/src/window/remote_script.rs:649
 msgid "Script"
 msgstr "სკრიპტი"
 
@@ -3279,7 +3280,7 @@ msgstr "ჭდეები"
 #: rustconn/src/dialogs/connection/general_tab.rs:465
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:211
 #: rustconn/src/dialogs/export.rs:288 rustconn/src/dialogs/export.rs:413
-#: rustconn/src/window/batch_edit.rs:110
+#: rustconn/src/window/batch_edit.rs:174
 #: rustconn/src/window/connection_details.rs:169
 msgid "Group"
 msgstr "ჯგუფები"
@@ -3418,12 +3419,12 @@ msgstr "აირჩიეთ კონტექსტი kubeconfig-იდა�
 msgid "No contexts found in the kubeconfig"
 msgstr "kubeconfig-ში კონტექსტები ვერ მოიძებნა"
 
-#: rustconn/src/dialogs/connection/kubernetes.rs:255
+#: rustconn/src/dialogs/connection/kubernetes.rs:256
 msgid "Current context"
 msgstr "მიმდინარე კონტექსტი"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:66
-#: rustconn/src/dialogs/settings/mod.rs:381
+#: rustconn/src/dialogs/settings/mod.rs:385
 msgid "Session Logging"
 msgstr "სესიის ჩაწერა ჟურნალში"
 
@@ -3436,8 +3437,9 @@ msgid "Enable Logging"
 msgstr "ჟურნალის ჩართვა"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:72
-msgid "Record session output to log files"
-msgstr "სესიაში გამოტანილის ფაილებში ჩაწერა"
+msgid "When off, the global setting in Settings → Terminal → Logging applies"
+msgstr ""
+"გამორთვისას მოქმედებს საერთო პარამეტრი: მორგება → ტერმინალი → ჟურნალში ჩაწერა"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:80
 msgid "Log Settings"
@@ -4829,7 +4831,7 @@ msgid "Session"
 msgstr "სესია"
 
 #: rustconn/src/dialogs/connection/ssh.rs:811
-#: rustconn/src/dialogs/template.rs:796
+#: rustconn/src/dialogs/template.rs:796 rustconn/src/window/batch_edit.rs:228
 msgid "Agent Forwarding"
 msgstr "აგენტის გადამისამართება"
 
@@ -4855,6 +4857,7 @@ msgid "Wayland application forwarding via waypipe"
 msgstr "Wayland-ის აპლიკაციის გადამისამართება waypipe-ის გავლით"
 
 #: rustconn/src/dialogs/connection/ssh.rs:839
+#: rustconn/src/window/batch_edit.rs:224
 msgid "X11 Forwarding"
 msgstr "X11 გადამისამართება"
 
@@ -4864,6 +4867,7 @@ msgstr "X11-ის ეკრანის გადამისამართე
 
 #: rustconn/src/dialogs/connection/ssh.rs:845
 #: rustconn/src/dialogs/connection/vnc.rs:269
+#: rustconn/src/window/batch_edit.rs:232
 msgid "Compression"
 msgstr "შეკუმშვა"
 
@@ -5668,7 +5672,7 @@ msgid "Finish"
 msgstr "დასრულება"
 
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:274
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:648
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:649
 msgid "Select SSH Key File"
 msgstr "აირჩიეთ SSH გასაღების ფაილი"
 
@@ -6065,7 +6069,7 @@ msgstr "პორტატული ფაილის პაროლი"
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:281
 #: rustconn/src/session_group_window.rs:604
 #: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:965
-#: rustconn/src/window/remote_script.rs:979
+#: rustconn/src/window/remote_script.rs:980
 msgid "Stop"
 msgstr "შეჩერება"
 
@@ -6256,8 +6260,8 @@ msgstr "შემოწმებების გაშვება ვერ მ
 
 #: rustconn/src/dialogs/diagnostics.rs:365
 #: rustconn/src/dialogs/diagnostics_text.rs:43
-#: rustconn/src/window/remote_script.rs:595
-#: rustconn/src/window/remote_script.rs:1576
+#: rustconn/src/window/remote_script.rs:596
+#: rustconn/src/window/remote_script.rs:1577
 msgid "Cancelled"
 msgstr "გაუქმდა"
 
@@ -7273,10 +7277,10 @@ msgstr "ხატულის არჩევა"
 #: rustconn/src/dialogs/icon_picker.rs:293 rustconn/src/dialogs/script.rs:210
 #: rustconn/src/dialogs/script.rs:211 rustconn/src/dialogs/shortcuts.rs:208
 #: rustconn/src/sidebar_ui.rs:1564 rustconn/src/split_view/bridge.rs:2481
-#: rustconn/src/window/remote_script.rs:490
 #: rustconn/src/window/remote_script.rs:491
-#: rustconn/src/window/remote_script.rs:707
+#: rustconn/src/window/remote_script.rs:492
 #: rustconn/src/window/remote_script.rs:708
+#: rustconn/src/window/remote_script.rs:709
 msgid "Search"
 msgstr "ძებნა"
 
@@ -9088,7 +9092,7 @@ msgstr "ეს სამუდამოდ წაშლის ჩანაწე
 #: rustconn/src/dialogs/script.rs:846
 #: rustconn/src/dialogs/template_manager.rs:114
 #: rustconn/src/dialogs/template_manager.rs:192
-#: rustconn/src/dialogs/tunnel.rs:738 rustconn/src/dialogs/workspace.rs:119
+#: rustconn/src/dialogs/tunnel.rs:739 rustconn/src/dialogs/workspace.rs:119
 #: rustconn/src/dialogs/workspace.rs:304
 #: rustconn/src/sidebar/saved_searches.rs:265 rustconn/src/sidebar_ui.rs:619
 #: rustconn/src/sidebar_ui.rs:713 rustconn/src/smart_folder_ui.rs:416
@@ -9190,8 +9194,8 @@ msgid "Select or create a script."
 msgstr "აირჩიეთ ან შექმენით სკრიპტი."
 
 #: rustconn/src/dialogs/script.rs:272 rustconn/src/embedded_rdp/mod.rs:1314
-#: rustconn/src/window/remote_script.rs:975
-#: rustconn/src/window/remote_script.rs:1422
+#: rustconn/src/window/remote_script.rs:976
+#: rustconn/src/window/remote_script.rs:1423
 #: rustconn/src/window/snippets.rs:114
 msgid "Run"
 msgstr "გაშვება"
@@ -9576,19 +9580,19 @@ msgstr "შემოტანა · სინქრონიზებული�
 msgid "Sync error"
 msgstr "სინქრონიზაციის შეცდომა"
 
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:180
+#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:182
 msgid "Available for import"
 msgstr "ხელმისაწვდომია შემოსატანად"
 
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:187
+#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:189
 msgid "Import this file as a new group"
 msgstr "ამ ფაილის შემოტანა ახალი ჯგუფის სახით"
 
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:188
+#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:190
 msgid "Import sync file"
 msgstr "სინქრონიზაციის ფაილის შემოტანა"
 
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:230
+#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:232
 msgid ""
 "The Flatpak sandbox cannot directly access this directory. File monitoring "
 "will not work through the document portal.\n"
@@ -9611,40 +9615,40 @@ msgstr ""
 "ფაილურ სისტემაში რეალურ მდებარეობას. შემდეგ გადატვირთეთ RustConn და ხელახლა "
 "დააყენეთ სინქრონიზაციის დირექტორია."
 
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:235
+#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:237
 msgid "Flatpak: filesystem access required"
 msgstr "Flatpak: აუცილებელია წვდომა ფაილურ სისტემაზე"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:47
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:49
 msgid "Keybindings"
 msgstr "კლავიატურის მალსახმობები"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:103
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:105
 msgid "Record"
 msgstr "ჩაწერა"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:105
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:107
 msgid "Press a key combination to set a new shortcut"
 msgstr "დააჭირეთ ღილაკების კომბინაციას ახალი მალსახმობის დასაყენებლად"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:112
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:114
 msgid "Reset to default"
 msgstr "ნაგულისხმევ მნიშვნელობაზე დაბრუნება"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:116
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:118
 msgid "Reset keybinding to default"
 msgstr "ღილაკების მიბმის ნაგულისხმევზე ჩამოყრა"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:157
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:159
 #: rustconn/src/window/ui.rs:421
 msgid "Keyboard Passthrough"
 msgstr "გამჭოლი კლავიატურა"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:160
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:165
 msgid "Keep Quit and Fullscreen shortcuts in passthrough"
 msgstr "გასვლისა და სრული ეკრანის მალსახმობების დატოვება გამჭოლ კლავიატურაში"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:162
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:167
 msgid ""
 "When off, the Quit and Fullscreen shortcuts go to the session like every "
 "other shortcut"
@@ -9652,35 +9656,35 @@ msgstr ""
 "გამორთვისას გასვლისა და სრული ეკრანის მალსახმობები სესიას გადაეცემა, ისევე "
 "როგორც ყველა სხვა მალსახმობი"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:179
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:184
 msgid "Reset All to Defaults"
 msgstr "ყველას ჩამოყრა ნაგულისხმევზე"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:196
 msgid "Reset all shortcuts?"
 msgstr "გნებავთ ყველა მალსახმობის ჩამოყრა?"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:193
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:198
 msgid "All keyboard shortcuts will be restored to their defaults."
 msgstr "ყველა კლავიატურის მალსახმობი ნაგულისხმევ მნიშვნელობაზე აღდგება."
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:197
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:202
 msgid "Reset All"
 msgstr "ყველა საწყისი მნიშვნელობის დაბრუნება"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:254
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:259
 msgid "Set Shortcut"
 msgstr "მალსახმობის დაყენება"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:263
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:268
 msgid "Press the new shortcut"
 msgstr "დააჭირეთ ახალ მალსახმობს"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:264
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:269
 msgid "Press Backspace to reset, or Escape to cancel"
 msgstr "Backspace ჩამოსაყრელად, Escape გასაუქმებლად"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:327
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:332
 msgid "Conflicts with: {}"
 msgstr "კონფლიქტშია: {}"
 
@@ -9725,40 +9729,40 @@ msgstr "დროის შტამპები"
 msgid "Prepend [HH:MM:SS] to each line in session logs"
 msgstr "[HH:MM:SS]-ის თავში მიწერა სესიის ჟურნალის თითოეული ხაზისთვის"
 
-#: rustconn/src/dialogs/settings/mod.rs:382
+#: rustconn/src/dialogs/settings/mod.rs:386
 msgid "Configure session log persistence and content"
 msgstr "მოირგეთ სესიის ჟურნალის მდგრადობა და შემცველობა"
 
-#: rustconn/src/dialogs/settings/mod.rs:389
+#: rustconn/src/dialogs/settings/mod.rs:393
 msgid "Directory"
 msgstr "საქაღალდე"
 
-#: rustconn/src/dialogs/settings/mod.rs:395
+#: rustconn/src/dialogs/settings/mod.rs:399
 msgid "Retention"
 msgstr "შენარჩუნება"
 
-#: rustconn/src/dialogs/settings/mod.rs:396
+#: rustconn/src/dialogs/settings/mod.rs:400
 msgid "Days to keep logs"
 msgstr "დღეების რაოდენობა ჟურნალის შესანარჩუნებლად"
 
-#: rustconn/src/dialogs/settings/mod.rs:414
+#: rustconn/src/dialogs/settings/mod.rs:418
 msgid "Diagnostics"
 msgstr "დიაგნოსტიკა"
 
-#: rustconn/src/dialogs/settings/mod.rs:419
+#: rustconn/src/dialogs/settings/mod.rs:423
 msgid "Shows a command that enables debug logging after a restart"
 msgstr ""
 "აჩვენებს ბრძანებას, რომელიც გადატვირთვის შემდეგ ჩართავს გამართვის ჟურნალს"
 
-#: rustconn/src/dialogs/settings/mod.rs:434
+#: rustconn/src/dialogs/settings/mod.rs:438
 msgid "Global regex-based text highlighting rules"
 msgstr "გლობალური რეგგამოსზე ბაზირებული ტექსტის გამოკვეთის წესები"
 
-#: rustconn/src/dialogs/settings/mod.rs:448
+#: rustconn/src/dialogs/settings/mod.rs:452
 msgid "Highlight ERROR, WARNING, CRITICAL and FATAL"
 msgstr "ERROR, WARNING, CRITICAL და FATAL-ის გამოკვეთა"
 
-#: rustconn/src/dialogs/settings/mod.rs:450
+#: rustconn/src/dialogs/settings/mod.rs:454
 msgid ""
 "Built-in rules that colour common log levels. Turn off to use only your own "
 "rules."
@@ -9766,74 +9770,74 @@ msgstr ""
 "ჩაშენებული წესები, რომლებიც ჟურნალის გავრცელებულ დონეებს აფერადებს. "
 "გამორთეთ, რომ მხოლოდ თქვენი წესები გამოიყენოთ."
 
-#: rustconn/src/dialogs/settings/mod.rs:522
+#: rustconn/src/dialogs/settings/mod.rs:526
 msgid "Backup & Restore"
 msgstr "მარქაფი და აღდგენა"
 
-#: rustconn/src/dialogs/settings/mod.rs:523
+#: rustconn/src/dialogs/settings/mod.rs:527
 msgid "Export or import all settings as a ZIP archive"
 msgstr "ყველა პარამეტრის გატანა, ან შემოტანა ZIP არქივის სახით"
 
-#: rustconn/src/dialogs/settings/mod.rs:527
+#: rustconn/src/dialogs/settings/mod.rs:531
 msgid "Backup Settings…"
 msgstr "მარქაფის მორგება…"
 
-#: rustconn/src/dialogs/settings/mod.rs:528
+#: rustconn/src/dialogs/settings/mod.rs:532
 msgid "Save all configuration files to a ZIP archive"
 msgstr "ყველა კონფიგურაციის ფაილის შენახვა ZIP არქივში"
 
-#: rustconn/src/dialogs/settings/mod.rs:531
+#: rustconn/src/dialogs/settings/mod.rs:535
 msgid "Restore Settings…"
 msgstr "პარამეტრების აღდგენა…"
 
-#: rustconn/src/dialogs/settings/mod.rs:533
+#: rustconn/src/dialogs/settings/mod.rs:537
 msgid "Load configuration from a ZIP archive (restart required)"
 msgstr "კონფიგურაციის ჩატვირთვა ZIP არქივიდან (საჭიროა გადატვირთვა)"
 
-#: rustconn/src/dialogs/settings/mod.rs:561
+#: rustconn/src/dialogs/settings/mod.rs:565
 msgid "Save Backup"
 msgstr "მარქაფის შენახვა"
 
-#: rustconn/src/dialogs/settings/mod.rs:566
-#: rustconn/src/dialogs/settings/mod.rs:630
+#: rustconn/src/dialogs/settings/mod.rs:570
+#: rustconn/src/dialogs/settings/mod.rs:634
 msgid "ZIP archives"
 msgstr "Zip არქივები"
 
-#: rustconn/src/dialogs/settings/mod.rs:579
+#: rustconn/src/dialogs/settings/mod.rs:583
 msgid "Backup saved ({} files)"
 msgstr "მარქაფი შენახულია ({} ფაილი)"
 
-#: rustconn/src/dialogs/settings/mod.rs:592
-#: rustconn/src/dialogs/settings/mod.rs:601
+#: rustconn/src/dialogs/settings/mod.rs:596
+#: rustconn/src/dialogs/settings/mod.rs:605
 msgid "Backup failed"
 msgstr "მარქაფის შეცდომა"
 
-#: rustconn/src/dialogs/settings/mod.rs:603
-#: rustconn/src/dialogs/settings/mod.rs:749
+#: rustconn/src/dialogs/settings/mod.rs:607
+#: rustconn/src/dialogs/settings/mod.rs:753
 msgid "Cannot access the configuration directory: {}"
 msgstr "კონფიგურაციის საქაღალდესთან წვდომა შეუძლებელია: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:626
+#: rustconn/src/dialogs/settings/mod.rs:630
 msgid "Open Backup"
 msgstr "მარქაფის გასნა"
 
-#: rustconn/src/dialogs/settings/mod.rs:644
+#: rustconn/src/dialogs/settings/mod.rs:648
 msgid "Restore Settings?"
 msgstr "აღდგეს პარამეტრები?"
 
-#: rustconn/src/dialogs/settings/mod.rs:646
+#: rustconn/src/dialogs/settings/mod.rs:650
 msgid ""
 "This will overwrite current settings. A restart is required to apply changes."
 msgstr ""
 "ეს გადაწერს მიმდინარე პარამეტრებს. ცვლილებების გამოსაყენებლად საჭიროა "
 "გადატვირთვა."
 
-#: rustconn/src/dialogs/settings/mod.rs:650 rustconn/src/sidebar_ui.rs:749
+#: rustconn/src/dialogs/settings/mod.rs:654 rustconn/src/sidebar_ui.rs:749
 #: rustconn/src/window/session_restore.rs:226
 msgid "Restore"
 msgstr "აღდგენა"
 
-#: rustconn/src/dialogs/settings/mod.rs:686
+#: rustconn/src/dialogs/settings/mod.rs:690
 msgid ""
 "The files were restored, but the settings could not be reloaded. Restart "
 "RustConn to apply them."
@@ -9841,7 +9845,7 @@ msgstr ""
 "ფაილები აღდგენილია, მაგრამ პარამეტრების თავიდან ჩატვირთვა ვერ მოხერხდა. მათი "
 "გამოსაყენებლად გადატვირთეთ RustConn."
 
-#: rustconn/src/dialogs/settings/mod.rs:703
+#: rustconn/src/dialogs/settings/mod.rs:707
 msgid ""
 "Restored {} files. They are encrypted: restart RustConn and enter the App "
 "Lock password that was set when the backup was made."
@@ -9849,42 +9853,42 @@ msgstr ""
 "აღდგენილია {} ფაილი. ისინი დაშიფრულია: გადატვირთეთ RustConn და შეიყვანეთ "
 "აპის ბლოკირების პაროლი, რომელიც სარეზერვო ასლის შექმნისას მოქმედებდა."
 
-#: rustconn/src/dialogs/settings/mod.rs:708
+#: rustconn/src/dialogs/settings/mod.rs:712
 msgid "Restored {} files. Restart RustConn to apply the restored settings."
 msgstr ""
 "აღდგენილია {} ფაილი. აღდგენილი პარამეტრების ძალაში შესასვლელად გადატვირთეთ "
 "RustConn."
 
-#: rustconn/src/dialogs/settings/mod.rs:713
+#: rustconn/src/dialogs/settings/mod.rs:717
 msgid "Settings Restored"
 msgstr "პარამეტრები აღდგენილია"
 
-#: rustconn/src/dialogs/settings/mod.rs:716
+#: rustconn/src/dialogs/settings/mod.rs:720
 msgid "Restart Later"
 msgstr "მოგვიანებით გადატვირთვა"
 
-#: rustconn/src/dialogs/settings/mod.rs:717
+#: rustconn/src/dialogs/settings/mod.rs:721
 msgid "Quit Now"
 msgstr "გასვლა ახლავე"
 
-#: rustconn/src/dialogs/settings/mod.rs:738
-#: rustconn/src/dialogs/settings/mod.rs:747
+#: rustconn/src/dialogs/settings/mod.rs:742
+#: rustconn/src/dialogs/settings/mod.rs:751
 msgid "Restore failed"
 msgstr "აღდგენის შეცდომა"
 
-#: rustconn/src/dialogs/settings/mod.rs:1015
+#: rustconn/src/dialogs/settings/mod.rs:1019
 msgid "No Overrides to Reset"
 msgstr "ჩამოსაყრელი გადაფარვები არ არის"
 
-#: rustconn/src/dialogs/settings/mod.rs:1016
+#: rustconn/src/dialogs/settings/mod.rs:1020
 msgid "Every connection already follows the global monitoring switch."
 msgstr "ყველა კავშირი უკვე მიჰყვება გლობალურ მონიტორინგის გადამრთველს."
 
-#: rustconn/src/dialogs/settings/mod.rs:1023
+#: rustconn/src/dialogs/settings/mod.rs:1027
 msgid "Reset Per-Connection Overrides?"
 msgstr "ჩამოიყაროს კავშირზე მორგებული გადაფარვები?"
 
-#: rustconn/src/dialogs/settings/mod.rs:1025
+#: rustconn/src/dialogs/settings/mod.rs:1029
 msgid ""
 "Connections that switch monitoring on or off themselves: {}. After the reset "
 "they follow the global switch. Polling intervals set per connection are kept."
@@ -9893,15 +9897,15 @@ msgstr ""
 "ისინი მიჰყვებიან გლობალურ გადამრთველს. კავშირზე მორგებული გამოკითხვის "
 "ინტერვალები შენარჩუნდება."
 
-#: rustconn/src/dialogs/settings/mod.rs:1048
+#: rustconn/src/dialogs/settings/mod.rs:1052
 msgid "Connections reset to the global monitoring setting: {}"
 msgstr "გლობალურ მონიტორინგის პარამეტრზე ჩამოყრილი კავშირები: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1056
+#: rustconn/src/dialogs/settings/mod.rs:1060
 msgid "Could Not Reset Overrides"
 msgstr "გადაფარვების ჩამოყრა ვერ მოხერხდა"
 
-#: rustconn/src/dialogs/settings/mod.rs:1058
+#: rustconn/src/dialogs/settings/mod.rs:1062
 msgid ""
 "The connections could not be saved. Check that the configuration folder is "
 "writable."
@@ -9909,23 +9913,23 @@ msgstr ""
 "კავშირების შენახვა ვერ მოხერხდა. შეამოწმეთ, რომ კონფიგურაციის საქაღალდეში "
 "ჩაწერა შესაძლებელია."
 
-#: rustconn/src/dialogs/settings/mod.rs:1112
+#: rustconn/src/dialogs/settings/mod.rs:1116
 msgid "There is no portable file at {}. Create it first, or correct the path."
 msgstr "{} არ არის პორტატული ფაილი. ჯერ შექმენით იგი, ან შეასწორეთ გზა."
 
-#: rustconn/src/dialogs/settings/mod.rs:1167
+#: rustconn/src/dialogs/settings/mod.rs:1171
 msgid "Passphrase changed. Passwords encrypted again: {}"
 msgstr "პაროლი შეიცვალა. პაროლები ისევ დაშიფრულია: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1338
+#: rustconn/src/dialogs/settings/mod.rs:1342
 msgid "Failed to start"
 msgstr "გაშვების შეცდომა"
 
-#: rustconn/src/dialogs/settings/mod.rs:1884
+#: rustconn/src/dialogs/settings/mod.rs:1888
 msgid "Passphrase was not saved"
 msgstr "საიდუმლო ფრაზა არ შეინახა"
 
-#: rustconn/src/dialogs/settings/mod.rs:1886
+#: rustconn/src/dialogs/settings/mod.rs:1890
 msgid ""
 "The passphrase for the portable file was not confirmed, so it was not saved. "
 "Everything else you changed was. Open Secrets again and type the passphrase "
@@ -9935,11 +9939,11 @@ msgstr ""
 "ცვლილებები შეინახა. ხელახლა გახსენით საიდუმლოები და შეიყვანეთ საიდუმლო ფრაზა "
 "ორივე ველში."
 
-#: rustconn/src/dialogs/settings/mod.rs:2169
+#: rustconn/src/dialogs/settings/mod.rs:2173
 msgid "Untitled rule"
 msgstr "უსახელო წესი"
 
-#: rustconn/src/dialogs/settings/mod.rs:2249
+#: rustconn/src/dialogs/settings/mod.rs:2253
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
 "below."
@@ -10983,7 +10987,7 @@ msgid "Key Files (*.keyx, *.key)"
 msgstr "გასაღების ფაილები (*.keyx, *.key)"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3210
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:661
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:662
 msgid "All Files"
 msgstr "ყველა ფაილი"
 
@@ -11122,7 +11126,7 @@ msgid "Keys currently loaded in the SSH agent"
 msgstr "SSH აგენტში ამჟამად ჩატვირთული გასაღებები"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:196
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:525
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:526
 msgid "Add Key"
 msgstr "გასაღების დამატება"
 
@@ -11147,7 +11151,7 @@ msgid "Not available"
 msgstr "ხელმისაწვდომი არაა"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:296
-#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1839
+#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1840
 msgid "Running"
 msgstr "გაშვებულია"
 
@@ -11181,60 +11185,60 @@ msgstr "SSH-ის გასაღებები აღმოჩენილი
 msgid "Generate keys with ssh-keygen"
 msgstr "გასაღებების გენერაცია ssh-keygen-ით"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:408
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:409
 msgid "Load this key"
 msgstr "ამ გასაღების ჩატვირთვა"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:411
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:412
 msgid "Load SSH key into agent"
 msgstr "SSH გასაღებების შეტვირთვა აგენტში"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:441
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:442
 msgid "Failed to scan ~/.ssh/ directory"
 msgstr "საქაღალდის ~/.ssh/ სკანირება ჩავარად"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:483
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:484
 msgid "Add Key: {}"
 msgstr "გასაღების დამატება: {}"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:512
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:513
 msgid "Enter passphrase (leave empty if key has no passphrase)"
 msgstr ""
 "შეიყვანეთ საკვანძო ფრაზა (დატოვეთ ცარიელი, თუ გასაღებს საკვანძო ფრაზა არ "
 "აქვს)"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:519
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:520
 msgid "Passphrase (optional)"
 msgstr "საკვანძო ფრაზა (არასავალდებულო)"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:596
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:597
 msgid "Could Not Add Key"
 msgstr "გასაღების დამატება ვერ მოხერხდა"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:597
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:598
 msgid "The key could not be added: {}"
 msgstr "გასაღების დამატება ვერ მოხერხდა: {}"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:656
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:657
 msgid "SSH Keys"
 msgstr "SSH გასაღებები"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:730
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:731
 msgid "Cannot Use That File"
 msgstr "ამ ფაილს ვერ გამოვიყენებ"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:732
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:733
 msgid ""
 "That location has no local file path. Copy the key to a local folder first."
 msgstr ""
 "ამ მდებარეობას ლოკალური ფაილის ბილიკი არ აქვს. ჯერ დააკოპირეთ გასაღები "
 "ლოკალურ საქაღალდეში."
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:762
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:763
 msgid "Could Not Open the File Chooser"
 msgstr "ფაილების ამრჩევი ვერ გაიხსნა"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:764
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:765
 msgid ""
 "{}\n"
 "\n"
@@ -11247,26 +11251,26 @@ msgstr ""
 "გასაღების ფაილები“ და მათი დამატება შესაძლებელია აქედან, ფაილების ამრჩევის "
 "გარეშე."
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:795
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:796
 msgid "Remove from agent"
 msgstr "აგენტიდან წაშლა"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:799
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:800
 msgid "Remove key from SSH agent"
 msgstr "გასაღების წაშლა SSH აგენტიდან"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:821
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:867
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:822
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:868
 msgid "Could Not Remove the Key"
 msgstr "გასაღების წაშლა ვერ მოხერხდა"
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:822
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:823
 msgid ""
 "Could not find the key file for this entry, so it was not removed from the "
 "agent."
 msgstr "ამ ჩანაწერის გასაღების ფაილი ვერ ვიპოვე, ამიტომ აგენტიდან არ წაშლილა."
 
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:868
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:869
 msgid "ssh-add could not remove the key: {}"
 msgstr "ssh-add-მა გასაღები ვერ წაშალა: {}"
 
@@ -11637,7 +11641,7 @@ msgstr "ენა"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:241
 #: rustconn/src/dialogs/settings/ui_tab.rs:257
-#: rustconn/src/dialogs/settings/ui_tab.rs:687
+#: rustconn/src/dialogs/settings/ui_tab.rs:685
 msgid "Restart required to apply"
 msgstr "გადასატარებლად საჭიროა გადატვირთვა"
 
@@ -11767,11 +11771,11 @@ msgstr "დაიმახსოვრე კლავიატურის გ�
 msgid "Restore the passthrough state (Ctrl+Shift+Backspace) on the next start"
 msgstr "აღადგინეთ გავლის მდგომარეობა (Ctrl+Shift+Backspace) მომდევნო დაწყებაზე"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:434
+#: rustconn/src/dialogs/settings/ui_tab.rs:433
 msgid "Auto-capture shortcuts in remote desktop"
 msgstr "მალსახმობების ავტომატური ჩაჭერა დისტანციურ სამუშაო მაგიდაზე"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:436
+#: rustconn/src/dialogs/settings/ui_tab.rs:435
 msgid ""
 "Forward Alt+Tab, Super and other desktop shortcuts to Windows RDP and VNC "
 "sessions while focused"
@@ -11779,23 +11783,23 @@ msgstr ""
 "Alt+Tab, Super და სამუშაო მაგიდის სხვა მალსახმობების გადაგზავნა Windows RDP "
 "და VNC სესიებში, როცა ისინი ფოკუსშია"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:445
+#: rustconn/src/dialogs/settings/ui_tab.rs:443
 msgid "Window"
 msgstr "ფანჯარა"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:449
+#: rustconn/src/dialogs/settings/ui_tab.rs:447
 msgid "Remember size"
 msgstr "ზომის დამახსოვრება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:450
+#: rustconn/src/dialogs/settings/ui_tab.rs:448
 msgid "Restore window geometry on startup"
 msgstr "ფანჯრის გეომეტრიის აღდგენა გაშვებისას"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:458
+#: rustconn/src/dialogs/settings/ui_tab.rs:456
 msgid "Tab Title"
 msgstr "ჩანართის სათაური"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:460
+#: rustconn/src/dialogs/settings/ui_tab.rs:458
 msgid ""
 "How tabs name a connection. The window title follows the tab, and the tab "
 "tooltip always shows the full folder path"
@@ -11803,23 +11807,23 @@ msgstr ""
 "როგორ ასახელებენ ჩანართები კავშირს. ფანჯრის სათაური ჩანართს მიჰყვება, "
 "ჩანართის მინიშნება კი ყოველთვის საქაღალდეების სრულ ბილიკს აჩვენებს"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:464
+#: rustconn/src/dialogs/settings/ui_tab.rs:462
 msgid "Parent folder / Connection name"
 msgstr "მშობელი საქაღალდე / კავშირის სახელი"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:465
+#: rustconn/src/dialogs/settings/ui_tab.rs:463
 msgid "Full folder path / Connection name"
 msgstr "საქაღალდეების სრული ბილიკი / კავშირის სახელი"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:466
+#: rustconn/src/dialogs/settings/ui_tab.rs:464
 msgid "Connection name / Host name"
 msgstr "კავშირის სახელი / ჰოსტის სახელი"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:475
+#: rustconn/src/dialogs/settings/ui_tab.rs:473
 msgid "Show connection in window title"
 msgstr "კავშირის ჩვენება ფანჯრის სათაურში"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:477
+#: rustconn/src/dialogs/settings/ui_tab.rs:475
 msgid ""
 "Append the active connection name to the window title, so time-tracking "
 "tools can identify it"
@@ -11827,36 +11831,36 @@ msgstr ""
 "დაამატეთ აქტიური კავშირის სახელი ფანჯრის სათაურს, რათა დროის თვალთვალის "
 "ხელსაწყოებმა შეძლონ მისი ამოცნობა"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:483
+#: rustconn/src/dialogs/settings/ui_tab.rs:481
 msgid "Show hierarchy path in header"
 msgstr "იერარქიის ბილიკის ჩვენება სათაურში"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:485
+#: rustconn/src/dialogs/settings/ui_tab.rs:483
 msgid ""
 "Show the groups that contain the active connection below the window title"
 msgstr "აქტიური კავშირის შემცველი ჯგუფების ჩვენება ფანჯრის სათაურის ქვემოთ"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:490
+#: rustconn/src/dialogs/settings/ui_tab.rs:488
 msgid "Show Quick Connect button in header"
 msgstr "სწრაფი დაკავშირების ღილაკის ჩვენება სათაურში"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:491
+#: rustconn/src/dialogs/settings/ui_tab.rs:489
 msgid "Add a Quick Connect button after the sidebar button"
 msgstr "სწრაფი დაკავშირების ღილაკის დამატება გვერდითი პანელის ღილაკის შემდეგ"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:495
+#: rustconn/src/dialogs/settings/ui_tab.rs:493
 msgid "Show Search Connections button in header"
 msgstr "კავშირების ძებნის ღილაკის ჩვენება სათაურში"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:497
+#: rustconn/src/dialogs/settings/ui_tab.rs:495
 msgid "Search saved and recent connections without showing the sidebar"
 msgstr "შენახული და ბოლო კავშირების ძებნა გვერდითი პანელის ჩვენების გარეშე"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:507
+#: rustconn/src/dialogs/settings/ui_tab.rs:505
 msgid "Show connection name in split panes"
 msgstr "კავშირის სახელის ჩვენება გაყოფილ პანელებში"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:509
+#: rustconn/src/dialogs/settings/ui_tab.rs:507
 msgid ""
 "Display a compact header with the connection name at the top of each split-"
 "view pane"
@@ -11864,11 +11868,11 @@ msgstr ""
 "აჩვენეთ კომპაქტური სათაური კავშირის სახელით თითოეული გაყოფილი ხედის პანელის "
 "ზედა ნაწილში"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:520
+#: rustconn/src/dialogs/settings/ui_tab.rs:518
 msgid "Hide hover controls in split panes"
 msgstr "გაყოფილ პანელებში დატრიალების კონტროლების დამალვა"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:522
+#: rustconn/src/dialogs/settings/ui_tab.rs:520
 msgid ""
 "Hide the reveal arrow with the close/detach/reconnect buttons at the middle "
 "of the right edge of every split-view pane (all protocols). Close and detach "
@@ -11879,11 +11883,11 @@ msgstr ""
 "დახურვა და მოხსნა ხელმისაწვდომი რჩება პანელის მენიუდან (Shift+F10) და "
 "გვერდითი პანელიდან"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:532
+#: rustconn/src/dialogs/settings/ui_tab.rs:530
 msgid "Show directional tab-close items"
 msgstr "ჩანართების მიმართულებით დახურვის ელემენტების ჩვენება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:534
+#: rustconn/src/dialogs/settings/ui_tab.rs:532
 msgid ""
 "Add \"Close to the Left\" and \"Close to the Right\" to the tab menu's close "
 "options"
@@ -11891,11 +11895,11 @@ msgstr ""
 "„მარცხნივ მყოფების დახურვა“ და „მარჯვნივ მყოფების დახურვა“ ჩანართის მენიუს "
 "დახურვის პარამეტრებში დამატება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:543
+#: rustconn/src/dialogs/settings/ui_tab.rs:541
 msgid "Confirm before closing a connected tab"
 msgstr "დაადასტურეთ დაკავშირებული ჩანართის დახურვამდე"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:545
+#: rustconn/src/dialogs/settings/ui_tab.rs:543
 msgid ""
 "Ask first when closing a tab with a live session, or a local shell that is "
 "running a command. Connecting and disconnected tabs and idle local shells "
@@ -11905,15 +11909,15 @@ msgstr ""
 "ბრძანებას ასრულებს. დაკავშირების პროცესში მყოფი და გათიშული ჩანართები და "
 "უქმი ლოკალური გარსები შეკითხვის გარეშე იხურება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:555
+#: rustconn/src/dialogs/settings/ui_tab.rs:553
 msgid "Behavior when opening a connection from the sidebar"
 msgstr "ქცევა კავშირის გვერდითი პანელიდან გახნისას"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:561
+#: rustconn/src/dialogs/settings/ui_tab.rs:559
 msgid "Open a new session on every double-click"
 msgstr "ახალი სესიის გახსნა ყოველი ორმაგი წკაპისას"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:563
+#: rustconn/src/dialogs/settings/ui_tab.rs:561
 msgid ""
 "Double-clicking a connection always starts another session instead of "
 "focusing the one already open"
@@ -11921,11 +11925,11 @@ msgstr ""
 "კავშირზე ორჯერ დაწკაპუნებით ყოველთვის იწყება სხვა სესიის ნაცვლად უკვე "
 "გახსნილის ფოკუსირება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:572
+#: rustconn/src/dialogs/settings/ui_tab.rs:570
 msgid "Auto-hide the sidebar on connect"
 msgstr "გვერდითი პანელის ავტომატური დამალვა დაკავშირებისას"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:574
+#: rustconn/src/dialogs/settings/ui_tab.rs:572
 msgid ""
 "Hide the connection list when a session opens, to free space. It returns "
 "when you show it again or when the last session closes"
@@ -11933,11 +11937,11 @@ msgstr ""
 "მალავს კავშირების სიას სესიის გახსნისას ადგილის გასათავისუფლებლად. ის "
 "ბრუნდება, როცა მას ხელახლა აჩვენებთ ან როცა ბოლო სესია იხურება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:581
+#: rustconn/src/dialogs/settings/ui_tab.rs:579
 msgid "Open tunnelled browser in the embedded browser"
 msgstr "Open tunnelled browser in the embedded browser"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:583
+#: rustconn/src/dialogs/settings/ui_tab.rs:581
 msgid ""
 "‘Open Browser via Tunnel’ uses the in-app browser; turn off to launch an "
 "external Chromium browser in incognito mode instead"
@@ -11945,31 +11949,31 @@ msgstr ""
 "‘Open Browser via Tunnel’ uses the in-app browser; turn off to launch an "
 "external Chromium browser in incognito mode instead"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:592
+#: rustconn/src/dialogs/settings/ui_tab.rs:590
 msgid "Tunnelled browser start page"
 msgstr "გვირაბული ბრაუზერის საწყისი გვერდი"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:599
+#: rustconn/src/dialogs/settings/ui_tab.rs:597
 msgid "Google"
 msgstr "Google"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:600
+#: rustconn/src/dialogs/settings/ui_tab.rs:598
 msgid "DuckDuckGo"
 msgstr "DuckDuckGo"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:601
+#: rustconn/src/dialogs/settings/ui_tab.rs:599
 msgid "ifconfig.me (show exit IP)"
 msgstr "ifconfig.me (გამომავალი IP-ის ჩვენება)"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:609
+#: rustconn/src/dialogs/settings/ui_tab.rs:607
 msgid "Fill in a common start page, or Custom to type your own"
 msgstr "შეავსე გავრცელებული საწყისი გვერდი, ან Custom საკუთარისთვის"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:630
+#: rustconn/src/dialogs/settings/ui_tab.rs:628
 msgid "External browser command (tunnelled)"
 msgstr "გარე ბრაუზერის ბრძანება (გვირაბით)"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:634
+#: rustconn/src/dialogs/settings/ui_tab.rs:632
 msgid ""
 "Command or path to a Chromium-based browser for the external tunnelled "
 "browser (e.g. chromium, brave-browser). Leave empty to auto-detect."
@@ -11978,76 +11982,76 @@ msgstr ""
 "ბრაუზერისთვის (მაგ. chromium, brave-browser). დატოვე ცარიელი ავტომატური "
 "ამოცნობისთვის."
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:649
+#: rustconn/src/dialogs/settings/ui_tab.rs:647
 msgid "Startup"
 msgstr "გაშვება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:650
+#: rustconn/src/dialogs/settings/ui_tab.rs:648
 msgid "Action to perform when the application starts"
 msgstr "ქმედება, რომელიც შესრულდება, როცა აპლიკაცია გაეშვება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:655
+#: rustconn/src/dialogs/settings/ui_tab.rs:653
 msgid "On startup"
 msgstr "გაშვებისას"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:656
+#: rustconn/src/dialogs/settings/ui_tab.rs:654
 msgid "Open session automatically"
 msgstr "სესიის ავტომატური გახსნა"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:658
-#: rustconn/src/dialogs/settings/ui_tab.rs:996
+#: rustconn/src/dialogs/settings/ui_tab.rs:656
+#: rustconn/src/dialogs/settings/ui_tab.rs:994
 msgid "Do Nothing"
 msgstr "არაფრის გაკეთება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:671
+#: rustconn/src/dialogs/settings/ui_tab.rs:669
 msgid "Show Welcome tab"
 msgstr "მისალმების ჩანართის ჩვენება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:672
+#: rustconn/src/dialogs/settings/ui_tab.rs:670
 msgid "Display Welcome tab when no session opens at startup"
 msgstr "მისალმების ჩანართის ჩვენება, როცა გაშვებისას სესია არ გაიხსნება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:680
+#: rustconn/src/dialogs/settings/ui_tab.rs:678
 msgid "Requires desktop environment with tray support"
 msgstr "სჭირდება სამუშაო გარემო სისტემური საათის მხარდაჭერის"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:686
+#: rustconn/src/dialogs/settings/ui_tab.rs:684
 msgid "System Tray"
 msgstr "სისტემს კუთხე"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:693
+#: rustconn/src/dialogs/settings/ui_tab.rs:691
 msgid "Minimize to tray"
 msgstr "სისტემურ საათთან ჩაკეცვა"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:694
+#: rustconn/src/dialogs/settings/ui_tab.rs:692
 msgid "Hide window instead of closing"
 msgstr "ფანჯრის დამალვა მისი დახურვის მაგიერ"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:711
+#: rustconn/src/dialogs/settings/ui_tab.rs:709
 msgid "Session Restore"
 msgstr "სესიის აღდგენა"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:712
+#: rustconn/src/dialogs/settings/ui_tab.rs:710
 msgid "Restore previous connections on startup"
 msgstr "წინა კავშირების აღდგენა გაშვებისას"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:718
+#: rustconn/src/dialogs/settings/ui_tab.rs:716
 msgid "Reconnect to previous sessions on startup"
 msgstr "გაშვებისას წინა სესიებთან დაკავშირება"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:723
+#: rustconn/src/dialogs/settings/ui_tab.rs:721
 msgid "Ask first"
 msgstr "ჯერ კითხვა"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:724
+#: rustconn/src/dialogs/settings/ui_tab.rs:722
 msgid "Prompt before restoring sessions"
 msgstr "კითხვა სესიების აღდგენამდე"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:729
+#: rustconn/src/dialogs/settings/ui_tab.rs:727
 msgid "Max age"
 msgstr "მაქს. ასაკი"
 
-#: rustconn/src/dialogs/settings/ui_tab.rs:730
+#: rustconn/src/dialogs/settings/ui_tab.rs:728
 msgid "Hours before sessions expire"
 msgstr "საათი, სანამ სესიები ამოიწურება"
 
@@ -12101,7 +12105,7 @@ msgstr "ჯგუფის აკეცვა ან მშობელ ჯგ�
 #: rustconn/src/embedded_session_toolbar.rs:1253
 #: rustconn/src/embedded_session_toolbar.rs:1267
 #: rustconn/src/embedded_session_toolbar.rs:1277
-#: rustconn/src/terminal/config.rs:459 rustconn/src/terminal/safe_paste.rs:174
+#: rustconn/src/terminal/config.rs:483 rustconn/src/terminal/safe_paste.rs:174
 msgid "Paste"
 msgstr "ჩასმა"
 
@@ -12155,8 +12159,8 @@ msgid "SSH Tunnel Manager"
 msgstr "SSH გვირაბის მენეჯერი"
 
 #: rustconn/src/dialogs/shortcuts.rs:204
-#: rustconn/src/window/remote_script.rs:973
-#: rustconn/src/window/remote_script.rs:1011
+#: rustconn/src/window/remote_script.rs:974
+#: rustconn/src/window/remote_script.rs:1012
 msgid "Run Local Script"
 msgstr "ლოკალური სკრიპტის გაშვება"
 
@@ -12513,7 +12517,7 @@ msgstr "საუკეთესო კავშირები გამოყ�
 
 #: rustconn/src/dialogs/statistics.rs:305
 #: rustconn/src/dialogs/statistics.rs:352
-#: rustconn/src/dialogs/statistics.rs:383
+#: rustconn/src/dialogs/statistics.rs:384
 msgid "sessions"
 msgstr "სესიები"
 
@@ -12525,7 +12529,7 @@ msgstr "პროტოკოლის განაწილება"
 msgid "Per-Connection"
 msgstr "თითოეული კავშირისთვის"
 
-#: rustconn/src/dialogs/statistics.rs:409
+#: rustconn/src/dialogs/statistics.rs:410
 msgid "Success Rate"
 msgstr "წარმატების სიხშირე"
 
@@ -12925,12 +12929,12 @@ msgid "SSH tunnels forward ports through encrypted connections"
 msgstr "SSH გვირაბები გადაამისამართებენ პორტებს დაშიფრული კავშირებით"
 
 #: rustconn/src/dialogs/tunnel.rs:110 rustconn/src/dialogs/tunnel.rs:202
-#: rustconn/src/dialogs/tunnel.rs:788
+#: rustconn/src/dialogs/tunnel.rs:789
 msgid "Active"
 msgstr "აქტიური"
 
 #: rustconn/src/dialogs/tunnel.rs:117 rustconn/src/dialogs/tunnel.rs:205
-#: rustconn/src/dialogs/tunnel.rs:416 rustconn/src/dialogs/tunnel.rs:791
+#: rustconn/src/dialogs/tunnel.rs:416 rustconn/src/dialogs/tunnel.rs:792
 #: rustconn/src/terminal/playback.rs:467
 msgid "Stopped"
 msgstr "გაჩერებულია"
@@ -12960,41 +12964,41 @@ msgstr "უცნობი კავშირი"
 msgid "SSH Connection"
 msgstr "SSH მიერთება"
 
-#: rustconn/src/dialogs/tunnel.rs:473
+#: rustconn/src/dialogs/tunnel.rs:474
 msgid "Last Error"
 msgstr "ბოლო შეცდომა"
 
-#: rustconn/src/dialogs/tunnel.rs:482
+#: rustconn/src/dialogs/tunnel.rs:483
 msgid "Actions"
 msgstr "ქმედებები"
 
-#: rustconn/src/dialogs/tunnel.rs:487
+#: rustconn/src/dialogs/tunnel.rs:488
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:163
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:164
 msgid "Edit Tunnel"
 msgstr "გვირაბის ჩასწორება"
 
-#: rustconn/src/dialogs/tunnel.rs:488
+#: rustconn/src/dialogs/tunnel.rs:489
 msgid "Edit this tunnel"
 msgstr "გვირაბის ჩასწორება"
 
-#: rustconn/src/dialogs/tunnel.rs:493
+#: rustconn/src/dialogs/tunnel.rs:494
 msgid "Delete Tunnel"
 msgstr "გვირაბის წაშლა"
 
-#: rustconn/src/dialogs/tunnel.rs:495
+#: rustconn/src/dialogs/tunnel.rs:496
 msgid "Delete this tunnel"
 msgstr "ამ გვირაბის წაშლა"
 
-#: rustconn/src/dialogs/tunnel.rs:537
+#: rustconn/src/dialogs/tunnel.rs:538
 msgid "Could not stop tunnel '{}'."
 msgstr "ტუნელის „{}“ გაჩერება ვერ მოხერხდა."
 
-#: rustconn/src/dialogs/tunnel.rs:589 rustconn/src/dialogs/tunnel.rs:601
+#: rustconn/src/dialogs/tunnel.rs:590 rustconn/src/dialogs/tunnel.rs:602
 msgid "Tunnel Did Not Start"
 msgstr "გვირაბი არ გაეშვა"
 
-#: rustconn/src/dialogs/tunnel.rs:603
+#: rustconn/src/dialogs/tunnel.rs:604
 msgid ""
 "“{}” refers to an SSH connection that no longer exists. Edit the tunnel and "
 "pick a connection."
@@ -13002,11 +13006,11 @@ msgstr ""
 "“{}” მიუთითებს SSH მიერთებაზე, რომელიც აღარ არსებობს. ჩაასწორეთ გვირაბი და "
 "აირჩიეთ მიერთება."
 
-#: rustconn/src/dialogs/tunnel.rs:657
+#: rustconn/src/dialogs/tunnel.rs:658
 msgid "“{}” needs {}, which is not installed or not on PATH. {}"
 msgstr "“{}” საჭიროებს {}-ს, რომელიც დაყენებული არაა ან PATH-ში არაა. {}"
 
-#: rustconn/src/dialogs/tunnel.rs:661
+#: rustconn/src/dialogs/tunnel.rs:662
 msgid ""
 "“{}” is attached to a connection that is not SSH. Port forwarding needs an "
 "SSH connection."
@@ -13014,19 +13018,19 @@ msgstr ""
 "“{}” მიბმულია მიერთებაზე, რომელიც SSH არაა. პორტების გადამისამართებას SSH "
 "მიერთება სჭირდება."
 
-#: rustconn/src/dialogs/tunnel.rs:664
+#: rustconn/src/dialogs/tunnel.rs:665
 msgid "“{}” is already running."
 msgstr "“{}” უკვე გაშვებულია."
 
-#: rustconn/src/dialogs/tunnel.rs:667
+#: rustconn/src/dialogs/tunnel.rs:668
 msgid "“{}” could not be started: {}"
 msgstr "“{}” ვერ გაეშვა: {}"
 
-#: rustconn/src/dialogs/tunnel.rs:684
+#: rustconn/src/dialogs/tunnel.rs:685
 msgid "Install the OpenSSH client and try again."
 msgstr "დააყენეთ OpenSSH კლიენტი და სცადეთ თავიდან."
 
-#: rustconn/src/dialogs/tunnel.rs:686
+#: rustconn/src/dialogs/tunnel.rs:687
 msgid ""
 "It ships with the Multipath TCP tools (package “mptcpd” on most "
 "distributions). Install them, or turn off Multipath TCP for this connection."
@@ -13034,23 +13038,23 @@ msgstr ""
 "იგი მოყვება Multipath TCP-ის ხელსაწყოებს (პაკეტი „mptcpd“ დისტრიბუციების "
 "უმეტესობაში). დააყენეთ ისინი, ან გამორთეთ Multipath TCP ამ კავშირისთვის."
 
-#: rustconn/src/dialogs/tunnel.rs:688
+#: rustconn/src/dialogs/tunnel.rs:689
 msgid "Install it, or make sure it can be found on PATH."
 msgstr "დააყენეთ იგი, ან დარწმუნდით, რომ ის PATH-ში მოიძებნება."
 
-#: rustconn/src/dialogs/tunnel.rs:730
+#: rustconn/src/dialogs/tunnel.rs:731
 msgid "Delete Tunnel?"
 msgstr "წავშალო გვირაბი?"
 
-#: rustconn/src/dialogs/tunnel.rs:732
+#: rustconn/src/dialogs/tunnel.rs:733
 msgid "Tunnel \"{}\" will be permanently removed."
 msgstr "გვირაბი \"{}\" სამუდამოდ წაიშლება."
 
-#: rustconn/src/dialogs/tunnel.rs:768
+#: rustconn/src/dialogs/tunnel.rs:769
 msgid "Could Not Save Changes"
 msgstr "ცვლილებების შენახვა ვერ მოხერხდა"
 
-#: rustconn/src/dialogs/tunnel.rs:770
+#: rustconn/src/dialogs/tunnel.rs:771
 msgid ""
 "The tunnel was removed, but saving the change failed and it may return on "
 "next launch: {}"
@@ -14187,7 +14191,7 @@ msgid "CMD (Admin)"
 msgstr "CMD (ადმინის უფლებებით)"
 
 #: rustconn/src/embedded_rdp/mod.rs:702 rustconn/src/embedded_vnc/ui.rs:89
-#: rustconn/src/split_view/adapter.rs:217 rustconn/src/terminal/config.rs:727
+#: rustconn/src/split_view/adapter.rs:217 rustconn/src/terminal/config.rs:751
 #: rustconn/src/terminal/session_lifecycle.rs:837
 #: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1501
 msgid "Reconnect"
@@ -14314,7 +14318,7 @@ msgid "RDP session running in external window"
 msgstr "RDP სესია გაშვებულია გარე ფანჯარაში"
 
 #: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:359
-#: rustconn/src/sidebar/view.rs:913 rustconn/src/window/remote_script.rs:593
+#: rustconn/src/sidebar/view.rs:913 rustconn/src/window/remote_script.rs:594
 #: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
 msgstr "დაკავშირების შეცდომა"
@@ -15276,7 +15280,7 @@ msgstr "გადატანა ჯგუფში…"
 msgid "Open SFTP"
 msgstr "SFTP-ის გახსნა"
 
-#: rustconn/src/sidebar_ui.rs:472 rustconn/src/terminal/config.rs:776
+#: rustconn/src/sidebar_ui.rs:472 rustconn/src/terminal/config.rs:800
 msgid "Execute Snippet…"
 msgstr "ფრაგმენტის გაშვება…"
 
@@ -15379,7 +15383,7 @@ msgid "Empty Trash"
 msgstr "ნაგვის ურნის დაცლა"
 
 #: rustconn/src/sidebar_ui.rs:789 rustconn/src/sidebar_ui.rs:1406
-#: rustconn/src/window/batch_edit.rs:46
+#: rustconn/src/window/batch_edit.rs:110
 msgid "Batch Edit"
 msgstr "ერთდროული ჩასწორება"
 
@@ -15674,11 +15678,11 @@ msgstr "ჩანართების ძებნა"
 msgid "No matching tabs"
 msgstr "შესაბამისი ჩანართები არ არის"
 
-#: rustconn/src/terminal/config.rs:468
+#: rustconn/src/terminal/config.rs:492
 msgid "Copy as HTML"
 msgstr "HTML-ის სახით კოპირება"
 
-#: rustconn/src/terminal/config.rs:472
+#: rustconn/src/terminal/config.rs:496
 msgid "Save Selection as Snippet…"
 msgstr "მონიშნულის შენახვა ფრაგმენტად…"
 
@@ -15935,7 +15939,7 @@ msgid "or enter a new name:"
 msgstr "ან შეიყვანეთ ახალი სახელი:"
 
 #: rustconn/src/terminal/tab_menu.rs:486 rustconn/src/terminal/tab_menu.rs:1204
-#: rustconn/src/window/batch_edit.rs:63
+#: rustconn/src/window/batch_edit.rs:127
 msgid "Apply"
 msgstr "გადატარება"
 
@@ -16063,7 +16067,7 @@ msgid "Info"
 msgstr "ინფორმაცია"
 
 #: rustconn/src/toast.rs:367 rustconn/src/toast.rs:387
-#: rustconn/src/window/batch_edit.rs:258 rustconn/src/window/key_setup.rs:885
+#: rustconn/src/window/batch_edit.rs:426 rustconn/src/window/key_setup.rs:885
 msgid "Undo"
 msgstr "ბრძანების გაუქმება"
 
@@ -16257,47 +16261,87 @@ msgstr ""
 msgid "New Connection from Vault Entry…"
 msgstr "ახალი კავშირი საცავის ჩანაწერიდან…"
 
-#: rustconn/src/window/batch_edit.rs:47
+#: rustconn/src/window/batch_edit.rs:111
 msgid "Select two or more connections to edit them together."
 msgstr "მონიშნეთ ორი, ან მეტი კავშირი მათი ერთდროული ჩასწორებისთვის."
 
-#: rustconn/src/window/batch_edit.rs:54
+#: rustconn/src/window/batch_edit.rs:118
 msgid "Edit {} Connections"
 msgstr "{} შეერთების ჩასწორება"
 
-#: rustconn/src/window/batch_edit.rs:71
+#: rustconn/src/window/batch_edit.rs:135
 msgid "Fields to change"
 msgstr "შესაცვლელი ველები"
 
-#: rustconn/src/window/batch_edit.rs:72
+#: rustconn/src/window/batch_edit.rs:136
 msgid "Only checked fields are applied to the selection"
 msgstr "შერჩევაზე გამოიყენება მხოლოდ მონიშნული ველები"
 
-#: rustconn/src/window/batch_edit.rs:78 rustconn/src/window/batch_edit.rs:80
+#: rustconn/src/window/batch_edit.rs:142 rustconn/src/window/batch_edit.rs:144
 msgid "Apply group change"
 msgstr "ჯგუფის ცვლილების გადატარება"
 
-#: rustconn/src/window/batch_edit.rs:85 rustconn/src/window/operations.rs:1287
+#: rustconn/src/window/batch_edit.rs:149 rustconn/src/window/operations.rs:1287
 msgid "(No Group)"
 msgstr "(ჯგუფის გარეშე)"
 
-#: rustconn/src/window/batch_edit.rs:120 rustconn/src/window/batch_edit.rs:122
+#: rustconn/src/window/batch_edit.rs:184 rustconn/src/window/batch_edit.rs:186
 msgid "Apply tags change"
 msgstr "ჭდის ცვლილების გადატარება"
 
-#: rustconn/src/window/batch_edit.rs:125
+#: rustconn/src/window/batch_edit.rs:189
 msgid "Tags (comma-separated, replaces existing)"
 msgstr "ჭდეები (მძიმით გამოყოფილი. ჩაანაცვლებს არსებულს)"
 
-#: rustconn/src/window/batch_edit.rs:133 rustconn/src/window/batch_edit.rs:135
+#: rustconn/src/window/batch_edit.rs:197 rustconn/src/window/batch_edit.rs:199
 msgid "Apply icon change"
 msgstr "ხატულას ცვლილების გადატარება"
 
-#: rustconn/src/window/batch_edit.rs:138
+#: rustconn/src/window/batch_edit.rs:202
 msgid "Icon (emoji or GTK icon name, empty clears)"
 msgstr "ხატულა (ემოჯი, ან GTK ხატულას სახელი. ცარიელი გაასუფთავებს)"
 
-#: rustconn/src/window/batch_edit.rs:257
+#: rustconn/src/window/batch_edit.rs:210
+msgid "SSH options"
+msgstr "SSH-ის პარამეტრები"
+
+#: rustconn/src/window/batch_edit.rs:211
+msgid "Applied to SSH and SFTP connections only"
+msgstr "გამოიყენება მხოლოდ SSH და SFTP კავშირებზე"
+
+#: rustconn/src/window/batch_edit.rs:225
+msgid "Apply X11 forwarding change"
+msgstr "X11 გადამისამართების ცვლილების გადატარება"
+
+#: rustconn/src/window/batch_edit.rs:229
+msgid "Apply agent forwarding change"
+msgstr "აგენტის გადამისამართების ცვლილების გადატარება"
+
+#: rustconn/src/window/batch_edit.rs:232
+msgid "Apply compression change"
+msgstr "შეკუმშვის ცვლილების გადატარება"
+
+#: rustconn/src/window/batch_edit.rs:237 rustconn/src/window/batch_edit.rs:239
+msgid "Apply username change"
+msgstr "მომხმარებლის სახელის ცვლილების გადატარება"
+
+#: rustconn/src/window/batch_edit.rs:242
+msgid "Username (empty clears)"
+msgstr "მომხმარებლის სახელი (ცარიელი ასუფთავებს)"
+
+#: rustconn/src/window/batch_edit.rs:249 rustconn/src/window/batch_edit.rs:251
+msgid "Apply port change"
+msgstr "პორტის ცვლილების გადატარება"
+
+#: rustconn/src/window/batch_edit.rs:348
+msgid "Port must be between 1 and 65535"
+msgstr "პორტი 1-დან 65535-მდე უნდა იყოს"
+
+#: rustconn/src/window/batch_edit.rs:419
+msgid "Updated {}, skipped {} non-SSH"
+msgstr "განახლდა {}, გამოტოვდა არა-SSH {}"
+
+#: rustconn/src/window/batch_edit.rs:423
 msgid "Updated {} connections"
 msgstr "განახლდა {} კავშირი"
 
@@ -18797,10 +18841,10 @@ msgstr "ეს ორობითი ფაილია და არა სკ�
 
 #: rustconn/src/window/remote_script.rs:338
 #: rustconn/src/window/remote_script.rs:423
-#: rustconn/src/window/remote_script.rs:541
-#: rustconn/src/window/remote_script.rs:990
-#: rustconn/src/window/remote_script.rs:994
-#: rustconn/src/window/remote_script.rs:1409
+#: rustconn/src/window/remote_script.rs:542
+#: rustconn/src/window/remote_script.rs:991
+#: rustconn/src/window/remote_script.rs:995
+#: rustconn/src/window/remote_script.rs:1410
 msgid "Hosts"
 msgstr "ჰოსტები"
 
@@ -18832,46 +18876,46 @@ msgstr "ჰოსტები (SSH-ის გარეშე, გამოტო
 msgid "Hosts (not using SSH or WinRM, left out: {})"
 msgstr "ჰოსტები (SSH ან WinRM-ის გარეშე, გამოტოვებული: {})"
 
-#: rustconn/src/window/remote_script.rs:546
-#: rustconn/src/window/remote_script.rs:747
+#: rustconn/src/window/remote_script.rs:547
+#: rustconn/src/window/remote_script.rs:748
 msgid "Select"
 msgstr "არჩევა"
 
-#: rustconn/src/window/remote_script.rs:587
+#: rustconn/src/window/remote_script.rs:588
 msgid "Succeeded"
 msgstr "წარმატებული"
 
-#: rustconn/src/window/remote_script.rs:589
+#: rustconn/src/window/remote_script.rs:590
 msgid "Failed with exit code {}"
 msgstr "ვერ შესრულდა, გამოსვლის კოდი: {}"
 
-#: rustconn/src/window/remote_script.rs:591
+#: rustconn/src/window/remote_script.rs:592
 msgid "Stopped by a signal"
 msgstr "შეჩერდა სიგნალით"
 
-#: rustconn/src/window/remote_script.rs:592
+#: rustconn/src/window/remote_script.rs:593
 msgid "Stopped on a script error"
 msgstr "შეჩერდა სკრიპტის შეცდომის გამო"
 
-#: rustconn/src/window/remote_script.rs:594
+#: rustconn/src/window/remote_script.rs:595
 msgid "Timed out"
 msgstr "დრო ამოიწურა"
 
-#: rustconn/src/window/remote_script.rs:596
+#: rustconn/src/window/remote_script.rs:597
 msgid "Could not start"
 msgstr "გაშვება ვერ მოხერხდა"
 
-#: rustconn/src/window/remote_script.rs:665
-#: rustconn/src/window/remote_script.rs:868
+#: rustconn/src/window/remote_script.rs:666
+#: rustconn/src/window/remote_script.rs:869
 msgid "Choose File"
 msgstr "ფაილის არჩევა"
 
-#: rustconn/src/window/remote_script.rs:742
-#: rustconn/src/window/remote_script.rs:861
+#: rustconn/src/window/remote_script.rs:743
+#: rustconn/src/window/remote_script.rs:862
 msgid "Available Scripts"
 msgstr "ხელმისაწვდომი სკრიპტები"
 
-#: rustconn/src/window/remote_script.rs:812
+#: rustconn/src/window/remote_script.rs:813
 msgid ""
 "A .rsc script runs like Tools → Scripts, in one session per SSH host. A "
 "question with the same text is asked once for every host, its own log files "
@@ -18883,7 +18927,7 @@ msgstr ""
 "მისი საკუთარი ჟურნალის ფაილები არ იწერება (ეს გაშვება ინახავს თითოეული "
 "ჰოსტის გამომავალს), ხოლო WinRM ჰოსტები გამოტოვებულია."
 
-#: rustconn/src/window/remote_script.rs:815
+#: rustconn/src/window/remote_script.rs:816
 msgid ""
 "A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash "
 "on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host "
@@ -18894,51 +18938,51 @@ msgstr ""
 "SSH ჰოსტი, რომელსაც არასდროს დაკავშირებიხართ, უარყოფილია, სანამ მისი "
 "გასაღები ცნობილი არ გახდება."
 
-#: rustconn/src/window/remote_script.rs:848
+#: rustconn/src/window/remote_script.rs:849
 msgid "Script File"
 msgstr "სკრიპტის ფაილი"
 
-#: rustconn/src/window/remote_script.rs:878
+#: rustconn/src/window/remote_script.rs:879
 msgid "Hosts at Once"
 msgstr "ჰოსტები ერთდროულად"
 
-#: rustconn/src/window/remote_script.rs:881
+#: rustconn/src/window/remote_script.rs:882
 msgid "Time Limit per Host (minutes)"
 msgstr "დროის ლიმიტი ჰოსტზე (წუთი)"
 
-#: rustconn/src/window/remote_script.rs:921
+#: rustconn/src/window/remote_script.rs:922
 msgid "Script Output"
 msgstr "სკრიპტის გამოტანა"
 
-#: rustconn/src/window/remote_script.rs:984
+#: rustconn/src/window/remote_script.rs:985
 msgid "Re-run Failed"
 msgstr "წარუმატებლების ხელახლა გაშვება"
 
-#: rustconn/src/window/remote_script.rs:1117
+#: rustconn/src/window/remote_script.rs:1118
 msgid "Output of {}"
 msgstr "{} — გამოტანა"
 
-#: rustconn/src/window/remote_script.rs:1128
+#: rustconn/src/window/remote_script.rs:1129
 msgid "Choose Script"
 msgstr "სკრიპტის არჩევა"
 
-#: rustconn/src/window/remote_script.rs:1188
+#: rustconn/src/window/remote_script.rs:1189
 msgid "This session script is not valid text"
 msgstr "ეს სესიის სკრიპტი არ არის სწორი ტექსტი"
 
-#: rustconn/src/window/remote_script.rs:1198
+#: rustconn/src/window/remote_script.rs:1199
 msgid "This script starts or manages sessions; it cannot run on several hosts"
 msgstr "ეს სკრიპტი იწყებს ან მართავს სესიებს; ის ვერ გაეშვება რამდენიმე ჰოსტზე"
 
-#: rustconn/src/window/remote_script.rs:1209
+#: rustconn/src/window/remote_script.rs:1210
 msgid "This session script does not parse: {}"
 msgstr "ეს სესიის სკრიპტი ვერ გაანალიზდა: {}"
 
-#: rustconn/src/window/remote_script.rs:1228
+#: rustconn/src/window/remote_script.rs:1229
 msgid "None of the selected hosts can run this type of script"
 msgstr "არჩეულ ჰოსტებს შორის ვერცერთი ვერ გაუშვებს ამ ტიპის სკრიპტს"
 
-#: rustconn/src/window/remote_script.rs:1376
+#: rustconn/src/window/remote_script.rs:1377
 msgid ""
 "It will run on {} host as its login user, and its changes cannot be undone."
 msgid_plural ""
@@ -18951,50 +18995,50 @@ msgstr[1] ""
 "გაეშვება {} ჰოსტზე მათი შესვლის მომხმარებლებით და ცვლილებების გაუქმება "
 "შეუძლებელია."
 
-#: rustconn/src/window/remote_script.rs:1384
+#: rustconn/src/window/remote_script.rs:1385
 msgid "Production hosts: {}"
 msgstr "პროდაქშენ-ჰოსტები: {}"
 
-#: rustconn/src/window/remote_script.rs:1389
+#: rustconn/src/window/remote_script.rs:1390
 msgid "Run ‘{}’?"
 msgstr "გაეშვას „{}“?"
 
-#: rustconn/src/window/remote_script.rs:1391
+#: rustconn/src/window/remote_script.rs:1392
 msgid "Run ‘{}’ on production?"
 msgstr "გაეშვას ‘{}’ პროდაქშენზე?"
 
-#: rustconn/src/window/remote_script.rs:1810
+#: rustconn/src/window/remote_script.rs:1811
 msgid "Asked by {} — the answer is used for every host that asks it."
 msgstr ""
 "{} მოკითხა — პასუხი გამოიყენება ყველა ჰოსტისთვის, რომელიც ამას იკითხავს."
 
-#: rustconn/src/window/remote_script.rs:1815
+#: rustconn/src/window/remote_script.rs:1816
 msgid "Asked by {} — this answer is used for this host only."
 msgstr "{} მოკითხა — ეს პასუხი გამოიყენება მხოლოდ ამ ჰოსტისთვის."
 
-#: rustconn/src/window/remote_script.rs:1844
+#: rustconn/src/window/remote_script.rs:1845
 msgid "[further output dropped]"
 msgstr "[შემდგომი გამოტანა გაუქმდა]"
 
-#: rustconn/src/window/remote_script.rs:1998
+#: rustconn/src/window/remote_script.rs:1999
 msgid "The output folder could not be created, so host output is not saved: {}"
 msgstr ""
 "გამოტანის საქაღალდის შექმნა ვერ მოხერხდა, ამიტომ ჰოსტების გამოტანა არ "
 "ინახება: {}"
 
-#: rustconn/src/window/remote_script.rs:2039
+#: rustconn/src/window/remote_script.rs:2040
 msgid "The output of {} could not be saved: {}"
 msgstr "{}-ის გამოტანის შენახვა ვერ მოხერხდა: {}"
 
-#: rustconn/src/window/remote_script.rs:2087
+#: rustconn/src/window/remote_script.rs:2088
 msgid "Succeeded: {}, not succeeded: {}"
 msgstr "წარმატებული: {}, წარუმატებელი: {}"
 
-#: rustconn/src/window/remote_script.rs:2107
+#: rustconn/src/window/remote_script.rs:2108
 msgid "Stop the Script?"
 msgstr "შევაჩეროთ სკრიპტი?"
 
-#: rustconn/src/window/remote_script.rs:2109
+#: rustconn/src/window/remote_script.rs:2110
 msgid ""
 "It is stopped on every host still running it, and the window closes. Changes "
 "it has already made stay in place."
@@ -19002,15 +19046,15 @@ msgstr ""
 "სკრიპტი შეჩერდება ყველა ჰოსტზე, სადაც ის ჯერ კიდევ მუშაობს, და ფანჯარა "
 "დაიხურება. უკვე შეტანილი ცვლილებები დარჩება."
 
-#: rustconn/src/window/remote_script.rs:2112
+#: rustconn/src/window/remote_script.rs:2113
 msgid "Keep Running"
 msgstr "გაგრძელება"
 
-#: rustconn/src/window/remote_script.rs:2113
+#: rustconn/src/window/remote_script.rs:2114
 msgid "Stop and Close"
 msgstr "შეჩერება და დახურვა"
 
-#: rustconn/src/window/remote_script.rs:2154
+#: rustconn/src/window/remote_script.rs:2155
 msgid "Script finished. {}"
 msgstr "სკრიპტი დასრულდა. {}"
 
@@ -19662,6 +19706,9 @@ msgstr "კავშირების მმართველი"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Record session output to log files"
+#~ msgstr "სესიაში გამოტანილის ფაილებში ჩაწერა"
 
 #~ msgid "Hide Window"
 #~ msgstr "ფანჯრის დამალვა"
