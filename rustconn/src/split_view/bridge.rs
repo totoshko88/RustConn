@@ -2929,6 +2929,7 @@ impl SplitViewBridge {
                 for (session_id, session_name, protocol) in available_sessions {
                     let row = adw::ActionRow::builder()
                         .title(&session_name)
+                        .use_markup(false)
                         .activatable(true)
                         .build();
                     let icon_name =

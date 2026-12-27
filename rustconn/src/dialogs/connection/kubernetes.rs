@@ -246,6 +246,7 @@ fn build_context_list(
     for name in &contexts.names {
         let row = adw::ActionRow::builder()
             .title(name)
+            .use_markup(false)
             .activatable(true)
             .build();
         if contexts.current.as_deref() == Some(name.as_str()) {
