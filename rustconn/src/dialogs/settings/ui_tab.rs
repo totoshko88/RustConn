@@ -417,7 +417,7 @@ pub fn create_ui_page() -> (
             "While a terminal or remote viewer is focused, let Ctrl+F/P/N and similar chords reach the session instead of the app",
         ))
         .build();
-    appearance_group.add(&terminal_passthrough_ctrl);
+    // Added to the Keyboard Passthrough group by `create_keybindings_page`.
 
     // Global keyboard passthrough: remembers the Ctrl+Shift+Backspace toggle
     // state across restarts so users working primarily in TUI applications
@@ -428,7 +428,6 @@ pub fn create_ui_page() -> (
             "Restore the passthrough state (Ctrl+Shift+Backspace) on the next start",
         ))
         .build();
-    appearance_group.add(&keyboard_passthrough);
 
     let remote_desktop_auto_capture_shortcuts = adw::SwitchRow::builder()
         .title(i18n("Auto-capture shortcuts in remote desktop"))
@@ -436,7 +435,6 @@ pub fn create_ui_page() -> (
             "Forward Alt+Tab, Super and other desktop shortcuts to Windows RDP and VNC sessions while focused",
         ))
         .build();
-    appearance_group.add(&remote_desktop_auto_capture_shortcuts);
 
     page.add(&appearance_group);
 

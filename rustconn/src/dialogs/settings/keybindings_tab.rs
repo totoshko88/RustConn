@@ -37,7 +37,9 @@ pub type AccelLabels = Rc<RefCell<HashMap<String, Label>>>;
 ///
 /// Each category is rendered as a collapsible `ExpanderRow` inside a single
 /// `PreferencesGroup`, keeping the Interface page compact.
-pub fn create_keybindings_page() -> (
+pub fn create_keybindings_page(
+    passthrough_rows: &[&adw::SwitchRow],
+) -> (
     adw::PreferencesPage,
     Rc<RefCell<KeybindingSettings>>,
     AccelLabels,
@@ -156,6 +158,9 @@ pub fn create_keybindings_page() -> (
     let passthrough_group = adw::PreferencesGroup::builder()
         .title(i18n("Keyboard Passthrough"))
         .build();
+    for row in passthrough_rows {
+        passthrough_group.add(*row);
+    }
     let keep_row = adw::SwitchRow::builder()
         .title(i18n("Keep Quit and Fullscreen shortcuts in passthrough"))
         .subtitle(i18n(
@@ -170,8 +175,8 @@ pub fn create_keybindings_page() -> (
     });
     passthrough_group.add(&keep_row);
 
-    page.add(&group);
     page.add(&passthrough_group);
+    page.add(&group);
 
     // Reset All button at the bottom
     let reset_all_group = adw::PreferencesGroup::new();
