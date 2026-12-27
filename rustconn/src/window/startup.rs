@@ -404,12 +404,6 @@ impl MainWindow {
                 if !failed.is_empty() {
                     // Auto-reconnect failed tunnels
                     let tunnels = state_c.borrow().settings().standalone_tunnels.clone();
-                    let connections: Vec<_> = state_c
-                        .borrow()
-                        .list_connections()
-                        .into_iter()
-                        .cloned()
-                        .collect();
                     for failure in &failed {
                         let id = &failure.id;
                         let Some(tunnel) = tunnels.iter().find(|t| t.id == *id) else {
@@ -444,9 +438,12 @@ impl MainWindow {
                             continue;
                         }
 
-                        if let Some(conn) =
-                            connections.iter().find(|c| c.id == tunnel.connection_id)
-                        {
+                        // Clone only the one connection the tunnel uses, not the list.
+                        let conn = state_c
+                            .borrow()
+                            .get_connection(tunnel.connection_id)
+                            .cloned();
+                        if let Some(conn) = conn.as_ref() {
                             tracing::info!(tunnel = %tunnel.name, "Auto-reconnecting failed tunnel");
                             // Resolve cached password for reconnection
                             let cached_pw: Option<secrecy::SecretString> = state_c
