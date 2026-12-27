@@ -688,6 +688,12 @@ impl AppState {
                     |result| {
                         if let Err(e) = result {
                             tracing::error!(error = %e, "Failed to migrate vault credential after group move");
+                            // A KeePass entry the move could not carry to the
+                            // connection's new database must not vanish silently.
+                            crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
+                                "Failed to update vault entry: {}",
+                                &[&e],
+                            ));
                         }
                     },
                 );

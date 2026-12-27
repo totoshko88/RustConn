@@ -1438,18 +1438,35 @@ pub fn migrate_vault_credential_for_edit(
         };
         let old_key = plan.old_keys.first().map_or("", String::as_str);
         if new_db.as_ref() != Some(kdbx_path) {
-            // ponytail: an edit that also moves the connection to another
-            // `.kdbx` (issue #411) leaves the entry where it was rather than
-            // copying it between databases; the user re-enters the password.
-            // Copy-then-delete across files if users ask for it.
-            tracing::warn!(
-                %old_key,
-                new_key = %plan.new_key,
-                old_db = %kdbx_path.display(),
-                new_db = ?new_db.as_ref().map(|p| p.display().to_string()),
-                "KeePass entry left in its old database: the edit changed which database the connection uses"
+            // The edit moved the connection to another `.kdbx` (issue #411):
+            // copy the entry there, deleting the old one only once the copy
+            // exists, as the CLI does.
+            let Some(new_db) = new_db else {
+                tracing::warn!(%old_key, "KeePass entry left in place: the connection has no database now");
+                return Ok(());
+            };
+            let url = format!(
+                "{}://{}",
+                new_conn
+                    .protocol_config
+                    .protocol_type()
+                    .as_str()
+                    .to_lowercase(),
+                new_conn.host
             );
-            return Ok(());
+            let store = rustconn_core::secret::KdbxEntryStore::new(
+                &settings.secrets,
+                new_conn.username.as_deref().unwrap_or_default(),
+                Some(url),
+            );
+            return move_kdbx_entry_between(
+                &store,
+                kdbx_path,
+                &new_db,
+                old_key,
+                &plan.new_key,
+                settings.secrets.kdbx_read_only,
+            );
         }
         tracing::info!(%old_key, new_key = %plan.new_key, "Migrating KeePass entry after edit");
         let key_file = settings.secrets.kdbx_key_file.clone();
@@ -2094,6 +2111,50 @@ fn migrate_group_change_in_backend(
     }
 }
 
+/// One KeePass entry a group change moved to another database.
+struct KdbxCrossMove {
+    from: std::path::PathBuf,
+    to: std::path::PathBuf,
+    old_key: String,
+    new_key: String,
+    username: String,
+    url: Option<String>,
+}
+
+/// The cross-database counterpart of [`group_rename`]: the group's own entry
+/// when the change moved it to another `.kdbx`.
+fn group_cross_move(
+    settings: &rustconn_core::config::AppSettings,
+    old_groups: &[rustconn_core::models::ConnectionGroup],
+    new_groups: &[rustconn_core::models::ConnectionGroup],
+    new: &rustconn_core::models::ConnectionGroup,
+) -> Option<KdbxCrossMove> {
+    use rustconn_core::config::SecretBackendType as B;
+    use rustconn_core::secret::KeePassHierarchy;
+    let old = old_groups.iter().find(|g| g.id == new.id)?;
+    let profile = rustconn_core::secret::resolve_group_secret_backend(Some(old.id), old_groups);
+    let store = settings_for_profile(settings, profile);
+    if new.password_source != Some(rustconn_core::models::PasswordSource::Vault)
+        || !store.secrets.kdbx_enabled
+        || !matches!(store.secrets.preferred_backend, B::KeePassXc | B::KdbxFile)
+    {
+        return None;
+    }
+    let from = kdbx_path_for_group(settings, old.id, old_groups)?;
+    let to = kdbx_path_for_group(settings, new.id, new_groups)?;
+    if from == to {
+        return None;
+    }
+    Some(KdbxCrossMove {
+        from,
+        to,
+        old_key: KeePassHierarchy::build_group_entry_path(old, old_groups),
+        new_key: KeePassHierarchy::build_group_entry_path(new, new_groups),
+        username: new.username.clone().unwrap_or_default(),
+        url: None,
+    })
+}
+
 fn group_rename(
     settings: &rustconn_core::config::AppSettings,
     old_groups: &[rustconn_core::models::ConnectionGroup],
@@ -2281,6 +2342,61 @@ fn rename_kdbx_entry_if_present(
     )
 }
 
+/// Moves a KeePass entry from database `from` to database `to` through the
+/// shared [`rustconn_core::secret::apply_kdbx_move`], which deletes the old
+/// entry only once the new one exists.
+///
+/// `old_path` and `new_path` are full `RustConn/...` paths. Every outcome that
+/// leaves a password where the connection no longer looks comes back as an
+/// `Err` with a translated message, so the caller can show it: until 0.31.0
+/// the GUI only logged it and the password seemed to vanish.
+///
+/// # Errors
+///
+/// A translated, user-facing message naming the database the entry stays in.
+fn move_kdbx_entry_between(
+    store: &dyn rustconn_core::secret::EntryStore,
+    from: &std::path::Path,
+    to: &std::path::Path,
+    old_path: &str,
+    new_path: &str,
+    read_only: bool,
+) -> Result<(), String> {
+    use rustconn_core::secret::KdbxMoveReport;
+    let strip = |p: &str| p.strip_prefix("RustConn/").unwrap_or(p).to_string();
+    let (old, new) = (strip(old_path), strip(new_path));
+    let from_s = from.display().to_string();
+    let to_s = to.display().to_string();
+    match rustconn_core::secret::apply_kdbx_move(store, from, to, &old, &new, read_only) {
+        Ok(KdbxMoveReport::Renamed | KdbxMoveReport::Moved | KdbxMoveReport::NothingToMove) => {
+            tracing::info!(%old, %new, from = %from_s, to = %to_s, "KeePass entry moved");
+            Ok(())
+        }
+        Ok(KdbxMoveReport::ReadOnlyKept) => Err(crate::i18n::i18n_f(
+            "The KeePass database {} is read-only, so the saved password stays in {}",
+            &[&to_s, &from_s],
+        )),
+        Ok(KdbxMoveReport::DifferentKept) => Err(crate::i18n::i18n_f(
+            "{} already holds a different password for this entry; the old one was kept in {}",
+            &[&to_s, &from_s],
+        )),
+        Ok(KdbxMoveReport::CopiedOldKept(e)) => {
+            tracing::warn!(error = %e, from = %from_s, "Old KeePass entry not removed after copy");
+            Err(crate::i18n::i18n_f(
+                "The password was copied to {} but could not be removed from {}",
+                &[&to_s, &from_s],
+            ))
+        }
+        Err(e) => {
+            tracing::warn!(error = %e, from = %from_s, to = %to_s, "KeePass entry not moved");
+            Err(crate::i18n::i18n_f(
+                "The saved password could not be moved to {} and stays in {}",
+                &[&to_s, &from_s],
+            ))
+        }
+    }
+}
+
 /// Whether two stored credentials hold the same user name, password and domain.
 fn same_stored_credentials(
     a: &rustconn_core::models::Credentials,
@@ -2457,34 +2573,46 @@ fn migrate_keepass_entries_on_group_change(
 
     // Build rename jobs: (database, old_key, new_key). Each entry is renamed
     // inside the database it lives in (issue #411); an entry whose database
-    // the move changed is left where it is — see `push_rename`.
+    // the move changed is copied across instead — see `push_rename`.
     let mut rename_pairs: Vec<(std::path::PathBuf, String, String)> = Vec::new();
+    // Entries whose database the change moved, copied across like an edit
+    // does (`move_kdbx_entry_between`).
+    let mut cross_moves: Vec<KdbxCrossMove> = Vec::new();
     // Each group owns its profile, even if no connection uses that profile.
     for group in new_groups {
         if affected_group_ids.contains(&group.id)
             && rustconn_core::secret::resolve_group_secret_backend(Some(group.id), old_groups)
                 == profile
-            && let Some(job) = group_rename(settings, old_groups, new_groups, group)
         {
-            rename_pairs.push(job);
+            if let Some(job) = group_cross_move(settings, old_groups, new_groups, group) {
+                cross_moves.push(job);
+            } else if let Some(job) = group_rename(settings, old_groups, new_groups, group) {
+                rename_pairs.push(job);
+            }
         }
     }
     let mut push_rename = |old_db: Option<std::path::PathBuf>,
                            new_db: Option<std::path::PathBuf>,
                            old_key: String,
-                           new_key: String| {
+                           new_key: String,
+                           username: String,
+                           url: Option<String>| {
         let Some(db) = old_db else {
             return;
         };
         if new_db.as_ref() != Some(&db) {
-            // ponytail: same ceiling as `migrate_vault_credential_for_edit` —
-            // no copy between databases; the user re-enters the password.
-            tracing::warn!(
-                %old_key,
-                %new_key,
-                old_db = %db.display(),
-                "KeePass entry left in its old database: the group change moved it to another database"
-            );
+            if let Some(to) = new_db {
+                cross_moves.push(KdbxCrossMove {
+                    from: db,
+                    to,
+                    old_key,
+                    new_key,
+                    username,
+                    url,
+                });
+            } else {
+                tracing::warn!(%old_key, "KeePass entry left in place: no database after the group change");
+            }
             return;
         }
         rename_pairs.push((db, old_key, new_key));
@@ -2509,16 +2637,19 @@ fn migrate_keepass_entries_on_group_change(
             let protocol_str = conn.protocol_config.protocol_type().as_str().to_lowercase();
             let old_key = format!("{old_path} ({protocol_str})");
             let new_key = format!("{new_path} ({protocol_str})");
+            let url = format!("{protocol_str}://{}", conn.host);
             push_rename(
                 kdbx_path_for_connection(settings, conn, old_groups),
                 kdbx_path_for_connection(settings, conn, new_groups),
                 old_key,
                 new_key,
+                conn.username.clone().unwrap_or_default(),
+                Some(url),
             );
         }
     }
 
-    if rename_pairs.is_empty() {
+    if rename_pairs.is_empty() && cross_moves.is_empty() {
         return;
     }
 
@@ -2534,16 +2665,35 @@ fn migrate_keepass_entries_on_group_change(
                     errors.push(format!("{old_key} → {new_key}: {e}"));
                 }
             }
-
-            if errors.is_empty() {
-                Ok(())
-            } else {
-                Err(errors.join("; "))
+            // Shown to the user: a password left in a database the connection
+            // no longer reads must not disappear silently.
+            let mut shown = Vec::new();
+            for m in &cross_moves {
+                let store = rustconn_core::secret::KdbxEntryStore::new(
+                    &secrets,
+                    &m.username,
+                    m.url.clone(),
+                );
+                if let Err(e) = move_kdbx_entry_between(
+                    &store,
+                    &m.from,
+                    &m.to,
+                    &m.old_key,
+                    &m.new_key,
+                    secrets.kdbx_read_only,
+                ) {
+                    shown.push(e);
+                }
             }
+
+            (errors, shown)
         },
-        |result| {
-            if let Err(e) = result {
-                tracing::error!(error = %e, "Failed to migrate vault entries after group change");
+        |(errors, shown): (Vec<String>, Vec<String>)| {
+            if !errors.is_empty() {
+                tracing::error!(error = %errors.join("; "), "Failed to migrate vault entries after group change");
+            }
+            if let Some(first) = shown.first() {
+                crate::toast::show_warning_toast_on_active_window(first);
             }
         },
     );
@@ -5026,6 +5176,112 @@ pub fn store_imported_credentials(
 }
 
 pub use rustconn_core::secret::portable_backend_from_settings;
+
+#[cfg(test)]
+mod kdbx_cross_move_tests {
+    use std::cell::RefCell;
+    use std::path::Path;
+
+    use rustconn_core::secret::EntryStore;
+    use secrecy::{ExposeSecret, SecretString};
+
+    const OLD: &str = "/vault/old.kdbx";
+    const NEW: &str = "/vault/new.kdbx";
+
+    /// Two in-memory databases, keyed `(db, name)`.
+    #[derive(Default)]
+    struct Fake {
+        entries: RefCell<Vec<(String, String, String)>>,
+        fail_save: bool,
+    }
+
+    impl Fake {
+        fn has(&self, db: &str, name: &str) -> Option<String> {
+            self.entries
+                .borrow()
+                .iter()
+                .find(|(d, n, _)| d == db && n == name)
+                .map(|(_, _, p)| p.clone())
+        }
+    }
+
+    impl EntryStore for Fake {
+        fn read(&self, db: &Path, name: &str) -> Result<Option<SecretString>, String> {
+            Ok(self
+                .has(&db.to_string_lossy(), name)
+                .map(SecretString::from))
+        }
+        fn save(&self, db: &Path, name: &str, password: &SecretString) -> Result<(), String> {
+            if self.fail_save {
+                return Err("disk full".into());
+            }
+            self.entries.borrow_mut().push((
+                db.to_string_lossy().into_owned(),
+                name.into(),
+                password.expose_secret().to_string(),
+            ));
+            Ok(())
+        }
+        fn delete(&self, db: &Path, name: &str) -> Result<(), String> {
+            let db = db.to_string_lossy();
+            self.entries
+                .borrow_mut()
+                .retain(|(d, n, _)| !(d == db.as_ref() && n == name));
+            Ok(())
+        }
+        fn rename(&self, _db: &Path, _old: &str, _new: &str) -> Result<(), String> {
+            Err("not used".into())
+        }
+    }
+
+    fn with_old() -> Fake {
+        let fake = Fake::default();
+        fake.entries
+            .borrow_mut()
+            .push((OLD.into(), "A/db (ssh)".into(), "pw".into()));
+        fake
+    }
+
+    fn mv(fake: &Fake, read_only: bool) -> Result<(), String> {
+        super::move_kdbx_entry_between(
+            fake,
+            Path::new(OLD),
+            Path::new(NEW),
+            "RustConn/A/db (ssh)",
+            "RustConn/B/db (ssh)",
+            read_only,
+        )
+    }
+
+    /// D4-08: an edit that moves a connection to another `.kdbx` carries its
+    /// password there instead of leaving it behind.
+    #[test]
+    fn a_connection_moved_to_another_database_takes_its_password() {
+        let fake = with_old();
+        assert_eq!(mv(&fake, false), Ok(()));
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
+    }
+
+    /// A failed copy keeps the only copy and tells the user where it is.
+    #[test]
+    fn a_failed_copy_keeps_the_password_and_reports_it() {
+        let mut fake = with_old();
+        fake.fail_save = true;
+        let err = mv(&fake, false).unwrap_err();
+        assert!(err.contains(OLD) && err.contains(NEW), "{err}");
+        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
+    }
+
+    /// A read-only target is never written and the user is told.
+    #[test]
+    fn a_read_only_target_keeps_the_password_and_reports_it() {
+        let fake = with_old();
+        assert!(mv(&fake, true).is_err());
+        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
+        assert_eq!(fake.has(NEW, "B/db (ssh)"), None);
+    }
+}
 
 #[cfg(test)]
 mod tests {

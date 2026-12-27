@@ -8,9 +8,7 @@ use crate::error::CliError;
 #[cfg(feature = "secret-management")]
 use crate::util::{create_config_manager, find_connection};
 #[cfg(feature = "secret-management")]
-use rustconn_core::secret::{
-    CopyOutcome, EntryStore, KdbxMovePlan, copy_then_delete, kdbx_move_plan,
-};
+use rustconn_core::secret::{EntryStore, KdbxEntryStore, KdbxMoveReport, apply_kdbx_move};
 #[cfg(feature = "secret-management")]
 use rustconn_core::secret::{
     GroupKeyMove, KeyMove, VaultKeys, group_entry_path, group_key_moves, keepass_entry_path,
@@ -301,74 +299,6 @@ pub(super) fn migrate_credentials_after_edit(
     }
 }
 
-/// [`EntryStore`] over `keepassxc-cli`, with the global unlock factors.
-#[cfg(feature = "secret-management")]
-struct KdbxStore<'a> {
-    settings: &'a rustconn_core::config::AppSettings,
-    username: &'a str,
-    url: Option<String>,
-}
-
-#[cfg(feature = "secret-management")]
-impl EntryStore for KdbxStore<'_> {
-    /// Exact path only: the fallback reader also matches legacy names, which
-    /// may belong to another connection.
-    fn read(&self, db: &Path, name: &str) -> Result<Option<secrecy::SecretString>, String> {
-        let s = &self.settings.secrets;
-        rustconn_core::secret::KeePassStatus::get_password_from_kdbx_exact(
-            db,
-            s.kdbx_password.as_ref(),
-            s.kdbx_key_file.as_deref().map(Path::new),
-            &format!("RustConn/{name}"),
-            s.kdbx_yubikey_slot.as_deref(),
-        )
-        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
-    }
-
-    fn save(&self, db: &Path, name: &str, password: &secrecy::SecretString) -> Result<(), String> {
-        let s = &self.settings.secrets;
-        rustconn_core::secret::KeePassStatus::save_password_to_kdbx(
-            db,
-            s.kdbx_password.as_ref(),
-            s.kdbx_key_file.as_deref().map(Path::new),
-            name,
-            self.username,
-            password,
-            self.url.as_deref(),
-            s.kdbx_yubikey_slot.as_deref(),
-            s.kdbx_read_only,
-        )
-        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
-    }
-
-    fn delete(&self, db: &Path, name: &str) -> Result<(), String> {
-        let s = &self.settings.secrets;
-        rustconn_core::secret::KeePassStatus::delete_entry_from_kdbx(
-            db,
-            s.kdbx_password.as_ref(),
-            s.kdbx_key_file.as_deref().map(Path::new),
-            &format!("RustConn/{name}"),
-            s.kdbx_yubikey_slot.as_deref(),
-            s.kdbx_read_only,
-        )
-        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
-    }
-
-    fn rename(&self, db: &Path, old_name: &str, new_name: &str) -> Result<(), String> {
-        let s = &self.settings.secrets;
-        rustconn_core::secret::KeePassStatus::rename_entry_in_kdbx(
-            db,
-            s.kdbx_password.as_ref(),
-            s.kdbx_key_file.as_deref().map(Path::new),
-            &format!("RustConn/{old_name}"),
-            &format!("RustConn/{new_name}"),
-            s.kdbx_yubikey_slot.as_deref(),
-            s.kdbx_read_only,
-        )
-        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
-    }
-}
-
 /// One KeePass entry an edit renamed, with where it was and where it goes.
 #[cfg(feature = "secret-management")]
 struct KdbxEntryMove<'a> {
@@ -392,45 +322,41 @@ struct KdbxEntryMove<'a> {
 fn move_kdbx_entry(m: &KdbxEntryMove<'_>, read_only: bool) -> Result<(), String> {
     let strip = |p: &str| p.strip_prefix("RustConn/").unwrap_or(p).to_string();
     let (old, new) = (strip(&m.old_path), strip(&m.new_path));
-    match kdbx_move_plan(&m.db_from, &m.db_to, read_only) {
-        KdbxMovePlan::Rename => {
-            if m.store.read(&m.db_from, &old)?.is_some() {
-                m.store.rename(&m.db_from, &old, &new)?;
-                println!("Moved the stored password of {}", m.label);
-            }
-        }
-        KdbxMovePlan::KeepOld => eprintln!(
+    match apply_kdbx_move(&*m.store, &m.db_from, &m.db_to, &old, &new, read_only) {
+        Ok(KdbxMoveReport::Renamed) => println!("Moved the stored password of {}", m.label),
+        Ok(KdbxMoveReport::NothingToMove) => {}
+        Ok(KdbxMoveReport::ReadOnlyKept) => eprintln!(
             "Warning: {} now uses the KeePass database '{}', which is read-only; its entry stays in '{}'.",
             m.label,
             m.db_to.display(),
             m.db_from.display()
         ),
-        KdbxMovePlan::Copy => match copy_then_delete(&*m.store, &m.db_from, &m.db_to, &old, &new) {
-            Ok(CopyOutcome::Moved) => println!(
-                "Moved the stored password of {} to '{}'",
-                m.label,
-                m.db_to.display()
-            ),
-            Ok(CopyOutcome::NothingToMove) => {}
-            Ok(CopyOutcome::DifferentKept) => eprintln!(
-                "Warning: '{}' already holds a different password for {}; both passwords exist and the old entry in '{}' was kept. Delete the one you do not need.",
-                m.db_to.display(),
-                m.label,
-                m.db_from.display()
-            ),
-            Ok(CopyOutcome::CopiedOldKept(e)) => eprintln!(
-                "Warning: the password of {} was copied to '{}' but the old entry in '{}' was not removed: {e}",
-                m.label,
-                m.db_to.display(),
-                m.db_from.display()
-            ),
-            Err(e) => eprintln!(
-                "Warning: {} now uses the KeePass database '{}'; its entry stays in '{}': {e}",
-                m.label,
-                m.db_to.display(),
-                m.db_from.display()
-            ),
-        },
+        Ok(KdbxMoveReport::Moved) => println!(
+            "Moved the stored password of {} to '{}'",
+            m.label,
+            m.db_to.display()
+        ),
+        Ok(KdbxMoveReport::DifferentKept) => eprintln!(
+            "Warning: '{}' already holds a different password for {}; both passwords exist and the old entry in '{}' was kept. Delete the one you do not need.",
+            m.db_to.display(),
+            m.label,
+            m.db_from.display()
+        ),
+        Ok(KdbxMoveReport::CopiedOldKept(e)) => eprintln!(
+            "Warning: the password of {} was copied to '{}' but the old entry in '{}' was not removed: {e}",
+            m.label,
+            m.db_to.display(),
+            m.db_from.display()
+        ),
+        // A rename that failed inside one database is the caller's warning; a
+        // failed copy leaves the entry where it was.
+        Err(e) if m.db_from == m.db_to => return Err(e),
+        Err(e) => eprintln!(
+            "Warning: {} now uses the KeePass database '{}'; its entry stays in '{}': {e}",
+            m.label,
+            m.db_to.display(),
+            m.db_from.display()
+        ),
     }
     Ok(())
 }
@@ -486,11 +412,11 @@ fn migrate_keepass_entries(
             db_to,
             old_path: keepass_entry_path(m.before, old_groups),
             new_path: keepass_entry_path(m.after, new_groups),
-            store: Box::new(KdbxStore {
-                settings,
-                username: m.after.username.as_deref().unwrap_or_default(),
-                url: Some(url),
-            }),
+            store: Box::new(KdbxEntryStore::new(
+                &settings.secrets,
+                m.after.username.as_deref().unwrap_or_default(),
+                Some(url),
+            )),
         });
     }
     for m in group_moves {
@@ -511,11 +437,11 @@ fn migrate_keepass_entries(
             db_to,
             old_path: group_entry_path(m.before, old_groups),
             new_path: group_entry_path(m.after, new_groups),
-            store: Box::new(KdbxStore {
-                settings,
-                username: m.after.username.as_deref().unwrap_or_default(),
-                url: None,
-            }),
+            store: Box::new(KdbxEntryStore::new(
+                &settings.secrets,
+                m.after.username.as_deref().unwrap_or_default(),
+                None,
+            )),
         });
     }
     move_each(&entries, settings.secrets.kdbx_read_only);

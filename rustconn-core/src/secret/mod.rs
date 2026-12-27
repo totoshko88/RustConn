@@ -146,7 +146,10 @@ pub use edit_plan::{
     GroupKeyMove, KeyMove, VaultKeys, group_entry_path, group_key_moves, keepass_entry_path,
     key_moves, vault_key_owner, vault_keys,
 };
-pub use kdbx_move::{CopyOutcome, EntryStore, KdbxMovePlan, copy_then_delete, kdbx_move_plan};
+pub use kdbx_move::{
+    CopyOutcome, EntryStore, KdbxEntryStore, KdbxMovePlan, KdbxMoveReport, apply_kdbx_move,
+    copy_then_delete, kdbx_move_plan,
+};
 pub use passphrase_strength::{PassphraseStrength, assess_passphrase};
 pub use plan::{
     VaultKeyMigration, plan_vault_key_migration, select_backend_for_load, vault_key_changed_by_edit,
