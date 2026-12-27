@@ -111,6 +111,54 @@ pub fn form_signature<T: serde::Serialize>(value: &T, skip: &[&str]) -> Option<S
     serde_json::to_string(&value).ok()
 }
 
+/// Collects what the user can edit under `root`, for change detection.
+///
+/// Reads text, toggles, selections and numbers from the widget tree, for forms
+/// that have no single "build the result" function. Popovers and search entries
+/// are skipped: they hold transient list state, not form data. Kept in memory
+/// only.
+///
+/// shortcut: compares widget state, not the data model, so a field that
+/// changes value on its own after the first interaction counts as an edit;
+/// switch to a build-based signature (see [`form_signature`]) if one appears.
+#[must_use]
+pub fn widget_tree_signature(root: &impl IsA<gtk4::Widget>) -> Option<String> {
+    fn walk(widget: &gtk4::Widget, out: &mut String) {
+        use std::fmt::Write;
+        if widget.is::<gtk4::Popover>() || widget.is::<gtk4::SearchEntry>() {
+            return;
+        }
+        if let Some(view) = widget.downcast_ref::<gtk4::TextView>() {
+            let buffer = view.buffer();
+            let (start, end) = buffer.bounds();
+            let _ = write!(out, "T{}\u{1}", buffer.text(&start, &end, false));
+        } else if let Some(editable) = widget.dynamic_cast_ref::<gtk4::Editable>() {
+            let _ = write!(out, "E{}\u{1}", editable.text());
+        }
+        if let Some(w) = widget.downcast_ref::<gtk4::Switch>() {
+            let _ = write!(out, "S{}\u{1}", w.is_active());
+        } else if let Some(w) = widget.downcast_ref::<gtk4::CheckButton>() {
+            let _ = write!(out, "C{}\u{1}", w.is_active());
+        } else if let Some(w) = widget.downcast_ref::<gtk4::DropDown>() {
+            let _ = write!(out, "D{}\u{1}", w.selected());
+        } else if let Some(w) = widget.downcast_ref::<adw::ComboRow>() {
+            let _ = write!(out, "R{}\u{1}", w.selected());
+        } else if let Some(w) = widget.downcast_ref::<adw::SpinRow>() {
+            let _ = write!(out, "N{}\u{1}", w.value());
+        } else if let Some(w) = widget.downcast_ref::<gtk4::Range>() {
+            let _ = write!(out, "G{}\u{1}", w.value());
+        }
+        let mut child = widget.first_child();
+        while let Some(c) = child {
+            walk(&c, out);
+            child = c.next_sibling();
+        }
+    }
+    let mut out = String::new();
+    walk(root.upcast_ref(), &mut out);
+    Some(out)
+}
+
 /// Asks before an editor dialog closes with edits that were not saved.
 ///
 /// Cancel, Escape, the close button and a click outside all arrive as

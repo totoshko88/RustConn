@@ -2361,7 +2361,7 @@ impl TemplateDialog {
             if let Some(ref cb) = *on_save.borrow() {
                 cb(Some(template));
             }
-            dialog.close();
+            dialog.force_close();
         });
     }
 
@@ -3264,6 +3264,12 @@ impl TemplateDialog {
     /// Runs the dialog and calls the callback with the result
     pub fn run<F: Fn(Option<ConnectionTemplate>) + 'static>(&self, cb: F) {
         *self.on_save.borrow_mut() = Some(Box::new(cb));
+        let dialog = self.dialog.downgrade();
+        super::widgets::guard_unsaved_changes(&self.dialog, move || {
+            dialog
+                .upgrade()
+                .and_then(|d| super::widgets::widget_tree_signature(&d))
+        });
         self.dialog.present(self.parent.as_ref());
     }
 
