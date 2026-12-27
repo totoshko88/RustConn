@@ -43,6 +43,26 @@ pub use ui::gtk_button_to_vnc_mask;
 
 use crate::i18n::i18n;
 
+/// Sends a desktop-size request without blocking the GTK thread and records it
+/// in `last_requested`. When the command queue is full the request is lost, so
+/// the record is cleared: the next resize then goes out instead of being
+/// swallowed by the hysteresis as already requested.
+#[cfg(feature = "vnc-embedded")]
+fn try_send_desktop_size(
+    sender: &VncCommandSender,
+    last_requested: &std::cell::Cell<(u32, u32)>,
+    width: u16,
+    height: u16,
+) {
+    last_requested.set((u32::from(width), u32::from(height)));
+    if sender
+        .try_send(VncClientCommand::SetDesktopSize { width, height })
+        .is_err()
+    {
+        last_requested.set((0, 0));
+    }
+}
+
 /// Display scale of the viewer: Auto = logical (1.0x), Native follows the
 /// display scale, explicit steps use a fixed factor.
 #[cfg(feature = "vnc-embedded")]
@@ -599,10 +619,7 @@ impl EmbeddedVncWidget {
                                 width,
                                 height
                             );
-                            last_requested_size.set((u32::from(width), u32::from(height)));
-                            // Use try_send to avoid blocking GTK main thread
-                            let _ =
-                                sender.try_send(VncClientCommand::SetDesktopSize { width, height });
+                            try_send_desktop_size(sender, &last_requested_size, width, height);
                         }
                         drawing_area.queue_draw();
                     }
@@ -1286,6 +1303,18 @@ impl crate::embedded_trait::EmbeddedWidget for EmbeddedVncWidget {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "vnc-embedded")]
+    #[test]
+    fn full_command_queue_clears_last_requested() {
+        let (tx, _rx) = tokio::sync::mpsc::channel(1);
+        let last = std::cell::Cell::new((0, 0));
+        try_send_desktop_size(&tx, &last, 800, 600);
+        assert_eq!(last.get(), (800, 600));
+        // The queue (capacity 1) is full now: the next request is lost.
+        try_send_desktop_size(&tx, &last, 1024, 768);
+        assert_eq!(last.get(), (0, 0));
+    }
 
     #[test]
     fn test_vnc_config_builder() {

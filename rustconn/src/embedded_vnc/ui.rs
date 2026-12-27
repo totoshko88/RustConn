@@ -776,11 +776,12 @@ impl EmbeddedVncWidget {
                     }
                     last_requested.set(wanted);
                     if let Some(ref sender) = *command_sender.borrow() {
-                        // Use try_send to avoid blocking GTK main thread
-                        let _ = sender.try_send(VncClientCommand::SetDesktopSize {
-                            width: crate::utils::dimension_to_u16(wanted.0),
-                            height: crate::utils::dimension_to_u16(wanted.1),
-                        });
+                        super::try_send_desktop_size(
+                            sender,
+                            &last_requested,
+                            crate::utils::dimension_to_u16(wanted.0),
+                            crate::utils::dimension_to_u16(wanted.1),
+                        );
                         tracing::debug!(
                             "[VNC] Requesting desktop size {}x{} (scale {:.2})",
                             wanted.0,
@@ -845,9 +846,10 @@ impl EmbeddedVncWidget {
                 else {
                     return;
                 };
-                last_requested.set((u32::from(width), u32::from(height)));
                 if let Some(ref sender) = *command_sender.borrow() {
-                    let _ = sender.try_send(VncClientCommand::SetDesktopSize { width, height });
+                    super::try_send_desktop_size(sender, &last_requested, width, height);
+                } else {
+                    last_requested.set((u32::from(width), u32::from(height)));
                 }
             })
         };
