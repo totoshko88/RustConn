@@ -641,8 +641,8 @@ impl EmbeddedVncWidget {
                         }
                         *vnc_width_ref.borrow_mut() = width;
                         *vnc_height_ref.borrow_mut() = height;
-                        // The last frame stays, scaled, until the server repaints
-                        // the new desktop over it.
+                        // The last frame stays, scaled, until the server has
+                        // painted the whole new desktop, which it sends in pieces.
                         cairo_buffer
                             .borrow_mut()
                             .resize_keeping_content(width, height);

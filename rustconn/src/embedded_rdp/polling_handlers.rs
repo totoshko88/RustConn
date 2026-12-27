@@ -143,8 +143,8 @@ pub(super) fn handle_resolution_changed(ctx: &FrameContext<'_>, width: u16, heig
     tracing::debug!(protocol = "rdp", width, height, "Resolution changed");
     *ctx.rdp_width.borrow_mut() = u32::from(width);
     *ctx.rdp_height.borrow_mut() = u32::from(height);
-    // The last frame stays on screen, scaled, until the server repaints the new
-    // desktop over it: one change of picture, not a blank frame between two.
+    // The last frame stays on screen, scaled, until the server has painted the
+    // whole new desktop: one change of picture, no blank or half-drawn frame.
     ctx.cairo_buffer
         .borrow_mut()
         .resize_keeping_content(u32::from(width), u32::from(height));

@@ -103,10 +103,10 @@ impl super::EmbeddedRdpWidget {
                 if should_render_framebuffer {
                     // Fast path: use the persistent Cairo surface (zero-copy)
                     let buffer = cairo_buffer.borrow();
-                    let buf_width = buffer.width();
-                    let buf_height = buffer.height();
 
-                    if let Some(surface) = buffer.surface() {
+                    // After a resize, the last frame until the new desktop is
+                    // painted whole (see `resize_keeping_content`).
+                    if let Some((surface, buf_width, buf_height)) = buffer.shown_frame() {
                         // HiDPI fix: The pixel buffer is in device pixels (e.g. 1920×1080
                         // on a 2× display where the widget is 960×540 CSS pixels).
                         // Tell Cairo the surface is already at device resolution so it

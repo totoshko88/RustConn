@@ -275,13 +275,13 @@ impl EmbeddedVncWidget {
 
                     // Fast path: use the persistent Cairo surface (zero-copy)
                     let buffer = cairo_buffer.borrow();
-                    let buf_width = buffer.width();
-                    let buf_height = buffer.height();
 
-                    if buf_width > 0
+                    // After a resize, the last frame until the new desktop is
+                    // painted whole (see `resize_keeping_content`).
+                    if buffer.has_data()
+                        && let Some((surface, buf_width, buf_height)) = buffer.shown_frame()
+                        && buf_width > 0
                         && buf_height > 0
-                        && buffer.has_data()
-                        && let Some(surface) = buffer.surface()
                     {
                         // The frame in logical pixels: the buffer at the viewer's
                         // display scale. Fit scales it into the area, Actual Size
