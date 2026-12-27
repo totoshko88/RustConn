@@ -204,6 +204,16 @@ impl TunnelBuilderDialog {
 
     /// Presents the dialog as a child of the given widget
     pub fn present(&self, parent: &impl IsA<gtk4::Widget>) {
+        // Steps 1 and 2 hold the edits; each page is read on its own because a
+        // page that is not pushed yet is not under the navigation view.
+        let (page1, page2) = (self.step1.page.clone(), self.step2.page.clone());
+        super::widgets::guard_unsaved_changes(&self.dialog, move || {
+            Some(format!(
+                "{:?}\u{2}{:?}",
+                super::widgets::widget_tree_signature(&page1)?,
+                super::widgets::widget_tree_signature(&page2)?
+            ))
+        });
         self.dialog.present(Some(parent));
     }
 
@@ -375,7 +385,7 @@ impl TunnelBuilderDialog {
         }
 
         // Close dialog
-        self.dialog.close();
+        self.dialog.force_close();
     }
 
     /// Writes tunnel data to state (shared between normal save and running-tunnel save)
@@ -622,7 +632,7 @@ impl TunnelBuilderDialog {
                 cb();
             }
 
-            self_dialog.close();
+            self_dialog.force_close();
         });
 
         warning.present(Some(&self.dialog));
