@@ -376,58 +376,6 @@ impl MainWindow {
         });
         window.add_action(&refresh_dynamic_action);
 
-        // New connection from connection context (pre-selects the group of the selected connection)
-        let new_conn_from_ctx_action = gio::SimpleAction::new("new-connection-from-context", None);
-        let window_weak = window.downgrade();
-        let state_clone = state.clone();
-        let sidebar_clone = sidebar.clone();
-        new_conn_from_ctx_action.connect_activate(move |_, _| {
-            if let Some(win) = window_weak.upgrade() {
-                // Try to get group_id from the selected connection
-                let selected = sidebar_clone.get_selected_item();
-                let group_id = selected.as_ref().and_then(|item| {
-                    let id_str = item.id();
-                    let is_group = item.is_group();
-                    tracing::debug!(
-                        id = %id_str,
-                        is_group,
-                        "new-connection-from-context: selected item"
-                    );
-                    let conn_id = uuid::Uuid::parse_str(&id_str).ok()?;
-                    if is_group {
-                        // If user right-clicked a group, use the group ID directly
-                        Some(conn_id)
-                    } else {
-                        // If user right-clicked a connection, get its group_id
-                        state_clone.try_borrow().ok().and_then(|s| {
-                            let conn = s.get_connection(conn_id);
-                            tracing::debug!(
-                                found = conn.is_some(),
-                                group_id = ?conn.and_then(|c| c.group_id),
-                                "new-connection-from-context: connection lookup"
-                            );
-                            conn.and_then(|c| c.group_id)
-                        })
-                    }
-                });
-                if let Some(gid) = group_id {
-                    connection_dialogs::show_new_connection_dialog_in_group(
-                        win.upcast_ref(),
-                        state_clone.clone(),
-                        sidebar_clone.clone(),
-                        gid,
-                    );
-                } else {
-                    connection_dialogs::show_new_connection_dialog(
-                        win.upcast_ref(),
-                        state_clone.clone(),
-                        sidebar_clone.clone(),
-                    );
-                }
-            }
-        });
-        window.add_action(&new_conn_from_ctx_action);
-
         // New group action
         let new_group_action = gio::SimpleAction::new("new-group", None);
         let window_weak = window.downgrade();
