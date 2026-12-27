@@ -52,6 +52,9 @@ pub struct RdpClient {
     config: RdpClientConfig,
     thread_handle: Option<JoinHandle<()>>,
     shutdown_signal: Arc<AtomicBool>,
+    /// Set once the handshake finished; until then the worker thread may be
+    /// stuck in a connect to an unreachable host.
+    established: Arc<AtomicBool>,
 }
 
 impl RdpClient {
@@ -65,6 +68,7 @@ impl RdpClient {
             config,
             thread_handle: None,
             shutdown_signal: Arc::new(AtomicBool::new(false)),
+            established: Arc::new(AtomicBool::new(false)),
         }
     }
 
@@ -79,6 +83,7 @@ impl RdpClient {
         }
 
         self.shutdown_signal.store(false, Ordering::SeqCst);
+        self.established.store(false, Ordering::SeqCst);
 
         let (event_tx, event_rx) = std::sync::mpsc::channel();
         let (command_tx, command_rx) = tokio::sync::mpsc::unbounded_channel();
@@ -89,6 +94,7 @@ impl RdpClient {
         let config = self.config.clone();
         let connected = Arc::clone(&self.connected);
         let shutdown_signal = Arc::clone(&self.shutdown_signal);
+        let established = Arc::clone(&self.established);
 
         self.connected.store(true, Ordering::SeqCst);
 
@@ -108,8 +114,14 @@ impl RdpClient {
             };
 
             rt.block_on(async move {
-                let result =
-                    run_rdp_client(config, event_tx.clone(), command_rx, shutdown_signal).await;
+                let result = run_rdp_client(
+                    config,
+                    event_tx.clone(),
+                    command_rx,
+                    shutdown_signal,
+                    established,
+                )
+                .await;
                 connected.store(false, Ordering::SeqCst);
 
                 if let Err(e) = result {
@@ -227,7 +239,20 @@ impl RdpClient {
             let _ = tx.send(RdpClientCommand::Disconnect);
         }
         if let Some(handle) = self.thread_handle.take() {
-            let _ = handle.join();
+            if self.established.load(Ordering::SeqCst) {
+                // Active session: wait for it, a single-session server must
+                // see the old session gone before a reconnect.
+                let _ = handle.join();
+            } else {
+                // Still connecting (e.g. a host that drops packets): the worker
+                // can take tens of seconds to give up, so never block the
+                // caller (usually the GTK thread) on it.
+                let _ = std::thread::Builder::new()
+                    .name("rdp-join".into())
+                    .spawn(move || {
+                        let _ = handle.join();
+                    });
+            }
         }
         self.command_tx = None;
         self.event_rx = None;
@@ -280,6 +305,7 @@ async fn run_rdp_client(
     event_tx: std::sync::mpsc::Sender<RdpClientEvent>,
     mut command_rx: tokio::sync::mpsc::UnboundedReceiver<RdpClientCommand>,
     shutdown_signal: Arc<AtomicBool>,
+    established: Arc<AtomicBool>,
 ) -> Result<(), RdpClientError> {
     // Redirections of a running session followed before giving up. GNOME
     // Remote Desktop's Remote Login sends two (to the login screen, then to
@@ -287,8 +313,21 @@ async fn run_rdp_client(
     const MAX_SESSION_REDIRECTIONS: u32 = 8;
 
     // Phase 1-3: Establish connection
-    let (mut setup, mut current) =
-        connection::establish_connection(&config, event_tx.clone()).await?;
+    // Abandoned as soon as `disconnect()` raises the shutdown signal, so a
+    // closed tab does not keep the worker in a connect to a dead host.
+    let (mut setup, mut current) = {
+        let connect = connection::establish_connection(&config, event_tx.clone());
+        let shutdown_requested = async {
+            while !shutdown_signal.load(Ordering::SeqCst) {
+                tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            }
+        };
+        tokio::select! {
+            result = connect => result?,
+            () = shutdown_requested => return Ok(()),
+        }
+    };
+    established.store(true, Ordering::SeqCst);
     let mut redirections = 0;
 
     loop {
