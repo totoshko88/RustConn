@@ -94,7 +94,7 @@ rustconn-locale-sys = { path = "../rustconn-locale-sys", version = "0.30.2" }
 rustconn-env-sys = { path = "../rustconn-env-sys", version = "0.30.2" }
 # The macOS screen-lock and sleep notifications, fed into rustconn-core's
 # `lock_events` so the SSH keys RustConn added are removed there too. Observing
-# them takes `unsafe` objc2 calls, forbidden here. Unconditional like the four
+# them takes `unsafe` objc2 calls, forbidden here. Unconditional like the three
 # above, so the bridge in app.rs compiles on every platform; the AppKit bindings
 # are target-gated inside that crate.
 rustconn-lock-sys = { path = "../rustconn-lock-sys", version = "0.30.2" }

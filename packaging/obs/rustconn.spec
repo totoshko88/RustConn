@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.30.1
+Version:        0.30.2
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,20 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Sun Dec 27 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.2-0
+- Version bump to 0.30.2
+- Added: Batch Edit changes the SSH flags (X11 and agent forwarding, compression), the username and the port (Discussion #627, requested by mac-linux-free)
+- Fixed: closing an RDP tab while it connects no longer freezes the window
+- Fixed: the sidebar search no longer shows the results of an earlier query
+- Fixed: a failed keyring store no longer loses the saved password
+- Fixed: copy on select follows the setting in open terminal tabs
+- Fixed: names with & or < display correctly in lists
+- Fixed: security confirmations mark the risky answer destructive
+- Fixed: rustconn-cli import keeps a snippet renamed since the export (PR #644, @roms2000)
+- Fixed: the KeePass and portable-file unlock dialogs clear the typed password when they close
+- Fixed: Simple Sync publishes a global variable again when another device dropped it from the shared file (issue #645, reported by roms2000)
+- Changed: the keyboard passthrough switches sit together in Settings, and the connection logging switch says what applies when it is off
+- Changed: rustconn-dock-sys is a macOS-only dependency, so Linux builds with Rust 1.101 do not fail on an unused dependency
 * Sun Dec 27 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.1-0
 - Version bump to 0.30.1
 - Added: rustconn-cli import --update updates saved connections from an import, keeping a copy of connections.toml first (PR #625, @roms2000)

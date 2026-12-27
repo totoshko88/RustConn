@@ -3429,7 +3429,7 @@ msgstr "Увімкни журналювання"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:72
 msgid "When off, the global setting in Settings → Terminal → Logging applies"
-msgstr "Якщо вимкнено, діє загальна устави в Устави → Термінал → Журналювання"
+msgstr "Якщо вимкнено, діє загальна устава (Устави → Термінал → Журналювання)"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:80
 msgid "Log Settings"

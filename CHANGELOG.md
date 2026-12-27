@@ -5,11 +5,11 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.30.2] - Unreleased
+## [0.30.2] - 2026-12-27
 
 ### Added
 
-- **Batch Edit changes SSH flags, username and port** - Batch Edit gets an **SSH options** group with X11 Forwarding, Agent Forwarding and Compression, and Username and Port fields, each applied only when its check box is ticked. The SSH flags are applied to SSH and SFTP connections only, and the result message says how many other connections were skipped (`Updated N, skipped M non-SSH`). An empty Username clears the user name, and a Port outside 1-65535 is refused. (`rustconn/src/window/batch_edit.rs`) Requested by @mac-linux-free ([Discussion #627](https://github.com/totoshko88/RustConn/discussions/627)).
+- **Batch Edit changes SSH flags, username and port** - Batch Edit gets an **SSH options** group with X11 Forwarding, Agent Forwarding and Compression, and Username and Port fields, each applied only when its check box is ticked. The SSH flags are applied to SSH and SFTP connections only, and the result message says how many other connections were skipped (`Updated N, skipped M non-SSH`); a connection for which only SSH options were ticked is not saved, so it gets no new change time and Cloud Sync does not export it. Username and Port apply to every selected connection, whatever its protocol. An empty Username clears the user name, and a Port outside 1-65535 is refused. (`rustconn/src/window/batch_edit.rs`) Requested by @mac-linux-free ([Discussion #627](https://github.com/totoshko88/RustConn/discussions/627)).
 
 ### Fixed
 
@@ -27,10 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Keyboard passthrough switches sit together in Settings** - the three passthrough switches moved from Appearance to the Keyboard Passthrough group in **Settings > Interface > Keyboard Shortcuts**. (`rustconn/src/dialogs/settings/keybindings_tab.rs`, `rustconn/src/dialogs/settings/ui_tab.rs`, `rustconn/src/dialogs/settings/mod.rs`)
 - **The connection logging switch says what applies when it is off** - the subtitle now reads "When off, the global setting in Settings → Terminal → Logging applies". (`rustconn/src/dialogs/connection/logging_tab.rs`)
+- **Linux builds with Rust 1.101 no longer fail on an unused dependency** - `rustconn-dock-sys` is needed only by the macOS Dock icon, so it is now a macOS-only dependency of `rustconn`; Cargo's `unused_dependencies` lint, an error in CI, flagged it on Linux. The crate stays a workspace member, so its tests and clippy still run everywhere. CI also runs the ignored Bitwarden spawn-counter test on its own. (`rustconn/Cargo.toml`, `.github/workflows/ci.yml`)
 
 ### Documentation
 
 - **The `smartcard_enabled` comment is accurate** - the embedded RDP client ignores the flag, the external FreeRDP client honours it, and the GUI shows the switch. (`rustconn-core/src/rdp_client/config.rs`)
+- **The User Guide covers the new Batch Edit fields and the moved passthrough switches** - Group Operations Mode describes Username, Port and the SSH options, and the Interface page lists the Keyboard Passthrough group. (`docs/USER_GUIDE.md`)
 
 ## [0.30.1] - 2026-12-27
 

@@ -362,6 +362,11 @@ pub fn show_batch_edit_dialog(
                 .then(|| compression_row.is_active()),
         };
 
+        let other_fields_checked = group_check.is_active()
+            || tags_check.is_active()
+            || icon_check.is_active()
+            || !field_changes.is_empty();
+
         // Snapshot for Undo, then apply checked fields in one pass
         let mut snapshot = Vec::new();
         let mut updated = 0usize;
@@ -396,6 +401,12 @@ pub fn show_batch_edit_dialog(
                     !ssh_changes.is_empty() && !apply_ssh_flags(&mut modified, ssh_changes);
                 if ssh_skipped {
                     skipped += 1;
+                    // Only SSH options were ticked: the connection is unchanged, so
+                    // it is neither saved (no new `updated_at`, no sync export) nor
+                    // counted as updated.
+                    if !other_fields_checked {
+                        continue;
+                    }
                 }
                 if state_mut.update_connection(*conn_id, modified).is_ok() {
                     let moved = if group_check.is_active() && original.group_id != target_group {
