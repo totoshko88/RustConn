@@ -545,6 +545,12 @@ impl CompiledHighlightRules {
         }
     }
 
+    /// Returns `true` when no rule is active, so no line can match.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.rules.is_empty()
+    }
+
     /// Finds all highlight matches in the given `line`.
     ///
     /// Returns a [`Vec<HighlightMatch>`] sorted by start position.  When
@@ -676,6 +682,15 @@ mod tests {
         ViewportRows, WIDE_RANGES, byte_offset_to_column, char_cell_width, is_valid_color_input,
         normalize_color_input, parse_hex_color, validate_pattern, viewport_rows,
     };
+
+    #[test]
+    fn compiled_rules_report_empty_only_without_rules() {
+        use super::CompiledHighlightRules;
+        let none = CompiledHighlightRules::compile_with_options(&[], &[], false);
+        assert!(none.is_empty());
+        assert!(none.find_matches("ERROR: boom").is_empty());
+        assert!(!CompiledHighlightRules::compile(&[], &[]).is_empty());
+    }
 
     #[test]
     fn validate_pattern_accepts_what_compile_accepts() {
