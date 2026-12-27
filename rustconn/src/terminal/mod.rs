@@ -862,7 +862,6 @@ impl TerminalNotebook {
 
         term_notebook.setup_tab_view_signals();
         term_notebook.setup_tab_context_menu();
-        term_notebook.setup_tab_overview_cleanup();
         term_notebook.attach_tab_bar_ctrl_d();
         term_notebook.attach_welcome_ctrl_d();
         // The section starts empty; without this first fill, the Record Script
@@ -1624,16 +1623,6 @@ impl TerminalNotebook {
     #[must_use]
     pub fn tab_overview(&self) -> &adw::TabOverview {
         &self.tab_overview
-    }
-
-    /// Registers the one-time `open-notify` handler on `TabOverview` that
-    /// Cleanup handler for TabOverview close.
-    ///
-    /// With the new per-tab split architecture, no pinning workarounds are
-    /// needed, so this is a no-op placeholder kept for future use.
-    fn setup_tab_overview_cleanup(&self) {
-        // No cleanup needed — TabPageContainer guarantees non-zero allocation
-        // for all TabPage children, so no temporary pinning is required.
     }
 
     /// Opens the Tab Overview.
