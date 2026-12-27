@@ -263,6 +263,17 @@ struct WorkspaceProfilesFile<'a> {
     profiles: std::borrow::Cow<'a, [WorkspaceProfile]>,
 }
 
+/// What [`ConfigManager::backup_connections_file_status`] did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BackupStatus {
+    /// A new copy of the current file was made.
+    Created,
+    /// A copy was already there and is kept as it is; it holds an older state.
+    KeptOlder,
+    /// There is no `connections.toml`, so nothing was copied.
+    NothingToBackUp,
+}
+
 /// Configuration manager for `RustConn`
 ///
 /// Handles loading and saving configuration files in TOML format.
@@ -816,22 +827,44 @@ impl ConfigManager {
     /// Copies `connections.toml` to `connections.toml.<tag>.bak` (owner-only)
     /// before the SPA key move rewrites it (F-08).
     ///
-    /// An existing copy is kept, not replaced: it is the oldest state, the one
-    /// that still holds every key, and a later run must not overwrite it with a
-    /// half-migrated file. A missing `connections.toml` needs no copy.
+    /// See [`Self::backup_connections_file_status`], which also says whether a
+    /// copy was made.
     ///
     /// # Errors
     ///
     /// Returns [`ConfigError::Write`] if the file cannot be read or the copy
     /// cannot be written; the caller must then leave the file alone.
     pub fn backup_connections_file(&self, tag: &str) -> ConfigResult<PathBuf> {
+        self.backup_connections_file_status(tag)
+            .map(|(backup, _)| backup)
+    }
+
+    /// Copies `connections.toml` to `connections.toml.<tag>.bak` (owner-only) and
+    /// says what happened to it.
+    ///
+    /// The copy is written to a temporary file, synced, and linked into place, so
+    /// an interrupted write never leaves a truncated `.bak`. An existing copy is
+    /// kept, not replaced: it is the oldest state, and a later run must not
+    /// overwrite it with a half-migrated file. A missing `connections.toml` needs
+    /// no copy.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ConfigError::Write`] if the file cannot be read or the copy
+    /// cannot be written; the caller must then leave the file alone.
+    pub fn backup_connections_file_status(
+        &self,
+        tag: &str,
+    ) -> ConfigResult<(PathBuf, BackupStatus)> {
         let path = self.config_dir.join(CONNECTIONS_FILE);
         let backup = self
             .config_dir
             .join(format!("{CONNECTIONS_FILE}.{tag}.bak"));
         let bytes = match fs::read(&path) {
             Ok(bytes) => bytes,
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(backup),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Ok((backup, BackupStatus::NothingToBackUp));
+            }
             Err(e) => {
                 return Err(ConfigError::Write(format!(
                     "Failed to read {} to back it up: {e}",
@@ -839,14 +872,32 @@ impl ConfigManager {
                 )));
             }
         };
-        match version_skew::write_owner_only(&backup, &bytes, Existing::Refuse) {
-            Ok(()) => Ok(backup),
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(backup),
-            Err(e) => Err(ConfigError::Write(format!(
+        let fail = |e: std::io::Error| {
+            ConfigError::Write(format!(
                 "Failed to back up {} to {}: {e}",
                 path.display(),
                 backup.display()
-            ))),
+            ))
+        };
+        let tmp = self.config_dir.join(format!(
+            "{CONNECTIONS_FILE}.{tag}.bak.{}.tmp",
+            std::process::id()
+        ));
+        // A leftover of an earlier run with this process id; it is never a backup.
+        let _ = fs::remove_file(&tmp);
+        version_skew::write_owner_only(&tmp, &bytes, Existing::Refuse).map_err(|e| {
+            let _ = fs::remove_file(&tmp);
+            fail(e)
+        })?;
+        // `hard_link` fails if the target exists, so a copy is never replaced.
+        let linked = fs::hard_link(&tmp, &backup);
+        let _ = fs::remove_file(&tmp);
+        match linked {
+            Ok(()) => Ok((backup, BackupStatus::Created)),
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+                Ok((backup, BackupStatus::KeptOlder))
+            }
+            Err(e) => Err(fail(e)),
         }
     }
 
@@ -2285,6 +2336,57 @@ mod tests {
         let temp_dir = TempDir::new().unwrap();
         let manager = ConfigManager::with_config_dir(temp_dir.path().to_path_buf());
         (manager, temp_dir)
+    }
+
+    #[test]
+    fn connections_backup_is_made_once_and_the_older_copy_is_kept() {
+        let (manager, _temp) = create_test_manager();
+        let file = manager.config_dir().join(CONNECTIONS_FILE);
+        let (backup, status) = manager.backup_connections_file_status("t").unwrap();
+        assert_eq!(status, BackupStatus::NothingToBackUp);
+        assert!(!backup.exists());
+
+        fs::write(&file, "first").unwrap();
+        let (backup, status) = manager.backup_connections_file_status("t").unwrap();
+        assert_eq!(status, BackupStatus::Created);
+        assert_eq!(fs::read_to_string(&backup).unwrap(), "first");
+
+        fs::write(&file, "second").unwrap();
+        let (_, status) = manager.backup_connections_file_status("t").unwrap();
+        assert_eq!(status, BackupStatus::KeptOlder);
+        assert_eq!(fs::read_to_string(&backup).unwrap(), "first");
+        let names: Vec<_> = fs::read_dir(manager.config_dir())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+            .filter(|n| n.contains(".tmp"))
+            .collect();
+        assert!(names.is_empty(), "no temporary file is left: {names:?}");
+    }
+
+    #[test]
+    fn a_failed_connections_backup_leaves_no_partial_copy() {
+        let (manager, _temp) = create_test_manager();
+        let file = manager.config_dir().join(CONNECTIONS_FILE);
+        fs::write(&file, "data").unwrap();
+        // A directory in the place of the copy makes the link fail.
+        let backup = manager
+            .config_dir()
+            .join(format!("{CONNECTIONS_FILE}.t.bak"));
+        fs::create_dir(&backup).unwrap();
+        let (_, status) = manager.backup_connections_file_status("t").unwrap();
+        // The target exists, so it is reported as kept and nothing else is left.
+        assert_eq!(status, BackupStatus::KeptOlder);
+        let leftovers = fs::read_dir(manager.config_dir())
+            .unwrap()
+            .filter(|e| {
+                e.as_ref()
+                    .unwrap()
+                    .file_name()
+                    .to_string_lossy()
+                    .ends_with(".tmp")
+            })
+            .count();
+        assert_eq!(leftovers, 0);
     }
 
     fn many_connections(n: usize) -> Vec<Connection> {

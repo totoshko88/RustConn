@@ -1376,80 +1376,6 @@ fn fill_from_cache(
     true
 }
 
-#[cfg(test)]
-mod load_cache_tests {
-    use rustconn_core::models::{Connection, PasswordSource};
-
-    use super::{LoadLookup, load_matches_saved};
-
-    fn saved() -> Connection {
-        let mut conn = Connection::new_rdp("krdp".to_string(), "192.168.0.122".to_string(), 3389);
-        conn.password_source = PasswordSource::Vault;
-        conn.username = Some("admin".to_string());
-        conn
-    }
-
-    fn unedited(conn: &Connection) -> LoadLookup<'_> {
-        LoadLookup {
-            name: &conn.name,
-            host: &conn.host,
-            protocol: "rdp",
-            profile: conn.secret_backend.filter(|_| !conn.secret_backend_off),
-            existing_entry: false,
-            database: conn.kdbx_path_override.clone(),
-            group_id: conn.group_id,
-            username: conn.username.as_deref().unwrap_or_default(),
-            domain: conn.domain.as_deref().unwrap_or_default(),
-        }
-    }
-
-    #[test]
-    fn an_unedited_vault_connection_may_use_the_cache() {
-        let conn = saved();
-        assert!(load_matches_saved(&conn, &unedited(&conn)));
-    }
-
-    /// Each input of the lookup, edited alone, sends the Load to the vault.
-    #[test]
-    fn any_edited_lookup_field_goes_to_the_vault() {
-        let conn = saved();
-        let group = Some(uuid::Uuid::new_v4());
-        let edits: [&dyn Fn(&mut LoadLookup<'_>); 9] = [
-            &|f| f.name = "other",
-            &|f| f.host = "10.0.0.1",
-            &|f| f.protocol = "ssh",
-            &|f| f.group_id = group,
-            &|f| f.username = "root",
-            &|f| f.domain = "CORP",
-            &|f| f.profile = group,
-            &|f| f.database = Some("another.kdbx".into()),
-            &|f| f.existing_entry = true,
-        ];
-        for (i, edit) in edits.iter().enumerate() {
-            let mut fields = unedited(&conn);
-            edit(&mut fields);
-            assert!(!load_matches_saved(&conn, &fields), "edit #{i}");
-        }
-    }
-
-    /// A cache entry of a connection saved with another source holds that
-    /// source's secret, not the vault's.
-    #[test]
-    fn a_connection_saved_with_another_source_goes_to_the_vault() {
-        for source in [
-            PasswordSource::Prompt,
-            PasswordSource::None,
-            PasswordSource::Inherit,
-            PasswordSource::Variable("SECRET".to_string()),
-            PasswordSource::Script("op read".to_string()),
-        ] {
-            let mut conn = saved();
-            conn.password_source = source.clone();
-            assert!(!load_matches_saved(&conn, &unedited(&conn)), "{source:?}");
-        }
-    }
-}
-
 /// The fields "New Connection from Vault Entry…" fills in.
 #[derive(Clone)]
 struct ImportFields {
@@ -1546,5 +1472,79 @@ mod macos_label_tests {
         assert_eq!(label(SecretBackendType::LibSecret), "macOS Keychain");
         assert_eq!(label(SecretBackendType::MacOsKeychain), "macOS Keychain");
         assert_eq!(label(SecretBackendType::Bitwarden), "Bitwarden");
+    }
+}
+
+#[cfg(test)]
+mod load_cache_tests {
+    use rustconn_core::models::{Connection, PasswordSource};
+
+    use super::{LoadLookup, load_matches_saved};
+
+    fn saved() -> Connection {
+        let mut conn = Connection::new_rdp("krdp".to_string(), "192.168.0.122".to_string(), 3389);
+        conn.password_source = PasswordSource::Vault;
+        conn.username = Some("admin".to_string());
+        conn
+    }
+
+    fn unedited(conn: &Connection) -> LoadLookup<'_> {
+        LoadLookup {
+            name: &conn.name,
+            host: &conn.host,
+            protocol: "rdp",
+            profile: conn.secret_backend.filter(|_| !conn.secret_backend_off),
+            existing_entry: false,
+            database: conn.kdbx_path_override.clone(),
+            group_id: conn.group_id,
+            username: conn.username.as_deref().unwrap_or_default(),
+            domain: conn.domain.as_deref().unwrap_or_default(),
+        }
+    }
+
+    #[test]
+    fn an_unedited_vault_connection_may_use_the_cache() {
+        let conn = saved();
+        assert!(load_matches_saved(&conn, &unedited(&conn)));
+    }
+
+    /// Each input of the lookup, edited alone, sends the Load to the vault.
+    #[test]
+    fn any_edited_lookup_field_goes_to_the_vault() {
+        let conn = saved();
+        let group = Some(uuid::Uuid::new_v4());
+        let edits: [&dyn Fn(&mut LoadLookup<'_>); 9] = [
+            &|f| f.name = "other",
+            &|f| f.host = "10.0.0.1",
+            &|f| f.protocol = "ssh",
+            &|f| f.group_id = group,
+            &|f| f.username = "root",
+            &|f| f.domain = "CORP",
+            &|f| f.profile = group,
+            &|f| f.database = Some("another.kdbx".into()),
+            &|f| f.existing_entry = true,
+        ];
+        for (i, edit) in edits.iter().enumerate() {
+            let mut fields = unedited(&conn);
+            edit(&mut fields);
+            assert!(!load_matches_saved(&conn, &fields), "edit #{i}");
+        }
+    }
+
+    /// A cache entry of a connection saved with another source holds that
+    /// source's secret, not the vault's.
+    #[test]
+    fn a_connection_saved_with_another_source_goes_to_the_vault() {
+        for source in [
+            PasswordSource::Prompt,
+            PasswordSource::None,
+            PasswordSource::Inherit,
+            PasswordSource::Variable("SECRET".to_string()),
+            PasswordSource::Script("op read".to_string()),
+        ] {
+            let mut conn = saved();
+            conn.password_source = source.clone();
+            assert!(!load_matches_saved(&conn, &unedited(&conn)), "{source:?}");
+        }
     }
 }

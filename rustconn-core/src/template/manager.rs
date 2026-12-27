@@ -84,6 +84,21 @@ impl TemplateManager {
         id: Uuid,
         mut updated: ConnectionTemplate,
     ) -> ConfigResult<()> {
+        updated.touch();
+        self.update_template_from_sync(id, updated)
+    }
+
+    /// [`Self::update_template`] for a version that Simple Sync brought: it keeps
+    /// the `updated_at` of the device that made the change.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::update_template`].
+    pub fn update_template_from_sync(
+        &mut self,
+        id: Uuid,
+        mut updated: ConnectionTemplate,
+    ) -> ConfigResult<()> {
         if !self.templates.contains_key(&id) {
             return Err(ConfigError::Validation {
                 field: "id".to_string(),
@@ -95,7 +110,6 @@ impl TemplateManager {
         if let Some(existing) = self.templates.get(&id) {
             updated.created_at = existing.created_at;
         }
-        updated.touch();
 
         ConfigManager::validate_template(&updated)?;
         self.templates.insert(id, updated);
@@ -313,6 +327,29 @@ mod tests {
 
         let t = manager.get_template(id).unwrap();
         assert_eq!(t.name, "SSH Updated");
+    }
+
+    #[test]
+    fn a_synced_template_keeps_the_time_of_the_device_that_changed_it() {
+        let (mut manager, _temp) = create_test_manager();
+        let id = manager
+            .create_template(ConnectionTemplate::new_ssh("SSH".to_string()))
+            .unwrap();
+        let remote_time = chrono::Utc::now() - chrono::Duration::days(3);
+
+        let mut synced = manager.get_template(id).unwrap().clone();
+        synced.name = "From the other device".to_string();
+        synced.updated_at = remote_time;
+        manager.update_template_from_sync(id, synced).unwrap();
+        let kept = manager.get_template(id).unwrap();
+        assert_eq!(kept.name, "From the other device");
+        assert_eq!(kept.updated_at, remote_time);
+
+        // A local edit still stamps the current time.
+        let mut local = kept.clone();
+        local.updated_at = remote_time;
+        manager.update_template(id, local).unwrap();
+        assert!(manager.get_template(id).unwrap().updated_at > remote_time);
     }
 
     #[test]

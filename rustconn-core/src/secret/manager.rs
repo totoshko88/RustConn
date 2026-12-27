@@ -899,10 +899,7 @@ impl std::fmt::Debug for SecretManager {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         // Cache size is read with try_read to avoid blocking in Debug.
         // If the lock is contended we report `?` rather than waiting.
-        let cache_size = self
-            .cache
-            .try_read()
-            .map_or_else(|_| None, |c| Some(c.len()));
+        let cache_size = self.cache.try_read().ok().map(|c| c.len());
 
         let backend_ids: Vec<&'static str> = self.backends.iter().map(|b| b.backend_id()).collect();
 

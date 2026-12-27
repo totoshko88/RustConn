@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.30.0
+Version:        0.30.1
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,21 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Sun Dec 27 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.1-0
+- Version bump to 0.30.1
+- Added: rustconn-cli import --update updates saved connections from an import, keeping a copy of connections.toml first (PR #625, @roms2000)
+- Added: the sidebar opens over the session in fullscreen and a cancelled credential prompt leaves it open (PR #629, @roms2000)
+- Fixed: Ctrl+D closes the Welcome tab (issue #635, requested by KFERMercer)
+- Fixed: scripts keep quoted # signs and empty arguments, and expect and readline read the session output as it is (PR #624, @roms2000)
+- Fixed: Cloud Sync stops re-exporting a Master group and exports every change, and Simple Sync keeps the time of the original change, what another device published, the trash state and this device's port check and web zoom (PR #617, #641, @roms2000)
+- Fixed: a remembered keyboard passthrough takes the shortcuts at start, and fullscreen no longer hides the first line of a session (PR #628, #630, @roms2000)
+- Fixed: sync inventory --remove-stale keeps the connection of a skipped entry, and the search finds protocol:winrm (PR #642, #643, @omarmohelal)
+- Changed: keyboard passthrough captures everything but its own toggle, with a switch in Settings to keep Quit and Fullscreen (PR #628, @roms2000)
+- Fixed: embedded RDP and VNC sessions change the picture once, without a gray frame, when the window goes fullscreen or back
+- Fixed: the Ukrainian translation follows the translator's style again (terms by Mykola Zubkov)
+- Changed: the tray menu always offers Show Window, which brings the window to the front, and a click on the icon hides only the window in use
+- Changed: the toolchain is Rust 1.101.0 (MSRV 1.95), and the CI actions taiki-e/install-action 2.91.7 and softprops/action-gh-release 3.1.0
+- Dependencies: async-trait 0.1.95, curve25519-dalek 5.1.1, proc-macro2 1.0.112, zocket 0.2.2
 * Sat Dec 26 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.0-0
 - Version bump to 0.30.0
 - Added: App Lock, an optional password for the RustConn windows and rustconn-cli, with an option to encrypt the connections and settings on disk (PR #609, #610, @alsoGAMER)

@@ -15,6 +15,8 @@
 //! If the server does not support Display Control (e.g. Windows Server 2008),
 //! `encode_resize` returns `None` and we fall back to a full reconnect.
 
+#[cfg(feature = "rdp-embedded")]
+use std::cell::RefCell;
 use std::rc::Rc;
 
 use gtk4::glib;
@@ -28,7 +30,37 @@ use crate::i18n::i18n;
 /// from minor layout adjustments.
 const RESIZE_THRESHOLD_PX: u32 = 50;
 
+#[cfg(feature = "rdp-embedded")]
+use rustconn_core::display_geometry::WindowJump;
 use rustconn_core::display_geometry::{FrameScaling, RESIZE_HYSTERESIS_CSS_PX};
+
+/// How long a desktop resize may take before the viewer says it is resizing. The
+/// server usually answers in about 200 ms, and a notice that comes and goes in that
+/// time is only noise.
+#[cfg(feature = "rdp-embedded")]
+const RESIZING_NOTICE_DELAY: std::time::Duration = std::time::Duration::from_millis(500);
+
+/// Shows "Resizing…" if the desktop still has the size `before` once
+/// [`RESIZING_NOTICE_DELAY`] has passed, for two seconds.
+#[cfg(feature = "rdp-embedded")]
+fn show_resizing_if_slow(
+    label: &gtk4::Label,
+    rdp_width: &Rc<RefCell<u32>>,
+    rdp_height: &Rc<RefCell<u32>>,
+    before: (u32, u32),
+) {
+    let (label, rdp_width, rdp_height) = (label.clone(), rdp_width.clone(), rdp_height.clone());
+    glib::timeout_add_local_once(RESIZING_NOTICE_DELAY, move || {
+        if (*rdp_width.borrow(), *rdp_height.borrow()) != before {
+            return;
+        }
+        label.set_text(&i18n("Resizing…"));
+        label.set_visible(true);
+        glib::timeout_add_local_once(std::time::Duration::from_secs(2), move || {
+            label.set_visible(false);
+        });
+    });
+}
 
 #[cfg(feature = "rdp-embedded")]
 use rustconn_core::rdp_client::RdpClientCommand;
@@ -55,6 +87,7 @@ impl super::EmbeddedRdpWidget {
         let is_ironrdp = self.is_ironrdp.clone();
         let last_request_css = self.last_resize_request_css.clone();
         let viewport = self.viewport.clone();
+        let window_jump = Rc::new(RefCell::new(WindowJump::default()));
 
         let handler_id = self
             .drawing_area
@@ -62,8 +95,19 @@ impl super::EmbeddedRdpWidget {
                 // Store CSS pixel dimensions for mouse coordinate transform.
                 // GTK mouse events use CSS coordinates, and the draw function
                 // also operates in CSS space, so self.width/height must match.
-                let css_width = new_width.unsigned_abs();
-                let css_height = new_height.unsigned_abs();
+                let area_width = new_width.unsigned_abs();
+                let area_height = new_height.unsigned_abs();
+                *width.borrow_mut() = area_width;
+                *height.borrow_mut() = area_height;
+
+                // Fullscreen or maximize, and back: one step, so the request goes
+                // out now rather than after the drag debounce. Leaving, the size
+                // from before is asked for while the sidebar is still sliding in.
+                let jump = window_jump.borrow_mut().on_resize(
+                    crate::utils::window_mode(area),
+                    (area_width, area_height),
+                );
+                let (css_width, css_height) = jump.unwrap_or((area_width, area_height));
 
                 // Requested resolution = logical widget size × scale multiplier
                 // (Auto = 1.0×, i.e. logical — keeps the network payload small;
@@ -94,10 +138,6 @@ impl super::EmbeddedRdpWidget {
                     *rdp_width.borrow(),
                     *rdp_height.borrow()
                 );
-
-                // Store CSS dimensions for coordinate transform
-                *width.borrow_mut() = css_width;
-                *height.borrow_mut() = css_height;
 
                 // Queue redraw for scaling - the draw function handles aspect ratio
                 area.queue_draw();
@@ -135,9 +175,7 @@ impl super::EmbeddedRdpWidget {
                     .as_ref()
                     .is_some_and(super::types::RdpConfig::resize_needs_reconnect);
 
-                let source_id = glib::timeout_add_local_once(
-                    std::time::Duration::from_millis(500),
-                    move || {
+                let request = move || {
                         if viewport_timer.scaling() == FrameScaling::ActualSize {
                             return;
                         }
@@ -226,15 +264,11 @@ impl super::EmbeddedRdpWidget {
                                     device_height
                                 );
 
-                                // Brief status indicator
-                                sl.set_text(&i18n("Resizing…"));
-                                sl.set_visible(true);
-                                let sl_hide = sl.clone();
-                                glib::timeout_add_local_once(
-                                    std::time::Duration::from_secs(2),
-                                    move || {
-                                        sl_hide.set_visible(false);
-                                    },
+                                show_resizing_if_slow(
+                                    &sl,
+                                    &rdp_w,
+                                    &rdp_h,
+                                    (current_rdp_w, current_rdp_h),
                                 );
                             } else {
                                 // FreeRDP external path: must reconnect (no DVC access)
@@ -270,10 +304,17 @@ impl super::EmbeddedRdpWidget {
                                 );
                             }
                         }
-                    },
-                );
+                };
 
-                *reconnect_timer.borrow_mut() = Some(source_id);
+                if jump.is_some() {
+                    request();
+                } else {
+                    let source_id = glib::timeout_add_local_once(
+                        std::time::Duration::from_millis(500),
+                        request,
+                    );
+                    *reconnect_timer.borrow_mut() = Some(source_id);
+                }
             });
         *self.resize_handler_id.borrow_mut() = Some(handler_id);
     }

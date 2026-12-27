@@ -5,7 +5,9 @@
 //! close on Ctrl+D, through the same close path as Q on the reconnect banner
 //! (`win.close-tab`, or `win.close-pane` in a split). A running session gets
 //! the key unchanged: end of input to a shell, a key to `mc`, a remote
-//! desktop or a web page.
+//! desktop or a web page. The Welcome tab closes on Ctrl+D too (issue #635),
+//! the way its close button does: a new one takes its place when it was the
+//! last tab.
 //!
 //! The decision reads the notebook's state ([`closes_on_ctrl_d`]), not the
 //! widget that got the key. The controller sits on each session's display
@@ -163,6 +165,8 @@ enum CtrlDTab {
     },
     /// A connection failure tab: never a running session.
     FailureTab,
+    /// The Welcome placeholder: no session, closes like its close button.
+    Welcome,
 }
 
 /// Whether Ctrl+D closes `tab`: it does unless something runs in it.
@@ -172,7 +176,7 @@ const fn closes_on_ctrl_d(tab: CtrlDTab) -> bool {
             disconnected,
             child_running,
         } => disconnected && !child_running,
-        CtrlDTab::FailureTab => true,
+        CtrlDTab::FailureTab | CtrlDTab::Welcome => true,
     }
 }
 
@@ -238,6 +242,7 @@ fn is_ctrl_only(modifiers: gtk4::gdk::ModifierType) -> bool {
 enum ShownTab {
     Session(Uuid),
     FailureTab,
+    Welcome,
 }
 
 /// The notebook state a Ctrl+D controller reads, shared with the notebook.
@@ -247,6 +252,7 @@ struct CtrlDContext {
     disconnected: Rc<RefCell<HashSet<Uuid>>>,
     child_pids: Rc<RefCell<HashMap<Uuid, i32>>>,
     split_pane_focuser: Rc<RefCell<Option<Rc<dyn Fn(Uuid) -> bool>>>>,
+    tab_view: glib::WeakRef<adw::TabView>,
 }
 
 impl CtrlDContext {
@@ -257,6 +263,7 @@ impl CtrlDContext {
                 child_running: self.child_pids.borrow().contains_key(&session_id),
             },
             ShownTab::FailureTab => CtrlDTab::FailureTab,
+            ShownTab::Welcome => CtrlDTab::Welcome,
         })
     }
 }
@@ -287,6 +294,41 @@ pub(super) fn close_where_shown(
     if let Err(error) = widget.activate_action(action, None) {
         tracing::warn!(?session_id, action, %error, "could not close the tab");
     }
+}
+
+/// The Welcome page of `tab_view`, if one is shown.
+fn find_welcome_page(tab_view: &adw::TabView) -> Option<adw::TabPage> {
+    (0..tab_view.n_pages())
+        .map(|position| tab_view.nth_page(position))
+        .find(|page| TabPageContainer::is_welcome(&page.child()))
+}
+
+/// Closes the Welcome page the way its close button does, then puts the
+/// keyboard focus on the Welcome page that takes its place, so the focus is not
+/// lost with the destroyed widget and a further Ctrl+D still reaches it.
+fn close_welcome_page(context: &CtrlDContext) {
+    let Some(tab_view) = context.tab_view.upgrade() else {
+        return;
+    };
+    let Some(page) = find_welcome_page(&tab_view) else {
+        return;
+    };
+    tab_view.close_page(&page);
+    let tab_view = tab_view.downgrade();
+    glib::idle_add_local_once(move || {
+        let Some(tab_view) = tab_view.upgrade() else {
+            return;
+        };
+        // None when the Welcome tab is turned off or a session took its place.
+        let Some(page) = find_welcome_page(&tab_view) else {
+            return;
+        };
+        tab_view.set_selected_page(&page);
+        let child = page.child();
+        if !child.grab_focus() {
+            child.child_focus(gtk4::DirectionType::TabForward);
+        }
+    });
 }
 
 /// Gives `widget` the Ctrl+D close for the tab `resolve` names at the time
@@ -360,9 +402,16 @@ fn install_ctrl_d_close(
                     }
                     let session_id = match shown {
                         ShownTab::Session(session_id) => Some(session_id),
-                        ShownTab::FailureTab => None,
+                        ShownTab::FailureTab | ShownTab::Welcome => None,
                     };
                     tracing::info!(?session_id, "close requested with Ctrl+D");
+                    if shown == ShownTab::Welcome {
+                        // The same path as the tab's close button, which makes
+                        // a new Welcome tab when it was the last one. `win.close-tab`
+                        // would close the window instead.
+                        close_welcome_page(&context);
+                        return;
+                    }
                     close_where_shown(&widget, session_id, &context.split_pane_focuser);
                 });
                 glib::Propagation::Stop
@@ -401,6 +450,7 @@ impl TerminalNotebook {
             disconnected: Rc::clone(&self.disconnected_sessions),
             child_pids: Rc::clone(&self.vte_child_pids),
             split_pane_focuser: Rc::clone(&self.split_pane_focuser),
+            tab_view: self.tab_view.downgrade(),
         }
     }
 
@@ -441,6 +491,9 @@ impl TerminalNotebook {
                 if failure_tabs.borrow().values().any(|p| p == &page) {
                     return Some(ShownTab::FailureTab);
                 }
+                if TabPageContainer::is_welcome(&page.child()) {
+                    return Some(ShownTab::Welcome);
+                }
                 sessions
                     .borrow()
                     .iter()
@@ -448,6 +501,27 @@ impl TerminalNotebook {
                     .map(|(session_id, _)| ShownTab::Session(*session_id))
             },
         );
+    }
+}
+
+impl TerminalNotebook {
+    /// Gives the Welcome page's content the Ctrl+D close, for when the focus
+    /// is in the page and not on the tab bar. The page is made again each time
+    /// the last tab closes, so it is followed as it is attached.
+    pub(super) fn attach_welcome_ctrl_d(&self) {
+        let attach = |context: CtrlDContext, page: &adw::TabPage| {
+            let child = page.child();
+            if TabPageContainer::is_welcome(&child) {
+                install_ctrl_d_close(&child, context, || Some(ShownTab::Welcome));
+            }
+        };
+        for position in 0..self.tab_view.n_pages() {
+            attach(self.ctrl_d_context(), &self.tab_view.nth_page(position));
+        }
+        let context = self.ctrl_d_context();
+        self.tab_view.connect_page_attached(move |_, page, _| {
+            attach(context.clone(), page);
+        });
     }
 }
 
@@ -464,6 +538,11 @@ mod tests {
 
     fn ms(millis: u64) -> Duration {
         Duration::from_millis(millis)
+    }
+
+    #[test]
+    fn welcome_tab_closes_on_ctrl_d() {
+        assert!(closes_on_ctrl_d(CtrlDTab::Welcome));
     }
 
     // A running session keeps Ctrl+D; an ended or failed one (both are
@@ -685,5 +764,37 @@ mod tests {
         ] {
             assert!(!is_ctrl_d(gdk::Key::d, M::CONTROL_MASK | extra));
         }
+    }
+
+    // The Welcome page is rebuilt each time the last tab closes; each one must
+    // get the Ctrl+D controller, or the key is lost while focus is in the page.
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn every_welcome_page_gets_the_ctrl_d_controller() {
+        use gtk4::prelude::*;
+        use libadwaita as adw;
+
+        use crate::terminal::{TabPageContainer, TerminalNotebook};
+
+        if adw::init().is_err() {
+            return;
+        }
+        let has_controller = |widget: &gtk4::Widget| {
+            let list = widget.observe_controllers();
+            (0..list.n_items())
+                .filter_map(|n| list.item(n).and_downcast::<gtk4::EventController>())
+                .any(|c| c.name().as_deref() == Some(super::CTRL_D_CLOSE))
+        };
+        let notebook = TerminalNotebook::new(true);
+        let tab_view = &notebook.tab_view;
+        let first = tab_view.nth_page(0).child();
+        assert!(TabPageContainer::is_welcome(&first));
+        assert!(has_controller(&first), "startup Welcome page");
+
+        tab_view.close_page(&tab_view.nth_page(0));
+        TerminalNotebook::append_welcome_page(tab_view);
+        let again = tab_view.nth_page(tab_view.n_pages() - 1).child();
+        assert!(TabPageContainer::is_welcome(&again));
+        assert!(has_controller(&again), "re-created Welcome page");
     }
 }

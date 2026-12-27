@@ -19,7 +19,7 @@ env:
   #
   # The `build-rpm` job deliberately opts out via RUSTUP_TOOLCHAIN=1.95.0: its
   # RPM is built on MSRV.
-  RUST_TOOLCHAIN: '1.99.0'
+  RUST_TOOLCHAIN: '1.101.0'
 
 # Least privilege by default; jobs that need more (e.g. creating the GitHub
 # release) raise it explicitly at the job level.
@@ -62,7 +62,7 @@ jobs:
       # the source tree. Version-pinned like cargo-machete in ci.yml — a moving
       # upstream must not change the build silently.
       - name: Install cargo-auditable
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-auditable@0.7.7
 
@@ -187,7 +187,7 @@ jobs:
       image: fedora:44
     # This job installs rustup with --default-toolchain 1.95.0 on purpose (MSRV),
     # and the cargo it then calls is a rustup proxy, so it WOULD read the repo's
-    # rust-toolchain.toml and silently build the shipped RPM with 1.99.0 instead.
+    # rust-toolchain.toml and silently build the shipped RPM with 1.101.0 instead.
     # RUSTUP_TOOLCHAIN outranks that file. Keep in sync with the
     # --default-toolchain value in the "Install Rust" step below.
     env:
@@ -409,7 +409,7 @@ jobs:
             gettext
 
       - name: Install cargo-auditable
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-auditable@0.7.7
 
@@ -789,7 +789,7 @@ jobs:
           cat SHA256SUMS
 
       - name: Create Release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
+        uses: softprops/action-gh-release@b8fc24e13ab96efed5a0dd7ec0e96411a26065e3 # v3.1.0
         with:
           files: dist/*
           body_path: release_notes.md

@@ -1480,11 +1480,8 @@ pub fn list_key_files_in(ssh_dir: &Path) -> AgentResult<Vec<PathBuf>> {
                 .is_some_and(|ext| key_extensions.iter().any(|e| ext.eq_ignore_ascii_case(e)));
 
             // Check file content for private key header
-            let is_private_key_content = if !is_standard_key && !has_key_extension {
-                is_private_key_file(&path)
-            } else {
-                false
-            };
+            let is_private_key_content =
+                !is_standard_key && !has_key_extension && is_private_key_file(&path);
 
             if is_standard_key || has_key_extension || is_private_key_content {
                 keys.push(path);

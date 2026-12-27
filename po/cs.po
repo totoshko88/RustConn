@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 02:12+0200\n"
+"POT-Creation-Date: 2026-12-27 02:19+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: p-bo <https://github.com/p-bo>\n"
 "Language-Team: Czech\n"
@@ -14,7 +14,7 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n==1) ? 0 : (n>=2 && n<=4) ? 1 : 2;\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2696
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2665
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -30,11 +30,11 @@ msgstr ""
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
 #: rustconn/src/dialogs/widgets.rs:1181 rustconn/src/split_view/adapter.rs:1573
 #: rustconn/src/terminal/tab_menu.rs:807 rustconn/src/vault_ops.rs:65
-#: rustconn/src/window/mod.rs:624
+#: rustconn/src/window/mod.rs:625
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
 #: rustconn/src/window/network_tools/tftp.rs:404
-#: rustconn/src/window/settings_glue.rs:555
+#: rustconn/src/window/settings_glue.rs:557
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr "Zavřít"
@@ -57,11 +57,11 @@ msgstr "Zavřít"
 #: rustconn/src/dialogs/portable_passphrase_change.rs:93
 #: rustconn/src/dialogs/portable_unlock.rs:97
 #: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/recording.rs:586
-#: rustconn/src/dialogs/script.rs:842
-#: rustconn/src/dialogs/settings/clients_tab.rs:514
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:175
-#: rustconn/src/dialogs/settings/mod.rs:644
-#: rustconn/src/dialogs/settings/mod.rs:1023
+#: rustconn/src/dialogs/script.rs:845
+#: rustconn/src/dialogs/settings/clients_tab.rs:511
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:196
+#: rustconn/src/dialogs/settings/mod.rs:649
+#: rustconn/src/dialogs/settings/mod.rs:1029
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
 #: rustconn/src/dialogs/settings/terminal_tab.rs:907
 #: rustconn/src/dialogs/settings/terminal_tab.rs:966
@@ -85,10 +85,10 @@ msgstr "Zavřít"
 #: rustconn/src/window/batch_edit.rs:61 rustconn/src/window/clusters.rs:379
 #: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2301
 #: rustconn/src/window/edit_group.rs:2350
-#: rustconn/src/window/edit_group.rs:3096
+#: rustconn/src/window/edit_group.rs:3092
 #: rustconn/src/window/group_broadcast.rs:325
 #: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
-#: rustconn/src/window/mod.rs:623
+#: rustconn/src/window/mod.rs:624
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
 #: rustconn/src/window/network_tools/share.rs:98
@@ -103,14 +103,14 @@ msgstr "Zavřít"
 #: rustconn/src/window/remote_script.rs:545
 #: rustconn/src/window/remote_script.rs:746
 #: rustconn/src/window/remote_script.rs:1421
-#: rustconn/src/window/session_start.rs:1289
-#: rustconn/src/window/session_start.rs:1353
+#: rustconn/src/window/session_start.rs:1296
+#: rustconn/src/window/session_start.rs:1360
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "Zrušit"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2889
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2860
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:297
 msgid "OK"
 msgstr "OK"
@@ -158,31 +158,31 @@ msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "Heslo KeePass nebylo načteno z klíčenky — zadejte jej znovu v Nastavení"
 
-#: rustconn/src/app.rs:1196 rustconn/src/detached_window.rs:577
+#: rustconn/src/app.rs:1196 rustconn/src/detached_window.rs:570
 #: rustconn/src/dialogs/backend_profiles.rs:674
-#: rustconn/src/dialogs/command_palette.rs:697
-#: rustconn/src/dialogs/settings/mod.rs:253
-#: rustconn/src/dialogs/shortcuts.rs:213 rustconn/src/embedded_rdp/mod.rs:470
+#: rustconn/src/dialogs/command_palette.rs:703
+#: rustconn/src/dialogs/settings/mod.rs:254
+#: rustconn/src/dialogs/shortcuts.rs:213 rustconn/src/embedded_rdp/mod.rs:468
 #: rustconn/src/split_view/bridge.rs:2485 rustconn/src/window/ui.rs:146
 #: rustconn/src/window/ui.rs:148 rustconn/src/window/ui.rs:407
 msgid "Settings"
 msgstr "Nastavení"
 
-#: rustconn/src/app.rs:2153
+#: rustconn/src/app.rs:2121
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr "Trezor {} je uzamčen. Pokud chcete použít uložená hesla, odemkněte ho."
 
-#: rustconn/src/app.rs:2156
+#: rustconn/src/app.rs:2124
 msgid "Unlock…"
 msgstr "Odemknout…"
 
-#: rustconn/src/app.rs:2164 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2132 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
-#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:862
+#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:858
 msgid "Open Settings"
 msgstr "Otevřít nastavení"
 
-#: rustconn/src/app.rs:2185
+#: rustconn/src/app.rs:2153
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -192,7 +192,7 @@ msgstr ""
 "connect rustconn:password-manager-service — nebo otevřete Nastavení a poté "
 "Tajemství a zvolte jiný backend."
 
-#: rustconn/src/app.rs:2190
+#: rustconn/src/app.rs:2158
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -200,7 +200,7 @@ msgstr ""
 "{} je vybrán, ale zatím neumí ukládat hesla: {}. Otevřete Nastavení a poté "
 "Tajemství."
 
-#: rustconn/src/app.rs:2647
+#: rustconn/src/app.rs:2616
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -208,7 +208,7 @@ msgstr ""
 "Uživatelskou příručku se nepodařilo otevřít. Zkontrolujte výchozí prohlížeč "
 "a zkuste to znovu. Podrobnosti: {}"
 
-#: rustconn/src/app.rs:2672
+#: rustconn/src/app.rs:2641
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -221,15 +221,15 @@ msgstr ""
 "hostitelů, uživatelská jména a cesty k souborům. Před sdílením si jej "
 "přečtěte."
 
-#: rustconn/src/app.rs:2674 rustconn/src/dialogs/settings/mod.rs:412
+#: rustconn/src/app.rs:2643 rustconn/src/dialogs/settings/mod.rs:417
 msgid "Debug Logging"
 msgstr "Ladicí protokol"
 
-#: rustconn/src/app.rs:2697 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2666 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "Kopírovat příkaz"
 
-#: rustconn/src/app.rs:2713
+#: rustconn/src/app.rs:2682
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -240,43 +240,43 @@ msgstr ""
 "připojení, dále ta přes sériový port, do Kubernetes a přes Zero Trust – toto "
 "vše z jediné aplikace."
 
-#: rustconn/src/app.rs:2792
+#: rustconn/src/app.rs:2763
 msgid "User Guide"
 msgstr "Uživatelská příručka"
 
-#: rustconn/src/app.rs:2794
+#: rustconn/src/app.rs:2765
 msgid "Installation"
 msgstr "Instalace"
 
-#: rustconn/src/app.rs:2798
+#: rustconn/src/app.rs:2769
 msgid "Releases"
 msgstr "Vydání"
 
-#: rustconn/src/app.rs:2802
+#: rustconn/src/app.rs:2773
 msgid "Changelog"
 msgstr "Seznam změn"
 
-#: rustconn/src/app.rs:2812
+#: rustconn/src/app.rs:2783
 msgid "Special Thanks"
 msgstr "Zvláštní poděkování"
 
-#: rustconn/src/app.rs:2828
+#: rustconn/src/app.rs:2799
 msgid "Made in Ukraine"
 msgstr "Vytvořeno na Ukrajině"
 
-#: rustconn/src/app.rs:2829
+#: rustconn/src/app.rs:2800
 msgid "All contributors and supporters"
 msgstr "Všem přispěvatelům a podporovatelům"
 
-#: rustconn/src/app_lock.rs:299
+#: rustconn/src/app_lock.rs:284
 msgid "Sessions are open. Unlock RustConn to quit."
 msgstr "Jsou otevřené relace. Chcete-li aplikaci ukončit, odemkněte RustConn."
 
-#: rustconn/src/app_lock.rs:316
+#: rustconn/src/app_lock.rs:301
 msgid "Changes Are Not Being Saved"
 msgstr "Změny se neukládají"
 
-#: rustconn/src/app_lock.rs:318
+#: rustconn/src/app_lock.rs:303
 msgid ""
 "The configuration files were encrypted after this RustConn started. Restart "
 "RustConn and enter the App Lock password. Changes made until then are lost."
@@ -285,18 +285,18 @@ msgstr ""
 "Restartujte RustConn a zadejte heslo zámku aplikace. Změny provedené do té "
 "doby budou ztraceny."
 
-#: rustconn/src/app_lock.rs:538 rustconn/src/dialogs/bitwarden_unlock.rs:194
+#: rustconn/src/app_lock.rs:523 rustconn/src/dialogs/bitwarden_unlock.rs:194
 #: rustconn/src/dialogs/key_unlock.rs:148
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1421
 #: rustconn/src/secret_popover.rs:103
 msgid "Unlocking…"
 msgstr "Odemykání…"
 
-#: rustconn/src/app_lock.rs:654 rustconn/src/app_lock.rs:718
+#: rustconn/src/app_lock.rs:638 rustconn/src/app_lock.rs:702
 msgid "RustConn Is Locked"
 msgstr "RustConn je uzamčen"
 
-#: rustconn/src/app_lock.rs:664
+#: rustconn/src/app_lock.rs:648
 #: rustconn/src/dialogs/connection/general_tab.rs:344
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -304,14 +304,14 @@ msgstr "RustConn je uzamčen"
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:97
 #: rustconn/src/dialogs/password.rs:165 rustconn/src/dialogs/template.rs:700
 #: rustconn/src/window/connection_dialogs.rs:537
-#: rustconn/src/window/copy_field_actions.rs:333
+#: rustconn/src/window/copy_field_actions.rs:332
 #: rustconn/src/window/edit_dialogs.rs:1008
 #: rustconn/src/window/edit_group.rs:289 rustconn/src/window/edit_group.rs:780
 #: rustconn/src/window/edit_group.rs:803 rustconn/src/window/mc_launch.rs:629
 msgid "Password"
 msgstr "Heslo"
 
-#: rustconn/src/app_lock.rs:672 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:656 rustconn/src/dialogs/bitwarden_unlock.rs:158
 #: rustconn/src/dialogs/diagnostics_text.rs:200
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
@@ -321,15 +321,15 @@ msgstr "Heslo"
 msgid "Unlock"
 msgstr "Odemknout"
 
-#: rustconn/src/app_lock.rs:706
+#: rustconn/src/app_lock.rs:690
 msgid "The App Lock settings cannot be read: {}"
 msgstr "Nastavení zámku aplikace nelze přečíst: {}"
 
-#: rustconn/src/app_lock.rs:782 rustconn/src/dialogs/app_lock.rs:279
+#: rustconn/src/app_lock.rs:766 rustconn/src/dialogs/app_lock.rs:279
 msgid "Incorrect password"
 msgstr "Nesprávné heslo"
 
-#: rustconn/src/app_lock.rs:786 rustconn/src/app_lock.rs:788
+#: rustconn/src/app_lock.rs:770 rustconn/src/app_lock.rs:772
 #: rustconn/src/dialogs/app_lock.rs:288 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
@@ -382,7 +382,7 @@ msgstr "{} — RustConn"
 #: rustconn/src/detached_window.rs:173
 #: rustconn/src/embedded_rdp/connection.rs:1898
 #: rustconn/src/embedded_rdp/connection.rs:2948
-#: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
+#: rustconn/src/embedded_rdp/mod.rs:699 rustconn/src/embedded_rdp/mod.rs:2229
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
 #: rustconn/src/terminal/session_lifecycle.rs:799
@@ -391,42 +391,41 @@ msgstr "{} — RustConn"
 msgid "Session disconnected"
 msgstr "Relace odpojena"
 
-#: rustconn/src/detached_window.rs:205
+#: rustconn/src/detached_window.rs:198
 msgid "Press F11 to leave fullscreen"
 msgstr "Stisknutím F11 ukončíte celou obrazovku"
 
-#: rustconn/src/detached_window.rs:554 rustconn/src/session_group_window.rs:598
+#: rustconn/src/detached_window.rs:547 rustconn/src/session_group_window.rs:598
 msgid "Move to Main Window"
 msgstr "Přesunout do hlavního okna"
 
-#: rustconn/src/detached_window.rs:570 rustconn/src/terminal/tab_menu.rs:1634
+#: rustconn/src/detached_window.rs:563 rustconn/src/terminal/tab_menu.rs:1634
 #: rustconn/src/terminal/tab_menu_hosted.rs:175
 msgid "Duplicate Tab"
 msgstr "Zduplikovat kartu"
 
-#: rustconn/src/detached_window.rs:579
-#: rustconn/src/dialogs/command_palette.rs:705
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:58
+#: rustconn/src/detached_window.rs:572
+#: rustconn/src/dialogs/command_palette.rs:711
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:60
 #: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:347
 #: rustconn/src/split_view/bridge.rs:2468 rustconn/src/window/ui.rs:424
 msgid "Keyboard Shortcuts"
 msgstr "Klávesové zkratky"
 
-#: rustconn/src/detached_window.rs:580 rustconn/src/dialogs/shortcuts.rs:189
+#: rustconn/src/detached_window.rs:573 rustconn/src/dialogs/shortcuts.rs:189
 #: rustconn/src/window/ui.rs:425
 msgid "Help"
 msgstr "Nápověda"
 
-#: rustconn/src/detached_window.rs:581 rustconn/src/tray.rs:334
-#: rustconn/src/tray.rs:714 rustconn/src/window/ui.rs:426
+#: rustconn/src/detached_window.rs:574 rustconn/src/window/ui.rs:426
 msgid "About RustConn"
 msgstr "O aplikaci RustConn"
 
-#: rustconn/src/detached_window.rs:589 rustconn/src/window/ui.rs:131
+#: rustconn/src/detached_window.rs:582 rustconn/src/window/ui.rs:131
 msgid "Main Menu (F10)"
 msgstr "Hlavní nabídka (F10)"
 
-#: rustconn/src/detached_window.rs:593 rustconn/src/window/ui.rs:133
+#: rustconn/src/detached_window.rs:586 rustconn/src/window/ui.rs:133
 msgid "Main Menu"
 msgstr "Hlavní nabídka"
 
@@ -758,7 +757,7 @@ msgstr "Vytvořit"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:919
 #: rustconn/src/dialogs/connection/general_tab.rs:115
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
-#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2215
+#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2222
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:190
 #: rustconn/src/dialogs/snippet.rs:354 rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
@@ -1113,11 +1112,11 @@ msgstr "Výsledky hledání"
 
 #: rustconn/src/dialogs/command_palette.rs:128
 #: rustconn/src/dialogs/connection/dialog/search.rs:125
-#: rustconn/src/sidebar/mod.rs:751
+#: rustconn/src/sidebar/mod.rs:750
 msgid "No results"
 msgstr "Žádné výsledky"
 
-#: rustconn/src/dialogs/command_palette.rs:691
+#: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/connection_wizard/mod.rs:582
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:547
 #: rustconn/src/dialogs/shortcuts.rs:197 rustconn/src/sidebar_ui.rs:806
@@ -1126,28 +1125,28 @@ msgstr "Žádné výsledky"
 msgid "New Connection"
 msgstr "Nové připojení"
 
-#: rustconn/src/dialogs/command_palette.rs:692
+#: rustconn/src/dialogs/command_palette.rs:698
 #: rustconn/src/dialogs/shortcuts.rs:199 rustconn/src/sidebar_ui.rs:807
 #: rustconn/src/sidebar_ui.rs:1387 rustconn/src/sidebar_ui.rs:1592
 #: rustconn/src/window/connection_dialogs.rs:397 rustconn/src/window/ui.rs:338
 msgid "New Group"
 msgstr "Nová skupina"
 
-#: rustconn/src/dialogs/command_palette.rs:693
+#: rustconn/src/dialogs/command_palette.rs:699
 #: rustconn/src/dialogs/settings/terminal_tab.rs:551
 #: rustconn/src/dialogs/settings/ui_tab.rs:659
 #: rustconn/src/dialogs/settings/ui_tab.rs:996
 #: rustconn/src/dialogs/shortcuts.rs:203
 #: rustconn/src/split_view/adapter.rs:2240
 #: rustconn/src/split_view/adapter.rs:2291
-#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:312
-#: rustconn/src/tray.rs:707 rustconn/src/window/ui.rs:198
+#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:298
+#: rustconn/src/tray.rs:634 rustconn/src/window/ui.rs:198
 #: rustconn/src/window/ui.rs:342
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:18
 msgid "Local Shell"
 msgstr "Místní shell"
 
-#: rustconn/src/dialogs/command_palette.rs:694
+#: rustconn/src/dialogs/command_palette.rs:700
 #: rustconn/src/dialogs/shortcuts.rs:202 rustconn/src/sidebar_ui.rs:805
 #: rustconn/src/sidebar_ui.rs:1610 rustconn/src/split_view/bridge.rs:2342
 #: rustconn/src/split_view/bridge.rs:2478
@@ -1156,7 +1155,7 @@ msgstr "Místní shell"
 msgid "Quick Connect"
 msgstr "Rychlé připojení"
 
-#: rustconn/src/dialogs/command_palette.rs:695
+#: rustconn/src/dialogs/command_palette.rs:701
 #: rustconn/src/dialogs/import/mod.rs:117
 #: rustconn/src/dialogs/import/mod.rs:118
 #: rustconn/src/dialogs/import/mod.rs:673
@@ -1185,35 +1184,35 @@ msgstr "Rychlé připojení"
 msgid "Import"
 msgstr "Importovat"
 
-#: rustconn/src/dialogs/command_palette.rs:696
+#: rustconn/src/dialogs/command_palette.rs:702
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
 #: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1184
 msgid "Export"
 msgstr "Export"
 
-#: rustconn/src/dialogs/command_palette.rs:698
+#: rustconn/src/dialogs/command_palette.rs:704
 #: rustconn/src/dialogs/shortcuts.rs:238 rustconn/src/embedded.rs:258
 msgid "Toggle Fullscreen"
 msgstr "Přepnout celou obrazovku"
 
-#: rustconn/src/dialogs/command_palette.rs:699
+#: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/shortcuts.rs:241
 msgid "Toggle Keyboard Passthrough"
 msgstr "Přepnout přímé předávání klávesnice"
 
-#: rustconn/src/dialogs/command_palette.rs:700
+#: rustconn/src/dialogs/command_palette.rs:706
 #: rustconn/src/dialogs/shortcuts.rs:229 rustconn/src/window/ui.rs:156
 #: rustconn/src/window/ui.rs:161
 msgid "Split Down"
 msgstr "Rozdělit dolů"
 
-#: rustconn/src/dialogs/command_palette.rs:701
+#: rustconn/src/dialogs/command_palette.rs:707
 #: rustconn/src/dialogs/shortcuts.rs:230 rustconn/src/window/ui.rs:172
 #: rustconn/src/window/ui.rs:177
 msgid "Split Right"
 msgstr "Rozdělit doprava"
 
-#: rustconn/src/dialogs/command_palette.rs:702
+#: rustconn/src/dialogs/command_palette.rs:708
 #: rustconn/src/dialogs/shortcuts.rs:233 rustconn/src/sidebar_ui.rs:559
 #: rustconn/src/split_view/adapter.rs:229
 #: rustconn/src/terminal/split_close.rs:568
@@ -1221,34 +1220,34 @@ msgstr "Rozdělit doprava"
 msgid "Remove Split"
 msgstr "Odebrat rozdělení"
 
-#: rustconn/src/dialogs/command_palette.rs:703
+#: rustconn/src/dialogs/command_palette.rs:709
 #: rustconn/src/dialogs/network_scan.rs:68 rustconn/src/window/ui.rs:370
 msgid "Network Scan"
 msgstr "Prohledání sítě"
 
-#: rustconn/src/dialogs/command_palette.rs:704 rustconn/src/window/ui.rs:381
+#: rustconn/src/dialogs/command_palette.rs:710 rustconn/src/window/ui.rs:381
 msgid "Join Shared Session…"
 msgstr "Připojit ke sdílené relaci…"
 
-#: rustconn/src/dialogs/command_palette.rs:706
+#: rustconn/src/dialogs/command_palette.rs:712
 #: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/terminal/mod.rs:732
 #: rustconn/src/terminal/mod.rs:738
 msgid "Tab Overview"
 msgstr "Přehled karet"
 
-#: rustconn/src/dialogs/command_palette.rs:707
+#: rustconn/src/dialogs/command_palette.rs:713
 #: rustconn/src/dialogs/shortcuts.rs:224
 msgid "Switch Tab"
 msgstr "Přepnout kartu"
 
-#: rustconn/src/dialogs/command_palette.rs:708 rustconn/src/sidebar_ui.rs:570
-#: rustconn/src/terminal/script_recorder.rs:203
+#: rustconn/src/dialogs/command_palette.rs:714 rustconn/src/sidebar_ui.rs:570
+#: rustconn/src/terminal/script_recorder.rs:202
 #: rustconn/src/terminal/tab_menu.rs:1722
 #: rustconn/src/terminal/tab_menu_hosted.rs:219
 msgid "Share Session (read-only)"
 msgstr "Sdílet relaci (jen pro čtení)"
 
-#: rustconn/src/dialogs/command_palette.rs:709
+#: rustconn/src/dialogs/command_palette.rs:715
 #: rustconn/src/terminal/tab_menu.rs:1720
 #: rustconn/src/terminal/tab_menu_hosted.rs:217
 #: rustconn/src/window/network_tools/share.rs:258
@@ -1256,24 +1255,24 @@ msgstr "Sdílet relaci (jen pro čtení)"
 msgid "Stop Sharing"
 msgstr "Zastavit sdílení"
 
-#: rustconn/src/dialogs/command_palette.rs:710
-#: rustconn/src/terminal/script_recorder.rs:193
+#: rustconn/src/dialogs/command_palette.rs:716
+#: rustconn/src/terminal/script_recorder.rs:192
 #: rustconn/src/terminal/tab_menu.rs:1708
 #: rustconn/src/terminal/tab_menu_hosted.rs:205
 msgid "Stop Script Recording"
 msgstr "Zastavit nahrávání skriptu"
 
-#: rustconn/src/dialogs/command_palette.rs:711
-#: rustconn/src/terminal/script_recorder.rs:207
+#: rustconn/src/dialogs/command_palette.rs:717
+#: rustconn/src/terminal/script_recorder.rs:206
 #: rustconn/src/terminal/tab_menu.rs:1737
 msgid "Start TFTP Server"
 msgstr "Spustit server TFTP"
 
-#: rustconn/src/dialogs/command_palette.rs:712
+#: rustconn/src/dialogs/command_palette.rs:718
 msgid "Edit Remote File"
 msgstr "Upravit vzdálený soubor"
 
-#: rustconn/src/dialogs/command_palette.rs:713
+#: rustconn/src/dialogs/command_palette.rs:719
 #: rustconn/src/terminal/tab_menu.rs:1688
 #: rustconn/src/terminal/tab_menu_hosted.rs:195
 msgid "Terminal Theme…"
@@ -1309,7 +1308,7 @@ msgid "STAGE"
 msgstr "STAGE"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:95
-#: rustconn/src/environment_ui.rs:42 rustconn/src/sidebar/view.rs:292
+#: rustconn/src/environment_ui.rs:42 rustconn/src/sidebar/view.rs:288
 msgid "PROD"
 msgstr "PROD"
 
@@ -1349,7 +1348,7 @@ msgid "Reset Theme"
 msgstr "Obnovit téma"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:291
-#: rustconn/src/dialogs/settings/mod.rs:1024
+#: rustconn/src/dialogs/settings/mod.rs:1030
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "Obnovit"
@@ -1556,7 +1555,7 @@ msgid "IP address to authorize in the SPA packet"
 msgstr "IP adresa k autorizaci v paketu SPA"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:612
-#: rustconn/src/dialogs/settings/mod.rs:428
+#: rustconn/src/dialogs/settings/mod.rs:433
 msgid "Highlight Rules"
 msgstr "Pravidla zvýrazňování"
 
@@ -1565,13 +1564,13 @@ msgid "Regex-based text highlighting for this connection"
 msgstr "Zvýrazňování textu na základě regexu pro toto připojení"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:628
-#: rustconn/src/dialogs/settings/mod.rs:2117
+#: rustconn/src/dialogs/settings/mod.rs:2124
 msgid "No highlight rules"
 msgstr "Žádná pravidla zvýrazňování"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:641
 #: rustconn/src/dialogs/connection/automation_tab.rs:176
-#: rustconn/src/dialogs/settings/mod.rs:433
+#: rustconn/src/dialogs/settings/mod.rs:438
 #: rustconn/src/window/edit_group.rs:1528
 msgid "Add Rule"
 msgstr "Přidat pravidlo"
@@ -1645,7 +1644,7 @@ msgid "Enabled"
 msgstr "Zapnuto"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:831
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:467
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:492
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "Zakázáno"
@@ -1664,7 +1663,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:932
 #: rustconn/src/dialogs/connection/advanced_tab.rs:936
-#: rustconn/src/dialogs/settings/mod.rs:2235
+#: rustconn/src/dialogs/settings/mod.rs:2242
 msgid "Pattern (regex)"
 msgstr "Vzor (regex)"
 
@@ -1676,22 +1675,22 @@ msgstr "Podtržení"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:980
 #: rustconn/src/dialogs/connection/advanced_tab.rs:983
-#: rustconn/src/dialogs/settings/mod.rs:2179
-#: rustconn/src/dialogs/settings/mod.rs:2181
+#: rustconn/src/dialogs/settings/mod.rs:2186
+#: rustconn/src/dialogs/settings/mod.rs:2188
 msgid "Enable rule"
 msgstr "Povolit pravidlo"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:988
 #: rustconn/src/dialogs/connection/dialog/rows.rs:288
 #: rustconn/src/dialogs/connection/dialog/rows.rs:290
-#: rustconn/src/dialogs/settings/mod.rs:2196
+#: rustconn/src/dialogs/settings/mod.rs:2203
 #: rustconn/src/window/edit_group.rs:2468
 #: rustconn/src/window/edit_group.rs:2470
 msgid "Delete rule"
 msgstr "Smazat pravidlo"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:992
-#: rustconn/src/dialogs/settings/mod.rs:2200
+#: rustconn/src/dialogs/settings/mod.rs:2207
 msgid "Delete highlight rule"
 msgstr "Smazat pravidlo zvýraznění"
 
@@ -1952,15 +1951,15 @@ msgstr "Argumenty pro příkaz oddělené mezerami"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:628
 #: rustconn/src/dialogs/connection/automation_tab.rs:630
+#: rustconn/src/window/edit_group.rs:2933
 #: rustconn/src/window/edit_group.rs:2937
-#: rustconn/src/window/edit_group.rs:2941
 msgid "Delete script from the library"
 msgstr "Smazat skript z knihovny"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:636
 #: rustconn/src/dialogs/connection/automation_tab.rs:638
+#: rustconn/src/window/edit_group.rs:2944
 #: rustconn/src/window/edit_group.rs:2948
-#: rustconn/src/window/edit_group.rs:2952
 msgid "Remove from this list"
 msgstr "Odebrat z tohoto seznamu"
 
@@ -2139,11 +2138,11 @@ msgstr "Nenačteny žádné klíče"
 msgid "(no secret variables)"
 msgstr "(žádné tajné proměnné)"
 
-#: rustconn/src/dialogs/connection/dialog/agent_variables.rs:204
+#: rustconn/src/dialogs/connection/dialog/agent_variables.rs:202
 msgid "Managed by cloud sync"
 msgstr "Spravováno cloudovou synchronizací"
 
-#: rustconn/src/dialogs/connection/dialog/agent_variables.rs:246
+#: rustconn/src/dialogs/connection/dialog/agent_variables.rs:244
 msgid "Edit Connection (Synced)"
 msgstr "Upravit připojení (synchronizované)"
 
@@ -2435,7 +2434,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:61
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:618
 #: rustconn/src/dialogs/template.rs:1909 rustconn/src/split_view/bridge.rs:2075
-#: rustconn/src/window/copy_field_actions.rs:329
+#: rustconn/src/window/copy_field_actions.rs:328
 #: rustconn/src/window/edit_dialogs.rs:981
 msgid "Host"
 msgstr "Hostitel"
@@ -3060,7 +3059,7 @@ msgstr "Zero Trust"
 #: rustconn/src/dialogs/connection/vnc.rs:410
 #: rustconn/src/dialogs/connection/winrm.rs:23
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:131
-#: rustconn/src/dialogs/settings/mod.rs:487
+#: rustconn/src/dialogs/settings/mod.rs:492
 #: rustconn/src/dialogs/template.rs:756
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:84
 #: rustconn/src/dialogs/wol.rs:65 rustconn/src/dialogs/wol.rs:71
@@ -3075,7 +3074,7 @@ msgstr "SSH, známé porty"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:627
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:295
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:294
 #: rustconn/src/window/edit_dialogs.rs:992
 #: rustconn/src/window/network_tools/tftp.rs:124
 #: rustconn/src/window/network_tools/tftp.rs:127
@@ -3136,7 +3135,7 @@ msgstr "Ověření"
 #: rustconn/src/dialogs/export.rs:407 rustconn/src/dialogs/password.rs:160
 #: rustconn/src/dialogs/template.rs:634 rustconn/src/split_view/bridge.rs:2083
 #: rustconn/src/window/connection_dialogs.rs:518
-#: rustconn/src/window/copy_field_actions.rs:332
+#: rustconn/src/window/copy_field_actions.rs:331
 #: rustconn/src/window/edit_dialogs.rs:1001
 #: rustconn/src/window/edit_group.rs:261
 msgid "Username"
@@ -3204,7 +3203,7 @@ msgstr "Žádný"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:315
 #: rustconn/src/dialogs/script.rs:255
-#: rustconn/src/window/copy_field_actions.rs:242
+#: rustconn/src/window/copy_field_actions.rs:241
 #: rustconn/src/window/edit_group.rs:1179
 #: rustconn/src/window/edit_group.rs:1234
 #: rustconn/src/window/remote_script.rs:648
@@ -3292,7 +3291,7 @@ msgstr "Dynamické"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:50
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:255
-#: rustconn/src/sidebar/mod.rs:1050
+#: rustconn/src/sidebar/mod.rs:1049
 msgid "Kubernetes"
 msgstr "Kubernetes"
 
@@ -3407,7 +3406,7 @@ msgid "Current context"
 msgstr "Aktuální kontext"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:66
-#: rustconn/src/dialogs/settings/mod.rs:376
+#: rustconn/src/dialogs/settings/mod.rs:381
 msgid "Session Logging"
 msgstr "Zaznamenávat relací"
 
@@ -4471,7 +4470,7 @@ msgstr "Externí prohlížeč (remote-viewer) toto nepoužívá"
 #: rustconn/src/dialogs/connection/spice.rs:183
 #: rustconn/src/dialogs/connection/vnc.rs:134
 #: rustconn/src/dialogs/snippet.rs:234 rustconn/src/dialogs/template.rs:1383
-#: rustconn/src/embedded_rdp/mod.rs:483
+#: rustconn/src/embedded_rdp/mod.rs:481
 msgid "Auto"
 msgstr "Auto"
 
@@ -5227,7 +5226,7 @@ msgstr "Procházet přes SOCKS proxy zvoleného SSH připojení"
 
 #: rustconn/src/dialogs/connection/web.rs:146
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:996
-#: rustconn/src/window/copy_field_actions.rs:331
+#: rustconn/src/window/copy_field_actions.rs:330
 msgid "Address"
 msgstr "Adresa"
 
@@ -5646,7 +5645,7 @@ msgid "Optional — auto-generated if empty"
 msgstr "Volitelné — automaticky vygenerováno"
 
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:153
-#: rustconn/src/dialogs/settings/clients_tab.rs:999
+#: rustconn/src/dialogs/settings/clients_tab.rs:996
 msgid "Default: {}"
 msgstr "Výchozí: {}"
 
@@ -6001,7 +6000,7 @@ msgstr ""
 "používají úložiště hesel. Originály zůstanou na svém místě."
 
 #: rustconn/src/dialogs/credential_transfer.rs:88
-#: rustconn/src/window/edit_group.rs:3083
+#: rustconn/src/window/edit_group.rs:3079
 msgid "From"
 msgstr "Z"
 
@@ -6029,7 +6028,7 @@ msgstr "Přístupová fráze přenosného souboru"
 #: rustconn/src/dialogs/key_setup.rs:628
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:281
 #: rustconn/src/session_group_window.rs:604
-#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:972
+#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:965
 #: rustconn/src/window/remote_script.rs:979
 msgid "Stop"
 msgstr "Zastavit"
@@ -6043,7 +6042,7 @@ msgid "Choose two different password stores"
 msgstr "Vyber dvě různá úložiště hesel"
 
 #: rustconn/src/dialogs/credential_transfer.rs:223
-#: rustconn/src/vault_ops.rs:747 rustconn/src/window/edit_group.rs:3149
+#: rustconn/src/vault_ops.rs:747 rustconn/src/window/edit_group.rs:3145
 msgid ""
 "These entries would end up in the same place in the destination, so one "
 "would overwrite the other. Rename one of them, or choose a destination that "
@@ -7092,8 +7091,8 @@ msgstr "Neověřeno"
 #: rustconn/src/dialogs/flatpak_components.rs:323
 #: rustconn/src/dialogs/flatpak_components.rs:592
 #: rustconn/src/dialogs/flatpak_components.rs:594
-#: rustconn/src/dialogs/settings/clients_tab.rs:655
-#: rustconn/src/dialogs/settings/clients_tab.rs:664
+#: rustconn/src/dialogs/settings/clients_tab.rs:652
+#: rustconn/src/dialogs/settings/clients_tab.rs:661
 msgid "Installed"
 msgstr "Nainstalováno"
 
@@ -7114,7 +7113,7 @@ msgstr "Aktualizovat komponentu"
 #: rustconn/src/dialogs/flatpak_components.rs:454
 #: rustconn/src/dialogs/flatpak_components.rs:612
 #: rustconn/src/dialogs/install_client.rs:166
-#: rustconn/src/dialogs/settings/clients_tab.rs:732 rustconn/src/toast.rs:410
+#: rustconn/src/dialogs/settings/clients_tab.rs:729 rustconn/src/toast.rs:410
 msgid "Install"
 msgstr "Nainstalovat"
 
@@ -7956,7 +7955,7 @@ msgstr "Nainstalovat v RustConn"
 #: rustconn/src/dialogs/install_client.rs:304
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
 #: rustconn/src/monitor_mode.rs:105
-#: rustconn/src/window/copy_field_actions.rs:510
+#: rustconn/src/window/copy_field_actions.rs:509
 msgid "Copied"
 msgstr "Zkopírováno"
 
@@ -8785,7 +8784,7 @@ msgid "{} bits"
 msgstr "{} bitů"
 
 #: rustconn/src/dialogs/password_generator.rs:396
-#: rustconn/src/window/copy_field_actions.rs:586
+#: rustconn/src/window/copy_field_actions.rs:585
 msgid "Password copied (auto-clears in 30s)"
 msgstr "Heslo zkopírováno (automatické smazání za 30 s)"
 
@@ -9046,7 +9045,7 @@ msgid "This will permanently remove the recording files from disk."
 msgstr "Toto trvale odstraní soubory nahrávky z disku."
 
 #: rustconn/src/dialogs/recording.rs:587 rustconn/src/dialogs/script.rs:285
-#: rustconn/src/dialogs/script.rs:843
+#: rustconn/src/dialogs/script.rs:846
 #: rustconn/src/dialogs/template_manager.rs:114
 #: rustconn/src/dialogs/template_manager.rs:192
 #: rustconn/src/dialogs/tunnel.rs:738 rustconn/src/dialogs/workspace.rs:119
@@ -9114,8 +9113,8 @@ msgstr "Chyba"
 
 #: rustconn/src/dialogs/script.rs:110 rustconn/src/dialogs/script.rs:144
 #: rustconn/src/dialogs/script.rs:147 rustconn/src/dialogs/script.rs:191
-#: rustconn/src/dialogs/shortcuts.rs:205 rustconn/src/embedded_rdp/mod.rs:489
-#: rustconn/src/embedded_rdp/mod.rs:1075
+#: rustconn/src/dialogs/shortcuts.rs:205 rustconn/src/embedded_rdp/mod.rs:487
+#: rustconn/src/embedded_rdp/mod.rs:1073
 #: rustconn/src/embedded_session_toolbar.rs:641
 #: rustconn/src/embedded_session_toolbar.rs:1317 rustconn/src/window/ui.rs:362
 msgid "Scripts"
@@ -9150,102 +9149,102 @@ msgstr "ID skriptu"
 msgid "Select or create a script."
 msgstr "Vyberte nebo vytvořte skript."
 
-#: rustconn/src/dialogs/script.rs:272 rustconn/src/embedded_rdp/mod.rs:1316
+#: rustconn/src/dialogs/script.rs:272 rustconn/src/embedded_rdp/mod.rs:1314
 #: rustconn/src/window/remote_script.rs:975
 #: rustconn/src/window/remote_script.rs:1422
 #: rustconn/src/window/snippets.rs:114
 msgid "Run"
 msgstr "Spustit"
 
-#: rustconn/src/dialogs/script.rs:460
+#: rustconn/src/dialogs/script.rs:463
 msgid "Editing script. Save writes it back to the library."
 msgstr "Úprava skriptu. Uložit jej zapíše zpět do knihovny."
 
-#: rustconn/src/dialogs/script.rs:464 rustconn/src/dialogs/script.rs:683
+#: rustconn/src/dialogs/script.rs:467 rustconn/src/dialogs/script.rs:686
 msgid "Could not load script"
 msgstr "Skript se nepodařilo načíst"
 
-#: rustconn/src/dialogs/script.rs:484
+#: rustconn/src/dialogs/script.rs:487
 msgid "New script. Enter an id and source, then Save."
 msgstr "Nový skript. Zadejte ID a zdrojový kód a pak uložte."
 
-#: rustconn/src/dialogs/script.rs:500
+#: rustconn/src/dialogs/script.rs:503
 msgid "A script id is required."
 msgstr "ID skriptu je povinné."
 
-#: rustconn/src/dialogs/script.rs:510
+#: rustconn/src/dialogs/script.rs:513
 msgid "Script saved."
 msgstr "Skript uložen."
 
-#: rustconn/src/dialogs/script.rs:514
+#: rustconn/src/dialogs/script.rs:517
 msgid "Could not save script"
 msgstr "Skript se nepodařilo uložit"
 
-#: rustconn/src/dialogs/script.rs:531
+#: rustconn/src/dialogs/script.rs:534
 msgid "Select a script to delete."
 msgstr "Vyberte skript ke smazání."
 
-#: rustconn/src/dialogs/script.rs:546
+#: rustconn/src/dialogs/script.rs:549
 msgid "Script deleted."
 msgstr "Skript smazán."
 
-#: rustconn/src/dialogs/script.rs:574
+#: rustconn/src/dialogs/script.rs:577
 msgid "Select a script to run."
 msgstr "Vyberte skript ke spuštění."
 
-#: rustconn/src/dialogs/script.rs:578
+#: rustconn/src/dialogs/script.rs:581
 msgid "Open a session first, then run the script."
 msgstr "Nejprve otevřete relaci a pak spusťte skript."
 
-#: rustconn/src/dialogs/script.rs:584
+#: rustconn/src/dialogs/script.rs:587
 msgid "Script runtime is not ready."
 msgstr "Běhové prostředí skriptů není připraveno."
 
-#: rustconn/src/dialogs/script.rs:613
+#: rustconn/src/dialogs/script.rs:616
 msgid "Script finished in {} s."
 msgstr "Skript dokončen za {} s."
 
-#: rustconn/src/dialogs/script.rs:616
+#: rustconn/src/dialogs/script.rs:619
 msgid "Script stopped after {} s."
 msgstr "Skript zastaven po {} s."
 
-#: rustconn/src/dialogs/script.rs:620
+#: rustconn/src/dialogs/script.rs:623
 msgid "Script failed after {} s: {}"
 msgstr "Skript selhal po {} s: {}"
 
-#: rustconn/src/dialogs/script.rs:639
+#: rustconn/src/dialogs/script.rs:642
 msgid "Script running… 0.0 s"
 msgstr "Skript běží… 0.0 s"
 
-#: rustconn/src/dialogs/script.rs:654
+#: rustconn/src/dialogs/script.rs:657
 msgid "Script running… {} s"
 msgstr "Skript běží… {} s"
 
-#: rustconn/src/dialogs/script.rs:679
+#: rustconn/src/dialogs/script.rs:682
 msgid "Could not start script"
 msgstr "Skript se nepodařilo spustit"
 
-#: rustconn/src/dialogs/script.rs:701
+#: rustconn/src/dialogs/script.rs:704
 msgid "Open a session first, then stop the script."
 msgstr "Nejprve otevřete relaci a pak zastavte skript."
 
-#: rustconn/src/dialogs/script.rs:709
+#: rustconn/src/dialogs/script.rs:712
 msgid "No script is running on this session."
 msgstr "V této relaci neběží žádný skript."
 
-#: rustconn/src/dialogs/script.rs:718
+#: rustconn/src/dialogs/script.rs:721
 msgid "Script stopped."
 msgstr "Skript zastaven."
 
-#: rustconn/src/dialogs/script.rs:815
+#: rustconn/src/dialogs/script.rs:818
 msgid "{} (not in this library)"
 msgstr "{} (není v této knihovně)"
 
-#: rustconn/src/dialogs/script.rs:836
+#: rustconn/src/dialogs/script.rs:839
 msgid "Delete Script?"
 msgstr "Smazat skript?"
 
-#: rustconn/src/dialogs/script.rs:838
+#: rustconn/src/dialogs/script.rs:841
 msgid ""
 "“{}” will be removed from the script library, and every connection and group "
 "that runs it will stop running it."
@@ -9253,11 +9252,11 @@ msgstr ""
 "„{}“ bude odebrán z knihovny skriptů a žádné připojení ani skupina, která "
 "jej spouští, jej už nespustí."
 
-#: rustconn/src/dialogs/script.rs:857
+#: rustconn/src/dialogs/script.rs:860
 msgid "Deleted script “{}”"
 msgstr "Skript „{}“ smazán"
 
-#: rustconn/src/dialogs/script.rs:868
+#: rustconn/src/dialogs/script.rs:871
 msgid "Could not delete script"
 msgstr "Skript se nepodařilo smazat"
 
@@ -9374,20 +9373,20 @@ msgstr ""
 "openh264.org pod binární licencí Cisco."
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:418
-#: rustconn/src/dialogs/settings/clients_tab.rs:566
+#: rustconn/src/dialogs/settings/clients_tab.rs:563
 msgid "Installed ✓"
 msgstr "Nainstalováno ✓"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:433
-#: rustconn/src/dialogs/settings/clients_tab.rs:515
+#: rustconn/src/dialogs/settings/clients_tab.rs:512
 msgid "Download"
 msgstr "Stáhnout"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:478
+#: rustconn/src/dialogs/settings/clients_tab.rs:476
 msgid "Remove failed"
 msgstr "Odstranění selhalo"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:506
+#: rustconn/src/dialogs/settings/clients_tab.rs:503
 msgid ""
 "This downloads the OpenH264 Video Codec provided by Cisco Systems, Inc. "
 "from:\n"
@@ -9414,17 +9413,17 @@ msgstr ""
 "\n"
 "Stáhnout?"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:513
+#: rustconn/src/dialogs/settings/clients_tab.rs:510
 msgid "Download H.264 codec?"
 msgstr "Stáhnout kodek H.264?"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:544
-#: rustconn/src/embedded_rdp/mod.rs:1802
+#: rustconn/src/dialogs/settings/clients_tab.rs:541
+#: rustconn/src/embedded_rdp/mod.rs:1800
 #: rustconn/src/window/network_tools/remote_edit.rs:137
 msgid "Downloading…"
 msgstr "Stahování…"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:568
+#: rustconn/src/dialogs/settings/clients_tab.rs:565
 msgid ""
 "H.264 is active for new RDP connections. Open sessions keep their current "
 "path until reconnected."
@@ -9432,19 +9431,19 @@ msgstr ""
 "H.264 je aktivní pro nová připojení RDP. Otevřené relace si ponechají svou "
 "aktuální cestu až do opětovného připojení."
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:576
+#: rustconn/src/dialogs/settings/clients_tab.rs:573
 msgid "Download failed"
 msgstr "Stažení selhalo"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:587
+#: rustconn/src/dialogs/settings/clients_tab.rs:584
 msgid "Download failed: {}"
 msgstr "Stažení selhalo: {}"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:622
+#: rustconn/src/dialogs/settings/clients_tab.rs:619
 msgid "Using embedded {} (external not found)"
 msgstr "Používám vestavěný {} (externí nenalezen)"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:631
+#: rustconn/src/dialogs/settings/clients_tab.rs:628
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:101
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2027
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2997
@@ -9457,24 +9456,24 @@ msgstr "Používám vestavěný {} (externí nenalezen)"
 msgid "Not installed"
 msgstr "Nenainstalováno"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:661
+#: rustconn/src/dialogs/settings/clients_tab.rs:658
 msgid "Using embedded client"
 msgstr "Používám vestavěného klienta"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:666
+#: rustconn/src/dialogs/settings/clients_tab.rs:663
 msgid "Not found"
 msgstr "Nenalezeno"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:696
+#: rustconn/src/dialogs/settings/clients_tab.rs:693
 msgid "Embedded"
 msgstr "Vestavěné"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:712
+#: rustconn/src/dialogs/settings/clients_tab.rs:709
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:2
 msgid "RustConn"
 msgstr "RustConn"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:714
+#: rustconn/src/dialogs/settings/clients_tab.rs:711
 #: rustconn/src/dialogs/settings/terminal_tab.rs:285
 #: rustconn/src/dialogs/settings/terminal_tab.rs:322
 #: rustconn/src/dialogs/settings/ui_tab.rs:143
@@ -9575,55 +9574,72 @@ msgstr ""
 msgid "Flatpak: filesystem access required"
 msgstr "Flatpak: vyžadován přístup k souborovému systému"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:45
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:47
 msgid "Keybindings"
 msgstr "Klávesové zkratky"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:101
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:103
 msgid "Record"
 msgstr "Zaznamenat"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:103
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:105
 msgid "Press a key combination to set a new shortcut"
 msgstr "Stiskněte kombinaci kláves pro nastavení nové zkratky"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:110
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:112
 msgid "Reset to default"
 msgstr "Obnovit výchozí"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:114
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:116
 msgid "Reset keybinding to default"
 msgstr "Obnovit výchozí klávesovou zkratku"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:159
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:157
+#: rustconn/src/window/ui.rs:421
+msgid "Keyboard Passthrough"
+msgstr "Průchod klávesnice"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:160
+msgid "Keep Quit and Fullscreen shortcuts in passthrough"
+msgstr "Ponechat zkratky Ukončit a Celá obrazovka v průchodu klávesnice"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:162
+msgid ""
+"When off, the Quit and Fullscreen shortcuts go to the session like every "
+"other shortcut"
+msgstr ""
+"Když je vypnuto, zkratky Ukončit a Celá obrazovka jdou do relace jako každá "
+"jiná zkratka"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:179
 msgid "Reset All to Defaults"
 msgstr "Obnovit vše na výchozí"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:170
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
 msgid "Reset all shortcuts?"
 msgstr "Obnovit všechny zkratky?"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:172
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:193
 msgid "All keyboard shortcuts will be restored to their defaults."
 msgstr "Všechny klávesové zkratky budou obnoveny na výchozí hodnoty."
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:176
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:197
 msgid "Reset All"
 msgstr "Obnovit vše"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:231
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:254
 msgid "Set Shortcut"
 msgstr "Nastavení zkratky"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:240
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:263
 msgid "Press the new shortcut"
 msgstr "Stiskněte novou zkratku"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:241
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:264
 msgid "Press Backspace to reset, or Escape to cancel"
 msgstr "Stiskněte Backspace pro obnovení nebo Escape pro zrušení"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:304
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:327
 msgid "Conflicts with: {}"
 msgstr "Konflikt s: {}"
 
@@ -9668,39 +9684,39 @@ msgstr "Časová razítka"
 msgid "Prepend [HH:MM:SS] to each line in session logs"
 msgstr "Přidat [HH:MM:SS] na začátek každého řádku záznamů"
 
-#: rustconn/src/dialogs/settings/mod.rs:377
+#: rustconn/src/dialogs/settings/mod.rs:382
 msgid "Configure session log persistence and content"
 msgstr "Nastavit ukládání a obsah protokolů relací"
 
-#: rustconn/src/dialogs/settings/mod.rs:384
+#: rustconn/src/dialogs/settings/mod.rs:389
 msgid "Directory"
 msgstr "Složka"
 
-#: rustconn/src/dialogs/settings/mod.rs:390
+#: rustconn/src/dialogs/settings/mod.rs:395
 msgid "Retention"
 msgstr "Uchovávání"
 
-#: rustconn/src/dialogs/settings/mod.rs:391
+#: rustconn/src/dialogs/settings/mod.rs:396
 msgid "Days to keep logs"
 msgstr "Počet dní uchovávání záznamů relací"
 
-#: rustconn/src/dialogs/settings/mod.rs:409
+#: rustconn/src/dialogs/settings/mod.rs:414
 msgid "Diagnostics"
 msgstr "Diagnostika"
 
-#: rustconn/src/dialogs/settings/mod.rs:414
+#: rustconn/src/dialogs/settings/mod.rs:419
 msgid "Shows a command that enables debug logging after a restart"
 msgstr "Zobrazí příkaz, který po restartu zapne ladicí protokolování"
 
-#: rustconn/src/dialogs/settings/mod.rs:429
+#: rustconn/src/dialogs/settings/mod.rs:434
 msgid "Global regex-based text highlighting rules"
 msgstr "Globální pravidla zvýrazňování textu na základě regexu"
 
-#: rustconn/src/dialogs/settings/mod.rs:443
+#: rustconn/src/dialogs/settings/mod.rs:448
 msgid "Highlight ERROR, WARNING, CRITICAL and FATAL"
 msgstr "Zvýraznit ERROR, WARNING, CRITICAL a FATAL"
 
-#: rustconn/src/dialogs/settings/mod.rs:445
+#: rustconn/src/dialogs/settings/mod.rs:450
 msgid ""
 "Built-in rules that colour common log levels. Turn off to use only your own "
 "rules."
@@ -9708,72 +9724,72 @@ msgstr ""
 "Vestavěná pravidla, která obarvují běžné úrovně protokolu. Vypněte, chcete-"
 "li používat pouze vlastní pravidla."
 
-#: rustconn/src/dialogs/settings/mod.rs:517
+#: rustconn/src/dialogs/settings/mod.rs:522
 msgid "Backup & Restore"
 msgstr "Záloha a obnovení"
 
-#: rustconn/src/dialogs/settings/mod.rs:518
+#: rustconn/src/dialogs/settings/mod.rs:523
 msgid "Export or import all settings as a ZIP archive"
 msgstr "Exportovat nebo importovat všechna nastavení jako ZIP archiv"
 
-#: rustconn/src/dialogs/settings/mod.rs:522
+#: rustconn/src/dialogs/settings/mod.rs:527
 msgid "Backup Settings…"
 msgstr "Zálohovat nastavení…"
 
-#: rustconn/src/dialogs/settings/mod.rs:523
+#: rustconn/src/dialogs/settings/mod.rs:528
 msgid "Save all configuration files to a ZIP archive"
 msgstr "Uložit všechny konfigurační soubory do ZIP archivu"
 
-#: rustconn/src/dialogs/settings/mod.rs:526
+#: rustconn/src/dialogs/settings/mod.rs:531
 msgid "Restore Settings…"
 msgstr "Obnovit nastavení…"
 
-#: rustconn/src/dialogs/settings/mod.rs:528
+#: rustconn/src/dialogs/settings/mod.rs:533
 msgid "Load configuration from a ZIP archive (restart required)"
 msgstr "Načíst konfiguraci ze ZIP archivu (vyžadován restart)"
 
-#: rustconn/src/dialogs/settings/mod.rs:556
+#: rustconn/src/dialogs/settings/mod.rs:561
 msgid "Save Backup"
 msgstr "Uložit zálohu"
 
-#: rustconn/src/dialogs/settings/mod.rs:561
-#: rustconn/src/dialogs/settings/mod.rs:625
+#: rustconn/src/dialogs/settings/mod.rs:566
+#: rustconn/src/dialogs/settings/mod.rs:630
 msgid "ZIP archives"
 msgstr "ZIP archivy"
 
-#: rustconn/src/dialogs/settings/mod.rs:574
+#: rustconn/src/dialogs/settings/mod.rs:579
 msgid "Backup saved ({} files)"
 msgstr "Záloha uložena ({} souborů)"
 
-#: rustconn/src/dialogs/settings/mod.rs:587
-#: rustconn/src/dialogs/settings/mod.rs:596
+#: rustconn/src/dialogs/settings/mod.rs:592
+#: rustconn/src/dialogs/settings/mod.rs:601
 msgid "Backup failed"
 msgstr "Zálohování selhalo"
 
-#: rustconn/src/dialogs/settings/mod.rs:598
-#: rustconn/src/dialogs/settings/mod.rs:744
+#: rustconn/src/dialogs/settings/mod.rs:603
+#: rustconn/src/dialogs/settings/mod.rs:749
 msgid "Cannot access the configuration directory: {}"
 msgstr "Nelze získat přístup ke konfiguračnímu adresáři: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:621
+#: rustconn/src/dialogs/settings/mod.rs:626
 msgid "Open Backup"
 msgstr "Otevřít zálohu"
 
-#: rustconn/src/dialogs/settings/mod.rs:639
+#: rustconn/src/dialogs/settings/mod.rs:644
 msgid "Restore Settings?"
 msgstr "Obnovit nastavení?"
 
-#: rustconn/src/dialogs/settings/mod.rs:641
+#: rustconn/src/dialogs/settings/mod.rs:646
 msgid ""
 "This will overwrite current settings. A restart is required to apply changes."
 msgstr "Toto přepíše aktuální nastavení. Pro použití změn je nutný restart."
 
-#: rustconn/src/dialogs/settings/mod.rs:645 rustconn/src/sidebar_ui.rs:749
+#: rustconn/src/dialogs/settings/mod.rs:650 rustconn/src/sidebar_ui.rs:749
 #: rustconn/src/window/session_restore.rs:226
 msgid "Restore"
 msgstr "Obnovit"
 
-#: rustconn/src/dialogs/settings/mod.rs:681
+#: rustconn/src/dialogs/settings/mod.rs:686
 msgid ""
 "The files were restored, but the settings could not be reloaded. Restart "
 "RustConn to apply them."
@@ -9781,7 +9797,7 @@ msgstr ""
 "Soubory byly obnoveny, ale nastavení se nepodařilo znovu načíst. Restartujte "
 "RustConn, aby se použilo."
 
-#: rustconn/src/dialogs/settings/mod.rs:698
+#: rustconn/src/dialogs/settings/mod.rs:703
 msgid ""
 "Restored {} files. They are encrypted: restart RustConn and enter the App "
 "Lock password that was set when the backup was made."
@@ -9789,41 +9805,41 @@ msgstr ""
 "Obnoveno {} souborů. Jsou šifrované: restartujte RustConn a zadejte heslo "
 "zámku aplikace platné v době vytvoření zálohy."
 
-#: rustconn/src/dialogs/settings/mod.rs:703
+#: rustconn/src/dialogs/settings/mod.rs:708
 msgid "Restored {} files. Restart RustConn to apply the restored settings."
 msgstr ""
 "Obnoveno {} souborů. Restartujte RustConn pro použití obnovených nastavení."
 
-#: rustconn/src/dialogs/settings/mod.rs:708
+#: rustconn/src/dialogs/settings/mod.rs:713
 msgid "Settings Restored"
 msgstr "Nastavení obnovena"
 
-#: rustconn/src/dialogs/settings/mod.rs:711
+#: rustconn/src/dialogs/settings/mod.rs:716
 msgid "Restart Later"
 msgstr "Restartovat později"
 
-#: rustconn/src/dialogs/settings/mod.rs:712
+#: rustconn/src/dialogs/settings/mod.rs:717
 msgid "Quit Now"
 msgstr "Ukončit nyní"
 
-#: rustconn/src/dialogs/settings/mod.rs:733
-#: rustconn/src/dialogs/settings/mod.rs:742
+#: rustconn/src/dialogs/settings/mod.rs:738
+#: rustconn/src/dialogs/settings/mod.rs:747
 msgid "Restore failed"
 msgstr "Obnovení selhalo"
 
-#: rustconn/src/dialogs/settings/mod.rs:1009
+#: rustconn/src/dialogs/settings/mod.rs:1015
 msgid "No Overrides to Reset"
 msgstr "Žádná přepsání k obnovení"
 
-#: rustconn/src/dialogs/settings/mod.rs:1010
+#: rustconn/src/dialogs/settings/mod.rs:1016
 msgid "Every connection already follows the global monitoring switch."
 msgstr "Každé připojení se již řídí globálním přepínačem monitorování."
 
-#: rustconn/src/dialogs/settings/mod.rs:1017
+#: rustconn/src/dialogs/settings/mod.rs:1023
 msgid "Reset Per-Connection Overrides?"
 msgstr "Obnovit přepsání pro jednotlivá připojení?"
 
-#: rustconn/src/dialogs/settings/mod.rs:1019
+#: rustconn/src/dialogs/settings/mod.rs:1025
 msgid ""
 "Connections that switch monitoring on or off themselves: {}. After the reset "
 "they follow the global switch. Polling intervals set per connection are kept."
@@ -9832,15 +9848,15 @@ msgstr ""
 "obnovení se řídí globálním přepínačem. Intervaly dotazování nastavené pro "
 "jednotlivá připojení zůstanou zachovány."
 
-#: rustconn/src/dialogs/settings/mod.rs:1042
+#: rustconn/src/dialogs/settings/mod.rs:1048
 msgid "Connections reset to the global monitoring setting: {}"
 msgstr "Připojení obnovená na globální nastavení monitorování: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1050
+#: rustconn/src/dialogs/settings/mod.rs:1056
 msgid "Could Not Reset Overrides"
 msgstr "Nepodařilo se obnovit přepsání"
 
-#: rustconn/src/dialogs/settings/mod.rs:1052
+#: rustconn/src/dialogs/settings/mod.rs:1058
 msgid ""
 "The connections could not be saved. Check that the configuration folder is "
 "writable."
@@ -9848,25 +9864,25 @@ msgstr ""
 "Připojení se nepodařilo uložit. Zkontrolujte, zda je do složky s konfigurací "
 "možné zapisovat."
 
-#: rustconn/src/dialogs/settings/mod.rs:1106
+#: rustconn/src/dialogs/settings/mod.rs:1112
 msgid "There is no portable file at {}. Create it first, or correct the path."
 msgstr ""
 "V cestě {} žádný přenosný soubor není. Nejprve jej vytvořte, nebo cestu "
 "opravte."
 
-#: rustconn/src/dialogs/settings/mod.rs:1161
+#: rustconn/src/dialogs/settings/mod.rs:1167
 msgid "Passphrase changed. Passwords encrypted again: {}"
 msgstr "Přístupová fráze změněna. Hesel znovu zašifrováno: {}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1332
+#: rustconn/src/dialogs/settings/mod.rs:1338
 msgid "Failed to start"
 msgstr "Nepodařilo se spustit"
 
-#: rustconn/src/dialogs/settings/mod.rs:1877
+#: rustconn/src/dialogs/settings/mod.rs:1884
 msgid "Passphrase was not saved"
 msgstr "Přístupová fráze nebyla uložena"
 
-#: rustconn/src/dialogs/settings/mod.rs:1879
+#: rustconn/src/dialogs/settings/mod.rs:1886
 msgid ""
 "The passphrase for the portable file was not confirmed, so it was not saved. "
 "Everything else you changed was. Open Secrets again and type the passphrase "
@@ -9876,11 +9892,11 @@ msgstr ""
 "uložena. Všechny ostatní změny uloženy byly. Otevřete znovu Tajemství a "
 "zadejte přístupovou frázi do obou polí."
 
-#: rustconn/src/dialogs/settings/mod.rs:2162
+#: rustconn/src/dialogs/settings/mod.rs:2169
 msgid "Untitled rule"
 msgstr "Nepojmenované pravidlo"
 
-#: rustconn/src/dialogs/settings/mod.rs:2242
+#: rustconn/src/dialogs/settings/mod.rs:2249
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
 "below."
@@ -10202,7 +10218,7 @@ msgid "The pass password store, encrypted with your GPG key"
 msgstr "Úložiště hesel pass, zašifrované tvým klíčem GPG"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:689
-#: rustconn/src/window/credentials.rs:412
+#: rustconn/src/window/credentials.rs:453
 msgid "Encrypted file"
 msgstr "Šifrovaný soubor"
 
@@ -10211,7 +10227,7 @@ msgid "A file on this computer, encrypted with a key tied to this machine"
 msgstr "Soubor v tomto počítači, zašifrovaný klíčem vázaným na tento stroj"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:694
-#: rustconn/src/window/credentials.rs:416
+#: rustconn/src/window/credentials.rs:457
 msgid "Portable encrypted file"
 msgstr "Přenosný zašifrovaný soubor"
 
@@ -10931,7 +10947,7 @@ msgstr "Ověřování… dotkněte se YubiKey, když bliká"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3312
 #: rustconn/src/embedded_rdp/ui.rs:176 rustconn/src/embedded_vnc/ui.rs:365
-#: rustconn/src/sidebar/view.rs:906
+#: rustconn/src/sidebar/view.rs:902
 msgid "Connected"
 msgstr "Připojeno"
 
@@ -12067,8 +12083,8 @@ msgstr "Rozdělené zobrazení"
 msgid "View"
 msgstr "Zobrazení"
 
-#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:341
-#: rustconn/src/tray.rs:720
+#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:307
+#: rustconn/src/tray.rs:641
 msgid "Quit"
 msgstr "Ukončit"
 
@@ -12302,11 +12318,11 @@ msgstr "Cíl"
 msgid "Where this snippet can be executed"
 msgstr "Kde lze tento úryvek spustit"
 
-#: rustconn/src/dialogs/snippet.rs:235 rustconn/src/embedded_rdp/mod.rs:484
+#: rustconn/src/dialogs/snippet.rs:235 rustconn/src/embedded_rdp/mod.rs:482
 msgid "Clipboard (fast)"
 msgstr "Schránka (rychle)"
 
-#: rustconn/src/dialogs/snippet.rs:236 rustconn/src/embedded_rdp/mod.rs:485
+#: rustconn/src/dialogs/snippet.rs:236 rustconn/src/embedded_rdp/mod.rs:483
 msgid "Autotype (reliable)"
 msgstr "Automatické psaní (spolehlivé)"
 
@@ -12698,20 +12714,20 @@ msgstr "Filtrovat podle protokolu:"
 msgid "All"
 msgstr "Vše"
 
-#: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1042
+#: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1041
 #: rustconn/src/window/edit_group.rs:1805
 msgid "SSH"
 msgstr "SSH"
 
-#: rustconn/src/dialogs/template_manager.rs:71 rustconn/src/sidebar/mod.rs:1043
+#: rustconn/src/dialogs/template_manager.rs:71 rustconn/src/sidebar/mod.rs:1042
 msgid "RDP"
 msgstr "RDP"
 
-#: rustconn/src/dialogs/template_manager.rs:72 rustconn/src/sidebar/mod.rs:1044
+#: rustconn/src/dialogs/template_manager.rs:72 rustconn/src/sidebar/mod.rs:1043
 msgid "VNC"
 msgstr "VNC"
 
-#: rustconn/src/dialogs/template_manager.rs:73 rustconn/src/sidebar/mod.rs:1045
+#: rustconn/src/dialogs/template_manager.rs:73 rustconn/src/sidebar/mod.rs:1044
 msgid "SPICE"
 msgstr "SPICE"
 
@@ -13160,7 +13176,7 @@ msgid "Auto-reconnect"
 msgstr "Automatické opětovné připojení"
 
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:118
-#: rustconn/src/window/copy_field_actions.rs:334
+#: rustconn/src/window/copy_field_actions.rs:333
 msgid "SSH Command"
 msgstr "Příkaz SSH"
 
@@ -13661,17 +13677,17 @@ msgid "No text to type"
 msgstr "Žádný text k zadání"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:84
-#: rustconn/src/embedded_vnc/ui.rs:970
+#: rustconn/src/embedded_vnc/ui.rs:978
 msgid "Copied {} chars"
 msgstr "Zkopírováno {} znaků"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:92
-#: rustconn/src/embedded_vnc/ui.rs:946
+#: rustconn/src/embedded_vnc/ui.rs:954
 msgid "No remote clipboard data"
 msgstr "Žádná data ve vzdálené schránce"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:217
-#: rustconn/src/embedded_vnc/ui.rs:1042
+#: rustconn/src/embedded_vnc/ui.rs:1050
 msgid "Pasted {} chars"
 msgstr "Vloženo {} znaků"
 
@@ -14056,81 +14072,81 @@ msgstr ""
 "6.7.90 nebo novější, nebo nastavte na serveru ExtSecurity=0 (FreeRDP issue "
 "#13567)."
 
-#: rustconn/src/embedded_rdp/mod.rs:469
+#: rustconn/src/embedded_rdp/mod.rs:467
 msgid "Task Manager"
 msgstr "Správce úloh"
 
-#: rustconn/src/embedded_rdp/mod.rs:471
+#: rustconn/src/embedded_rdp/mod.rs:469
 msgid "Registry Editor"
 msgstr "Editor registru"
 
-#: rustconn/src/embedded_rdp/mod.rs:472
+#: rustconn/src/embedded_rdp/mod.rs:470
 msgid "Device Manager"
 msgstr "Správce zařízení"
 
-#: rustconn/src/embedded_rdp/mod.rs:473
+#: rustconn/src/embedded_rdp/mod.rs:471
 msgid "Event Viewer"
 msgstr "Prohlížeč událostí"
 
-#: rustconn/src/embedded_rdp/mod.rs:474
+#: rustconn/src/embedded_rdp/mod.rs:472
 msgid "Services"
 msgstr "Služby"
 
-#: rustconn/src/embedded_rdp/mod.rs:475
+#: rustconn/src/embedded_rdp/mod.rs:473
 msgid "Disk Management"
 msgstr "Správa disků"
 
-#: rustconn/src/embedded_rdp/mod.rs:476
+#: rustconn/src/embedded_rdp/mod.rs:474
 msgid "Resource Monitor"
 msgstr "Monitor prostředků"
 
-#: rustconn/src/embedded_rdp/mod.rs:477
+#: rustconn/src/embedded_rdp/mod.rs:475
 msgid "Computer Management"
 msgstr "Správa počítače"
 
-#: rustconn/src/embedded_rdp/mod.rs:479
+#: rustconn/src/embedded_rdp/mod.rs:477
 msgid "Auto (Windows tools shown)"
 msgstr "Automaticky (nástroje Windows zobrazeny)"
 
-#: rustconn/src/embedded_rdp/mod.rs:480
+#: rustconn/src/embedded_rdp/mod.rs:478
 msgid "Windows"
 msgstr "Windows"
 
-#: rustconn/src/embedded_rdp/mod.rs:481
+#: rustconn/src/embedded_rdp/mod.rs:479
 msgid "Linux (hide Windows tools)"
 msgstr "Linux (nástroje Windows skryty)"
 
-#: rustconn/src/embedded_rdp/mod.rs:487 rustconn/src/embedded_rdp/mod.rs:1058
+#: rustconn/src/embedded_rdp/mod.rs:485 rustconn/src/embedded_rdp/mod.rs:1056
 msgid "Shell Launchers"
 msgstr "Spouštěče shellu"
 
-#: rustconn/src/embedded_rdp/mod.rs:491 rustconn/src/embedded_rdp/mod.rs:1053
+#: rustconn/src/embedded_rdp/mod.rs:489 rustconn/src/embedded_rdp/mod.rs:1051
 msgid "PowerShell (Admin)"
 msgstr "PowerShell (Admin)"
 
-#: rustconn/src/embedded_rdp/mod.rs:492 rustconn/src/embedded_rdp/mod.rs:1057
+#: rustconn/src/embedded_rdp/mod.rs:490 rustconn/src/embedded_rdp/mod.rs:1055
 msgid "CMD (Admin)"
 msgstr "CMD (Admin)"
 
-#: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
+#: rustconn/src/embedded_rdp/mod.rs:702 rustconn/src/embedded_vnc/ui.rs:89
 #: rustconn/src/split_view/adapter.rs:217 rustconn/src/terminal/config.rs:727
 #: rustconn/src/terminal/session_lifecycle.rs:837
 #: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1501
 msgid "Reconnect"
 msgstr "Znovu připojit"
 
-#: rustconn/src/embedded_rdp/mod.rs:706 rustconn/src/embedded_vnc/ui.rs:91
+#: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:91
 #: rustconn/src/terminal/session_lifecycle.rs:839
 #: rustconn/src/terminal/spawn.rs:198
 msgid "Reconnect to this session"
 msgstr "Znovu připojit k této relaci"
 
-#: rustconn/src/embedded_rdp/mod.rs:884
+#: rustconn/src/embedded_rdp/mod.rs:882
 msgid "Enable clipboard sharing to send files to the remote session"
 msgstr ""
 "Zapněte sdílení schránky, abyste mohli posílat soubory do vzdálené relace"
 
-#: rustconn/src/embedded_rdp/mod.rs:972
+#: rustconn/src/embedded_rdp/mod.rs:970
 msgid ""
 "{} file(s) copied to the remote clipboard — press Ctrl+V in the session to "
 "paste"
@@ -14138,28 +14154,28 @@ msgstr ""
 "{} soubor(ů) zkopírováno do vzdálené schránky — vlož stisknutím Ctrl+V v "
 "relaci"
 
-#: rustconn/src/embedded_rdp/mod.rs:1051
+#: rustconn/src/embedded_rdp/mod.rs:1049
 msgid "PowerShell"
 msgstr "PowerShell"
 
-#: rustconn/src/embedded_rdp/mod.rs:1056
+#: rustconn/src/embedded_rdp/mod.rs:1054
 msgid "CMD"
 msgstr "CMD"
 
-#: rustconn/src/embedded_rdp/mod.rs:1147 rustconn/src/embedded_rdp/mod.rs:1218
-#: rustconn/src/embedded_rdp/mod.rs:1623
+#: rustconn/src/embedded_rdp/mod.rs:1145 rustconn/src/embedded_rdp/mod.rs:1216
+#: rustconn/src/embedded_rdp/mod.rs:1621
 msgid "Channel not ready"
 msgstr "Kanál není připraven"
 
-#: rustconn/src/embedded_rdp/mod.rs:1192 rustconn/src/embedded_rdp/mod.rs:1245
+#: rustconn/src/embedded_rdp/mod.rs:1190 rustconn/src/embedded_rdp/mod.rs:1243
 msgid "Script sent"
 msgstr "Skript odeslán"
 
-#: rustconn/src/embedded_rdp/mod.rs:1303 rustconn/src/window/snippets.rs:109
+#: rustconn/src/embedded_rdp/mod.rs:1301 rustconn/src/window/snippets.rs:109
 msgid "Execute Snippet?"
 msgstr "Spustit úryvek?"
 
-#: rustconn/src/embedded_rdp/mod.rs:1310 rustconn/src/window/snippets.rs:111
+#: rustconn/src/embedded_rdp/mod.rs:1308 rustconn/src/window/snippets.rs:111
 msgid ""
 "This runs “{}” in the active session:\n"
 "\n"
@@ -14169,20 +14185,20 @@ msgstr ""
 "\n"
 "{}"
 
-#: rustconn/src/embedded_rdp/mod.rs:1687
+#: rustconn/src/embedded_rdp/mod.rs:1685
 msgid "Select folder to save files"
 msgstr "Vybrat složku pro uložení souborů"
 
-#: rustconn/src/embedded_rdp/mod.rs:1820
+#: rustconn/src/embedded_rdp/mod.rs:1818
 msgid "Downloading files…"
 msgstr "Stahování souborů…"
 
-#: rustconn/src/embedded_rdp/mod.rs:2216
+#: rustconn/src/embedded_rdp/mod.rs:2214
 msgid "Connection may have been lost while the computer slept"
 msgstr "Připojení mohlo být přerušeno, když počítač spal"
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:182
-#: rustconn/src/embedded_vnc/mod.rs:823
+#: rustconn/src/embedded_vnc/mod.rs:842
 msgid "Copy remote clipboard to local"
 msgstr "Kopírovat vzdálenou schránku do místní"
 
@@ -14211,13 +14227,13 @@ msgstr "RTT: {} ms | {} | MPTCP"
 msgid "RTT: {} ms | {}"
 msgstr "RTT: {} ms | {}"
 
-#: rustconn/src/embedded_rdp/resize.rs:230
-#: rustconn/src/embedded_rdp/resize.rs:488
+#: rustconn/src/embedded_rdp/resize.rs:57
+#: rustconn/src/embedded_rdp/resize.rs:529
 msgid "Resizing…"
 msgstr "Změna velikosti…"
 
-#: rustconn/src/embedded_rdp/resize.rs:258
-#: rustconn/src/embedded_rdp/resize.rs:506
+#: rustconn/src/embedded_rdp/resize.rs:292
+#: rustconn/src/embedded_rdp/resize.rs:547
 msgid "Reconnecting…"
 msgstr "Opětovné připojení…"
 
@@ -14242,7 +14258,7 @@ msgid "RDP session running in external window"
 msgstr "Relace RDP běží v externím okně"
 
 #: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:359
-#: rustconn/src/sidebar/view.rs:917 rustconn/src/window/remote_script.rs:593
+#: rustconn/src/sidebar/view.rs:913 rustconn/src/window/remote_script.rs:593
 #: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
 msgstr "Připojení selhalo"
@@ -14340,7 +14356,7 @@ msgstr "Zobrazit ve skutečné velikosti a posouvat místo změny měřítka"
 msgid "Show session toolbar"
 msgstr "Zobrazit panel nástrojů relace"
 
-#: rustconn/src/embedded_vnc/mod.rs:701
+#: rustconn/src/embedded_vnc/mod.rs:720
 msgid ""
 "VNC encryption not supported. Install TigerVNC and enable 'Accept "
 "Certificate'."
@@ -14348,7 +14364,7 @@ msgstr ""
 "Šifrování VNC není podporováno. Nainstalujte TigerVNC a zapněte «Přijmout "
 "certifikát»."
 
-#: rustconn/src/embedded_vnc/mod.rs:786
+#: rustconn/src/embedded_vnc/mod.rs:805
 msgid "Using external viewer (unsupported encryption)"
 msgstr "Použití externího prohlížeče (nepodporované šifrování)"
 
@@ -14864,7 +14880,7 @@ msgid "Backend Settings…"
 msgstr "Nastavení úložiště…"
 
 #: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2077
-#: rustconn/src/window/rdp_vnc.rs:1861
+#: rustconn/src/window/rdp_vnc.rs:1852
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "Nebyl nalezen žádný prohlížeč VNC. Nainstalujte TigerVNC nebo Remmina."
 
@@ -14978,79 +14994,79 @@ msgstr "Vyhledávání čeká…"
 msgid "Connection list"
 msgstr "Seznam připojení"
 
-#: rustconn/src/sidebar/mod.rs:744
+#: rustconn/src/sidebar/mod.rs:743
 msgid "No Connections Yet"
 msgstr "Zatím žádná připojení"
 
-#: rustconn/src/sidebar/mod.rs:746
+#: rustconn/src/sidebar/mod.rs:745
 msgid "Add a connection or import existing ones."
 msgstr "Přidejte připojení nebo importujte existující."
 
-#: rustconn/src/sidebar/mod.rs:1046
+#: rustconn/src/sidebar/mod.rs:1045
 msgid "Telnet"
 msgstr "Telnet"
 
-#: rustconn/src/sidebar/mod.rs:1047
+#: rustconn/src/sidebar/mod.rs:1046
 msgid "WinRM"
 msgstr "WinRM"
 
-#: rustconn/src/sidebar/mod.rs:1048
+#: rustconn/src/sidebar/mod.rs:1047
 msgid "Serial"
 msgstr "Sériový port"
 
-#: rustconn/src/sidebar/mod.rs:1049
+#: rustconn/src/sidebar/mod.rs:1048
 msgid "ZeroTrust"
 msgstr "ZeroTrust"
 
-#: rustconn/src/sidebar/mod.rs:1051
+#: rustconn/src/sidebar/mod.rs:1050
 msgid "Web"
 msgstr "Web"
 
-#: rustconn/src/sidebar/mod.rs:1068
+#: rustconn/src/sidebar/mod.rs:1067
 msgid "Filter by {} protocol"
 msgstr "Filtrovat podle protokolu {}"
 
-#: rustconn/src/sidebar/mod.rs:1120 rustconn/src/sidebar/mod.rs:1138
+#: rustconn/src/sidebar/mod.rs:1119 rustconn/src/sidebar/mod.rs:1137
 msgid "Filter by protocol"
 msgstr "Filtrovat podle protokolu"
 
-#: rustconn/src/sidebar/mod.rs:1135
+#: rustconn/src/sidebar/mod.rs:1134
 msgid "Filter by protocol (filters active)"
 msgstr "Filtrovat podle protokolu (filtry aktivní)"
 
-#: rustconn/src/sidebar/mod.rs:1258
+#: rustconn/src/sidebar/mod.rs:1257
 msgid "Trash"
 msgstr "Koš"
 
-#: rustconn/src/sidebar/mod.rs:2190
+#: rustconn/src/sidebar/mod.rs:2189
 msgid "{}: unlocked. Click to open the password manager"
 msgstr "{}: odemčeno. Kliknutím otevřete správce hesel"
 
-#: rustconn/src/sidebar/mod.rs:2193
+#: rustconn/src/sidebar/mod.rs:2192
 msgid "{}: ready. Click to open the password manager"
 msgstr "{}: připraveno. Kliknutím otevřete správce hesel"
 
-#: rustconn/src/sidebar/mod.rs:2194
+#: rustconn/src/sidebar/mod.rs:2193
 msgid "{} is locked. Click to unlock"
 msgstr "{}: uzamčeno. Kliknutím odemknete"
 
-#: rustconn/src/sidebar/mod.rs:2195
+#: rustconn/src/sidebar/mod.rs:2194
 msgid "Unlocking {}…"
 msgstr "Odemykání {}…"
 
-#: rustconn/src/sidebar/mod.rs:2196
+#: rustconn/src/sidebar/mod.rs:2195
 msgid "{} needs setup. Click to open Settings"
 msgstr "{} vyžaduje nastavení. Kliknutím otevřete nastavení"
 
-#: rustconn/src/sidebar/mod.rs:2197
+#: rustconn/src/sidebar/mod.rs:2196
 msgid "{} is unavailable. Click to open Settings"
 msgstr "{} není k dispozici. Kliknutím otevřete nastavení"
 
-#: rustconn/src/sidebar/mod.rs:2198
+#: rustconn/src/sidebar/mod.rs:2197
 msgid "Checking {}…"
 msgstr "Kontrola {}…"
 
-#: rustconn/src/sidebar/mod.rs:2199
+#: rustconn/src/sidebar/mod.rs:2198
 msgid "Password vault is turned off. Click to open Settings"
 msgstr "Trezor hesel je vypnutý. Kliknutím otevřete nastavení"
 
@@ -15123,47 +15139,47 @@ msgstr "protocol:{}: Filtrovat podle protokolu"
 msgid "group:{}: Search in group"
 msgstr "group:{}: Hledat ve skupině"
 
-#: rustconn/src/sidebar/view.rs:308 rustconn/src/sidebar/view.rs:311
+#: rustconn/src/sidebar/view.rs:304 rustconn/src/sidebar/view.rs:307
 msgid "Favorite"
 msgstr "Oblíbené"
 
-#: rustconn/src/sidebar/view.rs:323
+#: rustconn/src/sidebar/view.rs:319
 msgid "Has notes"
 msgstr "Má poznámky"
 
-#: rustconn/src/sidebar/view.rs:332 rustconn/src/sidebar/view.rs:334
+#: rustconn/src/sidebar/view.rs:328 rustconn/src/sidebar/view.rs:330
 msgid "Recording session"
 msgstr "Nahrávání relace"
 
-#: rustconn/src/sidebar/view.rs:349 rustconn/src/sidebar/view.rs:351
+#: rustconn/src/sidebar/view.rs:345 rustconn/src/sidebar/view.rs:347
 msgid "Running in external window"
 msgstr "Běží v externím okně"
 
-#: rustconn/src/sidebar/view.rs:368 rustconn/src/sidebar/view.rs:370
+#: rustconn/src/sidebar/view.rs:364 rustconn/src/sidebar/view.rs:366
 msgid "Part of a split view"
 msgstr "Součást rozděleného zobrazení"
 
-#: rustconn/src/sidebar/view.rs:591
+#: rustconn/src/sidebar/view.rs:587
 msgid "Trash, {} deleted items"
 msgstr "Koš, smazaných položek: {}"
 
-#: rustconn/src/sidebar/view.rs:596
+#: rustconn/src/sidebar/view.rs:592
 msgid "{}, deleted"
 msgstr "{}, smazáno"
 
-#: rustconn/src/sidebar/view.rs:773
+#: rustconn/src/sidebar/view.rs:769
 msgid "Master — synced to cloud"
 msgstr "Hlavní — synchronizováno do cloudu"
 
-#: rustconn/src/sidebar/view.rs:775
+#: rustconn/src/sidebar/view.rs:771
 msgid "Import — synced from cloud"
 msgstr "Import — synchronizováno z cloudu"
 
-#: rustconn/src/sidebar/view.rs:799
+#: rustconn/src/sidebar/view.rs:795
 msgid "Sync error: {}"
 msgstr "Chyba synchronizace: {}"
 
-#: rustconn/src/sidebar/view.rs:911
+#: rustconn/src/sidebar/view.rs:907
 msgid "Connecting"
 msgstr "Připojování"
 
@@ -15217,7 +15233,7 @@ msgstr "Protokol sezení…"
 msgid "Run Local Script…"
 msgstr "Spustit místní skript…"
 
-#: rustconn/src/sidebar_ui.rs:486 rustconn/src/terminal/script_recorder.rs:211
+#: rustconn/src/sidebar_ui.rs:486 rustconn/src/terminal/script_recorder.rs:210
 #: rustconn/src/terminal/tab_menu.rs:1730
 msgid "Edit Remote File…"
 msgstr "Upravit vzdálený soubor…"
@@ -15256,7 +15272,7 @@ msgstr "Otevřít novou relaci"
 msgid "Move to New Window"
 msgstr "Přesunout do nového okna"
 
-#: rustconn/src/sidebar_ui.rs:575 rustconn/src/terminal/script_recorder.rs:198
+#: rustconn/src/sidebar_ui.rs:575 rustconn/src/terminal/script_recorder.rs:197
 #: rustconn/src/terminal/tab_menu.rs:1712
 #: rustconn/src/terminal/tab_menu_hosted.rs:209
 msgid "Record Script…"
@@ -15618,7 +15634,7 @@ msgstr "Připojení k ‘{}’ selhalo"
 
 #: rustconn/src/terminal/failure_tab.rs:168
 #: rustconn/src/window/network_tools/remote_edit.rs:253
-#: rustconn/src/window/settings_glue.rs:556
+#: rustconn/src/window/settings_glue.rs:558
 msgid "Retry"
 msgstr "Opakovat"
 
@@ -15992,41 +16008,33 @@ msgstr "Informace"
 msgid "Undo"
 msgstr "Zpět"
 
-#: rustconn/src/tray.rs:205 rustconn/src/window/sessions.rs:245
+#: rustconn/src/tray.rs:64 rustconn/src/window/sessions.rs:245
 msgid "{} active session(s)"
 msgstr "{} aktivních relací"
 
-#: rustconn/src/tray.rs:209
+#: rustconn/src/tray.rs:68
 msgid "No active sessions"
 msgstr "Žádné aktivní relace"
 
-#: rustconn/src/tray.rs:243 rustconn/src/tray.rs:628
-msgid "Hide Window"
-msgstr "Skrýt okno"
-
-#: rustconn/src/tray.rs:245 rustconn/src/tray.rs:630
+#: rustconn/src/tray.rs:236 rustconn/src/tray.rs:583
 msgid "Show Window"
 msgstr "Zobrazit okno"
 
-#: rustconn/src/tray.rs:274 rustconn/src/tray.rs:647
+#: rustconn/src/tray.rs:262 rustconn/src/tray.rs:594
 #: rustconn/src/window/sorting.rs:195
 msgid "Favorites"
 msgstr "Oblíbené"
 
-#: rustconn/src/tray.rs:297 rustconn/src/tray.rs:666
+#: rustconn/src/tray.rs:284 rustconn/src/tray.rs:612
 msgid "Recent Connections"
 msgstr "Nedávná připojení"
 
-#: rustconn/src/tray.rs:305 rustconn/src/tray.rs:701
+#: rustconn/src/tray.rs:291 rustconn/src/tray.rs:628
 #: rustconn/src/window/ui.rs:341
 msgid "Quick Connect…"
 msgstr "Rychlé připojení…"
 
-#: rustconn/src/tray.rs:322 rustconn/src/tray.rs:686
-msgid "{} Active Session(s)"
-msgstr "{} aktivních relací"
-
-#: rustconn/src/utils.rs:258
+#: rustconn/src/utils.rs:272
 msgid "An internal error interrupted the operation"
 msgstr "Operaci přerušila vnitřní chyba"
 
@@ -16153,7 +16161,7 @@ msgstr[2] ""
 
 #: rustconn/src/vault_ops.rs:1553 rustconn/src/window/edit_dialogs.rs:228
 #: rustconn/src/window/edit_dialogs.rs:262
-#: rustconn/src/window/edit_group.rs:3149
+#: rustconn/src/window/edit_group.rs:3145
 msgid "Passwords Not Moved"
 msgstr "Hesla nebyla přesunuta"
 
@@ -16296,9 +16304,9 @@ msgstr ""
 msgid "Jump Host Unavailable"
 msgstr "Mezihostitel není dostupný"
 
-#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:896
-#: rustconn/src/window/session_start.rs:1290
-#: rustconn/src/window/session_start.rs:1356
+#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:892
+#: rustconn/src/window/session_start.rs:1297
+#: rustconn/src/window/session_start.rs:1363
 msgid "Connect Anyway"
 msgstr "Přesto připojit"
 
@@ -16628,15 +16636,15 @@ msgstr ""
 "úložiště tajemství: {}. Zkontrolujte úložiště v Nastavení, pak importovaná "
 "připojení smažte a soubor importujte znovu."
 
-#: rustconn/src/window/construct.rs:833 rustconn/src/window/construct.rs:844
+#: rustconn/src/window/construct.rs:831 rustconn/src/window/construct.rs:841
 msgid "Dismiss"
 msgstr "Zavřít"
 
-#: rustconn/src/window/construct.rs:881
+#: rustconn/src/window/construct.rs:876
 msgid "Open Log"
 msgstr "Otevřít záznam"
 
-#: rustconn/src/window/construct.rs:884
+#: rustconn/src/window/construct.rs:879
 msgid ""
 "RustConn closed unexpectedly the last time it ran. A crash log was saved "
 "locally."
@@ -16644,80 +16652,80 @@ msgstr ""
 "RustConn se při posledním spuštění neočekávaně ukončil. Záznam o pádu byl "
 "uložen místně."
 
-#: rustconn/src/window/construct.rs:909
+#: rustconn/src/window/construct.rs:904
 msgid "Could not open the crash log. It is saved at {}"
 msgstr "Záznam o pádu nelze otevřít. Je uložen v {}"
 
-#: rustconn/src/window/construct.rs:938
+#: rustconn/src/window/construct.rs:932
 msgid "Touch your hardware key to unlock the password database"
 msgstr "Dotkněte se hardwarového klíče pro odemknutí databáze hesel"
 
-#: rustconn/src/window/copy_field_actions.rs:237
+#: rustconn/src/window/copy_field_actions.rs:236
 msgid "No password stored"
 msgstr "Není uloženo žádné heslo"
 
-#: rustconn/src/window/copy_field_actions.rs:238
+#: rustconn/src/window/copy_field_actions.rs:237
 msgid "Secret vault"
 msgstr "Trezor tajných údajů"
 
-#: rustconn/src/window/copy_field_actions.rs:239
+#: rustconn/src/window/copy_field_actions.rs:238
 msgid "Asked on each connection"
 msgstr "Dotaz při každém připojení"
 
-#: rustconn/src/window/copy_field_actions.rs:240
+#: rustconn/src/window/copy_field_actions.rs:239
 msgid "Inherited from a group"
 msgstr "Zděděno ze skupiny"
 
-#: rustconn/src/window/copy_field_actions.rs:241
+#: rustconn/src/window/copy_field_actions.rs:240
 msgid "Global variable"
 msgstr "Globální proměnná"
 
-#: rustconn/src/window/copy_field_actions.rs:262
+#: rustconn/src/window/copy_field_actions.rs:261
 msgid "{} (from group {})"
 msgstr "{} (ze skupiny {})"
 
-#: rustconn/src/window/copy_field_actions.rs:266
+#: rustconn/src/window/copy_field_actions.rs:265
 msgid "Inherited from a group, none set"
 msgstr "Zděděno ze skupiny, nic není nastaveno"
 
-#: rustconn/src/window/copy_field_actions.rs:330
+#: rustconn/src/window/copy_field_actions.rs:329
 msgid "Port ({})"
 msgstr "Port ({})"
 
-#: rustconn/src/window/copy_field_actions.rs:502
+#: rustconn/src/window/copy_field_actions.rs:501
 msgid "Copied (auto-clears in {}s)"
 msgstr "Zkopírováno (automatické smazání za {} s)"
 
-#: rustconn/src/window/copy_field_actions.rs:560
+#: rustconn/src/window/copy_field_actions.rs:559
 msgid "No username configured"
 msgstr "Uživatelské jméno není nastaveno"
 
-#: rustconn/src/window/copy_field_actions.rs:574
+#: rustconn/src/window/copy_field_actions.rs:573
 msgid "Username copied"
 msgstr "Uživatelské jméno zkopírováno"
 
-#: rustconn/src/window/copy_field_actions.rs:597
+#: rustconn/src/window/copy_field_actions.rs:596
 msgid "Cached password is empty"
 msgstr "Uložené heslo je prázdné"
 
-#: rustconn/src/window/copy_field_actions.rs:628
+#: rustconn/src/window/copy_field_actions.rs:627
 msgid "Password is empty"
 msgstr "Heslo je prázdné"
 
-#: rustconn/src/window/copy_field_actions.rs:629
-#: rustconn/src/window/copy_field_actions.rs:631
+#: rustconn/src/window/copy_field_actions.rs:628
+#: rustconn/src/window/copy_field_actions.rs:630
 msgid "No password configured for this connection"
 msgstr "Pro toto připojení není nakonfigurováno heslo"
 
-#: rustconn/src/window/copy_field_actions.rs:634
+#: rustconn/src/window/copy_field_actions.rs:633
 msgid "Could not retrieve password from secret backend"
 msgstr "Nepodařilo se získat heslo z backendu tajemství"
 
-#: rustconn/src/window/credentials.rs:489
+#: rustconn/src/window/credentials.rs:530
 msgid "Variable Not Saved"
 msgstr "Proměnná neuložena"
 
-#: rustconn/src/window/credentials.rs:492
+#: rustconn/src/window/credentials.rs:533
 msgid ""
 "The value of variable “{}” could not be saved, so the connection was not "
 "started: {}. Check the secret backend in Settings, then connect again."
@@ -16725,7 +16733,7 @@ msgstr ""
 "Hodnotu proměnné „{}“ se nepodařilo uložit, a proto se připojení nespustilo: "
 "{}. Zkontrolujte úložiště tajemství v Nastavení a připojte se znovu."
 
-#: rustconn/src/window/credentials.rs:621
+#: rustconn/src/window/credentials.rs:662
 msgid "Vault entry not found for '{}'. You will be prompted for a password."
 msgstr ""
 "Záznam v trezoru nebyl nalezen pro '{}'. Budete vyzváni k zadání hesla."
@@ -16920,8 +16928,8 @@ msgstr "Nepodařilo se spustit předávání SOCKS: {}"
 
 #: rustconn/src/window/edit_actions.rs:1568
 #: rustconn/src/window/edit_actions.rs:1742
-#: rustconn/src/window/edit_actions.rs:2010
-#: rustconn/src/window/edit_actions.rs:2141
+#: rustconn/src/window/edit_actions.rs:2006
+#: rustconn/src/window/edit_actions.rs:2137
 #: rustconn/src/window/protocols.rs:1959 rustconn/src/window/protocols.rs:2017
 #: rustconn/src/window/protocols.rs:2389 rustconn/src/window/protocols.rs:3074
 msgid "Could not open the SSH tunnel: {}"
@@ -16989,7 +16997,7 @@ msgstr ""
 
 #: rustconn/src/window/edit_actions.rs:1812
 #: rustconn/src/window/edit_actions.rs:1835
-#: rustconn/src/window/edit_actions.rs:1888
+#: rustconn/src/window/edit_actions.rs:1886
 msgid "Failed to open browser: {}"
 msgstr "Nepodařilo se otevřít prohlížeč: {}"
 
@@ -16997,22 +17005,22 @@ msgstr "Nepodařilo se otevřít prohlížeč: {}"
 msgid "Opened a tunnelled browser"
 msgstr "Tunelovaný prohlížeč otevřen"
 
-#: rustconn/src/window/edit_actions.rs:1865
+#: rustconn/src/window/edit_actions.rs:1863
 msgid "{} (tunnel)"
 msgstr "{} (tunel)"
 
-#: rustconn/src/window/edit_actions.rs:1879
-#: rustconn/src/window/edit_actions.rs:2056
+#: rustconn/src/window/edit_actions.rs:1877
+#: rustconn/src/window/edit_actions.rs:2052
 msgid "Could not open the page: {}"
 msgstr "Stránku se nepodařilo otevřít: {}"
 
-#: rustconn/src/window/edit_actions.rs:2092
-#: rustconn/src/window/edit_actions.rs:2241
-#: rustconn/src/window/edit_actions.rs:2280
+#: rustconn/src/window/edit_actions.rs:2088
+#: rustconn/src/window/edit_actions.rs:2237
+#: rustconn/src/window/edit_actions.rs:2276
 msgid "Failed to open URL: {}"
 msgstr "Nepodařilo se otevřít URL: {}"
 
-#: rustconn/src/window/edit_actions.rs:2165
+#: rustconn/src/window/edit_actions.rs:2161
 msgid ""
 "This browser can't use a proxy, so the page was not opened. Use a Chromium-"
 "based browser, Firefox or the embedded browser."
@@ -17020,12 +17028,12 @@ msgstr ""
 "Tento prohlížeč nemůže použít proxy, proto stránka nebyla otevřena. Použijte "
 "prohlížeč založený na Chromiu, Firefox nebo vestavěný prohlížeč."
 
-#: rustconn/src/window/edit_actions.rs:2231
-#: rustconn/src/window/edit_actions.rs:2295
+#: rustconn/src/window/edit_actions.rs:2227
+#: rustconn/src/window/edit_actions.rs:2291
 msgid "Opened in browser"
 msgstr "Otevřeno v prohlížeči"
 
-#: rustconn/src/window/edit_actions.rs:2259
+#: rustconn/src/window/edit_actions.rs:2255
 msgid ""
 "No browser that can use a proxy was found, so the page was not opened. "
 "Install Chromium or Firefox, or use the embedded browser."
@@ -17033,7 +17041,7 @@ msgstr ""
 "Nebyl nalezen prohlížeč schopný použít proxy, proto stránka nebyla otevřena. "
 "Nainstalujte Chromium nebo Firefox, nebo použijte vestavěný prohlížeč."
 
-#: rustconn/src/window/edit_actions.rs:2378
+#: rustconn/src/window/edit_actions.rs:2374
 msgid ""
 "No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on "
 "\"SFTP via mc\" in Settings."
@@ -17041,25 +17049,25 @@ msgstr ""
 "Žádná aplikace nemůže otevřít SFTP. Nainstalujte FileZilla nebo Cyberduck, "
 "nebo v Nastavení zapněte \"SFTP přes mc\"."
 
-#: rustconn/src/window/edit_actions.rs:2466
+#: rustconn/src/window/edit_actions.rs:2462
 msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr "Agent SSH neběží. Spusťte „eval $(ssh-agent)“ a zkuste to znovu."
 
-#: rustconn/src/window/edit_actions.rs:2477
-#: rustconn/src/window/edit_actions.rs:2801
+#: rustconn/src/window/edit_actions.rs:2473
+#: rustconn/src/window/edit_actions.rs:2797
 msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
 msgstr "Nelze ověřit, zda agent SSH obsahuje klíč. mc se přesto otevře."
 
-#: rustconn/src/window/edit_actions.rs:2483
+#: rustconn/src/window/edit_actions.rs:2479
 msgid "SSH key not available"
 msgstr "SSH klíč není dostupný"
 
-#: rustconn/src/window/edit_actions.rs:2504 rustconn/src/window/mc_launch.rs:62
+#: rustconn/src/window/edit_actions.rs:2500 rustconn/src/window/mc_launch.rs:62
 msgid "SFTP is only available for SSH connections."
 msgstr "SFTP je dostupné pouze pro SSH připojení."
 
-#: rustconn/src/window/edit_actions.rs:2533
-#: rustconn/src/window/edit_actions.rs:2846
+#: rustconn/src/window/edit_actions.rs:2529
+#: rustconn/src/window/edit_actions.rs:2842
 msgid ""
 "External file managers cannot access SSH agent in "
 "Flatpak.                          Enable \"SFTP via mc\" in Settings for "
@@ -17068,17 +17076,17 @@ msgstr ""
 "Externí správci souborů nemají přístup k SSH agentovi ve Flatpaku. Pro "
 "spolehlivý přístup povolte \"SFTP přes mc\" v Nastavení."
 
-#: rustconn/src/window/edit_actions.rs:2549
-#: rustconn/src/window/edit_actions.rs:2864
+#: rustconn/src/window/edit_actions.rs:2545
+#: rustconn/src/window/edit_actions.rs:2860
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr ""
 "Zjištěn přestupní hostitel. SFTP se otevírá přes mc místo správce souborů."
 
-#: rustconn/src/window/edit_actions.rs:2576
+#: rustconn/src/window/edit_actions.rs:2572
 msgid "Opening SFTP…"
 msgstr "Otevírání SFTP…"
 
-#: rustconn/src/window/edit_actions.rs:2630
+#: rustconn/src/window/edit_actions.rs:2626
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr "Agent SSH neběží — správce souborů se nemusí ověřit."
 
@@ -17403,42 +17411,42 @@ msgstr ""
 "Vyberte adresář synchronizovaný s vaší cloudovou službou (Google Drive, "
 "Nextcloud, Syncthing atd.)"
 
-#: rustconn/src/window/edit_group.rs:2858
+#: rustconn/src/window/edit_group.rs:2856
 msgid "Shell command (e.g., export TERM=xterm-256color)"
 msgstr "Příkaz shellu (např. export TERM=xterm-256color)"
 
-#: rustconn/src/window/edit_group.rs:2859
+#: rustconn/src/window/edit_group.rs:2857
 msgid "Command to execute after login"
 msgstr "Příkaz ke spuštění po přihlášení"
 
-#: rustconn/src/window/edit_group.rs:2869
-#: rustconn/src/window/edit_group.rs:2872
+#: rustconn/src/window/edit_group.rs:2867
+#: rustconn/src/window/edit_group.rs:2870
 msgid "Delete script"
 msgstr "Smazat skript"
 
-#: rustconn/src/window/edit_group.rs:3075
+#: rustconn/src/window/edit_group.rs:3071
 msgid "No Other Backend"
 msgstr "Žádné jiné úložiště"
 
-#: rustconn/src/window/edit_group.rs:3076
+#: rustconn/src/window/edit_group.rs:3072
 msgid "This group's passwords can only be in the backend it uses now."
 msgstr "Hesla této skupiny mohou být pouze v úložišti, které právě používá."
 
-#: rustconn/src/window/edit_group.rs:3093
+#: rustconn/src/window/edit_group.rs:3089
 msgid "Move Saved Passwords?"
 msgstr "Přesunout uložená hesla?"
 
-#: rustconn/src/window/edit_group.rs:3097 rustconn/src/window/groups.rs:56
+#: rustconn/src/window/edit_group.rs:3093 rustconn/src/window/groups.rs:56
 #: rustconn/src/window/groups.rs:62 rustconn/src/window/operations.rs:1202
 #: rustconn/src/window/operations.rs:1209
 msgid "Move"
 msgstr "Přesunout"
 
-#: rustconn/src/window/edit_group.rs:3121
+#: rustconn/src/window/edit_group.rs:3117
 msgid "No connection of this group keeps a password there."
 msgstr "Žádné připojení v této skupině tam nemá uložené heslo."
 
-#: rustconn/src/window/edit_group.rs:3124
+#: rustconn/src/window/edit_group.rs:3120
 msgid ""
 "Up to {} saved password is copied from {} to {} and then removed from {}. "
 "One not found there is skipped; one that cannot be moved stays where it is."
@@ -17462,16 +17470,29 @@ msgstr[2] ""
 msgid "Successfully exported {} connection(s). {} skipped."
 msgstr "Úspěšně exportováno {} připojení. {} přeskočeno."
 
-#: rustconn/src/window/fullscreen_header.rs:118
+#: rustconn/src/window/fullscreen_header.rs:122
 msgid "Leave Fullscreen"
 msgstr "Ukončit celou obrazovku"
 
-#: rustconn/src/window/fullscreen_header.rs:133
+#: rustconn/src/window/fullscreen_header.rs:137
 msgid "Minimize"
 msgstr "Minimalizovat"
 
-#: rustconn/src/window/fullscreen_header.rs:215
-#: rustconn/src/window/fullscreen_header.rs:217
+#. Translators: {} is a key combination such as Shift+Ctrl+Backspace.
+#: rustconn/src/window/fullscreen_header.rs:185
+msgid ""
+"Move the pointer to the top edge to leave fullscreen, or press {} to turn "
+"keyboard passthrough off"
+msgstr ""
+"Přesunutím ukazatele k hornímu okraji ukončíte celou obrazovku, nebo "
+"stisknutím {} vypnete průchod klávesnice"
+
+#: rustconn/src/window/fullscreen_header.rs:188
+msgid "Move the pointer to the top edge to leave fullscreen"
+msgstr "Přesunutím ukazatele k hornímu okraji ukončíte celou obrazovku"
+
+#: rustconn/src/window/fullscreen_header.rs:247
+#: rustconn/src/window/fullscreen_header.rs:249
 msgid "Keep Header Bar Visible"
 msgstr "Ponechat záhlaví viditelné"
 
@@ -17700,28 +17721,28 @@ msgstr ""
 "Midnight Commander se jím přihlásí k tomuto serveru. RustConn ho uchovává "
 "jen po dobu, kdy je tato karta mc otevřená."
 
-#: rustconn/src/window/mod.rs:470
+#: rustconn/src/window/mod.rs:471
 msgid "The jump host set for “{}” no longer exists."
 msgstr "Mezihostitel nastavený pro „{}“ již neexistuje."
 
-#: rustconn/src/window/mod.rs:474
+#: rustconn/src/window/mod.rs:475
 msgid "“{}” is set to use itself as its jump host."
 msgstr "„{}“ je nastaveno tak, aby používalo samo sebe jako mezihostitele."
 
-#: rustconn/src/window/mod.rs:486
+#: rustconn/src/window/mod.rs:487
 msgid "The setting is inherited from the group “{}”."
 msgstr "Nastavení je zděděno ze skupiny „{}“."
 
-#: rustconn/src/window/mod.rs:491
+#: rustconn/src/window/mod.rs:492
 msgid "The setting is the Global Jump Host in Settings."
 msgstr "Toto je globální mezihostitel v nastavení."
 
-#: rustconn/src/window/mod.rs:496
+#: rustconn/src/window/mod.rs:497
 msgid ""
 "Connecting to “{}” now reaches the server directly, without a jump host."
 msgstr "Připojení k „{}“ nyní dosáhne serveru přímo, bez mezihostitele."
 
-#: rustconn/src/window/mod.rs:500
+#: rustconn/src/window/mod.rs:501
 msgid ""
 "Connecting to “{}” now skips that jump host and uses only the rest of its "
 "configured route."
@@ -17729,19 +17750,19 @@ msgstr ""
 "Připojení k „{}“ nyní přeskočí tohoto mezihostitele a použije pouze zbytek "
 "nakonfigurované trasy."
 
-#: rustconn/src/window/mod.rs:558
+#: rustconn/src/window/mod.rs:559
 msgid "RustConn - {}"
 msgstr "RustConn — {}"
 
-#: rustconn/src/window/mod.rs:617
+#: rustconn/src/window/mod.rs:618
 msgid "Close RustConn?"
 msgstr "Zavřít RustConn?"
 
-#: rustconn/src/window/mod.rs:619
+#: rustconn/src/window/mod.rs:620
 msgid "{} session tab(s) are open. Active connections will be disconnected."
 msgstr "Počet otevřených karet relací: {}. Aktivní připojení budou odpojena."
 
-#: rustconn/src/window/mod.rs:656
+#: rustconn/src/window/mod.rs:657
 msgid ""
 "Settings could not be read, so defaults are in use. The unreadable file was "
 "kept as {}."
@@ -17749,7 +17770,7 @@ msgstr ""
 "Nastavení se nepodařilo načíst, proto se používají výchozí hodnoty. "
 "Nečitelný soubor byl zachován jako {}."
 
-#: rustconn/src/window/mod.rs:661
+#: rustconn/src/window/mod.rs:662
 msgid ""
 "These settings were saved by a newer RustConn ({}). A backup is kept before "
 "they are changed."
@@ -17757,24 +17778,32 @@ msgstr ""
 "Tato nastavení byla uložena novější verzí RustConn ({}). Před jejich změnou "
 "se uchovává záloha."
 
-#: rustconn/src/window/mod.rs:686
+#: rustconn/src/window/mod.rs:687
 msgid "Cloud sync failed for '{}': {}"
 msgstr "Synchronizace s cloudem selhala pro „{}“: {}"
 
-#: rustconn/src/window/navigation_actions.rs:245
+#: rustconn/src/window/navigation_actions.rs:35
+msgid "Quit and Fullscreen shortcuts now go to the session"
+msgstr "Zkratky Ukončit a Celá obrazovka nyní jdou do relace"
+
+#: rustconn/src/window/navigation_actions.rs:50
+msgid "Keep in RustConn"
+msgstr "Ponechat v RustConn"
+
+#: rustconn/src/window/navigation_actions.rs:319
 msgid "Keyboard passthrough enabled — shortcuts disabled"
 msgstr "Průchod klávesnice povolen — zkratky zakázány"
 
-#: rustconn/src/window/navigation_actions.rs:247
+#: rustconn/src/window/navigation_actions.rs:321
 msgid "Keyboard passthrough disabled — shortcuts restored"
 msgstr "Průchod klávesnice zakázán — zkratky obnoveny"
 
-#: rustconn/src/window/navigation_actions.rs:328
+#: rustconn/src/window/navigation_actions.rs:428
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
 msgstr ""
 "Vysílání zapnuto — stisky kláves se duplikují do všech rozdělených panelů"
 
-#: rustconn/src/window/navigation_actions.rs:332
+#: rustconn/src/window/navigation_actions.rs:432
 msgid "Split Broadcast disabled — keystrokes go to the focused pane only"
 msgstr "Vysílání vypnuto — stisky kláves jdou jen do aktivního panelu"
 
@@ -17951,7 +17980,7 @@ msgstr ""
 
 #: rustconn/src/window/network_tools/share.rs:252
 #: rustconn/src/window/network_tools/share.rs:614
-#: rustconn/src/window/network_tools/share.rs:814
+#: rustconn/src/window/network_tools/share.rs:813
 msgid "Session shared"
 msgstr "Relace sdílena"
 
@@ -18090,7 +18119,7 @@ msgstr "Sdílená relace jen pro čtení od {}"
 
 #: rustconn/src/window/network_tools/share.rs:738
 #: rustconn/src/window/network_tools/share.rs:747
-#: rustconn/src/window/network_tools/share.rs:839
+#: rustconn/src/window/network_tools/share.rs:838
 msgid "Shared session"
 msgstr "Sdílená relace"
 
@@ -18579,15 +18608,15 @@ msgstr "Nainstalujte mosh pro připojení MOSH"
 msgid "Warning: SSH agent socket {}: {}"
 msgstr "Upozornění: soket agenta SSH {}: {}"
 
-#: rustconn/src/window/rdp_vnc.rs:394 rustconn/src/window/rdp_vnc.rs:1691
+#: rustconn/src/window/rdp_vnc.rs:390 rustconn/src/window/rdp_vnc.rs:1682
 msgid "SSH tunnel failed: {}"
 msgstr "SSH tunel selhal: {}"
 
-#: rustconn/src/window/rdp_vnc.rs:892
+#: rustconn/src/window/rdp_vnc.rs:888
 msgid "Use Legacy RDP Security?"
 msgstr "Použít zastaralé zabezpečení RDP?"
 
-#: rustconn/src/window/rdp_vnc.rs:894
+#: rustconn/src/window/rdp_vnc.rs:890
 msgid ""
 "This server only supports Standard RDP Security, which is weaker than TLS or "
 "Network Level Authentication. Continue with the external RDP client?"
@@ -18595,11 +18624,11 @@ msgstr ""
 "Tento server podporuje pouze standardní zabezpečení RDP, které je slabší než "
 "TLS nebo ověřování na úrovni sítě. Pokračovat pomocí externího klienta RDP?"
 
-#: rustconn/src/window/rdp_vnc.rs:925 rustconn/src/window/rdp_vnc.rs:1242
+#: rustconn/src/window/rdp_vnc.rs:921 rustconn/src/window/rdp_vnc.rs:1238
 msgid "Certificate changed"
 msgstr "Certifikát se změnil"
 
-#: rustconn/src/window/rdp_vnc.rs:927 rustconn/src/window/rdp_vnc.rs:1244
+#: rustconn/src/window/rdp_vnc.rs:923 rustconn/src/window/rdp_vnc.rs:1240
 msgid "Accept new certificate"
 msgstr "Přijmout nový certifikát"
 
@@ -19023,29 +19052,29 @@ msgstr[0] "{} připojení z uložené relace již neexistuje"
 msgstr[1] "{} připojení z uložené relace již neexistují"
 msgstr[2] "{} připojení z uložené relace již neexistuje"
 
-#: rustconn/src/window/session_start.rs:226 rustconn/src/window/startup.rs:113
+#: rustconn/src/window/session_start.rs:229 rustconn/src/window/startup.rs:113
 msgid "Already running in an external window"
 msgstr "Již běží v externím okně"
 
-#: rustconn/src/window/session_start.rs:1128
-#: rustconn/src/window/session_start.rs:1141
+#: rustconn/src/window/session_start.rs:1135
+#: rustconn/src/window/session_start.rs:1148
 msgid "Pre-connect task failed: {}"
 msgstr "Úloha před připojením selhala: {}"
 
-#: rustconn/src/window/session_start.rs:1172
+#: rustconn/src/window/session_start.rs:1179
 msgid "Port knock failed: {}"
 msgstr "Port knock selhal: {}"
 
-#: rustconn/src/window/session_start.rs:1190
-#: rustconn/src/window/session_start.rs:1235
+#: rustconn/src/window/session_start.rs:1197
+#: rustconn/src/window/session_start.rs:1242
 msgid "SPA failed: {}"
 msgstr "SPA selhalo: {}"
 
-#: rustconn/src/window/session_start.rs:1275
+#: rustconn/src/window/session_start.rs:1282
 msgid "{} (via {})"
 msgstr "{} (přes {})"
 
-#: rustconn/src/window/session_start.rs:1281
+#: rustconn/src/window/session_start.rs:1288
 msgid ""
 "This connection no longer goes where it did.\n"
 "\n"
@@ -19069,15 +19098,15 @@ msgstr ""
 "Pokud jste tuto změnu neprovedli, zrušte ji — připojení by mohlo odeslat "
 "uložené přihlašovací údaje na jiný počítač."
 
-#: rustconn/src/window/session_start.rs:1286
+#: rustconn/src/window/session_start.rs:1293
 msgid "Routing changed for “{}”"
 msgstr "Změnila se cesta pro „{}“"
 
-#: rustconn/src/window/session_start.rs:1350
+#: rustconn/src/window/session_start.rs:1357
 msgid "Jump Host Unavailable for “{}”"
 msgstr "Mezihostitel není dostupný pro „{}“"
 
-#: rustconn/src/window/session_start.rs:1355
+#: rustconn/src/window/session_start.rs:1362
 msgid "Connect Directly"
 msgstr "Připojit přímo"
 
@@ -19171,11 +19200,11 @@ msgstr ""
 "klíčenka“ nebo zkontrolujte, zda může RustConn zapisovat do svého datového "
 "adresáře."
 
-#: rustconn/src/window/settings_glue.rs:511
+#: rustconn/src/window/settings_glue.rs:513
 msgid "Settings Could Not Be Saved: Access Denied"
 msgstr "Nastavení nelze uložit: přístup odepřen"
 
-#: rustconn/src/window/settings_glue.rs:513
+#: rustconn/src/window/settings_glue.rs:515
 msgid ""
 "RustConn is not allowed to write its configuration file. Check the "
 "permissions of the configuration folder, then retry."
@@ -19183,11 +19212,11 @@ msgstr ""
 "RustConn nemá oprávnění zapisovat do svého konfiguračního souboru. "
 "Zkontrolujte oprávnění složky konfigurace a zkuste to znovu."
 
-#: rustconn/src/window/settings_glue.rs:517
+#: rustconn/src/window/settings_glue.rs:519
 msgid "Settings Could Not Be Saved: Invalid Data"
 msgstr "Nastavení nelze uložit: neplatná data"
 
-#: rustconn/src/window/settings_glue.rs:519
+#: rustconn/src/window/settings_glue.rs:521
 msgid ""
 "The settings could not be converted to the configuration format. Copy the "
 "details and report the problem."
@@ -19195,22 +19224,22 @@ msgstr ""
 "Nastavení se nepodařilo převést do formátu konfigurace. Zkopírujte "
 "podrobnosti a nahlaste problém."
 
-#: rustconn/src/window/settings_glue.rs:523
+#: rustconn/src/window/settings_glue.rs:525
 msgid "Settings Could Not Be Saved: Invalid Value"
 msgstr "Nastavení nelze uložit: neplatná hodnota"
 
-#: rustconn/src/window/settings_glue.rs:524
+#: rustconn/src/window/settings_glue.rs:526
 msgid ""
 "A setting has a value that is not allowed. Reopen Settings and correct it."
 msgstr ""
 "Jedno z nastavení má nepovolenou hodnotu. Znovu otevřete Nastavení a opravte "
 "ji."
 
-#: rustconn/src/window/settings_glue.rs:527
+#: rustconn/src/window/settings_glue.rs:529
 msgid "Settings Could Not Be Saved: Write Error"
 msgstr "Nastavení nelze uložit: chyba zápisu"
 
-#: rustconn/src/window/settings_glue.rs:529
+#: rustconn/src/window/settings_glue.rs:531
 msgid ""
 "The configuration file could not be written. Check that the disk is not full "
 "and that no other process locks the folder, then retry."
@@ -19218,16 +19247,16 @@ msgstr ""
 "Konfigurační soubor se nepodařilo zapsat. Zkontrolujte, zda disk není plný a "
 "zda složku nezamyká jiný proces, a zkuste to znovu."
 
-#: rustconn/src/window/settings_glue.rs:533
+#: rustconn/src/window/settings_glue.rs:535
 msgid "Settings Could Not Be Saved"
 msgstr "Nastavení nelze uložit"
 
-#: rustconn/src/window/settings_glue.rs:534
+#: rustconn/src/window/settings_glue.rs:536
 msgid "If you just restored a backup, restart RustConn and try again."
 msgstr ""
 "Pokud jste právě obnovili zálohu, restartujte RustConn a zkuste to znovu."
 
-#: rustconn/src/window/settings_glue.rs:569
+#: rustconn/src/window/settings_glue.rs:571
 msgid "Copy Details"
 msgstr "Kopírovat podrobnosti"
 
@@ -19530,10 +19559,6 @@ msgstr "Exportovat připojení…"
 msgid "Compact Interface"
 msgstr "Kompaktní rozhraní"
 
-#: rustconn/src/window/ui.rs:421
-msgid "Keyboard Passthrough"
-msgstr "Průchod klávesnice"
-
 #: rustconn/src/window/wizard.rs:75 rustconn/src/window/wizard.rs:311
 msgid "Connection “{}” created"
 msgstr "Připojení “{}” vytvořeno"
@@ -19569,6 +19594,22 @@ msgstr "Správce připojení"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Hide Window"
+#~ msgstr "Skrýt okno"
+
+#~ msgid "{} Active Session(s)"
+#~ msgstr "{} aktivních relací"
+
+#~ msgid ""
+#~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
+#~ "the session"
+#~ msgstr ""
+#~ "Jinak průchod klávesnice posílá relaci všechny zkratky kromě vlastního "
+#~ "přepínače"
+
+#~ msgid "Ctrl+Q and F11 now go to the session"
+#~ msgstr "Ctrl+Q a F11 nyní směřují do relace"
 
 #~ msgid "On: RustConn asks for the password when it starts"
 #~ msgstr "Zapnuto: RustConn se při spuštění zeptá na heslo"

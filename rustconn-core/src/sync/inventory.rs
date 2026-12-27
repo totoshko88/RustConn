@@ -215,6 +215,16 @@ pub fn sync_inventory(
                 "Skipped '{}': unknown protocol '{}'",
                 entry.name, entry.protocol
             ));
+            // The entry is still listed, so `remove_stale` must not take the
+            // connections an earlier sync made from it.
+            seen_ids.extend(
+                existing_connections
+                    .iter()
+                    .filter(|c| {
+                        c.tags.contains(&tag) && c.name == entry.name && c.host == entry.host
+                    })
+                    .map(|c| c.id),
+            );
             continue;
         };
 

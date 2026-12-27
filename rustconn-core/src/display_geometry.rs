@@ -290,6 +290,55 @@ pub fn scrollbars_needed(total: (f64, f64), frame: (f64, f64), bar: f64) -> (boo
     (horizontal, vertical)
 }
 
+/// The state of the window a viewer sits in, as far as its size is concerned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct WindowMode {
+    /// The window covers the screen.
+    pub fullscreen: bool,
+    /// The window is maximized.
+    pub maximized: bool,
+}
+
+impl WindowMode {
+    const fn is_normal(self) -> bool {
+        !self.fullscreen && !self.maximized
+    }
+}
+
+/// Tells a viewer that its window jumped to fullscreen or maximized, or back.
+///
+/// The viewer can then ask the server for the new desktop size at once instead
+/// of after the drag debounce. Leaving the state, the viewer can pass through sizes on its way back (a sidebar
+/// sliding in, a compositor animation). The size it had before the jump is where it
+/// ends up, so that size is the one to ask for.
+#[derive(Debug, Clone, Default)]
+pub struct WindowJump {
+    mode: Option<WindowMode>,
+    last_size: Option<(u32, u32)>,
+    size_before: Option<(u32, u32)>,
+}
+
+impl WindowJump {
+    /// Records a resize to `size` with the window in `mode`. Returns the size to
+    /// ask for now when the window changed state since the last call, and `None`
+    /// for an ordinary resize, which waits for the debounce.
+    pub fn on_resize(&mut self, mode: WindowMode, size: (u32, u32)) -> Option<(u32, u32)> {
+        let previous_size = self.last_size.replace(size);
+        let previous_mode = self.mode.replace(mode)?;
+        if previous_mode == mode {
+            return None;
+        }
+        if previous_mode.is_normal() {
+            self.size_before = previous_size;
+            Some(size)
+        } else if mode.is_normal() {
+            Some(self.size_before.take().unwrap_or(size))
+        } else {
+            Some(size)
+        }
+    }
+}
+
 /// Rounds `value` up to the nearest even number.
 ///
 /// Returns `0` only for a `0` input; any non-zero input yields at least `2`.
@@ -307,6 +356,65 @@ mod tests {
 
     fn aspect(w: u32, h: u32) -> f64 {
         f64::from(w) / f64::from(h)
+    }
+
+    const NORMAL: WindowMode = WindowMode {
+        fullscreen: false,
+        maximized: false,
+    };
+    const FULLSCREEN: WindowMode = WindowMode {
+        fullscreen: true,
+        maximized: false,
+    };
+    const MAXIMIZED: WindowMode = WindowMode {
+        fullscreen: false,
+        maximized: true,
+    };
+
+    /// The maintainer's log: into fullscreen in one step, back out while the
+    /// sidebar slides in, 1773 down to 1443 wide.
+    #[test]
+    fn a_fullscreen_round_trip_asks_once_each_way_for_the_final_size() {
+        let mut jump = WindowJump::default();
+        assert_eq!(jump.on_resize(NORMAL, (1443, 1096)), None);
+        assert_eq!(jump.on_resize(FULLSCREEN, (2304, 1440)), Some((2304, 1440)));
+        assert_eq!(jump.on_resize(NORMAL, (1773, 1096)), Some((1443, 1096)));
+        for width in [1575, 1504, 1470, 1455, 1446, 1443] {
+            assert_eq!(jump.on_resize(NORMAL, (width, 1096)), None);
+        }
+    }
+
+    #[test]
+    fn ordinary_resizes_wait_for_the_debounce() {
+        let mut jump = WindowJump::default();
+        for size in [(800, 600), (820, 600), (900, 640)] {
+            assert_eq!(jump.on_resize(NORMAL, size), None);
+        }
+        assert_eq!(jump.on_resize(FULLSCREEN, (2304, 1440)), Some((2304, 1440)));
+        assert_eq!(jump.on_resize(FULLSCREEN, (2304, 1400)), None);
+    }
+
+    #[test]
+    fn maximize_and_fullscreen_from_maximized_keep_the_normal_size() {
+        let mut jump = WindowJump::default();
+        jump.on_resize(NORMAL, (1000, 700));
+        assert_eq!(jump.on_resize(MAXIMIZED, (2304, 1400)), Some((2304, 1400)));
+        // Maximized to fullscreen and back: the current size, since the size
+        // before is the normal one, kept for leaving both.
+        assert_eq!(jump.on_resize(FULLSCREEN, (2304, 1440)), Some((2304, 1440)));
+        assert_eq!(jump.on_resize(MAXIMIZED, (2304, 1400)), Some((2304, 1400)));
+        assert_eq!(jump.on_resize(NORMAL, (1100, 700)), Some((1000, 700)));
+        // Only once: a later jump back records afresh.
+        assert_eq!(jump.on_resize(MAXIMIZED, (2304, 1400)), Some((2304, 1400)));
+        assert_eq!(jump.on_resize(NORMAL, (1100, 700)), Some((1100, 700)));
+    }
+
+    /// A viewer created in fullscreen has no size from before.
+    #[test]
+    fn a_viewer_born_in_fullscreen_asks_for_its_size_on_leaving() {
+        let mut jump = WindowJump::default();
+        assert_eq!(jump.on_resize(FULLSCREEN, (2304, 1440)), None);
+        assert_eq!(jump.on_resize(NORMAL, (1443, 1096)), Some((1443, 1096)));
     }
 
     #[test]

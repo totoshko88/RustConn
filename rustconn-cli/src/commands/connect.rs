@@ -3,9 +3,7 @@
 use std::path::Path;
 
 use rustconn_core::models::{Connection, ProtocolType};
-use rustconn_core::protocol::{
-    ProtocolRegistry, contains_freerdp_secret_field, freerdp_secret_field_takes_following_value,
-};
+use rustconn_core::protocol::{ProtocolRegistry, mask_sensitive_args};
 
 use crate::error::CliError;
 use crate::util::{create_config_manager, find_connection, refuse_dash_target};
@@ -300,78 +298,20 @@ fn execute_connection_command(
     }
 }
 
-/// Returns true if the argument contains a sensitive pattern that should
-/// be masked in log output.
-fn is_sensitive_arg(arg: &str) -> bool {
-    let lower = arg.to_lowercase();
-    contains_freerdp_secret_field(arg)
-        || lower.starts_with("--password")
-        || lower == "--passwd"
-        || lower == "-p"
-        || lower.starts_with("-p ")
-        || lower.starts_with("--token")
-        || lower.starts_with("--secret")
-        || lower.contains("password=")
-        || lower.contains("passwd=")
-        || lower.contains("secret=")
-        || lower.contains("token=")
-}
-
-fn sensitive_arg_takes_following_value(arg: &str) -> bool {
-    let lower = arg.trim().to_ascii_lowercase();
-    freerdp_secret_field_takes_following_value(arg)
-        || matches!(
-            lower.as_str(),
-            "-p" | "--password" | "--passwd" | "--secret" | "--token"
-        )
-}
-
-/// Masks the value portion of a sensitive argument, preserving the key
-/// prefix for readability.
-fn mask_arg(arg: &str) -> String {
-    if contains_freerdp_secret_field(arg) && !arg.trim_start().starts_with('-') {
-        return String::from("****");
-    }
-
-    // Handle `--key=value` and `--key value`-style flags.
-    for sep in ['=', ' '] {
-        if let Some(pos) = arg.find(sep) {
-            let prefix = &arg[..=pos];
-            return format!("{prefix}****");
-        }
-    }
-
-    // Fallback: mask the entire argument.
-    "****".to_string()
-}
-
 /// Formats a connection command for safe log output by masking sensitive
 /// arguments such as passwords and tokens.
 fn format_command_for_log(command: &ConnectionCommand) -> String {
-    let mut mask_following_value = false;
-    let masked_args: Vec<String> = command
-        .args
-        .iter()
-        .map(|arg| {
-            if mask_following_value {
-                mask_following_value = false;
-                return String::from("****");
-            }
-            if is_sensitive_arg(arg) {
-                mask_following_value = sensitive_arg_takes_following_value(arg);
-                mask_arg(arg)
-            } else {
-                arg.clone()
-            }
-        })
-        .collect();
-
-    format!("{} {}", command.program, masked_args.join(" "))
+    format!(
+        "{} {}",
+        command.program,
+        mask_sensitive_args(&command.args).join(" ")
+    )
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use rustconn_core::protocol::is_sensitive_arg;
 
     fn winrm_connection() -> Connection {
         use rustconn_core::models::{ProtocolConfig, WinRmConfig};

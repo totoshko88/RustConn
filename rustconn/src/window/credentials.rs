@@ -5,6 +5,28 @@
 
 use super::*;
 
+/// Whether a sidebar that an activation closed (`shown_before`, `shown_now`)
+/// is to be closed once the session starts.
+const fn closes_on_start(shown_before: bool, shown_now: bool) -> bool {
+    shown_before && !shown_now
+}
+
+/// Finds out whether this activation is one that closes the fullscreen
+/// sidebar ([`fullscreen_header::close_sidebar_for_session`] decides: it
+/// closes only for a click or key press over a fullscreen window), and puts
+/// the sidebar back as it was. Returns its split view when it is to be closed
+/// later, when the session has started.
+fn sidebar_close_on_start(widget: &impl IsA<gtk4::Widget>) -> Option<adw::OverlaySplitView> {
+    let split_view = widget
+        .ancestor(adw::OverlaySplitView::static_type())
+        .and_downcast::<adw::OverlaySplitView>()?;
+    let shown_before = split_view.shows_sidebar();
+    fullscreen_header::close_sidebar_for_session(widget);
+    let closes = closes_on_start(shown_before, split_view.shows_sidebar());
+    split_view.set_show_sidebar(shown_before);
+    closes.then_some(split_view)
+}
+
 impl MainWindow {
     /// Starts a connection with credential resolution
     ///
@@ -24,6 +46,25 @@ impl MainWindow {
         connection_id: Uuid,
         activity: Option<types::SharedActivityCoordinator>,
     ) {
+        // A prompt may still be cancelled, so the sidebar closes when the
+        // session starts, not now.
+        let close_on_start = sidebar_close_on_start(sidebar.widget());
+        let launches_unobserved = state.try_borrow().ok().and_then(|s| {
+            s.get_connection(connection_id)
+                .map(|c| c.protocol_config.protocol_type())
+        }) == Some(rustconn_core::models::ProtocolType::Sftp);
+        let observer = close_on_start.map(|split_view| {
+            if launches_unobserved {
+                // The SFTP start asks nothing and reports no session.
+                split_view.set_show_sidebar(false);
+            }
+            let split_view = split_view.downgrade();
+            types::SessionStartObserver::new(move |_| {
+                if let Some(split_view) = split_view.upgrade() {
+                    split_view.set_show_sidebar(false);
+                }
+            })
+        });
         Self::start_connection_with_credential_resolution_observed(
             state,
             notebook,
@@ -32,7 +73,7 @@ impl MainWindow {
             monitoring,
             connection_id,
             activity,
-            None,
+            observer,
         );
     }
 
@@ -1612,5 +1653,17 @@ impl MainWindow {
             window.upcast_ref(),
             observer,
         );
+    }
+}
+
+#[cfg(test)]
+mod close_on_start_tests {
+    use super::closes_on_start;
+
+    #[test]
+    fn closes_only_when_the_activation_hid_a_shown_sidebar() {
+        assert!(closes_on_start(true, false));
+        assert!(!closes_on_start(true, true));
+        assert!(!closes_on_start(false, false));
     }
 }

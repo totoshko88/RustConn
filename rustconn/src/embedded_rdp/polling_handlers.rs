@@ -143,13 +143,13 @@ pub(super) fn handle_resolution_changed(ctx: &FrameContext<'_>, width: u16, heig
     tracing::debug!(protocol = "rdp", width, height, "Resolution changed");
     *ctx.rdp_width.borrow_mut() = u32::from(width);
     *ctx.rdp_height.borrow_mut() = u32::from(height);
-    {
-        let mut cbuf = ctx.cairo_buffer.borrow_mut();
-        cbuf.resize(u32::from(width), u32::from(height));
-        cbuf.fill_solid(0x1E, 0x1E, 0x1E, 0xFF);
-    }
+    // The last frame stays on screen, scaled, until the server has painted the
+    // whole new desktop: one change of picture, no blank or half-drawn frame.
+    ctx.cairo_buffer
+        .borrow_mut()
+        .resize_keeping_content(u32::from(width), u32::from(height));
     // The reactivated desktop is repainted by the server only where content
-    // changed, leaving the gray fill above as a seam on untouched regions.
+    // changed, leaving the scaled old frame as a seam on untouched regions.
     // Request a full repaint so the whole desktop is resent (no-op if the
     // server ignores the Refresh Rect).
     if let Some(ref sender) = *ctx.ironrdp_tx.borrow() {

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 02:12+0200\n"
+"POT-Creation-Date: 2026-12-27 02:19+0200\n"
 "PO-Revision-Date: 2026-04-30 14:42+0800\n"
 "Last-Translator: GaaChun <zeonsinsang@163.com>\n"
 "Language-Team: Chinese(Simplified)\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=1; plural=0;\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2696
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2665
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -34,11 +34,11 @@ msgstr ""
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:640
 #: rustconn/src/dialogs/widgets.rs:1181 rustconn/src/split_view/adapter.rs:1573
 #: rustconn/src/terminal/tab_menu.rs:807 rustconn/src/vault_ops.rs:65
-#: rustconn/src/window/mod.rs:624
+#: rustconn/src/window/mod.rs:625
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
 #: rustconn/src/window/network_tools/tftp.rs:404
-#: rustconn/src/window/settings_glue.rs:555
+#: rustconn/src/window/settings_glue.rs:557
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr "关闭"
@@ -61,11 +61,11 @@ msgstr "关闭"
 #: rustconn/src/dialogs/portable_passphrase_change.rs:93
 #: rustconn/src/dialogs/portable_unlock.rs:97
 #: rustconn/src/dialogs/recording.rs:510 rustconn/src/dialogs/recording.rs:586
-#: rustconn/src/dialogs/script.rs:842
-#: rustconn/src/dialogs/settings/clients_tab.rs:514
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:175
-#: rustconn/src/dialogs/settings/mod.rs:644
-#: rustconn/src/dialogs/settings/mod.rs:1023
+#: rustconn/src/dialogs/script.rs:845
+#: rustconn/src/dialogs/settings/clients_tab.rs:511
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:196
+#: rustconn/src/dialogs/settings/mod.rs:649
+#: rustconn/src/dialogs/settings/mod.rs:1029
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:494
 #: rustconn/src/dialogs/settings/terminal_tab.rs:907
 #: rustconn/src/dialogs/settings/terminal_tab.rs:966
@@ -89,10 +89,10 @@ msgstr "关闭"
 #: rustconn/src/window/batch_edit.rs:61 rustconn/src/window/clusters.rs:379
 #: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2301
 #: rustconn/src/window/edit_group.rs:2350
-#: rustconn/src/window/edit_group.rs:3096
+#: rustconn/src/window/edit_group.rs:3092
 #: rustconn/src/window/group_broadcast.rs:325
 #: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
-#: rustconn/src/window/mod.rs:623
+#: rustconn/src/window/mod.rs:624
 #: rustconn/src/window/network_tools/remote_edit.rs:96
 #: rustconn/src/window/network_tools/remote_edit.rs:195
 #: rustconn/src/window/network_tools/share.rs:98
@@ -107,14 +107,14 @@ msgstr "关闭"
 #: rustconn/src/window/remote_script.rs:545
 #: rustconn/src/window/remote_script.rs:746
 #: rustconn/src/window/remote_script.rs:1421
-#: rustconn/src/window/session_start.rs:1289
-#: rustconn/src/window/session_start.rs:1353
+#: rustconn/src/window/session_start.rs:1296
+#: rustconn/src/window/session_start.rs:1360
 #: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:687
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "取消"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2889
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2860
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:297
 msgid "OK"
 msgstr "确定"
@@ -159,31 +159,31 @@ msgstr[0] "无法应用 {} 项同步的更改"
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr "未从密钥环加载 KeePass 密码 — 请在设置中重新输入"
 
-#: rustconn/src/app.rs:1196 rustconn/src/detached_window.rs:577
+#: rustconn/src/app.rs:1196 rustconn/src/detached_window.rs:570
 #: rustconn/src/dialogs/backend_profiles.rs:674
-#: rustconn/src/dialogs/command_palette.rs:697
-#: rustconn/src/dialogs/settings/mod.rs:253
-#: rustconn/src/dialogs/shortcuts.rs:213 rustconn/src/embedded_rdp/mod.rs:470
+#: rustconn/src/dialogs/command_palette.rs:703
+#: rustconn/src/dialogs/settings/mod.rs:254
+#: rustconn/src/dialogs/shortcuts.rs:213 rustconn/src/embedded_rdp/mod.rs:468
 #: rustconn/src/split_view/bridge.rs:2485 rustconn/src/window/ui.rs:146
 #: rustconn/src/window/ui.rs:148 rustconn/src/window/ui.rs:407
 msgid "Settings"
 msgstr "设置"
 
-#: rustconn/src/app.rs:2153
+#: rustconn/src/app.rs:2121
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr "{} 已锁定。请解锁以使用已保存的密码。"
 
-#: rustconn/src/app.rs:2156
+#: rustconn/src/app.rs:2124
 msgid "Unlock…"
 msgstr "解锁…"
 
-#: rustconn/src/app.rs:2164 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2132 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616 rustconn/src/vault_ops.rs:66
-#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:862
+#: rustconn/src/vault_ops.rs:316 rustconn/src/window/construct.rs:858
 msgid "Open Settings"
 msgstr "打开设置"
 
-#: rustconn/src/app.rs:2185
+#: rustconn/src/app.rs:2153
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -192,19 +192,19 @@ msgstr ""
 "已选择 {}，但系统密钥环不可访问。请执行：sudo snap connect rustconn:password-"
 "manager-service — 或打开\"设置\"，然后打开\"密钥\"，选择其他后端。"
 
-#: rustconn/src/app.rs:2190
+#: rustconn/src/app.rs:2158
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr "已选择 {}，但它还无法存储密码：{}。请打开“设置”，然后打开“机密”。"
 
-#: rustconn/src/app.rs:2647
+#: rustconn/src/app.rs:2616
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
 msgstr "无法打开用户指南。请检查默认浏览器后重试。详情：{}"
 
-#: rustconn/src/app.rs:2672
+#: rustconn/src/app.rs:2641
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -215,15 +215,15 @@ msgstr ""
 "rustconn.log。密码不会被记录，但日志包含主机名、用户名和文件路径。分享前请先"
 "查看。"
 
-#: rustconn/src/app.rs:2674 rustconn/src/dialogs/settings/mod.rs:412
+#: rustconn/src/app.rs:2643 rustconn/src/dialogs/settings/mod.rs:417
 msgid "Debug Logging"
 msgstr "调试日志"
 
-#: rustconn/src/app.rs:2697 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
+#: rustconn/src/app.rs:2666 rustconn/src/dialogs/settings/cloud_sync_tab.rs:243
 msgid "Copy Command"
 msgstr "复制命令"
 
-#: rustconn/src/app.rs:2713
+#: rustconn/src/app.rs:2682
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -232,43 +232,43 @@ msgstr ""
 "适用于 Linux 的现代化连接管理器，采用 GTK4/Wayland 原生界面。可通过单一应用程"
 "序管理 SSH、RDP、VNC、SPICE、Telnet、串口、Kubernetes 和零信任连接。"
 
-#: rustconn/src/app.rs:2792
+#: rustconn/src/app.rs:2763
 msgid "User Guide"
 msgstr "用户指南"
 
-#: rustconn/src/app.rs:2794
+#: rustconn/src/app.rs:2765
 msgid "Installation"
 msgstr "安装"
 
-#: rustconn/src/app.rs:2798
+#: rustconn/src/app.rs:2769
 msgid "Releases"
 msgstr "发布"
 
-#: rustconn/src/app.rs:2802
+#: rustconn/src/app.rs:2773
 msgid "Changelog"
 msgstr "更新日志"
 
-#: rustconn/src/app.rs:2812
+#: rustconn/src/app.rs:2783
 msgid "Special Thanks"
 msgstr "特别感谢"
 
-#: rustconn/src/app.rs:2828
+#: rustconn/src/app.rs:2799
 msgid "Made in Ukraine"
 msgstr "乌克兰制造"
 
-#: rustconn/src/app.rs:2829
+#: rustconn/src/app.rs:2800
 msgid "All contributors and supporters"
 msgstr "所有贡献者和支持者"
 
-#: rustconn/src/app_lock.rs:299
+#: rustconn/src/app_lock.rs:284
 msgid "Sessions are open. Unlock RustConn to quit."
 msgstr "有会话处于打开状态。请先解锁 RustConn 再退出。"
 
-#: rustconn/src/app_lock.rs:316
+#: rustconn/src/app_lock.rs:301
 msgid "Changes Are Not Being Saved"
 msgstr "更改未被保存"
 
-#: rustconn/src/app_lock.rs:318
+#: rustconn/src/app_lock.rs:303
 msgid ""
 "The configuration files were encrypted after this RustConn started. Restart "
 "RustConn and enter the App Lock password. Changes made until then are lost."
@@ -276,18 +276,18 @@ msgstr ""
 "配置文件在此 RustConn 启动后被加密。请重启 RustConn 并输入应用锁密码。在此之"
 "前所做的更改将会丢失。"
 
-#: rustconn/src/app_lock.rs:538 rustconn/src/dialogs/bitwarden_unlock.rs:194
+#: rustconn/src/app_lock.rs:523 rustconn/src/dialogs/bitwarden_unlock.rs:194
 #: rustconn/src/dialogs/key_unlock.rs:148
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1421
 #: rustconn/src/secret_popover.rs:103
 msgid "Unlocking…"
 msgstr "解锁中…"
 
-#: rustconn/src/app_lock.rs:654 rustconn/src/app_lock.rs:718
+#: rustconn/src/app_lock.rs:638 rustconn/src/app_lock.rs:702
 msgid "RustConn Is Locked"
 msgstr "RustConn 已锁定"
 
-#: rustconn/src/app_lock.rs:664
+#: rustconn/src/app_lock.rs:648
 #: rustconn/src/dialogs/connection/general_tab.rs:344
 #: rustconn/src/dialogs/connection/ssh.rs:385
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:112
@@ -295,14 +295,14 @@ msgstr "RustConn 已锁定"
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:97
 #: rustconn/src/dialogs/password.rs:165 rustconn/src/dialogs/template.rs:700
 #: rustconn/src/window/connection_dialogs.rs:537
-#: rustconn/src/window/copy_field_actions.rs:333
+#: rustconn/src/window/copy_field_actions.rs:332
 #: rustconn/src/window/edit_dialogs.rs:1008
 #: rustconn/src/window/edit_group.rs:289 rustconn/src/window/edit_group.rs:780
 #: rustconn/src/window/edit_group.rs:803 rustconn/src/window/mc_launch.rs:629
 msgid "Password"
 msgstr "密码"
 
-#: rustconn/src/app_lock.rs:672 rustconn/src/dialogs/bitwarden_unlock.rs:158
+#: rustconn/src/app_lock.rs:656 rustconn/src/dialogs/bitwarden_unlock.rs:158
 #: rustconn/src/dialogs/diagnostics_text.rs:200
 #: rustconn/src/dialogs/kdbx_unlock.rs:122
 #: rustconn/src/dialogs/key_unlock.rs:71
@@ -312,15 +312,15 @@ msgstr "密码"
 msgid "Unlock"
 msgstr "解锁"
 
-#: rustconn/src/app_lock.rs:706
+#: rustconn/src/app_lock.rs:690
 msgid "The App Lock settings cannot be read: {}"
 msgstr "无法读取应用锁设置：{}"
 
-#: rustconn/src/app_lock.rs:782 rustconn/src/dialogs/app_lock.rs:279
+#: rustconn/src/app_lock.rs:766 rustconn/src/dialogs/app_lock.rs:279
 msgid "Incorrect password"
 msgstr "密码不正确"
 
-#: rustconn/src/app_lock.rs:786 rustconn/src/app_lock.rs:788
+#: rustconn/src/app_lock.rs:770 rustconn/src/app_lock.rs:772
 #: rustconn/src/dialogs/app_lock.rs:288 rustconn/src/dialogs/kdbx_unlock.rs:218
 #: rustconn/src/dialogs/portable_unlock.rs:191
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
@@ -369,7 +369,7 @@ msgstr "{} — RustConn"
 #: rustconn/src/detached_window.rs:173
 #: rustconn/src/embedded_rdp/connection.rs:1898
 #: rustconn/src/embedded_rdp/connection.rs:2948
-#: rustconn/src/embedded_rdp/mod.rs:701 rustconn/src/embedded_rdp/mod.rs:2231
+#: rustconn/src/embedded_rdp/mod.rs:699 rustconn/src/embedded_rdp/mod.rs:2229
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
 #: rustconn/src/terminal/session_lifecycle.rs:799
@@ -378,42 +378,41 @@ msgstr "{} — RustConn"
 msgid "Session disconnected"
 msgstr "会话已断开"
 
-#: rustconn/src/detached_window.rs:205
+#: rustconn/src/detached_window.rs:198
 msgid "Press F11 to leave fullscreen"
 msgstr "按 F11 退出全屏"
 
-#: rustconn/src/detached_window.rs:554 rustconn/src/session_group_window.rs:598
+#: rustconn/src/detached_window.rs:547 rustconn/src/session_group_window.rs:598
 msgid "Move to Main Window"
 msgstr "移动到主窗口"
 
-#: rustconn/src/detached_window.rs:570 rustconn/src/terminal/tab_menu.rs:1634
+#: rustconn/src/detached_window.rs:563 rustconn/src/terminal/tab_menu.rs:1634
 #: rustconn/src/terminal/tab_menu_hosted.rs:175
 msgid "Duplicate Tab"
 msgstr "复制标签页"
 
-#: rustconn/src/detached_window.rs:579
-#: rustconn/src/dialogs/command_palette.rs:705
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:58
+#: rustconn/src/detached_window.rs:572
+#: rustconn/src/dialogs/command_palette.rs:711
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:60
 #: rustconn/src/dialogs/shortcuts.rs:188 rustconn/src/dialogs/shortcuts.rs:347
 #: rustconn/src/split_view/bridge.rs:2468 rustconn/src/window/ui.rs:424
 msgid "Keyboard Shortcuts"
 msgstr "键盘快捷键"
 
-#: rustconn/src/detached_window.rs:580 rustconn/src/dialogs/shortcuts.rs:189
+#: rustconn/src/detached_window.rs:573 rustconn/src/dialogs/shortcuts.rs:189
 #: rustconn/src/window/ui.rs:425
 msgid "Help"
 msgstr "帮助"
 
-#: rustconn/src/detached_window.rs:581 rustconn/src/tray.rs:334
-#: rustconn/src/tray.rs:714 rustconn/src/window/ui.rs:426
+#: rustconn/src/detached_window.rs:574 rustconn/src/window/ui.rs:426
 msgid "About RustConn"
 msgstr "关于 RustConn"
 
-#: rustconn/src/detached_window.rs:589 rustconn/src/window/ui.rs:131
+#: rustconn/src/detached_window.rs:582 rustconn/src/window/ui.rs:131
 msgid "Main Menu (F10)"
 msgstr "主菜单 (F10)"
 
-#: rustconn/src/detached_window.rs:593 rustconn/src/window/ui.rs:133
+#: rustconn/src/detached_window.rs:586 rustconn/src/window/ui.rs:133
 msgid "Main Menu"
 msgstr "主菜单"
 
@@ -726,7 +725,7 @@ msgstr "创建"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:919
 #: rustconn/src/dialogs/connection/general_tab.rs:115
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
-#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2215
+#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2222
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:190
 #: rustconn/src/dialogs/snippet.rs:354 rustconn/src/dialogs/template.rs:577
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
@@ -1062,11 +1061,11 @@ msgstr "搜索结果"
 
 #: rustconn/src/dialogs/command_palette.rs:128
 #: rustconn/src/dialogs/connection/dialog/search.rs:125
-#: rustconn/src/sidebar/mod.rs:751
+#: rustconn/src/sidebar/mod.rs:750
 msgid "No results"
 msgstr "无结果"
 
-#: rustconn/src/dialogs/command_palette.rs:691
+#: rustconn/src/dialogs/command_palette.rs:697
 #: rustconn/src/dialogs/connection_wizard/mod.rs:582
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:547
 #: rustconn/src/dialogs/shortcuts.rs:197 rustconn/src/sidebar_ui.rs:806
@@ -1075,28 +1074,28 @@ msgstr "无结果"
 msgid "New Connection"
 msgstr "新建连接"
 
-#: rustconn/src/dialogs/command_palette.rs:692
+#: rustconn/src/dialogs/command_palette.rs:698
 #: rustconn/src/dialogs/shortcuts.rs:199 rustconn/src/sidebar_ui.rs:807
 #: rustconn/src/sidebar_ui.rs:1387 rustconn/src/sidebar_ui.rs:1592
 #: rustconn/src/window/connection_dialogs.rs:397 rustconn/src/window/ui.rs:338
 msgid "New Group"
 msgstr "新建组"
 
-#: rustconn/src/dialogs/command_palette.rs:693
+#: rustconn/src/dialogs/command_palette.rs:699
 #: rustconn/src/dialogs/settings/terminal_tab.rs:551
 #: rustconn/src/dialogs/settings/ui_tab.rs:659
 #: rustconn/src/dialogs/settings/ui_tab.rs:996
 #: rustconn/src/dialogs/shortcuts.rs:203
 #: rustconn/src/split_view/adapter.rs:2240
 #: rustconn/src/split_view/adapter.rs:2291
-#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:312
-#: rustconn/src/tray.rs:707 rustconn/src/window/ui.rs:198
+#: rustconn/src/split_view/bridge.rs:2480 rustconn/src/tray.rs:298
+#: rustconn/src/tray.rs:634 rustconn/src/window/ui.rs:198
 #: rustconn/src/window/ui.rs:342
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:18
 msgid "Local Shell"
 msgstr "本地 Shell"
 
-#: rustconn/src/dialogs/command_palette.rs:694
+#: rustconn/src/dialogs/command_palette.rs:700
 #: rustconn/src/dialogs/shortcuts.rs:202 rustconn/src/sidebar_ui.rs:805
 #: rustconn/src/sidebar_ui.rs:1610 rustconn/src/split_view/bridge.rs:2342
 #: rustconn/src/split_view/bridge.rs:2478
@@ -1105,7 +1104,7 @@ msgstr "本地 Shell"
 msgid "Quick Connect"
 msgstr "快速连接"
 
-#: rustconn/src/dialogs/command_palette.rs:695
+#: rustconn/src/dialogs/command_palette.rs:701
 #: rustconn/src/dialogs/import/mod.rs:117
 #: rustconn/src/dialogs/import/mod.rs:118
 #: rustconn/src/dialogs/import/mod.rs:673
@@ -1134,35 +1133,35 @@ msgstr "快速连接"
 msgid "Import"
 msgstr "导入"
 
-#: rustconn/src/dialogs/command_palette.rs:696
+#: rustconn/src/dialogs/command_palette.rs:702
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
 #: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1184
 msgid "Export"
 msgstr "导出"
 
-#: rustconn/src/dialogs/command_palette.rs:698
+#: rustconn/src/dialogs/command_palette.rs:704
 #: rustconn/src/dialogs/shortcuts.rs:238 rustconn/src/embedded.rs:258
 msgid "Toggle Fullscreen"
 msgstr "切换全屏"
 
-#: rustconn/src/dialogs/command_palette.rs:699
+#: rustconn/src/dialogs/command_palette.rs:705
 #: rustconn/src/dialogs/shortcuts.rs:241
 msgid "Toggle Keyboard Passthrough"
 msgstr "切换键盘直通"
 
-#: rustconn/src/dialogs/command_palette.rs:700
+#: rustconn/src/dialogs/command_palette.rs:706
 #: rustconn/src/dialogs/shortcuts.rs:229 rustconn/src/window/ui.rs:156
 #: rustconn/src/window/ui.rs:161
 msgid "Split Down"
 msgstr "向下拆分"
 
-#: rustconn/src/dialogs/command_palette.rs:701
+#: rustconn/src/dialogs/command_palette.rs:707
 #: rustconn/src/dialogs/shortcuts.rs:230 rustconn/src/window/ui.rs:172
 #: rustconn/src/window/ui.rs:177
 msgid "Split Right"
 msgstr "向右拆分"
 
-#: rustconn/src/dialogs/command_palette.rs:702
+#: rustconn/src/dialogs/command_palette.rs:708
 #: rustconn/src/dialogs/shortcuts.rs:233 rustconn/src/sidebar_ui.rs:559
 #: rustconn/src/split_view/adapter.rs:229
 #: rustconn/src/terminal/split_close.rs:568
@@ -1170,34 +1169,34 @@ msgstr "向右拆分"
 msgid "Remove Split"
 msgstr "移除拆分"
 
-#: rustconn/src/dialogs/command_palette.rs:703
+#: rustconn/src/dialogs/command_palette.rs:709
 #: rustconn/src/dialogs/network_scan.rs:68 rustconn/src/window/ui.rs:370
 msgid "Network Scan"
 msgstr "网络扫描"
 
-#: rustconn/src/dialogs/command_palette.rs:704 rustconn/src/window/ui.rs:381
+#: rustconn/src/dialogs/command_palette.rs:710 rustconn/src/window/ui.rs:381
 msgid "Join Shared Session…"
 msgstr "加入共享会话…"
 
-#: rustconn/src/dialogs/command_palette.rs:706
+#: rustconn/src/dialogs/command_palette.rs:712
 #: rustconn/src/dialogs/shortcuts.rs:223 rustconn/src/terminal/mod.rs:732
 #: rustconn/src/terminal/mod.rs:738
 msgid "Tab Overview"
 msgstr "标签页概览"
 
-#: rustconn/src/dialogs/command_palette.rs:707
+#: rustconn/src/dialogs/command_palette.rs:713
 #: rustconn/src/dialogs/shortcuts.rs:224
 msgid "Switch Tab"
 msgstr "切换标签页"
 
-#: rustconn/src/dialogs/command_palette.rs:708 rustconn/src/sidebar_ui.rs:570
-#: rustconn/src/terminal/script_recorder.rs:203
+#: rustconn/src/dialogs/command_palette.rs:714 rustconn/src/sidebar_ui.rs:570
+#: rustconn/src/terminal/script_recorder.rs:202
 #: rustconn/src/terminal/tab_menu.rs:1722
 #: rustconn/src/terminal/tab_menu_hosted.rs:219
 msgid "Share Session (read-only)"
 msgstr "共享会话（只读）"
 
-#: rustconn/src/dialogs/command_palette.rs:709
+#: rustconn/src/dialogs/command_palette.rs:715
 #: rustconn/src/terminal/tab_menu.rs:1720
 #: rustconn/src/terminal/tab_menu_hosted.rs:217
 #: rustconn/src/window/network_tools/share.rs:258
@@ -1205,24 +1204,24 @@ msgstr "共享会话（只读）"
 msgid "Stop Sharing"
 msgstr "停止共享"
 
-#: rustconn/src/dialogs/command_palette.rs:710
-#: rustconn/src/terminal/script_recorder.rs:193
+#: rustconn/src/dialogs/command_palette.rs:716
+#: rustconn/src/terminal/script_recorder.rs:192
 #: rustconn/src/terminal/tab_menu.rs:1708
 #: rustconn/src/terminal/tab_menu_hosted.rs:205
 msgid "Stop Script Recording"
 msgstr "停止录制脚本"
 
-#: rustconn/src/dialogs/command_palette.rs:711
-#: rustconn/src/terminal/script_recorder.rs:207
+#: rustconn/src/dialogs/command_palette.rs:717
+#: rustconn/src/terminal/script_recorder.rs:206
 #: rustconn/src/terminal/tab_menu.rs:1737
 msgid "Start TFTP Server"
 msgstr "启动 TFTP 服务器"
 
-#: rustconn/src/dialogs/command_palette.rs:712
+#: rustconn/src/dialogs/command_palette.rs:718
 msgid "Edit Remote File"
 msgstr "编辑远程文件"
 
-#: rustconn/src/dialogs/command_palette.rs:713
+#: rustconn/src/dialogs/command_palette.rs:719
 #: rustconn/src/terminal/tab_menu.rs:1688
 #: rustconn/src/terminal/tab_menu_hosted.rs:195
 msgid "Terminal Theme…"
@@ -1258,7 +1257,7 @@ msgid "STAGE"
 msgstr "预发布"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:95
-#: rustconn/src/environment_ui.rs:42 rustconn/src/sidebar/view.rs:292
+#: rustconn/src/environment_ui.rs:42 rustconn/src/sidebar/view.rs:288
 msgid "PROD"
 msgstr "生产"
 
@@ -1298,7 +1297,7 @@ msgid "Reset Theme"
 msgstr "重置主题"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:291
-#: rustconn/src/dialogs/settings/mod.rs:1024
+#: rustconn/src/dialogs/settings/mod.rs:1030
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "重置"
@@ -1502,7 +1501,7 @@ msgid "IP address to authorize in the SPA packet"
 msgstr "在 SPA 数据包中授权的 IP 地址"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:612
-#: rustconn/src/dialogs/settings/mod.rs:428
+#: rustconn/src/dialogs/settings/mod.rs:433
 msgid "Highlight Rules"
 msgstr "高亮规则"
 
@@ -1511,13 +1510,13 @@ msgid "Regex-based text highlighting for this connection"
 msgstr "基于正则表达式的文本高亮"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:628
-#: rustconn/src/dialogs/settings/mod.rs:2117
+#: rustconn/src/dialogs/settings/mod.rs:2124
 msgid "No highlight rules"
 msgstr "无高亮规则"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:641
 #: rustconn/src/dialogs/connection/automation_tab.rs:176
-#: rustconn/src/dialogs/settings/mod.rs:433
+#: rustconn/src/dialogs/settings/mod.rs:438
 #: rustconn/src/window/edit_group.rs:1528
 msgid "Add Rule"
 msgstr "添加规则"
@@ -1591,7 +1590,7 @@ msgid "Enabled"
 msgstr "已启用"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:831
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:467
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:492
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "已禁用"
@@ -1609,7 +1608,7 @@ msgstr "正则表达式，例如 (?i)\\bINFO\\b。在右侧的字段中设置颜
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:932
 #: rustconn/src/dialogs/connection/advanced_tab.rs:936
-#: rustconn/src/dialogs/settings/mod.rs:2235
+#: rustconn/src/dialogs/settings/mod.rs:2242
 msgid "Pattern (regex)"
 msgstr "模式（正则）"
 
@@ -1621,22 +1620,22 @@ msgstr "下划线"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:980
 #: rustconn/src/dialogs/connection/advanced_tab.rs:983
-#: rustconn/src/dialogs/settings/mod.rs:2179
-#: rustconn/src/dialogs/settings/mod.rs:2181
+#: rustconn/src/dialogs/settings/mod.rs:2186
+#: rustconn/src/dialogs/settings/mod.rs:2188
 msgid "Enable rule"
 msgstr "启用规则"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:988
 #: rustconn/src/dialogs/connection/dialog/rows.rs:288
 #: rustconn/src/dialogs/connection/dialog/rows.rs:290
-#: rustconn/src/dialogs/settings/mod.rs:2196
+#: rustconn/src/dialogs/settings/mod.rs:2203
 #: rustconn/src/window/edit_group.rs:2468
 #: rustconn/src/window/edit_group.rs:2470
 msgid "Delete rule"
 msgstr "删除规则"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:992
-#: rustconn/src/dialogs/settings/mod.rs:2200
+#: rustconn/src/dialogs/settings/mod.rs:2207
 msgid "Delete highlight rule"
 msgstr "删除高亮规则"
 
@@ -1888,15 +1887,15 @@ msgstr "传给命令的参数，以空格分隔"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:628
 #: rustconn/src/dialogs/connection/automation_tab.rs:630
+#: rustconn/src/window/edit_group.rs:2933
 #: rustconn/src/window/edit_group.rs:2937
-#: rustconn/src/window/edit_group.rs:2941
 msgid "Delete script from the library"
 msgstr "从脚本库中删除脚本"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:636
 #: rustconn/src/dialogs/connection/automation_tab.rs:638
+#: rustconn/src/window/edit_group.rs:2944
 #: rustconn/src/window/edit_group.rs:2948
-#: rustconn/src/window/edit_group.rs:2952
 msgid "Remove from this list"
 msgstr "从此列表中移除"
 
@@ -2068,11 +2067,11 @@ msgstr "未加载密钥"
 msgid "(no secret variables)"
 msgstr "（无密钥变量）"
 
-#: rustconn/src/dialogs/connection/dialog/agent_variables.rs:204
+#: rustconn/src/dialogs/connection/dialog/agent_variables.rs:202
 msgid "Managed by cloud sync"
 msgstr "由云同步管理"
 
-#: rustconn/src/dialogs/connection/dialog/agent_variables.rs:246
+#: rustconn/src/dialogs/connection/dialog/agent_variables.rs:244
 msgid "Edit Connection (Synced)"
 msgstr "编辑连接（已同步）"
 
@@ -2358,7 +2357,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:61
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:618
 #: rustconn/src/dialogs/template.rs:1909 rustconn/src/split_view/bridge.rs:2075
-#: rustconn/src/window/copy_field_actions.rs:329
+#: rustconn/src/window/copy_field_actions.rs:328
 #: rustconn/src/window/edit_dialogs.rs:981
 msgid "Host"
 msgstr "主机"
@@ -2974,7 +2973,7 @@ msgstr "零信任"
 #: rustconn/src/dialogs/connection/vnc.rs:410
 #: rustconn/src/dialogs/connection/winrm.rs:23
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:131
-#: rustconn/src/dialogs/settings/mod.rs:487
+#: rustconn/src/dialogs/settings/mod.rs:492
 #: rustconn/src/dialogs/template.rs:756
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:84
 #: rustconn/src/dialogs/wol.rs:65 rustconn/src/dialogs/wol.rs:71
@@ -2989,7 +2988,7 @@ msgstr "SSH，知名端口"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:627
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:295
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/copy_field_actions.rs:294
 #: rustconn/src/window/edit_dialogs.rs:992
 #: rustconn/src/window/network_tools/tftp.rs:124
 #: rustconn/src/window/network_tools/tftp.rs:127
@@ -3048,7 +3047,7 @@ msgstr "身份验证"
 #: rustconn/src/dialogs/export.rs:407 rustconn/src/dialogs/password.rs:160
 #: rustconn/src/dialogs/template.rs:634 rustconn/src/split_view/bridge.rs:2083
 #: rustconn/src/window/connection_dialogs.rs:518
-#: rustconn/src/window/copy_field_actions.rs:332
+#: rustconn/src/window/copy_field_actions.rs:331
 #: rustconn/src/window/edit_dialogs.rs:1001
 #: rustconn/src/window/edit_group.rs:261
 msgid "Username"
@@ -3116,7 +3115,7 @@ msgstr "无"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:315
 #: rustconn/src/dialogs/script.rs:255
-#: rustconn/src/window/copy_field_actions.rs:242
+#: rustconn/src/window/copy_field_actions.rs:241
 #: rustconn/src/window/edit_group.rs:1179
 #: rustconn/src/window/edit_group.rs:1234
 #: rustconn/src/window/remote_script.rs:648
@@ -3204,7 +3203,7 @@ msgstr "动态"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:50
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:255
-#: rustconn/src/sidebar/mod.rs:1050
+#: rustconn/src/sidebar/mod.rs:1049
 msgid "Kubernetes"
 msgstr "Kubernetes"
 
@@ -3319,7 +3318,7 @@ msgid "Current context"
 msgstr "当前上下文"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:66
-#: rustconn/src/dialogs/settings/mod.rs:376
+#: rustconn/src/dialogs/settings/mod.rs:381
 msgid "Session Logging"
 msgstr "会话日志"
 
@@ -4347,7 +4346,7 @@ msgstr "外部查看器（remote-viewer）不使用此项"
 #: rustconn/src/dialogs/connection/spice.rs:183
 #: rustconn/src/dialogs/connection/vnc.rs:134
 #: rustconn/src/dialogs/snippet.rs:234 rustconn/src/dialogs/template.rs:1383
-#: rustconn/src/embedded_rdp/mod.rs:483
+#: rustconn/src/embedded_rdp/mod.rs:481
 msgid "Auto"
 msgstr "自动"
 
@@ -5079,7 +5078,7 @@ msgstr "通过所选 SSH 连接的 SOCKS 代理浏览"
 
 #: rustconn/src/dialogs/connection/web.rs:146
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:996
-#: rustconn/src/window/copy_field_actions.rs:331
+#: rustconn/src/window/copy_field_actions.rs:330
 msgid "Address"
 msgstr "地址"
 
@@ -5495,7 +5494,7 @@ msgid "Optional — auto-generated if empty"
 msgstr "可选 — 为空时自动生成"
 
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:153
-#: rustconn/src/dialogs/settings/clients_tab.rs:999
+#: rustconn/src/dialogs/settings/clients_tab.rs:996
 msgid "Default: {}"
 msgstr "默认：{}"
 
@@ -5844,7 +5843,7 @@ msgid ""
 msgstr "复制使用密码存储的每个连接、分组和密文变量的密码。原件保持原位。"
 
 #: rustconn/src/dialogs/credential_transfer.rs:88
-#: rustconn/src/window/edit_group.rs:3083
+#: rustconn/src/window/edit_group.rs:3079
 msgid "From"
 msgstr "来源"
 
@@ -5872,7 +5871,7 @@ msgstr "便携文件口令"
 #: rustconn/src/dialogs/key_setup.rs:628
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:281
 #: rustconn/src/session_group_window.rs:604
-#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:972
+#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:965
 #: rustconn/src/window/remote_script.rs:979
 msgid "Stop"
 msgstr "停止"
@@ -5886,7 +5885,7 @@ msgid "Choose two different password stores"
 msgstr "请选择两个不同的密码存储"
 
 #: rustconn/src/dialogs/credential_transfer.rs:223
-#: rustconn/src/vault_ops.rs:747 rustconn/src/window/edit_group.rs:3149
+#: rustconn/src/vault_ops.rs:747 rustconn/src/window/edit_group.rs:3145
 msgid ""
 "These entries would end up in the same place in the destination, so one "
 "would overwrite the other. Rename one of them, or choose a destination that "
@@ -6906,8 +6905,8 @@ msgstr "未验证"
 #: rustconn/src/dialogs/flatpak_components.rs:323
 #: rustconn/src/dialogs/flatpak_components.rs:592
 #: rustconn/src/dialogs/flatpak_components.rs:594
-#: rustconn/src/dialogs/settings/clients_tab.rs:655
-#: rustconn/src/dialogs/settings/clients_tab.rs:664
+#: rustconn/src/dialogs/settings/clients_tab.rs:652
+#: rustconn/src/dialogs/settings/clients_tab.rs:661
 msgid "Installed"
 msgstr "已安装"
 
@@ -6928,7 +6927,7 @@ msgstr "更新组件"
 #: rustconn/src/dialogs/flatpak_components.rs:454
 #: rustconn/src/dialogs/flatpak_components.rs:612
 #: rustconn/src/dialogs/install_client.rs:166
-#: rustconn/src/dialogs/settings/clients_tab.rs:732 rustconn/src/toast.rs:410
+#: rustconn/src/dialogs/settings/clients_tab.rs:729 rustconn/src/toast.rs:410
 msgid "Install"
 msgstr "安装"
 
@@ -7745,7 +7744,7 @@ msgstr "在 RustConn 中安装"
 #: rustconn/src/dialogs/install_client.rs:304
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:228
 #: rustconn/src/monitor_mode.rs:105
-#: rustconn/src/window/copy_field_actions.rs:510
+#: rustconn/src/window/copy_field_actions.rs:509
 msgid "Copied"
 msgstr "已复制"
 
@@ -8535,7 +8534,7 @@ msgid "{} bits"
 msgstr "{} 比特"
 
 #: rustconn/src/dialogs/password_generator.rs:396
-#: rustconn/src/window/copy_field_actions.rs:586
+#: rustconn/src/window/copy_field_actions.rs:585
 msgid "Password copied (auto-clears in 30s)"
 msgstr "密码已复制（30秒后自动清除）"
 
@@ -8786,7 +8785,7 @@ msgid "This will permanently remove the recording files from disk."
 msgstr "这将永久删除磁盘上的录像文件。"
 
 #: rustconn/src/dialogs/recording.rs:587 rustconn/src/dialogs/script.rs:285
-#: rustconn/src/dialogs/script.rs:843
+#: rustconn/src/dialogs/script.rs:846
 #: rustconn/src/dialogs/template_manager.rs:114
 #: rustconn/src/dialogs/template_manager.rs:192
 #: rustconn/src/dialogs/tunnel.rs:738 rustconn/src/dialogs/workspace.rs:119
@@ -8854,8 +8853,8 @@ msgstr "错误"
 
 #: rustconn/src/dialogs/script.rs:110 rustconn/src/dialogs/script.rs:144
 #: rustconn/src/dialogs/script.rs:147 rustconn/src/dialogs/script.rs:191
-#: rustconn/src/dialogs/shortcuts.rs:205 rustconn/src/embedded_rdp/mod.rs:489
-#: rustconn/src/embedded_rdp/mod.rs:1075
+#: rustconn/src/dialogs/shortcuts.rs:205 rustconn/src/embedded_rdp/mod.rs:487
+#: rustconn/src/embedded_rdp/mod.rs:1073
 #: rustconn/src/embedded_session_toolbar.rs:641
 #: rustconn/src/embedded_session_toolbar.rs:1317 rustconn/src/window/ui.rs:362
 msgid "Scripts"
@@ -8890,112 +8889,112 @@ msgstr "脚本 ID"
 msgid "Select or create a script."
 msgstr "请选择或创建一个脚本。"
 
-#: rustconn/src/dialogs/script.rs:272 rustconn/src/embedded_rdp/mod.rs:1316
+#: rustconn/src/dialogs/script.rs:272 rustconn/src/embedded_rdp/mod.rs:1314
 #: rustconn/src/window/remote_script.rs:975
 #: rustconn/src/window/remote_script.rs:1422
 #: rustconn/src/window/snippets.rs:114
 msgid "Run"
 msgstr "运行"
 
-#: rustconn/src/dialogs/script.rs:460
+#: rustconn/src/dialogs/script.rs:463
 msgid "Editing script. Save writes it back to the library."
 msgstr "正在编辑脚本。保存会将其写回脚本库。"
 
-#: rustconn/src/dialogs/script.rs:464 rustconn/src/dialogs/script.rs:683
+#: rustconn/src/dialogs/script.rs:467 rustconn/src/dialogs/script.rs:686
 msgid "Could not load script"
 msgstr "无法加载脚本"
 
-#: rustconn/src/dialogs/script.rs:484
+#: rustconn/src/dialogs/script.rs:487
 msgid "New script. Enter an id and source, then Save."
 msgstr "新建脚本。输入 ID 和源代码，然后保存。"
 
-#: rustconn/src/dialogs/script.rs:500
+#: rustconn/src/dialogs/script.rs:503
 msgid "A script id is required."
 msgstr "需要脚本 ID。"
 
-#: rustconn/src/dialogs/script.rs:510
+#: rustconn/src/dialogs/script.rs:513
 msgid "Script saved."
 msgstr "脚本已保存。"
 
-#: rustconn/src/dialogs/script.rs:514
+#: rustconn/src/dialogs/script.rs:517
 msgid "Could not save script"
 msgstr "无法保存脚本"
 
-#: rustconn/src/dialogs/script.rs:531
+#: rustconn/src/dialogs/script.rs:534
 msgid "Select a script to delete."
 msgstr "请选择要删除的脚本。"
 
-#: rustconn/src/dialogs/script.rs:546
+#: rustconn/src/dialogs/script.rs:549
 msgid "Script deleted."
 msgstr "脚本已删除。"
 
-#: rustconn/src/dialogs/script.rs:574
+#: rustconn/src/dialogs/script.rs:577
 msgid "Select a script to run."
 msgstr "请选择要运行的脚本。"
 
-#: rustconn/src/dialogs/script.rs:578
+#: rustconn/src/dialogs/script.rs:581
 msgid "Open a session first, then run the script."
 msgstr "请先打开一个会话，然后运行脚本。"
 
-#: rustconn/src/dialogs/script.rs:584
+#: rustconn/src/dialogs/script.rs:587
 msgid "Script runtime is not ready."
 msgstr "脚本运行环境尚未就绪。"
 
-#: rustconn/src/dialogs/script.rs:613
+#: rustconn/src/dialogs/script.rs:616
 msgid "Script finished in {} s."
 msgstr "脚本已在 {} 秒内完成。"
 
-#: rustconn/src/dialogs/script.rs:616
+#: rustconn/src/dialogs/script.rs:619
 msgid "Script stopped after {} s."
 msgstr "脚本在 {} 秒后停止。"
 
-#: rustconn/src/dialogs/script.rs:620
+#: rustconn/src/dialogs/script.rs:623
 msgid "Script failed after {} s: {}"
 msgstr "脚本在 {} 秒后失败：{}"
 
-#: rustconn/src/dialogs/script.rs:639
+#: rustconn/src/dialogs/script.rs:642
 msgid "Script running… 0.0 s"
 msgstr "脚本运行中… 0.0 秒"
 
-#: rustconn/src/dialogs/script.rs:654
+#: rustconn/src/dialogs/script.rs:657
 msgid "Script running… {} s"
 msgstr "脚本运行中… {} 秒"
 
-#: rustconn/src/dialogs/script.rs:679
+#: rustconn/src/dialogs/script.rs:682
 msgid "Could not start script"
 msgstr "无法启动脚本"
 
-#: rustconn/src/dialogs/script.rs:701
+#: rustconn/src/dialogs/script.rs:704
 msgid "Open a session first, then stop the script."
 msgstr "请先打开一个会话，然后停止脚本。"
 
-#: rustconn/src/dialogs/script.rs:709
+#: rustconn/src/dialogs/script.rs:712
 msgid "No script is running on this session."
 msgstr "此会话中没有正在运行的脚本。"
 
-#: rustconn/src/dialogs/script.rs:718
+#: rustconn/src/dialogs/script.rs:721
 msgid "Script stopped."
 msgstr "脚本已停止。"
 
-#: rustconn/src/dialogs/script.rs:815
+#: rustconn/src/dialogs/script.rs:818
 msgid "{} (not in this library)"
 msgstr "{}（不在此脚本库中）"
 
-#: rustconn/src/dialogs/script.rs:836
+#: rustconn/src/dialogs/script.rs:839
 msgid "Delete Script?"
 msgstr "删除脚本？"
 
-#: rustconn/src/dialogs/script.rs:838
+#: rustconn/src/dialogs/script.rs:841
 msgid ""
 "“{}” will be removed from the script library, and every connection and group "
 "that runs it will stop running it."
 msgstr "“{}”将从脚本库中删除，所有运行它的连接和组都将不再运行它。"
 
-#: rustconn/src/dialogs/script.rs:857
+#: rustconn/src/dialogs/script.rs:860
 msgid "Deleted script “{}”"
 msgstr "已删除脚本“{}”"
 
-#: rustconn/src/dialogs/script.rs:868
+#: rustconn/src/dialogs/script.rs:871
 msgid "Could not delete script"
 msgstr "无法删除脚本"
 
@@ -9107,20 +9106,20 @@ msgstr ""
 "进制许可。"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:418
-#: rustconn/src/dialogs/settings/clients_tab.rs:566
+#: rustconn/src/dialogs/settings/clients_tab.rs:563
 msgid "Installed ✓"
 msgstr "已安装 ✓"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:433
-#: rustconn/src/dialogs/settings/clients_tab.rs:515
+#: rustconn/src/dialogs/settings/clients_tab.rs:512
 msgid "Download"
 msgstr "下载"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:478
+#: rustconn/src/dialogs/settings/clients_tab.rs:476
 msgid "Remove failed"
 msgstr "移除失败"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:506
+#: rustconn/src/dialogs/settings/clients_tab.rs:503
 msgid ""
 "This downloads the OpenH264 Video Codec provided by Cisco Systems, Inc. "
 "from:\n"
@@ -9147,35 +9146,35 @@ msgstr ""
 "\n"
 "是否下载？"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:513
+#: rustconn/src/dialogs/settings/clients_tab.rs:510
 msgid "Download H.264 codec?"
 msgstr "下载 H.264 编解码器？"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:544
-#: rustconn/src/embedded_rdp/mod.rs:1802
+#: rustconn/src/dialogs/settings/clients_tab.rs:541
+#: rustconn/src/embedded_rdp/mod.rs:1800
 #: rustconn/src/window/network_tools/remote_edit.rs:137
 msgid "Downloading…"
 msgstr "下载中…"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:568
+#: rustconn/src/dialogs/settings/clients_tab.rs:565
 msgid ""
 "H.264 is active for new RDP connections. Open sessions keep their current "
 "path until reconnected."
 msgstr "H.264 已对新建 RDP 连接启用。已打开的会话在重新连接前保持当前路径。"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:576
+#: rustconn/src/dialogs/settings/clients_tab.rs:573
 msgid "Download failed"
 msgstr "下载失败"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:587
+#: rustconn/src/dialogs/settings/clients_tab.rs:584
 msgid "Download failed: {}"
 msgstr "下载失败：{}"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:622
+#: rustconn/src/dialogs/settings/clients_tab.rs:619
 msgid "Using embedded {} (external not found)"
 msgstr "使用嵌入式 {}（未找到外部）"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:631
+#: rustconn/src/dialogs/settings/clients_tab.rs:628
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:101
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2027
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2997
@@ -9188,24 +9187,24 @@ msgstr "使用嵌入式 {}（未找到外部）"
 msgid "Not installed"
 msgstr "未安装"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:661
+#: rustconn/src/dialogs/settings/clients_tab.rs:658
 msgid "Using embedded client"
 msgstr "使用嵌入式客户端"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:666
+#: rustconn/src/dialogs/settings/clients_tab.rs:663
 msgid "Not found"
 msgstr "未找到"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:696
+#: rustconn/src/dialogs/settings/clients_tab.rs:693
 msgid "Embedded"
 msgstr "内嵌"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:712
+#: rustconn/src/dialogs/settings/clients_tab.rs:709
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:2
 msgid "RustConn"
 msgstr "RustConn"
 
-#: rustconn/src/dialogs/settings/clients_tab.rs:714
+#: rustconn/src/dialogs/settings/clients_tab.rs:711
 #: rustconn/src/dialogs/settings/terminal_tab.rs:285
 #: rustconn/src/dialogs/settings/terminal_tab.rs:322
 #: rustconn/src/dialogs/settings/ui_tab.rs:143
@@ -9304,55 +9303,70 @@ msgstr ""
 msgid "Flatpak: filesystem access required"
 msgstr "Flatpak：需要文件系统访问权限"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:45
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:47
 msgid "Keybindings"
 msgstr "快捷键"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:101
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:103
 msgid "Record"
 msgstr "录制"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:103
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:105
 msgid "Press a key combination to set a new shortcut"
 msgstr "按下一个组合键以设置新快捷键"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:110
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:112
 msgid "Reset to default"
 msgstr "重置为默认"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:114
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:116
 msgid "Reset keybinding to default"
 msgstr "重置快捷键为默认值"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:159
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:157
+#: rustconn/src/window/ui.rs:421
+msgid "Keyboard Passthrough"
+msgstr "键盘穿透"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:160
+msgid "Keep Quit and Fullscreen shortcuts in passthrough"
+msgstr "在键盘直通中保留退出和全屏快捷键"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:162
+msgid ""
+"When off, the Quit and Fullscreen shortcuts go to the session like every "
+"other shortcut"
+msgstr "关闭时，退出和全屏快捷键会像其他快捷键一样发送到会话"
+
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:179
 msgid "Reset All to Defaults"
 msgstr "全部重置为默认"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:170
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:191
 msgid "Reset all shortcuts?"
 msgstr "重置所有快捷键？"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:172
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:193
 msgid "All keyboard shortcuts will be restored to their defaults."
 msgstr "所有键盘快捷键将恢复为默认值。"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:176
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:197
 msgid "Reset All"
 msgstr "全部重置"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:231
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:254
 msgid "Set Shortcut"
 msgstr "设置快捷键"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:240
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:263
 msgid "Press the new shortcut"
 msgstr "按下新的快捷键"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:241
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:264
 msgid "Press Backspace to reset, or Escape to cancel"
 msgstr "按 Backspace 重置，或按 Escape 取消"
 
-#: rustconn/src/dialogs/settings/keybindings_tab.rs:304
+#: rustconn/src/dialogs/settings/keybindings_tab.rs:327
 msgid "Conflicts with: {}"
 msgstr "冲突：{}"
 
@@ -9397,116 +9411,116 @@ msgstr "时间戳"
 msgid "Prepend [HH:MM:SS] to each line in session logs"
 msgstr "在会话日志的每行前添加 [HH:MM:SS]"
 
-#: rustconn/src/dialogs/settings/mod.rs:377
+#: rustconn/src/dialogs/settings/mod.rs:382
 msgid "Configure session log persistence and content"
 msgstr "配置会话日志持久化和内容"
 
-#: rustconn/src/dialogs/settings/mod.rs:384
+#: rustconn/src/dialogs/settings/mod.rs:389
 msgid "Directory"
 msgstr "目录"
 
-#: rustconn/src/dialogs/settings/mod.rs:390
+#: rustconn/src/dialogs/settings/mod.rs:395
 msgid "Retention"
 msgstr "保留期"
 
-#: rustconn/src/dialogs/settings/mod.rs:391
+#: rustconn/src/dialogs/settings/mod.rs:396
 msgid "Days to keep logs"
 msgstr "保留日志的天数"
 
-#: rustconn/src/dialogs/settings/mod.rs:409
+#: rustconn/src/dialogs/settings/mod.rs:414
 msgid "Diagnostics"
 msgstr "诊断"
 
-#: rustconn/src/dialogs/settings/mod.rs:414
+#: rustconn/src/dialogs/settings/mod.rs:419
 msgid "Shows a command that enables debug logging after a restart"
 msgstr "显示重启后启用调试日志的命令"
 
-#: rustconn/src/dialogs/settings/mod.rs:429
+#: rustconn/src/dialogs/settings/mod.rs:434
 msgid "Global regex-based text highlighting rules"
 msgstr "全局正则表达式文本高亮规则"
 
-#: rustconn/src/dialogs/settings/mod.rs:443
+#: rustconn/src/dialogs/settings/mod.rs:448
 msgid "Highlight ERROR, WARNING, CRITICAL and FATAL"
 msgstr "高亮显示 ERROR、WARNING、CRITICAL 和 FATAL"
 
-#: rustconn/src/dialogs/settings/mod.rs:445
+#: rustconn/src/dialogs/settings/mod.rs:450
 msgid ""
 "Built-in rules that colour common log levels. Turn off to use only your own "
 "rules."
 msgstr "为常见日志级别着色的内置规则。关闭后仅使用您自己的规则。"
 
-#: rustconn/src/dialogs/settings/mod.rs:517
+#: rustconn/src/dialogs/settings/mod.rs:522
 msgid "Backup & Restore"
 msgstr "备份与恢复"
 
-#: rustconn/src/dialogs/settings/mod.rs:518
+#: rustconn/src/dialogs/settings/mod.rs:523
 msgid "Export or import all settings as a ZIP archive"
 msgstr "将所有设置导出或导入为 ZIP 存档"
 
-#: rustconn/src/dialogs/settings/mod.rs:522
+#: rustconn/src/dialogs/settings/mod.rs:527
 msgid "Backup Settings…"
 msgstr "备份设置..."
 
-#: rustconn/src/dialogs/settings/mod.rs:523
+#: rustconn/src/dialogs/settings/mod.rs:528
 msgid "Save all configuration files to a ZIP archive"
 msgstr "将所有配置文件保存到 ZIP 存档"
 
-#: rustconn/src/dialogs/settings/mod.rs:526
+#: rustconn/src/dialogs/settings/mod.rs:531
 msgid "Restore Settings…"
 msgstr "恢复设置..."
 
-#: rustconn/src/dialogs/settings/mod.rs:528
+#: rustconn/src/dialogs/settings/mod.rs:533
 msgid "Load configuration from a ZIP archive (restart required)"
 msgstr "从 ZIP 存档加载配置（需要重启）"
 
-#: rustconn/src/dialogs/settings/mod.rs:556
+#: rustconn/src/dialogs/settings/mod.rs:561
 msgid "Save Backup"
 msgstr "保存备份"
 
-#: rustconn/src/dialogs/settings/mod.rs:561
-#: rustconn/src/dialogs/settings/mod.rs:625
+#: rustconn/src/dialogs/settings/mod.rs:566
+#: rustconn/src/dialogs/settings/mod.rs:630
 msgid "ZIP archives"
 msgstr "ZIP 压缩包"
 
-#: rustconn/src/dialogs/settings/mod.rs:574
+#: rustconn/src/dialogs/settings/mod.rs:579
 msgid "Backup saved ({} files)"
 msgstr "备份已保存（{} 个文件）"
 
-#: rustconn/src/dialogs/settings/mod.rs:587
-#: rustconn/src/dialogs/settings/mod.rs:596
+#: rustconn/src/dialogs/settings/mod.rs:592
+#: rustconn/src/dialogs/settings/mod.rs:601
 msgid "Backup failed"
 msgstr "备份失败"
 
-#: rustconn/src/dialogs/settings/mod.rs:598
-#: rustconn/src/dialogs/settings/mod.rs:744
+#: rustconn/src/dialogs/settings/mod.rs:603
+#: rustconn/src/dialogs/settings/mod.rs:749
 msgid "Cannot access the configuration directory: {}"
 msgstr "无法访问配置目录：{}"
 
-#: rustconn/src/dialogs/settings/mod.rs:621
+#: rustconn/src/dialogs/settings/mod.rs:626
 msgid "Open Backup"
 msgstr "打开备份"
 
-#: rustconn/src/dialogs/settings/mod.rs:639
+#: rustconn/src/dialogs/settings/mod.rs:644
 msgid "Restore Settings?"
 msgstr "恢复设置？"
 
-#: rustconn/src/dialogs/settings/mod.rs:641
+#: rustconn/src/dialogs/settings/mod.rs:646
 msgid ""
 "This will overwrite current settings. A restart is required to apply changes."
 msgstr "这将覆盖当前设置。需要重启才能应用更改。"
 
-#: rustconn/src/dialogs/settings/mod.rs:645 rustconn/src/sidebar_ui.rs:749
+#: rustconn/src/dialogs/settings/mod.rs:650 rustconn/src/sidebar_ui.rs:749
 #: rustconn/src/window/session_restore.rs:226
 msgid "Restore"
 msgstr "恢复"
 
-#: rustconn/src/dialogs/settings/mod.rs:681
+#: rustconn/src/dialogs/settings/mod.rs:686
 msgid ""
 "The files were restored, but the settings could not be reloaded. Restart "
 "RustConn to apply them."
 msgstr "文件已恢复，但无法重新加载设置。请重新启动 RustConn 以应用这些设置。"
 
-#: rustconn/src/dialogs/settings/mod.rs:698
+#: rustconn/src/dialogs/settings/mod.rs:703
 msgid ""
 "Restored {} files. They are encrypted: restart RustConn and enter the App "
 "Lock password that was set when the backup was made."
@@ -9514,40 +9528,40 @@ msgstr ""
 "已恢复 {} 个文件。这些文件已加密：请重启 RustConn 并输入创建备份时所设的应用"
 "锁密码。"
 
-#: rustconn/src/dialogs/settings/mod.rs:703
+#: rustconn/src/dialogs/settings/mod.rs:708
 msgid "Restored {} files. Restart RustConn to apply the restored settings."
 msgstr "已恢复 {} 个文件。请重启 RustConn 以应用恢复的设置。"
 
-#: rustconn/src/dialogs/settings/mod.rs:708
+#: rustconn/src/dialogs/settings/mod.rs:713
 msgid "Settings Restored"
 msgstr "设置已恢复"
 
-#: rustconn/src/dialogs/settings/mod.rs:711
+#: rustconn/src/dialogs/settings/mod.rs:716
 msgid "Restart Later"
 msgstr "稍后重启"
 
-#: rustconn/src/dialogs/settings/mod.rs:712
+#: rustconn/src/dialogs/settings/mod.rs:717
 msgid "Quit Now"
 msgstr "立即退出"
 
-#: rustconn/src/dialogs/settings/mod.rs:733
-#: rustconn/src/dialogs/settings/mod.rs:742
+#: rustconn/src/dialogs/settings/mod.rs:738
+#: rustconn/src/dialogs/settings/mod.rs:747
 msgid "Restore failed"
 msgstr "恢复失败"
 
-#: rustconn/src/dialogs/settings/mod.rs:1009
+#: rustconn/src/dialogs/settings/mod.rs:1015
 msgid "No Overrides to Reset"
 msgstr "没有可重置的覆盖项"
 
-#: rustconn/src/dialogs/settings/mod.rs:1010
+#: rustconn/src/dialogs/settings/mod.rs:1016
 msgid "Every connection already follows the global monitoring switch."
 msgstr "每个连接都已遵循全局监控开关。"
 
-#: rustconn/src/dialogs/settings/mod.rs:1017
+#: rustconn/src/dialogs/settings/mod.rs:1023
 msgid "Reset Per-Connection Overrides?"
 msgstr "重置各连接的覆盖项？"
 
-#: rustconn/src/dialogs/settings/mod.rs:1019
+#: rustconn/src/dialogs/settings/mod.rs:1025
 msgid ""
 "Connections that switch monitoring on or off themselves: {}. After the reset "
 "they follow the global switch. Polling intervals set per connection are kept."
@@ -9555,37 +9569,37 @@ msgstr ""
 "自行开启或关闭监控的连接：{}。重置后它们将遵循全局开关。各连接单独设置的轮询"
 "间隔将予以保留。"
 
-#: rustconn/src/dialogs/settings/mod.rs:1042
+#: rustconn/src/dialogs/settings/mod.rs:1048
 msgid "Connections reset to the global monitoring setting: {}"
 msgstr "已重置为全局监控设置的连接：{}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1050
+#: rustconn/src/dialogs/settings/mod.rs:1056
 msgid "Could Not Reset Overrides"
 msgstr "无法重置覆盖项"
 
-#: rustconn/src/dialogs/settings/mod.rs:1052
+#: rustconn/src/dialogs/settings/mod.rs:1058
 msgid ""
 "The connections could not be saved. Check that the configuration folder is "
 "writable."
 msgstr "无法保存连接。请检查配置文件夹是否可写。"
 
-#: rustconn/src/dialogs/settings/mod.rs:1106
+#: rustconn/src/dialogs/settings/mod.rs:1112
 msgid "There is no portable file at {}. Create it first, or correct the path."
 msgstr "{} 处没有便携文件。请先创建它，或更正路径。"
 
-#: rustconn/src/dialogs/settings/mod.rs:1161
+#: rustconn/src/dialogs/settings/mod.rs:1167
 msgid "Passphrase changed. Passwords encrypted again: {}"
 msgstr "密码短语已更改。重新加密的密码数：{}"
 
-#: rustconn/src/dialogs/settings/mod.rs:1332
+#: rustconn/src/dialogs/settings/mod.rs:1338
 msgid "Failed to start"
 msgstr "启动失败"
 
-#: rustconn/src/dialogs/settings/mod.rs:1877
+#: rustconn/src/dialogs/settings/mod.rs:1884
 msgid "Passphrase was not saved"
 msgstr "密码短语未保存"
 
-#: rustconn/src/dialogs/settings/mod.rs:1879
+#: rustconn/src/dialogs/settings/mod.rs:1886
 msgid ""
 "The passphrase for the portable file was not confirmed, so it was not saved. "
 "Everything else you changed was. Open Secrets again and type the passphrase "
@@ -9594,11 +9608,11 @@ msgstr ""
 "便携文件的密码短语未确认，因此未保存。您更改的其他内容均已保存。请重新打开密"
 "钥，并在两个字段中输入密码短语。"
 
-#: rustconn/src/dialogs/settings/mod.rs:2162
+#: rustconn/src/dialogs/settings/mod.rs:2169
 msgid "Untitled rule"
 msgstr "未命名规则"
 
-#: rustconn/src/dialogs/settings/mod.rs:2242
+#: rustconn/src/dialogs/settings/mod.rs:2249
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
 "below."
@@ -9908,7 +9922,7 @@ msgid "The pass password store, encrypted with your GPG key"
 msgstr "pass 密码库，使用你的 GPG 密钥加密"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:689
-#: rustconn/src/window/credentials.rs:412
+#: rustconn/src/window/credentials.rs:453
 msgid "Encrypted file"
 msgstr "加密文件"
 
@@ -9917,7 +9931,7 @@ msgid "A file on this computer, encrypted with a key tied to this machine"
 msgstr "本机上的文件，使用绑定到本机的密钥加密"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:694
-#: rustconn/src/window/credentials.rs:416
+#: rustconn/src/window/credentials.rs:457
 msgid "Portable encrypted file"
 msgstr "便携加密文件"
 
@@ -10608,7 +10622,7 @@ msgstr "正在检查……密钥闪烁时请触摸您的 YubiKey"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3312
 #: rustconn/src/embedded_rdp/ui.rs:176 rustconn/src/embedded_vnc/ui.rs:365
-#: rustconn/src/sidebar/view.rs:906
+#: rustconn/src/sidebar/view.rs:902
 msgid "Connected"
 msgstr "已连接"
 
@@ -11708,8 +11722,8 @@ msgstr "拆分视图"
 msgid "View"
 msgstr "视图"
 
-#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:341
-#: rustconn/src/tray.rs:720
+#: rustconn/src/dialogs/shortcuts.rs:187 rustconn/src/tray.rs:307
+#: rustconn/src/tray.rs:641
 msgid "Quit"
 msgstr "退出"
 
@@ -11943,11 +11957,11 @@ msgstr "目标"
 msgid "Where this snippet can be executed"
 msgstr "此代码片段可执行的位置"
 
-#: rustconn/src/dialogs/snippet.rs:235 rustconn/src/embedded_rdp/mod.rs:484
+#: rustconn/src/dialogs/snippet.rs:235 rustconn/src/embedded_rdp/mod.rs:482
 msgid "Clipboard (fast)"
 msgstr "剪贴板（快速）"
 
-#: rustconn/src/dialogs/snippet.rs:236 rustconn/src/embedded_rdp/mod.rs:485
+#: rustconn/src/dialogs/snippet.rs:236 rustconn/src/embedded_rdp/mod.rs:483
 msgid "Autotype (reliable)"
 msgstr "自动输入（可靠）"
 
@@ -12334,20 +12348,20 @@ msgstr "按协议过滤："
 msgid "All"
 msgstr "全部"
 
-#: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1042
+#: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1041
 #: rustconn/src/window/edit_group.rs:1805
 msgid "SSH"
 msgstr "SSH"
 
-#: rustconn/src/dialogs/template_manager.rs:71 rustconn/src/sidebar/mod.rs:1043
+#: rustconn/src/dialogs/template_manager.rs:71 rustconn/src/sidebar/mod.rs:1042
 msgid "RDP"
 msgstr "RDP"
 
-#: rustconn/src/dialogs/template_manager.rs:72 rustconn/src/sidebar/mod.rs:1044
+#: rustconn/src/dialogs/template_manager.rs:72 rustconn/src/sidebar/mod.rs:1043
 msgid "VNC"
 msgstr "VNC"
 
-#: rustconn/src/dialogs/template_manager.rs:73 rustconn/src/sidebar/mod.rs:1045
+#: rustconn/src/dialogs/template_manager.rs:73 rustconn/src/sidebar/mod.rs:1044
 msgid "SPICE"
 msgstr "SPICE"
 
@@ -12786,7 +12800,7 @@ msgid "Auto-reconnect"
 msgstr "自动重新连接"
 
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:118
-#: rustconn/src/window/copy_field_actions.rs:334
+#: rustconn/src/window/copy_field_actions.rs:333
 msgid "SSH Command"
 msgstr "SSH 命令"
 
@@ -13273,17 +13287,17 @@ msgid "No text to type"
 msgstr "没有要输入的文本"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:84
-#: rustconn/src/embedded_vnc/ui.rs:970
+#: rustconn/src/embedded_vnc/ui.rs:978
 msgid "Copied {} chars"
 msgstr "已复制 {} 个字符"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:92
-#: rustconn/src/embedded_vnc/ui.rs:946
+#: rustconn/src/embedded_vnc/ui.rs:954
 msgid "No remote clipboard data"
 msgstr "无远程剪贴板数据"
 
 #: rustconn/src/embedded_rdp/clipboard.rs:217
-#: rustconn/src/embedded_vnc/ui.rs:1042
+#: rustconn/src/embedded_vnc/ui.rs:1050
 msgid "Pasted {} chars"
 msgstr "已粘贴 {} 个字符"
 
@@ -13628,107 +13642,107 @@ msgstr ""
 "到 6.7.90 或更高版本，或在服务器上设置 ExtSecurity=0（FreeRDP issue "
 "#13567）。"
 
-#: rustconn/src/embedded_rdp/mod.rs:469
+#: rustconn/src/embedded_rdp/mod.rs:467
 msgid "Task Manager"
 msgstr "任务管理器"
 
-#: rustconn/src/embedded_rdp/mod.rs:471
+#: rustconn/src/embedded_rdp/mod.rs:469
 msgid "Registry Editor"
 msgstr "注册表编辑器"
 
-#: rustconn/src/embedded_rdp/mod.rs:472
+#: rustconn/src/embedded_rdp/mod.rs:470
 msgid "Device Manager"
 msgstr "设备管理器"
 
-#: rustconn/src/embedded_rdp/mod.rs:473
+#: rustconn/src/embedded_rdp/mod.rs:471
 msgid "Event Viewer"
 msgstr "事件查看器"
 
-#: rustconn/src/embedded_rdp/mod.rs:474
+#: rustconn/src/embedded_rdp/mod.rs:472
 msgid "Services"
 msgstr "服务"
 
-#: rustconn/src/embedded_rdp/mod.rs:475
+#: rustconn/src/embedded_rdp/mod.rs:473
 msgid "Disk Management"
 msgstr "磁盘管理"
 
-#: rustconn/src/embedded_rdp/mod.rs:476
+#: rustconn/src/embedded_rdp/mod.rs:474
 msgid "Resource Monitor"
 msgstr "资源监视器"
 
-#: rustconn/src/embedded_rdp/mod.rs:477
+#: rustconn/src/embedded_rdp/mod.rs:475
 msgid "Computer Management"
 msgstr "计算机管理"
 
-#: rustconn/src/embedded_rdp/mod.rs:479
+#: rustconn/src/embedded_rdp/mod.rs:477
 msgid "Auto (Windows tools shown)"
 msgstr "自动（显示 Windows 工具）"
 
-#: rustconn/src/embedded_rdp/mod.rs:480
+#: rustconn/src/embedded_rdp/mod.rs:478
 msgid "Windows"
 msgstr "Windows"
 
-#: rustconn/src/embedded_rdp/mod.rs:481
+#: rustconn/src/embedded_rdp/mod.rs:479
 msgid "Linux (hide Windows tools)"
 msgstr "Linux（隐藏 Windows 工具）"
 
-#: rustconn/src/embedded_rdp/mod.rs:487 rustconn/src/embedded_rdp/mod.rs:1058
+#: rustconn/src/embedded_rdp/mod.rs:485 rustconn/src/embedded_rdp/mod.rs:1056
 msgid "Shell Launchers"
 msgstr "Shell 启动器"
 
-#: rustconn/src/embedded_rdp/mod.rs:491 rustconn/src/embedded_rdp/mod.rs:1053
+#: rustconn/src/embedded_rdp/mod.rs:489 rustconn/src/embedded_rdp/mod.rs:1051
 msgid "PowerShell (Admin)"
 msgstr "PowerShell（管理员）"
 
-#: rustconn/src/embedded_rdp/mod.rs:492 rustconn/src/embedded_rdp/mod.rs:1057
+#: rustconn/src/embedded_rdp/mod.rs:490 rustconn/src/embedded_rdp/mod.rs:1055
 msgid "CMD (Admin)"
 msgstr "CMD（管理员）"
 
-#: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:89
+#: rustconn/src/embedded_rdp/mod.rs:702 rustconn/src/embedded_vnc/ui.rs:89
 #: rustconn/src/split_view/adapter.rs:217 rustconn/src/terminal/config.rs:727
 #: rustconn/src/terminal/session_lifecycle.rs:837
 #: rustconn/src/terminal/spawn.rs:196 rustconn/src/terminal/tab_menu.rs:1501
 msgid "Reconnect"
 msgstr "重连"
 
-#: rustconn/src/embedded_rdp/mod.rs:706 rustconn/src/embedded_vnc/ui.rs:91
+#: rustconn/src/embedded_rdp/mod.rs:704 rustconn/src/embedded_vnc/ui.rs:91
 #: rustconn/src/terminal/session_lifecycle.rs:839
 #: rustconn/src/terminal/spawn.rs:198
 msgid "Reconnect to this session"
 msgstr "重新连接到此会话"
 
-#: rustconn/src/embedded_rdp/mod.rs:884
+#: rustconn/src/embedded_rdp/mod.rs:882
 msgid "Enable clipboard sharing to send files to the remote session"
 msgstr "启用剪贴板共享以将文件发送到远程会话"
 
-#: rustconn/src/embedded_rdp/mod.rs:972
+#: rustconn/src/embedded_rdp/mod.rs:970
 msgid ""
 "{} file(s) copied to the remote clipboard — press Ctrl+V in the session to "
 "paste"
 msgstr "已复制 {} 个文件到远程剪贴板 — 在会话中按 Ctrl+V 粘贴"
 
-#: rustconn/src/embedded_rdp/mod.rs:1051
+#: rustconn/src/embedded_rdp/mod.rs:1049
 msgid "PowerShell"
 msgstr "PowerShell"
 
-#: rustconn/src/embedded_rdp/mod.rs:1056
+#: rustconn/src/embedded_rdp/mod.rs:1054
 msgid "CMD"
 msgstr "CMD"
 
-#: rustconn/src/embedded_rdp/mod.rs:1147 rustconn/src/embedded_rdp/mod.rs:1218
-#: rustconn/src/embedded_rdp/mod.rs:1623
+#: rustconn/src/embedded_rdp/mod.rs:1145 rustconn/src/embedded_rdp/mod.rs:1216
+#: rustconn/src/embedded_rdp/mod.rs:1621
 msgid "Channel not ready"
 msgstr "通道未就绪"
 
-#: rustconn/src/embedded_rdp/mod.rs:1192 rustconn/src/embedded_rdp/mod.rs:1245
+#: rustconn/src/embedded_rdp/mod.rs:1190 rustconn/src/embedded_rdp/mod.rs:1243
 msgid "Script sent"
 msgstr "脚本已发送"
 
-#: rustconn/src/embedded_rdp/mod.rs:1303 rustconn/src/window/snippets.rs:109
+#: rustconn/src/embedded_rdp/mod.rs:1301 rustconn/src/window/snippets.rs:109
 msgid "Execute Snippet?"
 msgstr "运行代码片段？"
 
-#: rustconn/src/embedded_rdp/mod.rs:1310 rustconn/src/window/snippets.rs:111
+#: rustconn/src/embedded_rdp/mod.rs:1308 rustconn/src/window/snippets.rs:111
 msgid ""
 "This runs “{}” in the active session:\n"
 "\n"
@@ -13738,20 +13752,20 @@ msgstr ""
 "\n"
 "{}"
 
-#: rustconn/src/embedded_rdp/mod.rs:1687
+#: rustconn/src/embedded_rdp/mod.rs:1685
 msgid "Select folder to save files"
 msgstr "选择保存文件的文件夹"
 
-#: rustconn/src/embedded_rdp/mod.rs:1820
+#: rustconn/src/embedded_rdp/mod.rs:1818
 msgid "Downloading files…"
 msgstr "正在下载文件…"
 
-#: rustconn/src/embedded_rdp/mod.rs:2216
+#: rustconn/src/embedded_rdp/mod.rs:2214
 msgid "Connection may have been lost while the computer slept"
 msgstr "计算机睡眠期间连接可能已断开"
 
 #: rustconn/src/embedded_rdp/polling_handlers.rs:182
-#: rustconn/src/embedded_vnc/mod.rs:823
+#: rustconn/src/embedded_vnc/mod.rs:842
 msgid "Copy remote clipboard to local"
 msgstr "将远程剪贴板复制到本地"
 
@@ -13780,13 +13794,13 @@ msgstr "RTT：{} 毫秒 | {} | MPTCP"
 msgid "RTT: {} ms | {}"
 msgstr "RTT：{} 毫秒 | {}"
 
-#: rustconn/src/embedded_rdp/resize.rs:230
-#: rustconn/src/embedded_rdp/resize.rs:488
+#: rustconn/src/embedded_rdp/resize.rs:57
+#: rustconn/src/embedded_rdp/resize.rs:529
 msgid "Resizing…"
 msgstr "正在调整大小…"
 
-#: rustconn/src/embedded_rdp/resize.rs:258
-#: rustconn/src/embedded_rdp/resize.rs:506
+#: rustconn/src/embedded_rdp/resize.rs:292
+#: rustconn/src/embedded_rdp/resize.rs:547
 msgid "Reconnecting…"
 msgstr "重新连接中…"
 
@@ -13811,7 +13825,7 @@ msgid "RDP session running in external window"
 msgstr "RDP 会话正在外部窗口中运行"
 
 #: rustconn/src/embedded_rdp/ui.rs:185 rustconn/src/session/vnc.rs:359
-#: rustconn/src/sidebar/view.rs:917 rustconn/src/window/remote_script.rs:593
+#: rustconn/src/sidebar/view.rs:913 rustconn/src/window/remote_script.rs:593
 #: rustconn/src/window/session_start.rs:32
 msgid "Connection failed"
 msgstr "连接失败"
@@ -13909,13 +13923,13 @@ msgstr "按实际大小显示并滚动，而不是缩放"
 msgid "Show session toolbar"
 msgstr "显示会话工具栏"
 
-#: rustconn/src/embedded_vnc/mod.rs:701
+#: rustconn/src/embedded_vnc/mod.rs:720
 msgid ""
 "VNC encryption not supported. Install TigerVNC and enable 'Accept "
 "Certificate'."
 msgstr "不支持 VNC 加密。请安装 TigerVNC 并启用「接受证书」。"
 
-#: rustconn/src/embedded_vnc/mod.rs:786
+#: rustconn/src/embedded_vnc/mod.rs:805
 msgid "Using external viewer (unsupported encryption)"
 msgstr "使用外部查看器（不支持的加密）"
 
@@ -14425,7 +14439,7 @@ msgid "Backend Settings…"
 msgstr "后端设置…"
 
 #: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2077
-#: rustconn/src/window/rdp_vnc.rs:1861
+#: rustconn/src/window/rdp_vnc.rs:1852
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "未找到 VNC 查看器。请安装 TigerVNC 或 Remmina。"
 
@@ -14535,79 +14549,79 @@ msgstr "搜索待处理…"
 msgid "Connection list"
 msgstr "连接列表"
 
-#: rustconn/src/sidebar/mod.rs:744
+#: rustconn/src/sidebar/mod.rs:743
 msgid "No Connections Yet"
 msgstr "还没有连接"
 
-#: rustconn/src/sidebar/mod.rs:746
+#: rustconn/src/sidebar/mod.rs:745
 msgid "Add a connection or import existing ones."
 msgstr "添加连接或导入现有连接。"
 
-#: rustconn/src/sidebar/mod.rs:1046
+#: rustconn/src/sidebar/mod.rs:1045
 msgid "Telnet"
 msgstr "Telnet"
 
-#: rustconn/src/sidebar/mod.rs:1047
+#: rustconn/src/sidebar/mod.rs:1046
 msgid "WinRM"
 msgstr "WinRM"
 
-#: rustconn/src/sidebar/mod.rs:1048
+#: rustconn/src/sidebar/mod.rs:1047
 msgid "Serial"
 msgstr "串口"
 
-#: rustconn/src/sidebar/mod.rs:1049
+#: rustconn/src/sidebar/mod.rs:1048
 msgid "ZeroTrust"
 msgstr "ZeroTrust"
 
-#: rustconn/src/sidebar/mod.rs:1051
+#: rustconn/src/sidebar/mod.rs:1050
 msgid "Web"
 msgstr "网页"
 
-#: rustconn/src/sidebar/mod.rs:1068
+#: rustconn/src/sidebar/mod.rs:1067
 msgid "Filter by {} protocol"
 msgstr "按 {} 协议筛选"
 
-#: rustconn/src/sidebar/mod.rs:1120 rustconn/src/sidebar/mod.rs:1138
+#: rustconn/src/sidebar/mod.rs:1119 rustconn/src/sidebar/mod.rs:1137
 msgid "Filter by protocol"
 msgstr "按协议筛选"
 
-#: rustconn/src/sidebar/mod.rs:1135
+#: rustconn/src/sidebar/mod.rs:1134
 msgid "Filter by protocol (filters active)"
 msgstr "按协议筛选（筛选已启用）"
 
-#: rustconn/src/sidebar/mod.rs:1258
+#: rustconn/src/sidebar/mod.rs:1257
 msgid "Trash"
 msgstr "回收站"
 
-#: rustconn/src/sidebar/mod.rs:2190
+#: rustconn/src/sidebar/mod.rs:2189
 msgid "{}: unlocked. Click to open the password manager"
 msgstr "{}：已解锁。点击打开密码管理器"
 
-#: rustconn/src/sidebar/mod.rs:2193
+#: rustconn/src/sidebar/mod.rs:2192
 msgid "{}: ready. Click to open the password manager"
 msgstr "{}：已就绪。点击打开密码管理器"
 
-#: rustconn/src/sidebar/mod.rs:2194
+#: rustconn/src/sidebar/mod.rs:2193
 msgid "{} is locked. Click to unlock"
 msgstr "{} 已锁定。点击解锁"
 
-#: rustconn/src/sidebar/mod.rs:2195
+#: rustconn/src/sidebar/mod.rs:2194
 msgid "Unlocking {}…"
 msgstr "正在解锁 {}…"
 
-#: rustconn/src/sidebar/mod.rs:2196
+#: rustconn/src/sidebar/mod.rs:2195
 msgid "{} needs setup. Click to open Settings"
 msgstr "{} 需要设置。点击打开设置"
 
-#: rustconn/src/sidebar/mod.rs:2197
+#: rustconn/src/sidebar/mod.rs:2196
 msgid "{} is unavailable. Click to open Settings"
 msgstr "{} 不可用。点击打开设置"
 
-#: rustconn/src/sidebar/mod.rs:2198
+#: rustconn/src/sidebar/mod.rs:2197
 msgid "Checking {}…"
 msgstr "正在检查 {}…"
 
-#: rustconn/src/sidebar/mod.rs:2199
+#: rustconn/src/sidebar/mod.rs:2198
 msgid "Password vault is turned off. Click to open Settings"
 msgstr "密码库已关闭。点击打开设置"
 
@@ -14680,47 +14694,47 @@ msgstr "protocol:{}：按协议筛选"
 msgid "group:{}: Search in group"
 msgstr "group:{}：在组中搜索"
 
-#: rustconn/src/sidebar/view.rs:308 rustconn/src/sidebar/view.rs:311
+#: rustconn/src/sidebar/view.rs:304 rustconn/src/sidebar/view.rs:307
 msgid "Favorite"
 msgstr "收藏"
 
-#: rustconn/src/sidebar/view.rs:323
+#: rustconn/src/sidebar/view.rs:319
 msgid "Has notes"
 msgstr "有备注"
 
-#: rustconn/src/sidebar/view.rs:332 rustconn/src/sidebar/view.rs:334
+#: rustconn/src/sidebar/view.rs:328 rustconn/src/sidebar/view.rs:330
 msgid "Recording session"
 msgstr "正在录制会话"
 
-#: rustconn/src/sidebar/view.rs:349 rustconn/src/sidebar/view.rs:351
+#: rustconn/src/sidebar/view.rs:345 rustconn/src/sidebar/view.rs:347
 msgid "Running in external window"
 msgstr "正在外部窗口中运行"
 
-#: rustconn/src/sidebar/view.rs:368 rustconn/src/sidebar/view.rs:370
+#: rustconn/src/sidebar/view.rs:364 rustconn/src/sidebar/view.rs:366
 msgid "Part of a split view"
 msgstr "分屏视图的一部分"
 
-#: rustconn/src/sidebar/view.rs:591
+#: rustconn/src/sidebar/view.rs:587
 msgid "Trash, {} deleted items"
 msgstr "回收站，{} 个已删除项目"
 
-#: rustconn/src/sidebar/view.rs:596
+#: rustconn/src/sidebar/view.rs:592
 msgid "{}, deleted"
 msgstr "{}，已删除"
 
-#: rustconn/src/sidebar/view.rs:773
+#: rustconn/src/sidebar/view.rs:769
 msgid "Master — synced to cloud"
 msgstr "主控 — 已同步到云端"
 
-#: rustconn/src/sidebar/view.rs:775
+#: rustconn/src/sidebar/view.rs:771
 msgid "Import — synced from cloud"
 msgstr "导入 — 从云端同步"
 
-#: rustconn/src/sidebar/view.rs:799
+#: rustconn/src/sidebar/view.rs:795
 msgid "Sync error: {}"
 msgstr "同步错误：{}"
 
-#: rustconn/src/sidebar/view.rs:911
+#: rustconn/src/sidebar/view.rs:907
 msgid "Connecting"
 msgstr "连接中"
 
@@ -14774,7 +14788,7 @@ msgstr "会话日志…"
 msgid "Run Local Script…"
 msgstr "运行本地脚本…"
 
-#: rustconn/src/sidebar_ui.rs:486 rustconn/src/terminal/script_recorder.rs:211
+#: rustconn/src/sidebar_ui.rs:486 rustconn/src/terminal/script_recorder.rs:210
 #: rustconn/src/terminal/tab_menu.rs:1730
 msgid "Edit Remote File…"
 msgstr "编辑远程文件…"
@@ -14813,7 +14827,7 @@ msgstr "打开新会话"
 msgid "Move to New Window"
 msgstr "移动到新窗口"
 
-#: rustconn/src/sidebar_ui.rs:575 rustconn/src/terminal/script_recorder.rs:198
+#: rustconn/src/sidebar_ui.rs:575 rustconn/src/terminal/script_recorder.rs:197
 #: rustconn/src/terminal/tab_menu.rs:1712
 #: rustconn/src/terminal/tab_menu_hosted.rs:209
 msgid "Record Script…"
@@ -15174,7 +15188,7 @@ msgstr "连接到‘{}’失败"
 
 #: rustconn/src/terminal/failure_tab.rs:168
 #: rustconn/src/window/network_tools/remote_edit.rs:253
-#: rustconn/src/window/settings_glue.rs:556
+#: rustconn/src/window/settings_glue.rs:558
 msgid "Retry"
 msgstr "重试"
 
@@ -15537,41 +15551,33 @@ msgstr "信息"
 msgid "Undo"
 msgstr "撤销"
 
-#: rustconn/src/tray.rs:205 rustconn/src/window/sessions.rs:245
+#: rustconn/src/tray.rs:64 rustconn/src/window/sessions.rs:245
 msgid "{} active session(s)"
 msgstr "{} 个活动会话"
 
-#: rustconn/src/tray.rs:209
+#: rustconn/src/tray.rs:68
 msgid "No active sessions"
 msgstr "没有活动会话"
 
-#: rustconn/src/tray.rs:243 rustconn/src/tray.rs:628
-msgid "Hide Window"
-msgstr "隐藏窗口"
-
-#: rustconn/src/tray.rs:245 rustconn/src/tray.rs:630
+#: rustconn/src/tray.rs:236 rustconn/src/tray.rs:583
 msgid "Show Window"
 msgstr "显示窗口"
 
-#: rustconn/src/tray.rs:274 rustconn/src/tray.rs:647
+#: rustconn/src/tray.rs:262 rustconn/src/tray.rs:594
 #: rustconn/src/window/sorting.rs:195
 msgid "Favorites"
 msgstr "收藏夹"
 
-#: rustconn/src/tray.rs:297 rustconn/src/tray.rs:666
+#: rustconn/src/tray.rs:284 rustconn/src/tray.rs:612
 msgid "Recent Connections"
 msgstr "最近连接"
 
-#: rustconn/src/tray.rs:305 rustconn/src/tray.rs:701
+#: rustconn/src/tray.rs:291 rustconn/src/tray.rs:628
 #: rustconn/src/window/ui.rs:341
 msgid "Quick Connect…"
 msgstr "快速连接…"
 
-#: rustconn/src/tray.rs:322 rustconn/src/tray.rs:686
-msgid "{} Active Session(s)"
-msgstr "{} 个活动会话"
-
-#: rustconn/src/utils.rs:258
+#: rustconn/src/utils.rs:272
 msgid "An internal error interrupted the operation"
 msgstr "内部错误中断了操作"
 
@@ -15683,7 +15689,7 @@ msgstr[0] ""
 
 #: rustconn/src/vault_ops.rs:1553 rustconn/src/window/edit_dialogs.rs:228
 #: rustconn/src/window/edit_dialogs.rs:262
-#: rustconn/src/window/edit_group.rs:3149
+#: rustconn/src/window/edit_group.rs:3145
 msgid "Passwords Not Moved"
 msgstr "密码未移动"
 
@@ -15810,9 +15816,9 @@ msgstr ""
 msgid "Jump Host Unavailable"
 msgstr "跳板主机不可用"
 
-#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:896
-#: rustconn/src/window/session_start.rs:1290
-#: rustconn/src/window/session_start.rs:1356
+#: rustconn/src/window/clusters.rs:435 rustconn/src/window/rdp_vnc.rs:892
+#: rustconn/src/window/session_start.rs:1297
+#: rustconn/src/window/session_start.rs:1363
 msgid "Connect Anyway"
 msgstr "仍然连接"
 
@@ -16133,94 +16139,94 @@ msgstr ""
 "连接已导入，但无法将其密码保存到密钥后端：{}。请在设置中检查该后端，然后删除"
 "已导入的连接并重新导入该文件。"
 
-#: rustconn/src/window/construct.rs:833 rustconn/src/window/construct.rs:844
+#: rustconn/src/window/construct.rs:831 rustconn/src/window/construct.rs:841
 msgid "Dismiss"
 msgstr "忽略"
 
-#: rustconn/src/window/construct.rs:881
+#: rustconn/src/window/construct.rs:876
 msgid "Open Log"
 msgstr "打开日志"
 
-#: rustconn/src/window/construct.rs:884
+#: rustconn/src/window/construct.rs:879
 msgid ""
 "RustConn closed unexpectedly the last time it ran. A crash log was saved "
 "locally."
 msgstr "RustConn 上次运行时意外关闭。崩溃日志已保存在本地。"
 
-#: rustconn/src/window/construct.rs:909
+#: rustconn/src/window/construct.rs:904
 msgid "Could not open the crash log. It is saved at {}"
 msgstr "无法打开崩溃日志。它保存在 {}"
 
-#: rustconn/src/window/construct.rs:938
+#: rustconn/src/window/construct.rs:932
 msgid "Touch your hardware key to unlock the password database"
 msgstr "轻触您的硬件密钥以解锁密码数据库"
 
-#: rustconn/src/window/copy_field_actions.rs:237
+#: rustconn/src/window/copy_field_actions.rs:236
 msgid "No password stored"
 msgstr "未保存密码"
 
-#: rustconn/src/window/copy_field_actions.rs:238
+#: rustconn/src/window/copy_field_actions.rs:237
 msgid "Secret vault"
 msgstr "密钥保险库"
 
-#: rustconn/src/window/copy_field_actions.rs:239
+#: rustconn/src/window/copy_field_actions.rs:238
 msgid "Asked on each connection"
 msgstr "每次连接时询问"
 
-#: rustconn/src/window/copy_field_actions.rs:240
+#: rustconn/src/window/copy_field_actions.rs:239
 msgid "Inherited from a group"
 msgstr "继承自组"
 
-#: rustconn/src/window/copy_field_actions.rs:241
+#: rustconn/src/window/copy_field_actions.rs:240
 msgid "Global variable"
 msgstr "全局变量"
 
-#: rustconn/src/window/copy_field_actions.rs:262
+#: rustconn/src/window/copy_field_actions.rs:261
 msgid "{} (from group {})"
 msgstr "{}（来自组 {}）"
 
-#: rustconn/src/window/copy_field_actions.rs:266
+#: rustconn/src/window/copy_field_actions.rs:265
 msgid "Inherited from a group, none set"
 msgstr "继承自组，但未设置"
 
-#: rustconn/src/window/copy_field_actions.rs:330
+#: rustconn/src/window/copy_field_actions.rs:329
 msgid "Port ({})"
 msgstr "端口（{}）"
 
-#: rustconn/src/window/copy_field_actions.rs:502
+#: rustconn/src/window/copy_field_actions.rs:501
 msgid "Copied (auto-clears in {}s)"
 msgstr "已复制（{}秒后自动清除）"
 
-#: rustconn/src/window/copy_field_actions.rs:560
+#: rustconn/src/window/copy_field_actions.rs:559
 msgid "No username configured"
 msgstr "未配置用户名"
 
-#: rustconn/src/window/copy_field_actions.rs:574
+#: rustconn/src/window/copy_field_actions.rs:573
 msgid "Username copied"
 msgstr "用户名已复制"
 
-#: rustconn/src/window/copy_field_actions.rs:597
+#: rustconn/src/window/copy_field_actions.rs:596
 msgid "Cached password is empty"
 msgstr "缓存的密码为空"
 
-#: rustconn/src/window/copy_field_actions.rs:628
+#: rustconn/src/window/copy_field_actions.rs:627
 msgid "Password is empty"
 msgstr "密码为空"
 
-#: rustconn/src/window/copy_field_actions.rs:629
-#: rustconn/src/window/copy_field_actions.rs:631
+#: rustconn/src/window/copy_field_actions.rs:628
+#: rustconn/src/window/copy_field_actions.rs:630
 msgid "No password configured for this connection"
 msgstr "此连接未配置密码"
 
-#: rustconn/src/window/copy_field_actions.rs:634
+#: rustconn/src/window/copy_field_actions.rs:633
 msgid "Could not retrieve password from secret backend"
 msgstr "无法从密钥后端获取密码"
 
-#: rustconn/src/window/credentials.rs:489
+#: rustconn/src/window/credentials.rs:530
 msgid "Variable Not Saved"
 msgstr "变量未保存"
 
-#: rustconn/src/window/credentials.rs:492
+#: rustconn/src/window/credentials.rs:533
 msgid ""
 "The value of variable “{}” could not be saved, so the connection was not "
 "started: {}. Check the secret backend in Settings, then connect again."
@@ -16228,7 +16234,7 @@ msgstr ""
 "无法保存变量“{}”的值，因此未启动连接：{}。请在设置中检查密钥后端，然后重新连"
 "接。"
 
-#: rustconn/src/window/credentials.rs:621
+#: rustconn/src/window/credentials.rs:662
 msgid "Vault entry not found for '{}'. You will be prompted for a password."
 msgstr "未找到 '{}' 的密码库条目。系统将提示您输入密码。"
 
@@ -16410,8 +16416,8 @@ msgstr "无法启动 SOCKS 中继：{}"
 
 #: rustconn/src/window/edit_actions.rs:1568
 #: rustconn/src/window/edit_actions.rs:1742
-#: rustconn/src/window/edit_actions.rs:2010
-#: rustconn/src/window/edit_actions.rs:2141
+#: rustconn/src/window/edit_actions.rs:2006
+#: rustconn/src/window/edit_actions.rs:2137
 #: rustconn/src/window/protocols.rs:1959 rustconn/src/window/protocols.rs:2017
 #: rustconn/src/window/protocols.rs:2389 rustconn/src/window/protocols.rs:3074
 msgid "Could not open the SSH tunnel: {}"
@@ -16475,7 +16481,7 @@ msgstr ""
 
 #: rustconn/src/window/edit_actions.rs:1812
 #: rustconn/src/window/edit_actions.rs:1835
-#: rustconn/src/window/edit_actions.rs:1888
+#: rustconn/src/window/edit_actions.rs:1886
 msgid "Failed to open browser: {}"
 msgstr "无法打开浏览器：{}"
 
@@ -16483,22 +16489,22 @@ msgstr "无法打开浏览器：{}"
 msgid "Opened a tunnelled browser"
 msgstr "已打开隧道浏览器"
 
-#: rustconn/src/window/edit_actions.rs:1865
+#: rustconn/src/window/edit_actions.rs:1863
 msgid "{} (tunnel)"
 msgstr "{}（隧道）"
 
-#: rustconn/src/window/edit_actions.rs:1879
-#: rustconn/src/window/edit_actions.rs:2056
+#: rustconn/src/window/edit_actions.rs:1877
+#: rustconn/src/window/edit_actions.rs:2052
 msgid "Could not open the page: {}"
 msgstr "无法打开页面：{}"
 
-#: rustconn/src/window/edit_actions.rs:2092
-#: rustconn/src/window/edit_actions.rs:2241
-#: rustconn/src/window/edit_actions.rs:2280
+#: rustconn/src/window/edit_actions.rs:2088
+#: rustconn/src/window/edit_actions.rs:2237
+#: rustconn/src/window/edit_actions.rs:2276
 msgid "Failed to open URL: {}"
 msgstr "打开 URL 失败：{}"
 
-#: rustconn/src/window/edit_actions.rs:2165
+#: rustconn/src/window/edit_actions.rs:2161
 msgid ""
 "This browser can't use a proxy, so the page was not opened. Use a Chromium-"
 "based browser, Firefox or the embedded browser."
@@ -16506,12 +16512,12 @@ msgstr ""
 "此浏览器无法使用代理，因此未打开页面。请使用基于 Chromium 的浏览器、Firefox "
 "或内嵌浏览器。"
 
-#: rustconn/src/window/edit_actions.rs:2231
-#: rustconn/src/window/edit_actions.rs:2295
+#: rustconn/src/window/edit_actions.rs:2227
+#: rustconn/src/window/edit_actions.rs:2291
 msgid "Opened in browser"
 msgstr "已在浏览器中打开"
 
-#: rustconn/src/window/edit_actions.rs:2259
+#: rustconn/src/window/edit_actions.rs:2255
 msgid ""
 "No browser that can use a proxy was found, so the page was not opened. "
 "Install Chromium or Firefox, or use the embedded browser."
@@ -16519,7 +16525,7 @@ msgstr ""
 "未找到可以使用代理的浏览器，因此未打开页面。请安装 Chromium 或 Firefox，或使"
 "用内嵌浏览器。"
 
-#: rustconn/src/window/edit_actions.rs:2378
+#: rustconn/src/window/edit_actions.rs:2374
 msgid ""
 "No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on "
 "\"SFTP via mc\" in Settings."
@@ -16527,25 +16533,25 @@ msgstr ""
 "没有可打开 SFTP 的应用。请安装 FileZilla 或 Cyberduck，或在设置中开启\"通过 "
 "mc 的 SFTP\"。"
 
-#: rustconn/src/window/edit_actions.rs:2466
+#: rustconn/src/window/edit_actions.rs:2462
 msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr "SSH 代理未运行。请运行“eval $(ssh-agent)”后重试。"
 
-#: rustconn/src/window/edit_actions.rs:2477
-#: rustconn/src/window/edit_actions.rs:2801
+#: rustconn/src/window/edit_actions.rs:2473
+#: rustconn/src/window/edit_actions.rs:2797
 msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
 msgstr "无法检查 SSH 代理是否持有该密钥。仍将打开 mc。"
 
-#: rustconn/src/window/edit_actions.rs:2483
+#: rustconn/src/window/edit_actions.rs:2479
 msgid "SSH key not available"
 msgstr "SSH 密钥不可用"
 
-#: rustconn/src/window/edit_actions.rs:2504 rustconn/src/window/mc_launch.rs:62
+#: rustconn/src/window/edit_actions.rs:2500 rustconn/src/window/mc_launch.rs:62
 msgid "SFTP is only available for SSH connections."
 msgstr "SFTP 仅适用于 SSH 连接。"
 
-#: rustconn/src/window/edit_actions.rs:2533
-#: rustconn/src/window/edit_actions.rs:2846
+#: rustconn/src/window/edit_actions.rs:2529
+#: rustconn/src/window/edit_actions.rs:2842
 msgid ""
 "External file managers cannot access SSH agent in "
 "Flatpak.                          Enable \"SFTP via mc\" in Settings for "
@@ -16554,16 +16560,16 @@ msgstr ""
 "外部文件管理器无法访问 Flatpak 中的 SSH 代理。                          请在"
 "设置中启用 \"SFTP via mc\" 以获得可靠的访问。"
 
-#: rustconn/src/window/edit_actions.rs:2549
-#: rustconn/src/window/edit_actions.rs:2864
+#: rustconn/src/window/edit_actions.rs:2545
+#: rustconn/src/window/edit_actions.rs:2860
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr "检测到跳转主机。将通过 mc 而不是文件管理器打开 SFTP。"
 
-#: rustconn/src/window/edit_actions.rs:2576
+#: rustconn/src/window/edit_actions.rs:2572
 msgid "Opening SFTP…"
 msgstr "正在打开 SFTP…"
 
-#: rustconn/src/window/edit_actions.rs:2630
+#: rustconn/src/window/edit_actions.rs:2626
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr "SSH 代理未运行 — 文件管理器可能无法通过认证。"
 
@@ -16872,42 +16878,42 @@ msgid ""
 "Syncthing, etc.)"
 msgstr "选择与您的云服务同步的目录（Google Drive、Nextcloud、Syncthing 等）"
 
-#: rustconn/src/window/edit_group.rs:2858
+#: rustconn/src/window/edit_group.rs:2856
 msgid "Shell command (e.g., export TERM=xterm-256color)"
 msgstr "Shell 命令（例如，export TERM=xterm-256color）"
 
-#: rustconn/src/window/edit_group.rs:2859
+#: rustconn/src/window/edit_group.rs:2857
 msgid "Command to execute after login"
 msgstr "登录后执行的命令"
 
-#: rustconn/src/window/edit_group.rs:2869
-#: rustconn/src/window/edit_group.rs:2872
+#: rustconn/src/window/edit_group.rs:2867
+#: rustconn/src/window/edit_group.rs:2870
 msgid "Delete script"
 msgstr "删除脚本"
 
-#: rustconn/src/window/edit_group.rs:3075
+#: rustconn/src/window/edit_group.rs:3071
 msgid "No Other Backend"
 msgstr "没有其他后端"
 
-#: rustconn/src/window/edit_group.rs:3076
+#: rustconn/src/window/edit_group.rs:3072
 msgid "This group's passwords can only be in the backend it uses now."
 msgstr "此组的密码只可能保存在该组当前使用的后端中。"
 
-#: rustconn/src/window/edit_group.rs:3093
+#: rustconn/src/window/edit_group.rs:3089
 msgid "Move Saved Passwords?"
 msgstr "移动已保存的密码？"
 
-#: rustconn/src/window/edit_group.rs:3097 rustconn/src/window/groups.rs:56
+#: rustconn/src/window/edit_group.rs:3093 rustconn/src/window/groups.rs:56
 #: rustconn/src/window/groups.rs:62 rustconn/src/window/operations.rs:1202
 #: rustconn/src/window/operations.rs:1209
 msgid "Move"
 msgstr "移动"
 
-#: rustconn/src/window/edit_group.rs:3121
+#: rustconn/src/window/edit_group.rs:3117
 msgid "No connection of this group keeps a password there."
 msgstr "此组中没有连接将密码保存在该后端。"
 
-#: rustconn/src/window/edit_group.rs:3124
+#: rustconn/src/window/edit_group.rs:3120
 msgid ""
 "Up to {} saved password is copied from {} to {} and then removed from {}. "
 "One not found there is skipped; one that cannot be moved stays where it is."
@@ -16922,16 +16928,27 @@ msgstr[0] ""
 msgid "Successfully exported {} connection(s). {} skipped."
 msgstr "成功导出 {} 个连接。{} 个已跳过。"
 
-#: rustconn/src/window/fullscreen_header.rs:118
+#: rustconn/src/window/fullscreen_header.rs:122
 msgid "Leave Fullscreen"
 msgstr "退出全屏"
 
-#: rustconn/src/window/fullscreen_header.rs:133
+#: rustconn/src/window/fullscreen_header.rs:137
 msgid "Minimize"
 msgstr "最小化"
 
-#: rustconn/src/window/fullscreen_header.rs:215
-#: rustconn/src/window/fullscreen_header.rs:217
+#. Translators: {} is a key combination such as Shift+Ctrl+Backspace.
+#: rustconn/src/window/fullscreen_header.rs:185
+msgid ""
+"Move the pointer to the top edge to leave fullscreen, or press {} to turn "
+"keyboard passthrough off"
+msgstr "将指针移到顶部边缘以退出全屏，或按 {} 关闭键盘直通"
+
+#: rustconn/src/window/fullscreen_header.rs:188
+msgid "Move the pointer to the top edge to leave fullscreen"
+msgstr "将指针移到顶部边缘以退出全屏"
+
+#: rustconn/src/window/fullscreen_header.rs:247
+#: rustconn/src/window/fullscreen_header.rs:249
 msgid "Keep Header Bar Visible"
 msgstr "保持标题栏可见"
 
@@ -17147,74 +17164,82 @@ msgstr ""
 "Midnight Commander 用它登录此服务器。RustConn 仅在此 mc 标签页打开期间保留"
 "它。"
 
-#: rustconn/src/window/mod.rs:470
+#: rustconn/src/window/mod.rs:471
 msgid "The jump host set for “{}” no longer exists."
 msgstr "为“{}”设置的跳板主机已不存在。"
 
-#: rustconn/src/window/mod.rs:474
+#: rustconn/src/window/mod.rs:475
 msgid "“{}” is set to use itself as its jump host."
 msgstr "“{}”被设置为将自身用作跳板主机。"
 
-#: rustconn/src/window/mod.rs:486
+#: rustconn/src/window/mod.rs:487
 msgid "The setting is inherited from the group “{}”."
 msgstr "该设置继承自组“{}”。"
 
-#: rustconn/src/window/mod.rs:491
+#: rustconn/src/window/mod.rs:492
 msgid "The setting is the Global Jump Host in Settings."
 msgstr "这是设置中的全局跳板主机。"
 
-#: rustconn/src/window/mod.rs:496
+#: rustconn/src/window/mod.rs:497
 msgid ""
 "Connecting to “{}” now reaches the server directly, without a jump host."
 msgstr "现在连接“{}”将直接到达服务器，不经过跳板主机。"
 
-#: rustconn/src/window/mod.rs:500
+#: rustconn/src/window/mod.rs:501
 msgid ""
 "Connecting to “{}” now skips that jump host and uses only the rest of its "
 "configured route."
 msgstr "现在连接“{}”将跳过该跳板主机，仅使用其配置路由的其余部分。"
 
-#: rustconn/src/window/mod.rs:558
+#: rustconn/src/window/mod.rs:559
 msgid "RustConn - {}"
 msgstr "RustConn — {}"
 
-#: rustconn/src/window/mod.rs:617
+#: rustconn/src/window/mod.rs:618
 msgid "Close RustConn?"
 msgstr "关闭 RustConn？"
 
-#: rustconn/src/window/mod.rs:619
+#: rustconn/src/window/mod.rs:620
 msgid "{} session tab(s) are open. Active connections will be disconnected."
 msgstr "有 {} 个会话标签页处于打开状态。活动连接将被断开。"
 
-#: rustconn/src/window/mod.rs:656
+#: rustconn/src/window/mod.rs:657
 msgid ""
 "Settings could not be read, so defaults are in use. The unreadable file was "
 "kept as {}."
 msgstr "无法读取设置，因此正在使用默认值。无法读取的文件已保留为 {}。"
 
-#: rustconn/src/window/mod.rs:661
+#: rustconn/src/window/mod.rs:662
 msgid ""
 "These settings were saved by a newer RustConn ({}). A backup is kept before "
 "they are changed."
 msgstr "这些设置由较新版本的 RustConn（{}）保存。更改前会保留备份。"
 
-#: rustconn/src/window/mod.rs:686
+#: rustconn/src/window/mod.rs:687
 msgid "Cloud sync failed for '{}': {}"
 msgstr "'{}' 的云同步失败：{}"
 
-#: rustconn/src/window/navigation_actions.rs:245
+#: rustconn/src/window/navigation_actions.rs:35
+msgid "Quit and Fullscreen shortcuts now go to the session"
+msgstr "退出和全屏快捷键现在会发送到会话"
+
+#: rustconn/src/window/navigation_actions.rs:50
+msgid "Keep in RustConn"
+msgstr "保留在 RustConn"
+
+#: rustconn/src/window/navigation_actions.rs:319
 msgid "Keyboard passthrough enabled — shortcuts disabled"
 msgstr "键盘直通已启用 — 快捷键已禁用"
 
-#: rustconn/src/window/navigation_actions.rs:247
+#: rustconn/src/window/navigation_actions.rs:321
 msgid "Keyboard passthrough disabled — shortcuts restored"
 msgstr "键盘直通已禁用 — 快捷键已恢复"
 
-#: rustconn/src/window/navigation_actions.rs:328
+#: rustconn/src/window/navigation_actions.rs:428
 msgid "Split Broadcast enabled — keystrokes mirrored to all split panes"
 msgstr "广播已启用 — 按键将镜像到所有分割面板"
 
-#: rustconn/src/window/navigation_actions.rs:332
+#: rustconn/src/window/navigation_actions.rs:432
 msgid "Split Broadcast disabled — keystrokes go to the focused pane only"
 msgstr "广播已禁用 — 按键仅发送到当前焦点面板"
 
@@ -17387,7 +17412,7 @@ msgstr ""
 
 #: rustconn/src/window/network_tools/share.rs:252
 #: rustconn/src/window/network_tools/share.rs:614
-#: rustconn/src/window/network_tools/share.rs:814
+#: rustconn/src/window/network_tools/share.rs:813
 msgid "Session shared"
 msgstr "会话已共享"
 
@@ -17521,7 +17546,7 @@ msgstr "来自 {} 的只读共享会话"
 
 #: rustconn/src/window/network_tools/share.rs:738
 #: rustconn/src/window/network_tools/share.rs:747
-#: rustconn/src/window/network_tools/share.rs:839
+#: rustconn/src/window/network_tools/share.rs:838
 msgid "Shared session"
 msgstr "共享会话"
 
@@ -17996,15 +18021,15 @@ msgstr "安装 mosh 以支持 MOSH 连接"
 msgid "Warning: SSH agent socket {}: {}"
 msgstr "警告：SSH 代理套接字 {}：{}"
 
-#: rustconn/src/window/rdp_vnc.rs:394 rustconn/src/window/rdp_vnc.rs:1691
+#: rustconn/src/window/rdp_vnc.rs:390 rustconn/src/window/rdp_vnc.rs:1682
 msgid "SSH tunnel failed: {}"
 msgstr "SSH 隧道失败：{}"
 
-#: rustconn/src/window/rdp_vnc.rs:892
+#: rustconn/src/window/rdp_vnc.rs:888
 msgid "Use Legacy RDP Security?"
 msgstr "使用旧版 RDP 安全协议？"
 
-#: rustconn/src/window/rdp_vnc.rs:894
+#: rustconn/src/window/rdp_vnc.rs:890
 msgid ""
 "This server only supports Standard RDP Security, which is weaker than TLS or "
 "Network Level Authentication. Continue with the external RDP client?"
@@ -18012,11 +18037,11 @@ msgstr ""
 "此服务器仅支持标准 RDP 安全协议，其安全性低于 TLS 或网络级别身份验证。是否继"
 "续使用外部 RDP 客户端？"
 
-#: rustconn/src/window/rdp_vnc.rs:925 rustconn/src/window/rdp_vnc.rs:1242
+#: rustconn/src/window/rdp_vnc.rs:921 rustconn/src/window/rdp_vnc.rs:1238
 msgid "Certificate changed"
 msgstr "证书已更改"
 
-#: rustconn/src/window/rdp_vnc.rs:927 rustconn/src/window/rdp_vnc.rs:1244
+#: rustconn/src/window/rdp_vnc.rs:923 rustconn/src/window/rdp_vnc.rs:1240
 msgid "Accept new certificate"
 msgstr "接受新证书"
 
@@ -18403,29 +18428,29 @@ msgid "{} connection from the saved session no longer exists"
 msgid_plural "{} connections from the saved session no longer exist"
 msgstr[0] "已保存会话中的 {} 个连接已不存在"
 
-#: rustconn/src/window/session_start.rs:226 rustconn/src/window/startup.rs:113
+#: rustconn/src/window/session_start.rs:229 rustconn/src/window/startup.rs:113
 msgid "Already running in an external window"
 msgstr "已在外部窗口中运行"
 
-#: rustconn/src/window/session_start.rs:1128
-#: rustconn/src/window/session_start.rs:1141
+#: rustconn/src/window/session_start.rs:1135
+#: rustconn/src/window/session_start.rs:1148
 msgid "Pre-connect task failed: {}"
 msgstr "连接前任务失败：{}"
 
-#: rustconn/src/window/session_start.rs:1172
+#: rustconn/src/window/session_start.rs:1179
 msgid "Port knock failed: {}"
 msgstr "端口敲门失败：{}"
 
-#: rustconn/src/window/session_start.rs:1190
-#: rustconn/src/window/session_start.rs:1235
+#: rustconn/src/window/session_start.rs:1197
+#: rustconn/src/window/session_start.rs:1242
 msgid "SPA failed: {}"
 msgstr "SPA 失败：{}"
 
-#: rustconn/src/window/session_start.rs:1275
+#: rustconn/src/window/session_start.rs:1282
 msgid "{} (via {})"
 msgstr "{}（经由 {}）"
 
-#: rustconn/src/window/session_start.rs:1281
+#: rustconn/src/window/session_start.rs:1288
 msgid ""
 "This connection no longer goes where it did.\n"
 "\n"
@@ -18448,15 +18473,15 @@ msgstr ""
 "\n"
 "如果这不是你所做的更改，请取消——连接可能会将已保存的凭据发送到另一台机器。"
 
-#: rustconn/src/window/session_start.rs:1286
+#: rustconn/src/window/session_start.rs:1293
 msgid "Routing changed for “{}”"
 msgstr "“{}”的路由已更改"
 
-#: rustconn/src/window/session_start.rs:1350
+#: rustconn/src/window/session_start.rs:1357
 msgid "Jump Host Unavailable for “{}”"
 msgstr "“{}”的跳板主机不可用"
 
-#: rustconn/src/window/session_start.rs:1355
+#: rustconn/src/window/session_start.rs:1362
 msgid "Connect Directly"
 msgstr "直接连接"
 
@@ -18547,40 +18572,40 @@ msgstr ""
 "无法为本地存储加密该密码短语，因此它只在本次会话中保留，重启后会再次询问。请"
 "改选“系统密钥环”，或检查 RustConn 是否可以写入其数据目录。"
 
-#: rustconn/src/window/settings_glue.rs:511
+#: rustconn/src/window/settings_glue.rs:513
 msgid "Settings Could Not Be Saved: Access Denied"
 msgstr "无法保存设置：访问被拒绝"
 
-#: rustconn/src/window/settings_glue.rs:513
+#: rustconn/src/window/settings_glue.rs:515
 msgid ""
 "RustConn is not allowed to write its configuration file. Check the "
 "permissions of the configuration folder, then retry."
 msgstr "RustConn 无权写入其配置文件。请检查配置文件夹的权限，然后重试。"
 
-#: rustconn/src/window/settings_glue.rs:517
+#: rustconn/src/window/settings_glue.rs:519
 msgid "Settings Could Not Be Saved: Invalid Data"
 msgstr "无法保存设置：数据无效"
 
-#: rustconn/src/window/settings_glue.rs:519
+#: rustconn/src/window/settings_glue.rs:521
 msgid ""
 "The settings could not be converted to the configuration format. Copy the "
 "details and report the problem."
 msgstr "无法将设置转换为配置格式。请复制详情并报告问题。"
 
-#: rustconn/src/window/settings_glue.rs:523
+#: rustconn/src/window/settings_glue.rs:525
 msgid "Settings Could Not Be Saved: Invalid Value"
 msgstr "无法保存设置：值无效"
 
-#: rustconn/src/window/settings_glue.rs:524
+#: rustconn/src/window/settings_glue.rs:526
 msgid ""
 "A setting has a value that is not allowed. Reopen Settings and correct it."
 msgstr "某项设置的值不被允许。请重新打开设置并更正。"
 
-#: rustconn/src/window/settings_glue.rs:527
+#: rustconn/src/window/settings_glue.rs:529
 msgid "Settings Could Not Be Saved: Write Error"
 msgstr "无法保存设置：写入错误"
 
-#: rustconn/src/window/settings_glue.rs:529
+#: rustconn/src/window/settings_glue.rs:531
 msgid ""
 "The configuration file could not be written. Check that the disk is not full "
 "and that no other process locks the folder, then retry."
@@ -18588,15 +18613,15 @@ msgstr ""
 "无法写入配置文件。请检查磁盘是否已满，以及是否有其他进程锁定了该文件夹，然后"
 "重试。"
 
-#: rustconn/src/window/settings_glue.rs:533
+#: rustconn/src/window/settings_glue.rs:535
 msgid "Settings Could Not Be Saved"
 msgstr "无法保存设置"
 
-#: rustconn/src/window/settings_glue.rs:534
+#: rustconn/src/window/settings_glue.rs:536
 msgid "If you just restored a backup, restart RustConn and try again."
 msgstr "如果您刚刚恢复了备份，请重启 RustConn 后重试。"
 
-#: rustconn/src/window/settings_glue.rs:569
+#: rustconn/src/window/settings_glue.rs:571
 msgid "Copy Details"
 msgstr "复制详情"
 
@@ -18887,10 +18912,6 @@ msgstr "导出连接…"
 msgid "Compact Interface"
 msgstr "紧凑界面"
 
-#: rustconn/src/window/ui.rs:421
-msgid "Keyboard Passthrough"
-msgstr "键盘穿透"
-
 #: rustconn/src/window/wizard.rs:75 rustconn/src/window/wizard.rs:311
 msgid "Connection “{}” created"
 msgstr "连接“{}”已创建"
@@ -18926,6 +18947,20 @@ msgstr "连接管理器"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Hide Window"
+#~ msgstr "隐藏窗口"
+
+#~ msgid "{} Active Session(s)"
+#~ msgstr "{} 个活动会话"
+
+#~ msgid ""
+#~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
+#~ "the session"
+#~ msgstr "否则键盘直通会把除自身开关以外的所有快捷键发送到会话"
+
+#~ msgid "Ctrl+Q and F11 now go to the session"
+#~ msgstr "Ctrl+Q 和 F11 现在会发送到会话"
 
 #~ msgid "On: RustConn asks for the password when it starts"
 #~ msgstr "已开启：RustConn 启动时要求输入密码"

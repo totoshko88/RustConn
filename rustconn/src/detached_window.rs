@@ -174,18 +174,11 @@ impl DetachedSessionWindow {
         disconnect_banner.set_revealed(false);
 
         // Fullscreen hides the header bar as in the main window: a top-edge hover
-        // or F10 brings it back over the session. The banner below it stays, so
+        // or F10 brings it back over the session. The banner stays, so
         // a dropped connection is never missed (issue #236).
         let toolbar_view = adw::ToolbarView::new();
         let chrome = fullscreen_header::Chrome::new(&header, &window);
-        toolbar_view.add_top_bar(chrome.widget());
-        // At the head of the content, not a top bar: in fullscreen the content
-        // extends under the top bars, and the banner would cover its first lines.
-        let body = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
-        body.append(&disconnect_banner);
-        content.set_vexpand(true);
-        body.append(content);
-        toolbar_view.set_content(Some(&body));
+        fullscreen_header::fill_panel(&toolbar_view, &chrome, &[&disconnect_banner], content);
         fullscreen_header::install_detached(&window, &toolbar_view, chrome, &menu_button);
 
         let toast_overlay = adw::ToastOverlay::new();
@@ -194,16 +187,16 @@ impl DetachedSessionWindow {
 
         // The header is hidden in fullscreen, so say how to get out. A toast, not
         // a banner: it is a hint, not a state.
-        // ponytail: names F11 as shipped; a rebinding is not followed.
         {
             let toast_overlay = toast_overlay.downgrade();
             window.connect_fullscreened_notify(move |win| {
                 if win.is_fullscreen()
                     && let Some(overlay) = toast_overlay.upgrade()
                 {
-                    overlay.add_toast(crate::toast::plain_toast(&i18n(
-                        "Press F11 to leave fullscreen",
-                    )));
+                    let hint = fullscreen_header::pointer_hint(win)
+                        // ponytail: names F11 as shipped; a rebinding is not followed.
+                        .unwrap_or_else(|| i18n("Press F11 to leave fullscreen"));
+                    overlay.add_toast(crate::toast::plain_toast(&hint));
                 }
             });
         }

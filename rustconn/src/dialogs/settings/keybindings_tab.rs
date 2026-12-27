@@ -29,10 +29,11 @@ pub type AccelLabels = Rc<RefCell<HashMap<String, Label>>>;
 
 /// Creates the keybindings preferences page.
 ///
-/// Returns `(page, overrides_cell, accel_labels)` where `overrides_cell` holds
-/// the current user overrides (updated live as the user records new shortcuts)
-/// and `accel_labels` maps each action name to its accelerator `Label` for
-/// reparent-safe updates.
+/// Returns `(page, overrides_cell, accel_labels, keep_row)` where `overrides_cell`
+/// holds the current user overrides (updated live as the user records new
+/// shortcuts), `accel_labels` maps each action name to its accelerator `Label` for
+/// reparent-safe updates, and `keep_row` is the switch that keeps Quit and
+/// Fullscreen in passthrough.
 ///
 /// Each category is rendered as a collapsible `ExpanderRow` inside a single
 /// `PreferencesGroup`, keeping the Interface page compact.
@@ -40,6 +41,7 @@ pub fn create_keybindings_page() -> (
     adw::PreferencesPage,
     Rc<RefCell<KeybindingSettings>>,
     AccelLabels,
+    adw::SwitchRow,
 ) {
     let page = adw::PreferencesPage::builder()
         .title(i18n("Keybindings"))
@@ -151,7 +153,25 @@ pub fn create_keybindings_page() -> (
         group.add(&expander);
     }
 
+    let passthrough_group = adw::PreferencesGroup::builder()
+        .title(i18n("Keyboard Passthrough"))
+        .build();
+    let keep_row = adw::SwitchRow::builder()
+        .title(i18n("Keep Quit and Fullscreen shortcuts in passthrough"))
+        .subtitle(i18n(
+            "When off, the Quit and Fullscreen shortcuts go to the session like every other shortcut",
+        ))
+        .build();
+    let overrides_clone = overrides_cell.clone();
+    keep_row.connect_active_notify(move |row| {
+        overrides_clone
+            .borrow_mut()
+            .set_keeps_quit_and_fullscreen(row.is_active());
+    });
+    passthrough_group.add(&keep_row);
+
     page.add(&group);
+    page.add(&passthrough_group);
 
     // Reset All button at the bottom
     let reset_all_group = adw::PreferencesGroup::new();
@@ -163,6 +183,7 @@ pub fn create_keybindings_page() -> (
 
     let overrides_clone = overrides_cell.clone();
     let accel_labels_clone = accel_labels.clone();
+    let keep_row_clone = keep_row.clone();
     reset_all_btn.connect_clicked(move |btn| {
         // Mass reset wipes every customized shortcut at once — confirm first
         // (GNOME HIG: destructive actions need an explicit decision).
@@ -180,9 +201,11 @@ pub fn create_keybindings_page() -> (
 
         let overrides_for_reset = overrides_clone.clone();
         let labels_for_reset = accel_labels_clone.clone();
+        let keep_row_for_reset = keep_row_clone.clone();
         confirm.connect_response(Some("reset"), move |_, _| {
             overrides_for_reset.borrow_mut().reset_all();
             refresh_accel_labels(&labels_for_reset);
+            keep_row_for_reset.set_active(false);
         });
         confirm.present(Some(btn));
     });
@@ -190,7 +213,7 @@ pub fn create_keybindings_page() -> (
     reset_all_group.add(&reset_all_btn);
     page.add(&reset_all_group);
 
-    (page, overrides_cell, accel_labels)
+    (page, overrides_cell, accel_labels, keep_row)
 }
 
 /// Opens a modal dialog that captures a single key combination.
@@ -347,9 +370,11 @@ fn show_shortcut_recorder(
 pub fn load_keybinding_settings(
     accel_labels: &AccelLabels,
     overrides_cell: &Rc<RefCell<KeybindingSettings>>,
+    keep_row: &adw::SwitchRow,
     settings: &KeybindingSettings,
 ) {
     *overrides_cell.borrow_mut() = settings.clone();
+    keep_row.set_active(settings.keeps_quit_and_fullscreen());
 
     let defaults = default_keybindings();
     let labels = accel_labels.borrow();
@@ -570,5 +595,23 @@ mod tests {
         assert!(!accels_to_register(&defs[0], &settings, true).is_empty());
         assert!(accels_to_register(&defs[1], &settings, true).is_empty());
         assert!(!accels_to_register(&defs[1], &settings, false).is_empty());
+    }
+
+    /// Closing Settings in passthrough leaves Ctrl+Q and F11 with the session, or
+    /// registers them again at once when the switch was turned on there.
+    #[test]
+    fn quit_and_fullscreen_follow_the_switch_in_passthrough() {
+        let defs = default_keybindings();
+        let mut settings = KeybindingSettings::default();
+        for keep in [false, true] {
+            settings.set_keeps_quit_and_fullscreen(keep);
+            for (action, accel) in [("app.quit", "<Control>q"), ("win.toggle-fullscreen", "F11")] {
+                let def = defs.iter().find(|d| d.action == action).unwrap();
+                let accels = accels_to_register(def, &settings, true);
+                assert_eq!(accels.contains(&accel), keep, "{action}: {accels:?}");
+                assert_eq!(accels.is_empty(), !keep);
+                assert!(accels_to_register(def, &settings, false).contains(&accel));
+            }
+        }
     }
 }

@@ -167,28 +167,24 @@ pub fn show_context_menu_for_connection_item(
     // the sidebar already uses this to draw the split-membership marker
     // (issue #374).
     let in_split = item.split_color() >= 0;
-    let is_recording = if is_connected && !conn_id.is_empty() {
-        recording_checker
+    let is_recording = is_connected
+        && !conn_id.is_empty()
+        && recording_checker
             .borrow()
             .as_ref()
-            .is_some_and(|checker| checker(&conn_id))
-    } else {
-        false
-    };
+            .is_some_and(|checker| checker(&conn_id));
     // Whether this connection has MORE THAN ONE live session (issue #374).
     // With several sessions open for one connection (common when "open a new
     // session on every double-click" is on), the per-session sidebar controls
     // (Disconnect / Move to Own Tab / Move to New Window) are ambiguous — they
     // would act on an arbitrary one of the sessions — so they are hidden here
     // and remain available per-session in the tabs.
-    let has_multi_session = if is_connected && !conn_id.is_empty() {
-        multi_session_checker
+    let has_multi_session = is_connected
+        && !conn_id.is_empty()
+        && multi_session_checker
             .borrow()
             .as_ref()
-            .is_some_and(|checker| checker(&conn_id))
-    } else {
-        false
-    };
+            .is_some_and(|checker| checker(&conn_id));
     // Whether this connection has an active external-viewer session (issue
     // #209): gates the Disconnect / Stop tracking items (R5.1).
     let has_external_session = item.external_session();

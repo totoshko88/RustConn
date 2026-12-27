@@ -37,7 +37,7 @@ env:
   # Why this is duplicated here at all: rust-toolchain.toml is honoured by cargo
   # (a rustup proxy) but the install action cannot read it, so if this said
   # `stable` every job would install stable AND then have the toolchain file pull
-  # 1.99.0 on the first cargo call — two toolchains downloaded per job.
+  # 1.101.0 on the first cargo call — two toolchains downloaded per job.
   #
   # The `msrv` job deliberately does NOT use this; it pins 1.95.0 and overrides
   # the toolchain file with RUSTUP_TOOLCHAIN.
@@ -47,7 +47,7 @@ env:
   # drift gate would NOT catch that: it reads this line as raw text with sed and
   # would see "1.100" matching the toml. The quoting is the only thing standing
   # between that typo and a silently wrong toolchain.
-  RUST_TOOLCHAIN: '1.99.0'
+  RUST_TOOLCHAIN: '1.101.0'
 
 jobs:
   check:
@@ -174,7 +174,7 @@ jobs:
       # SHA — this action downloads and executes a binary, which is the last
       # place to accept a moving tag.
       - name: Install cargo-machete
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           # The tool is version-pinned too, not just the action. An unpinned
           # `cargo-machete` would let a new upstream release turn CI red with no
@@ -450,7 +450,7 @@ jobs:
           prefix-key: ${{ runner.os }}-cargo-test
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           # Version-pinned like the other tools in this file.
           tool: cargo-nextest@0.9.154
@@ -488,7 +488,7 @@ jobs:
           prefix-key: ${{ runner.os }}-cargo-core
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-nextest@0.9.154
 
@@ -523,7 +523,7 @@ jobs:
           prefix-key: ${{ runner.os }}-cargo-proptest
 
       - name: Install cargo-nextest
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-nextest@0.9.154
 
@@ -614,10 +614,10 @@ jobs:
   msrv:
     name: MSRV (1.95)
     runs-on: ubuntu-26.04
-    # RUSTUP_TOOLCHAIN overrides rust-toolchain.toml, which pins 1.99.0 for
+    # RUSTUP_TOOLCHAIN overrides rust-toolchain.toml, which pins 1.101.0 for
     # development. Without this the toolchain file would win over the
     # `rustup default 1.95.0` that the install action performs, and this job
-    # would silently re-test 1.99.0 while still calling itself MSRV.
+    # would silently re-test 1.101.0 while still calling itself MSRV.
     env:
       RUSTUP_TOOLCHAIN: 1.95.0
     steps:
@@ -931,7 +931,7 @@ jobs:
         # cargo-binstall with an "is not supported" warning (v2.87.20 did that for
         # semver-checks 0.51.0). Bump the action with the tool: v2.91.2 was the
         # first release whose manifest lists cargo-nextest 0.9.154.
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           tool: cargo-semver-checks@0.52.0
 
@@ -1008,7 +1008,7 @@ jobs:
           prefix-key: ${{ runner.os }}-cargo-powerset
 
       - name: Install cargo-hack
-        uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c # v2.91.3
+        uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
         with:
           # Version-pinned like the other tools in this file — a moving upstream
           # must not change what CI checks without a commit here.

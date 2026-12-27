@@ -16,7 +16,7 @@
 #     - GitHub Actions CI            -> all jobs except `msrv`, which sets
 #                                       RUSTUP_TOOLCHAIN=1.95.0 to override it
 #                                       (env beats the file; without that the
-#                                       MSRV gate would silently test 1.99.0)
+#                                       MSRV gate would silently test 1.101.0)
 #     - release.yml `build-rpm`      -> installs rustup with
 #                                       --default-toolchain 1.95.0 to ship an
 #                                       MSRV-built RPM, so it sets
@@ -56,6 +56,6 @@
 # to be added to its PR by hand.
 
 [toolchain]
-channel = "1.99.0"
+channel = "1.101.0"
 components = ["rustfmt", "clippy"]
 profile = "minimal"

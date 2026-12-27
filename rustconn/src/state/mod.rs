@@ -405,10 +405,14 @@ impl AppState {
     ///
     /// Returns an error if initialization fails.
     pub fn new() -> Result<Self, String> {
-        // Initialize config manager
         let config_manager = ConfigManager::new()
             .map_err(|e| format!("Failed to initialize config manager: {e}"))?;
+        Self::with_config_manager(config_manager)
+    }
 
+    /// [`Self::new`] on the configuration directory of `config_manager`, which a
+    /// test points at a temporary one.
+    fn with_config_manager(config_manager: ConfigManager) -> Result<Self, String> {
         // Files that do not parse are copied aside before the fallbacks below
         // let a routine save replace them; the window reports the first one.
         let (mut settings, mut kept_unreadable) = config_manager.load_startup_settings();

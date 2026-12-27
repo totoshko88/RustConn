@@ -112,6 +112,17 @@ impl SnippetManager {
     /// Returns an error if the snippet doesn't exist, validation fails,
     /// or persistence fails.
     pub fn update_snippet(&mut self, id: Uuid, mut updated: Snippet) -> ConfigResult<()> {
+        updated.updated_at = chrono::Utc::now();
+        self.update_snippet_from_sync(id, updated)
+    }
+
+    /// [`Self::update_snippet`] for a version that Simple Sync brought: it keeps
+    /// the `updated_at` of the device that made the change.
+    ///
+    /// # Errors
+    ///
+    /// Same as [`Self::update_snippet`].
+    pub fn update_snippet_from_sync(&mut self, id: Uuid, mut updated: Snippet) -> ConfigResult<()> {
         if !self.snippets.contains_key(&id) {
             return Err(ConfigError::Validation {
                 field: "id".to_string(),
@@ -122,11 +133,10 @@ impl SnippetManager {
         // Preserve original ID
         updated.id = id;
 
-        // Preserve original creation timestamp and update modification time
+        // Preserve original creation timestamp
         if let Some(existing) = self.snippets.get(&id) {
             updated.created_at = existing.created_at;
         }
-        updated.updated_at = chrono::Utc::now();
 
         ConfigManager::validate_snippet(&updated)?;
 
@@ -569,6 +579,29 @@ mod tests {
         let snippet = manager.get_snippet(id).unwrap();
         assert_eq!(snippet.name, "List all files");
         assert_eq!(snippet.command, "ls -la --color");
+    }
+
+    #[test]
+    fn a_synced_snippet_keeps_the_time_of_the_device_that_changed_it() {
+        let (mut manager, _temp) = create_test_manager();
+        let id = manager
+            .create_snippet("List files".to_string(), "ls -la".to_string())
+            .unwrap();
+        let remote_time = chrono::Utc::now() - chrono::Duration::days(3);
+
+        let mut synced = manager.get_snippet(id).unwrap().clone();
+        synced.name = "From the other device".to_string();
+        synced.updated_at = remote_time;
+        manager.update_snippet_from_sync(id, synced).unwrap();
+        let kept = manager.get_snippet(id).unwrap();
+        assert_eq!(kept.name, "From the other device");
+        assert_eq!(kept.updated_at, remote_time);
+
+        // A local edit still stamps the current time.
+        let mut local = kept.clone();
+        local.updated_at = remote_time;
+        manager.update_snippet(id, local).unwrap();
+        assert!(manager.get_snippet(id).unwrap().updated_at > remote_time);
     }
 
     #[test]

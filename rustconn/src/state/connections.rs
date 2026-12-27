@@ -75,12 +75,16 @@ impl AppState {
     /// any additional work. Credentials are only cleaned up during permanent
     /// deletion via [`empty_trash`](Self::empty_trash).
     pub fn restore_connection(&mut self, id: Uuid) -> ConfigResult<()> {
-        self.connection_manager.restore_connection(id)
+        self.connection_manager.restore_connection(id)?;
+        self.mark_simple_sync_dirty();
+        Ok(())
     }
 
     /// Restores a deleted group
     pub fn restore_group(&mut self, id: Uuid) -> ConfigResult<()> {
-        self.connection_manager.restore_group(id)
+        self.connection_manager.restore_group(id)?;
+        self.mark_simple_sync_dirty();
+        Ok(())
     }
 
     /// Deletes vault credentials for trashed items on a background thread.

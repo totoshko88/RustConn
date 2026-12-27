@@ -83,7 +83,7 @@ impl TerminalNotebook {
     /// controller it switched tabs instead of forwarding the chord (issue #356).
     ///
     /// Also hands the desktop's own shortcuts (Alt+Tab, Super, Super+number)
-    /// to an embedded RDP or VNC viewer while one has focus; see
+    /// to the session while one has focus; see
     /// [`Self::attach_shortcut_inhibit`].
     pub fn set_keyboard_passthrough(&self, enabled: bool) {
         let focused = self
@@ -138,8 +138,8 @@ impl TerminalNotebook {
         self.auto_capture_shortcuts.get()
     }
 
-    /// Asks the compositor for the desktop shortcuts while `widget` (an
-    /// embedded RDP or VNC viewer) has focus and passthrough or auto-capture
+    /// Asks the compositor for the desktop shortcuts while `widget` (a session's
+    /// terminal or embedded viewer) has focus and passthrough or auto-capture
     /// is on, and gives them back when focus leaves (issue #356).
     ///
     /// `hook` is an RDP connection's own choice of where Windows key
@@ -150,8 +150,7 @@ impl TerminalNotebook {
     ///
     /// This is the Wayland keyboard-shortcuts-inhibit request that an external
     /// FreeRDP window already makes. GNOME asks the user once whether to allow
-    /// it, and Super+Esc always gives the shortcuts back. Terminals are left
-    /// out on purpose: in an SSH tab Alt+Tab is expected to switch windows.
+    /// it, and Super+Esc always gives the shortcuts back.
     pub(super) fn attach_shortcut_inhibit<W: IsA<gtk4::Widget>>(
         &self,
         widget: &W,
@@ -227,6 +226,14 @@ impl TerminalNotebook {
             }
         });
         widget.add_controller(focus_ctrl);
+    }
+
+    /// [`Self::attach_shortcut_inhibit`] for a terminal or web page, where only
+    /// passthrough takes the desktop shortcuts: otherwise Alt+Tab is expected to
+    /// switch windows there, whatever the auto-capture setting says.
+    pub(super) fn attach_passthrough_inhibit<W: IsA<gtk4::Widget>>(&self, widget: &W) {
+        let hook = std::cell::Cell::new(Some(RdpKeyboardHook::Local));
+        self.attach_shortcut_inhibit(widget, Some(Rc::new(hook)));
     }
 
     /// Attaches a focus controller that drives the `on_terminal_focus` callback

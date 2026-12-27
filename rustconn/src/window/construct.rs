@@ -814,15 +814,13 @@ impl MainWindow {
         // Create toast overlay — wraps the whole split view (set below).
         let toast_overlay = Rc::new(ToastOverlay::new());
 
-        // Content-panel layout: adw::ToolbarView carrying the header + banners
-        // above the terminal container. This is the content side of the split
+        // Content-panel layout: adw::ToolbarView carrying the header above the
+        // banners and the terminal container. This is the content side of the split
         // (NOT a window-level full-width bar).
         let toolbar_view = adw::ToolbarView::new();
         // The header goes in through the fullscreen chrome, which hides it — and
-        // the tab bar it adopts in fullscreen — as one block (issue #354). It
-        // must stay the first top bar, above the banners.
+        // the tab bar it adopts in fullscreen — as one block (issue #354).
         let fullscreen_chrome = fullscreen_header::Chrome::new(&header_bar, &window);
-        toolbar_view.add_top_bar(fullscreen_chrome.widget());
 
         // Persistent banner for config files startup could not read, or found
         // written by a newer RustConn (GNOME HIG: a state that needs attention
@@ -834,7 +832,6 @@ impl MainWindow {
         config_banner.connect_button_clicked(|banner| {
             banner.set_revealed(false);
         });
-        toolbar_view.add_top_bar(&config_banner);
 
         // Persistent banner for cloud sync failures (GNOME HIG: a state
         // that needs attention belongs in a banner, not a transient toast).
@@ -845,7 +842,6 @@ impl MainWindow {
         sync_banner.connect_button_clicked(|banner| {
             banner.set_revealed(false);
         });
-        toolbar_view.add_top_bar(&sync_banner);
 
         // Persistent banner warning that the preferred secret backend cannot
         // store passwords (GNOME HIG: keyring-unavailable is a state that
@@ -866,7 +862,6 @@ impl MainWindow {
                 banner.set_revealed(false);
             }
         });
-        toolbar_view.add_top_bar(&secret_banner);
 
         // Persistent banner shown at startup when the previous run left a Rust
         // panic crash log (W5). GNOME HIG: a past failure the user should know
@@ -926,7 +921,6 @@ impl MainWindow {
         } else {
             crash_banner.set_revealed(false);
         }
-        toolbar_view.add_top_bar(&crash_banner);
 
         // Persistent banner shown while a `keepassxc-cli` run blocks on a
         // hardware-key touch (issue #350). GTK widgets are !Send, so the
@@ -937,7 +931,6 @@ impl MainWindow {
         let touch_banner = crate::toast::plain_banner(&crate::i18n::i18n(
             "Touch your hardware key to unlock the password database",
         ));
-        toolbar_view.add_top_bar(&touch_banner);
         {
             // true = a touch-waiting run started, false = it ended. One run can
             // be challenged twice (open + save), and several may overlap, so we
@@ -979,11 +972,21 @@ impl MainWindow {
                 gio::prelude::ActionGroupExt::activate_action(&win, "toggle-group-broadcast", None);
             }
         });
-        toolbar_view.add_top_bar(&group_broadcast_banner);
 
-        // The content panel's body is the terminal container (header + banners
-        // sit above it in this same toolbar view).
-        toolbar_view.set_content(Some(&terminal_container));
+        // The banners from top to bottom, then the terminal container.
+        fullscreen_header::fill_panel(
+            &toolbar_view,
+            &fullscreen_chrome,
+            &[
+                &config_banner,
+                &sync_banner,
+                &secret_banner,
+                &crash_banner,
+                &touch_banner,
+                &group_broadcast_banner,
+            ],
+            &terminal_container,
+        );
 
         // The content toolbar view IS the split's content side; the sidebar
         // side carries its own headerbar. The split then wraps in the toast
@@ -1003,9 +1006,6 @@ impl MainWindow {
 
         window.set_content(Some(tab_overview));
 
-        // Fullscreen hides the header bar, the tab bar and the sidebar — the
-        // banners stay — and brings the bars back on a top-edge hover, F10 or a tab
-        // switch (issue #354).
         // Placed before the fullscreen chrome takes `fullscreen_chrome`: the
         // dock needs its rows (issue #606).
         if let Some(dock) = tab_dock::TabDock::new(
@@ -1020,14 +1020,6 @@ impl MainWindow {
         } else {
             tracing::warn!("Header bar has no button boxes; tabs stay in their own row");
         }
-        fullscreen_header::install(
-            &window,
-            &toolbar_view,
-            &overlay_split_view,
-            fullscreen_chrome,
-            &menu_button,
-            &terminal_notebook,
-        );
 
         // Adaptive layout breakpoints (#204).
         //
@@ -1061,54 +1053,37 @@ impl MainWindow {
         // The sidebar is hidden (show-sidebar = false), not shown as an overlay,
         // when collapsed; F9 / the edge gesture still reveals it as an overlay.
         // Growing the window past a threshold restores the hidden setters.
-        let collapsed_val = true.to_value();
         let hide_flag = false.to_value();
         // The centre title ("RustConn") is hidden in both tiers so the freed
         // space guarantees room for the window controls at the minimum width.
         let title_widget = header_bar.title_widget();
 
-        let bp_medium = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
-            adw::BreakpointConditionLengthType::MaxWidth,
-            820.0,
-            adw::LengthUnit::Sp,
-        ));
-        bp_medium.add_setter(&overlay_split_view, "collapsed", Some(&collapsed_val));
-        bp_medium.add_setter(&overlay_split_view, "pin-sidebar", Some(&hide_flag));
-        bp_medium.add_setter(&overlay_split_view, "show-sidebar", Some(&hide_flag));
-        if let Some(title) = title_widget.as_ref() {
-            bp_medium.add_setter(title, "visible", Some(&hide_flag));
-        }
-        window.add_breakpoint(bp_medium);
-
-        let bp_narrow = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
-            adw::BreakpointConditionLengthType::MaxWidth,
-            600.0,
-            adw::LengthUnit::Sp,
-        ));
-        bp_narrow.add_setter(&overlay_split_view, "collapsed", Some(&collapsed_val));
-        bp_narrow.add_setter(&overlay_split_view, "pin-sidebar", Some(&hide_flag));
-        bp_narrow.add_setter(&overlay_split_view, "show-sidebar", Some(&hide_flag));
-        if let Some(title) = title_widget.as_ref() {
-            bp_narrow.add_setter(title, "visible", Some(&hide_flag));
-        }
-        window.add_breakpoint(bp_narrow.clone());
-        let bp_phone = adw::Breakpoint::new(adw::BreakpointCondition::new_length(
-            adw::BreakpointConditionLengthType::MaxWidth,
-            480.0,
-            adw::LengthUnit::Sp,
-        ));
-        bp_phone.add_setter(&overlay_split_view, "collapsed", Some(&collapsed_val));
-        bp_phone.add_setter(&overlay_split_view, "pin-sidebar", Some(&hide_flag));
-        bp_phone.add_setter(&overlay_split_view, "show-sidebar", Some(&hide_flag));
-        if let Some(title) = title_widget.as_ref() {
-            bp_phone.add_setter(title, "visible", Some(&hide_flag));
-        }
+        let tiers = fullscreen_header::add_collapsing_tiers(
+            &window,
+            &overlay_split_view,
+            title_widget.as_ref(),
+        );
+        let [_, bp_narrow, bp_phone] = tiers.clone();
         for action in PHONE_HIDDEN {
             if let Some(btn) = Self::header_button(&header_bar, action) {
                 bp_phone.add_setter(&btn, "visible", Some(&hide_flag));
             }
         }
-        window.add_breakpoint(bp_phone.clone());
+
+        // Fullscreen hides the header bar, the tab bar and the sidebar — the
+        // banners stay — and brings the bars back on a top-edge hover, F10 or a tab
+        // switch (issue #354). The sidebar then opens over the session, which the
+        // tiers above do too, so the chrome has to know them.
+        fullscreen_header::install(
+            &window,
+            &toolbar_view,
+            &overlay_split_view,
+            tiers,
+            fullscreen_chrome,
+            &menu_button,
+            &terminal_notebook,
+        );
+
         // `.narrow` marks both of the two narrowest tiers. Set from the current
         // breakpoint rather than from each tier's apply/unapply: moving from
         // one tier to the other would otherwise drop the class for a moment,

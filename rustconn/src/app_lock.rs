@@ -61,9 +61,8 @@ thread_local! {
     static WATCHING_INPUT: Cell<bool> = const { Cell::new(false) };
     /// Wrong passwords typed since the lock window came up.
     static FAILURES: Cell<u32> = const { Cell::new(0) };
-    /// Told when the windows were hidden or brought back.
+    /// Told when a lock engages.
     static ON_LOCK: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
-    static ON_CHANGE: RefCell<Option<Rc<dyn Fn()>>> = const { RefCell::new(None) };
 }
 
 /// Whether a lock on screen lock and suspend is wanted. Read off the GTK thread.
@@ -122,23 +121,10 @@ impl Needs {
     }
 }
 
-/// Registers what runs after a lock or an unlock has hidden or restored the
-/// windows, for the tray menu, which would otherwise offer "Hide window" for a
-/// hidden one until its next sync.
-pub fn on_change(callback: impl Fn() + 'static) {
-    ON_CHANGE.set(Some(Rc::new(callback)));
-}
-
 /// Registers what runs when a lock engages, to drop the credentials the
 /// application state caches. This module cannot reach that state itself.
 pub fn on_lock(callback: impl Fn() + 'static) {
     ON_LOCK.set(Some(Rc::new(callback)));
-}
-
-fn notify_change() {
-    if let Some(callback) = ON_CHANGE.with_borrow(Clone::clone) {
-        callback();
-    }
 }
 
 /// Whether the application is locked right now.
@@ -259,7 +245,6 @@ pub fn lock() {
     for window in visible {
         hide(&window);
     }
-    notify_change();
 }
 
 /// Does for every lock what a screen lock or a suspend already does: takes the SSH
@@ -608,7 +593,6 @@ fn finish_unlock() {
                 None => crate::app::present_main_window(),
             }
             crate::app::open_pending_launches();
-            notify_change();
             // The lock window goes last, so the compositor always has a window
             // to hand the focus to, and the hold on the application stays until
             // then.

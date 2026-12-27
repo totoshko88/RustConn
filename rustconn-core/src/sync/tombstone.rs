@@ -87,6 +87,31 @@ pub fn cleanup_tombstones(tombstones: &[Tombstone], retention_days: u32) -> Vec<
         .collect()
 }
 
+/// Adopts `remote` tombstones into `local` (latest `deleted_at` wins), prunes
+/// by the local `retention_days`, and returns whether the set really changed.
+///
+/// A remote tombstone this device's shorter retention prunes at once leaves the
+/// set as it was, so it is not a change and must not trigger a re-export.
+pub fn adopt_remote_tombstones(
+    local: &mut Vec<Tombstone>,
+    remote: &[Tombstone],
+    retention_days: u32,
+) -> bool {
+    let key = |t: &Tombstone| (t.entity_type, t.id, t.deleted_at);
+    let before: std::collections::HashSet<_> = local.iter().map(key).collect();
+    for rt in remote {
+        match local
+            .iter_mut()
+            .find(|t| t.entity_type == rt.entity_type && t.id == rt.id)
+        {
+            Some(existing) => existing.deleted_at = existing.deleted_at.max(rt.deleted_at),
+            None => local.push(rt.clone()),
+        }
+    }
+    *local = cleanup_tombstones(local, retention_days);
+    before != local.iter().map(key).collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
