@@ -237,6 +237,39 @@ impl CairoBackedBuffer {
         self.ensure_surface();
     }
 
+    /// [`Self::resize`] for a remote desktop that changed size: the new surface
+    /// starts as the old frame, scaled to fit and centred on the letterbox colour
+    /// the viewers draw around a frame.
+    ///
+    /// The server then repaints the new desktop over it. Until it has, the viewer
+    /// keeps showing the last picture instead of a blank one, so a resize shows one
+    /// change of picture, not a blank frame between two.
+    pub fn resize_keeping_content(&mut self, width: u32, height: u32) {
+        if self.width == width.min(MAX_DIMENSION) && self.height == height.min(MAX_DIMENSION) {
+            return;
+        }
+        let (old_width, old_height) = (self.width, self.height);
+        let had_data = self.has_data;
+        let old = if had_data { self.surface.take() } else { None };
+        self.resize(width, height);
+        let (Some(old), Some(new)) = (old, self.surface.as_ref()) else {
+            return;
+        };
+        if old_width == 0 || old_height == 0 || self.width == 0 || self.height == 0 {
+            return;
+        }
+        if let Err(e) = paint_fitted(
+            new,
+            &old,
+            (old_width, old_height),
+            (self.width, self.height),
+        ) {
+            tracing::warn!(error = %e, "Could not keep the frame across a resize");
+            return;
+        }
+        self.has_data = true;
+    }
+
     /// Clears the buffer to black (zeros) and marks the entire surface dirty.
     pub fn clear(&mut self) {
         if let Some(ref mut surface) = self.surface {
@@ -249,25 +282,109 @@ impl CairoBackedBuffer {
         }
         self.has_data = false;
     }
+}
 
-    /// Fills the buffer with a solid colour (used for resize placeholder).
-    ///
-    /// Each pixel is written as `[b, g, r, a]` in BGRA order.
-    pub fn fill_solid(&mut self, b: u8, g: u8, r: u8, a: u8) {
-        if let Some(ref mut surface) = self.surface {
-            {
-                if let Ok(mut data) = surface.data() {
-                    for chunk in data.as_chunks_mut::<4>().0 {
-                        chunk[0] = b;
-                        chunk[1] = g;
-                        chunk[2] = r;
-                        chunk[3] = a;
-                    }
-                }
-            }
-            surface.mark_dirty();
-        }
-        self.has_data = true;
+/// The letterbox colour the RDP and VNC viewers paint around a fitted frame.
+const LETTERBOX_RGB: (f64, f64, f64) = (0.12, 0.12, 0.14);
+
+/// Paints `old` (`old_size` pixels) into `new` (`new_size` pixels), scaled to fit,
+/// centred, on the letterbox colour.
+fn paint_fitted(
+    new: &gtk4::cairo::ImageSurface,
+    old: &gtk4::cairo::ImageSurface,
+    old_size: (u32, u32),
+    new_size: (u32, u32),
+) -> Result<(), gtk4::cairo::Error> {
+    let (old_w, old_h) = (f64::from(old_size.0), f64::from(old_size.1));
+    let (new_w, new_h) = (f64::from(new_size.0), f64::from(new_size.1));
+    let factor = (new_w / old_w).min(new_h / old_h);
+    // Both surfaces carry the same device scale, so drawing happens in user units
+    // of 1/scale pixel: the factor is the same, the offsets are divided by it.
+    let scale = new.device_scale().0;
+    let cr = gtk4::cairo::Context::new(new)?;
+    cr.set_source_rgb(LETTERBOX_RGB.0, LETTERBOX_RGB.1, LETTERBOX_RGB.2);
+    cr.paint()?;
+    cr.translate(
+        old_w.mul_add(-factor, new_w) / 2.0 / scale,
+        old_h.mul_add(-factor, new_h) / 2.0 / scale,
+    );
+    cr.scale(factor, factor);
+    cr.set_source_surface(old, 0.0, 0.0)?;
+    cr.source().set_filter(gtk4::cairo::Filter::Good);
+    // Filling only the frame, with its edge pixels extended, keeps the filter
+    // from blending the border rows with the transparent outside.
+    cr.source().set_extend(gtk4::cairo::Extend::Pad);
+    cr.rectangle(0.0, 0.0, old_w / scale, old_h / scale);
+    cr.fill()?;
+    drop(cr);
+    new.flush();
+    new.mark_dirty();
+    Ok(())
+}
+
+#[cfg(test)]
+mod keep_content_tests {
+    use super::CairoBackedBuffer;
+
+    /// One BGRA pixel of the buffer.
+    fn pixel(buf: &mut CairoBackedBuffer, x: usize, y: usize) -> [u8; 4] {
+        let stride = buf.stride() as usize;
+        let surface = buf.surface.as_mut().expect("surface");
+        let data = surface.data().expect("data");
+        let at = y * stride + x * 4;
+        [data[at], data[at + 1], data[at + 2], data[at + 3]]
+    }
+
+    fn white(w: u32, h: u32) -> CairoBackedBuffer {
+        let mut buf = CairoBackedBuffer::new(w, h);
+        let data = vec![0xFF; (w * h * 4) as usize];
+        buf.update_region(0, 0, w, h, &data, w * 4);
+        buf
+    }
+
+    #[test]
+    fn a_resized_frame_keeps_the_old_picture_fitted_and_centred() {
+        // Wider than before: the old frame is scaled by the height and centred,
+        // with letterbox columns either side.
+        let mut buf = white(4, 4);
+        buf.resize_keeping_content(16, 8);
+        assert!(buf.has_data());
+        assert_eq!(
+            pixel(&mut buf, 8, 4),
+            [0xFF; 4],
+            "the middle is the old frame"
+        );
+        assert_ne!(
+            pixel(&mut buf, 0, 4),
+            [0xFF; 4],
+            "the left edge is letterbox"
+        );
+        assert_ne!(
+            pixel(&mut buf, 15, 4),
+            [0xFF; 4],
+            "the right edge is letterbox"
+        );
+        assert_eq!(
+            pixel(&mut buf, 8, 0),
+            [0xFF; 4],
+            "the frame reaches the top"
+        );
+    }
+
+    #[test]
+    fn nothing_to_keep_is_an_empty_frame() {
+        let mut buf = CairoBackedBuffer::new(4, 4);
+        buf.resize_keeping_content(16, 8);
+        assert!(!buf.has_data());
+        assert_eq!(pixel(&mut buf, 8, 4), [0; 4]);
+    }
+
+    #[test]
+    fn the_same_size_leaves_the_frame_alone() {
+        let mut buf = white(4, 4);
+        buf.resize_keeping_content(4, 4);
+        assert_eq!((buf.width(), buf.height()), (4, 4));
+        assert_eq!(pixel(&mut buf, 0, 0), [0xFF; 4]);
     }
 }
 

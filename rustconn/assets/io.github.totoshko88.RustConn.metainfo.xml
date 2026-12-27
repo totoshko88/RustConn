@@ -130,6 +130,7 @@
           <li>A remembered keyboard passthrough takes the shortcuts at start, and fullscreen no longer hides the first line of a session (contributed by roms2000).</li>
           <li>sync inventory --remove-stale keeps the connection of a skipped entry, and the search finds protocol:winrm (contributed by omarmohelal).</li>
           <li>Keyboard passthrough captures everything but its own toggle, with a switch in Settings to keep Quit and Fullscreen.</li>
+          <li>Embedded RDP and VNC sessions change the picture once, without a gray frame, when the window goes fullscreen or back.</li>
           <li>The Ukrainian translation uses one name for keyboard passthrough.</li>
           <li>Rust 1.101.0 toolchain, newer CI actions and updated dependencies.</li>
         </ul>

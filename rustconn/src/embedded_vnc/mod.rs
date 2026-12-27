@@ -64,6 +64,23 @@ fn wanted_desktop_size(
     config: &VncConfig,
     on_connect: bool,
 ) -> Option<(u16, u16)> {
+    let size = (
+        area.width().max(0).unsigned_abs(),
+        area.height().max(0).unsigned_abs(),
+    );
+    wanted_desktop_size_at(area, config, on_connect, size)
+}
+
+/// [`wanted_desktop_size`] for an area of `size` logical pixels, which the area
+/// may not have reached yet: a window leaving fullscreen passes through larger
+/// sizes on its way back.
+#[cfg(feature = "vnc-embedded")]
+fn wanted_desktop_size_at(
+    area: &DrawingArea,
+    config: &VncConfig,
+    on_connect: bool,
+    size: (u32, u32),
+) -> Option<(u16, u16)> {
     use rustconn_core::display_geometry::vnc_desktop_request;
     use rustconn_core::models::VncDesktopSize;
 
@@ -75,13 +92,13 @@ fn wanted_desktop_size(
             on_connect.then(|| vnc_desktop_request(config.width, config.height, 1.0))
         }
         VncDesktopSize::FitWindow => {
-            let (width, height) = (area.width(), area.height());
-            if width <= 0 || height <= 0 {
+            let (width, height) = size;
+            if width == 0 || height == 0 {
                 return None;
             }
             Some(vnc_desktop_request(
-                width.unsigned_abs(),
-                height.unsigned_abs(),
+                width,
+                height,
                 viewer_scale(area, config),
             ))
         }
@@ -624,7 +641,11 @@ impl EmbeddedVncWidget {
                         }
                         *vnc_width_ref.borrow_mut() = width;
                         *vnc_height_ref.borrow_mut() = height;
-                        cairo_buffer.borrow_mut().resize(width, height);
+                        // The last frame stays, scaled, until the server repaints
+                        // the new desktop over it.
+                        cairo_buffer
+                            .borrow_mut()
+                            .resize_keeping_content(width, height);
                         drawing_area.queue_draw();
                     }
                     VncClientEvent::FrameUpdate { rect, data } => {

@@ -6,6 +6,20 @@
 use gtk4::gdk;
 use gtk4::prelude::DisplayExtManual;
 
+/// Whether the window `widget` sits in is fullscreen or maximized, for the
+/// remote viewers' resize handling. A widget in no window counts as normal.
+#[must_use]
+pub fn window_mode(
+    widget: &impl gtk4::prelude::IsA<gtk4::Widget>,
+) -> rustconn_core::display_geometry::WindowMode {
+    use gtk4::prelude::*;
+    let window = widget.root().and_downcast::<gtk4::Window>();
+    rustconn_core::display_geometry::WindowMode {
+        fullscreen: window.as_ref().is_some_and(GtkWindowExt::is_fullscreen),
+        maximized: window.as_ref().is_some_and(GtkWindowExt::is_maximized),
+    }
+}
+
 /// The text a boxed list shows while it has no rows.
 ///
 /// A bare `Label` as a `ListBox` placeholder has no padding, so an empty

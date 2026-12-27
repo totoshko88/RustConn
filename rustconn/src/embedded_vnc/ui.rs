@@ -691,7 +691,7 @@ impl EmbeddedVncWidget {
     #[cfg(feature = "vnc-embedded")]
     fn setup_resize_handler(&self) {
         use rustconn_core::display_geometry::{
-            RESIZE_HYSTERESIS_CSS_PX, resize_exceeds_hysteresis,
+            RESIZE_HYSTERESIS_CSS_PX, WindowJump, resize_exceeds_hysteresis,
         };
 
         let width = self.width.clone();
@@ -705,11 +705,19 @@ impl EmbeddedVncWidget {
         let last_requested = self.last_requested_size.clone();
         let resize_timer = self.resize_timer.clone();
         let viewport = self.viewport.clone();
+        let window_jump = std::cell::RefCell::new(WindowJump::default());
 
         self.drawing_area
             .connect_resize(move |area, new_width, new_height| {
-                *width.borrow_mut() = new_width.unsigned_abs();
-                *height.borrow_mut() = new_height.unsigned_abs();
+                let area_size = (new_width.unsigned_abs(), new_height.unsigned_abs());
+                *width.borrow_mut() = area_size.0;
+                *height.borrow_mut() = area_size.1;
+                // Fullscreen or maximize, and back: one step, so the request goes
+                // out now; leaving, for the size from before (see `WindowJump`).
+                let jump = window_jump
+                    .borrow_mut()
+                    .on_resize(crate::utils::window_mode(area), area_size);
+                let target = jump.unwrap_or(area_size);
 
                 if !*is_embedded.borrow() || *state.borrow() != VncConnectionState::Connected {
                     return;
@@ -733,58 +741,63 @@ impl EmbeddedVncWidget {
                 let vnc_height = vnc_height.clone();
                 let last_requested = last_requested.clone();
                 let timer = resize_timer.clone();
-                let source_id = glib::timeout_add_local_once(
-                    std::time::Duration::from_millis(500),
-                    move || {
-                        timer.borrow_mut().take();
-                        if *state.borrow() != VncConnectionState::Connected
-                            || viewport.scaling() == FrameScaling::ActualSize
-                        {
-                            return;
-                        }
-                        let Some((scale, wanted)) = config.borrow().as_ref().and_then(|c| {
-                            super::wanted_desktop_size(&area, c, false)
-                                .map(|size| (super::viewer_scale(&area, c), size))
-                        }) else {
-                            return;
-                        };
-                        let wanted = (u32::from(wanted.0), u32::from(wanted.1));
-                        let last = last_requested.get();
-                        // The dead zone is in logical pixels; the sizes are in
-                        // desktop pixels.
-                        #[expect(
-                            clippy::cast_possible_truncation,
-                            clippy::cast_sign_loss,
-                            reason = "a small positive threshold"
-                        )]
-                        let threshold = (f64::from(RESIZE_HYSTERESIS_CSS_PX) * scale)
-                            .ceil()
-                            .max(1.0) as u32;
-                        let first = last == (0, 0);
-                        if !first && !resize_exceeds_hysteresis(last, wanted, threshold) {
-                            return;
-                        }
-                        if wanted == (*vnc_width.borrow(), *vnc_height.borrow()) {
-                            last_requested.set(wanted);
-                            return;
-                        }
+                let request = move || {
+                    timer.borrow_mut().take();
+                    if *state.borrow() != VncConnectionState::Connected
+                        || viewport.scaling() == FrameScaling::ActualSize
+                    {
+                        return;
+                    }
+                    let Some((scale, wanted)) = config.borrow().as_ref().and_then(|c| {
+                        super::wanted_desktop_size_at(&area, c, false, target)
+                            .map(|size| (super::viewer_scale(&area, c), size))
+                    }) else {
+                        return;
+                    };
+                    let wanted = (u32::from(wanted.0), u32::from(wanted.1));
+                    let last = last_requested.get();
+                    // The dead zone is in logical pixels; the sizes are in
+                    // desktop pixels.
+                    #[expect(
+                        clippy::cast_possible_truncation,
+                        clippy::cast_sign_loss,
+                        reason = "a small positive threshold"
+                    )]
+                    let threshold = (f64::from(RESIZE_HYSTERESIS_CSS_PX) * scale)
+                        .ceil()
+                        .max(1.0) as u32;
+                    let first = last == (0, 0);
+                    if !first && !resize_exceeds_hysteresis(last, wanted, threshold) {
+                        return;
+                    }
+                    if wanted == (*vnc_width.borrow(), *vnc_height.borrow()) {
                         last_requested.set(wanted);
-                        if let Some(ref sender) = *command_sender.borrow() {
-                            // Use try_send to avoid blocking GTK main thread
-                            let _ = sender.try_send(VncClientCommand::SetDesktopSize {
-                                width: crate::utils::dimension_to_u16(wanted.0),
-                                height: crate::utils::dimension_to_u16(wanted.1),
-                            });
-                            tracing::debug!(
-                                "[VNC] Requesting desktop size {}x{} (scale {:.2})",
-                                wanted.0,
-                                wanted.1,
-                                scale
-                            );
-                        }
-                    },
-                );
-                *resize_timer.borrow_mut() = Some(source_id);
+                        return;
+                    }
+                    last_requested.set(wanted);
+                    if let Some(ref sender) = *command_sender.borrow() {
+                        // Use try_send to avoid blocking GTK main thread
+                        let _ = sender.try_send(VncClientCommand::SetDesktopSize {
+                            width: crate::utils::dimension_to_u16(wanted.0),
+                            height: crate::utils::dimension_to_u16(wanted.1),
+                        });
+                        tracing::debug!(
+                            "[VNC] Requesting desktop size {}x{} (scale {:.2})",
+                            wanted.0,
+                            wanted.1,
+                            scale
+                        );
+                    }
+                };
+                if jump.is_some() {
+                    request();
+                } else {
+                    let source_id = glib::timeout_add_local_once(
+                        std::time::Duration::from_millis(500),
+                        request,
+                    );
+                    *resize_timer.borrow_mut() = Some(source_id);
+                }
             });
     }
 

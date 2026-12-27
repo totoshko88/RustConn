@@ -410,6 +410,7 @@ done
 - Fixed: a remembered keyboard passthrough takes the shortcuts at start, and fullscreen no longer hides the first line of a session (PR #628, #630, @roms2000)
 - Fixed: sync inventory --remove-stale keeps the connection of a skipped entry, and the search finds protocol:winrm (PR #642, #643, @omarmohelal)
 - Changed: keyboard passthrough captures everything but its own toggle, with a switch in Settings to keep Quit and Fullscreen (PR #628, @roms2000)
+- Fixed: embedded RDP and VNC sessions change the picture once, without a gray frame, when the window goes fullscreen or back
 - Fixed: the Ukrainian translation uses one name for keyboard passthrough
 - Changed: the toolchain is Rust 1.101.0 (MSRV 1.95), and the CI actions taiki-e/install-action 2.91.7 and softprops/action-gh-release 3.1.0
 - Dependencies: async-trait 0.1.95, curve25519-dalek 5.1.1, proc-macro2 1.0.112, zocket 0.2.2

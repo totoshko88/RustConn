@@ -18,6 +18,8 @@ rustconn (0.30.1-1) unstable; urgency=medium
     entry, and the search finds protocol:winrm (PR #642, #643, @omarmohelal)
   * Changed: keyboard passthrough captures everything but its own toggle, with
     a switch in Settings to keep Quit and Fullscreen (PR #628, @roms2000)
+  * Fixed: embedded RDP and VNC sessions change the picture once, without a
+    gray frame, when the window goes fullscreen or back
   * Fixed: the Ukrainian translation uses one name for keyboard passthrough
   * Changed: the toolchain is Rust 1.101.0 (MSRV 1.95), and the CI actions
     taiki-e/install-action 2.91.7 and softprops/action-gh-release 3.1.0
