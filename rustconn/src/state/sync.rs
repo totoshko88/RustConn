@@ -613,7 +613,56 @@ impl AppState {
             .import_simple_sync(&local_state)
             .map_err(|e| format!("Simple Sync import failed: {e}"))?;
 
-        let report = self.apply_simple_sync_result(&result, &remote);
+        let (report, publish) = self.apply_simple_sync_import(&result, &remote);
+        if publish && let Err(e) = self.simple_sync_export() {
+            tracing::warn!(error = %e, "Simple Sync re-export after import failed");
+        }
+        Ok(report)
+    }
+
+    /// Reads `full-sync.rcn` on a worker thread and, if another device wrote it,
+    /// merges and applies it on the main thread (the merge runs against the state
+    /// as it is then, so an edit made while the file was read is not overwritten).
+    /// `on_done` gets `None` when there was nothing to import.
+    pub fn start_simple_sync_import(
+        &self,
+        shared: super::SharedAppState,
+        on_done: impl FnOnce(Option<Result<SimpleSyncReport, String>>) + 'static,
+    ) {
+        let read = self.sync_manager.simple_sync_reader();
+        crate::utils::spawn_blocking_with_callback(read, move |read| {
+            let outcome = match read {
+                Ok(None) => None,
+                Ok(Some(remote)) => Some(match shared.try_borrow_mut() {
+                    Ok(mut state) => {
+                        let local_state = state.build_simple_sync_local_state();
+                        let (result, remote) = rustconn_core::sync::SyncManager::merge_simple_sync(
+                            &local_state,
+                            remote,
+                        );
+                        let (report, publish) = state.apply_simple_sync_import(&result, &remote);
+                        if publish {
+                            // The poll loop writes it off the main thread.
+                            state.mark_simple_sync_dirty();
+                        }
+                        Ok(report)
+                    }
+                    Err(_) => Err("State busy".to_string()),
+                }),
+                Err(e) => Some(Err(format!("Simple Sync import failed: {e}"))),
+            };
+            on_done(outcome);
+        });
+    }
+
+    /// Applies a merged import. The flag says the merged state should be
+    /// published back to the shared file.
+    fn apply_simple_sync_import(
+        &mut self,
+        result: &FullMergeResult,
+        remote: &FullSyncExport,
+    ) -> (SimpleSyncReport, bool) {
+        let report = self.apply_simple_sync_result(result, remote);
 
         // Adopt the remote tombstones into our own set. The Simple Sync file is
         // a single shared `full-sync.rcn` (last-writer-wins): if we re-exported
@@ -639,16 +688,12 @@ impl AppState {
         // lose it for good. The next sync retries from the unchanged file.
         let unpublished = rustconn_core::sync::has_unpublished_changes(
             &self.build_simple_sync_local_state(),
-            &remote,
+            remote,
         );
-        if (!report.is_empty() || tombstones_changed || unpublished)
-            && !report.has_failures()
-        {
-            // The poll loop writes it off the main thread, and retries on failure.
-            self.mark_simple_sync_dirty();
-        }
+        let publish =
+            (!report.is_empty() || tombstones_changed || unpublished) && !report.has_failures();
 
-        Ok(report)
+        (report, publish)
     }
 
     /// Tombstone retention window (days) from sync settings.

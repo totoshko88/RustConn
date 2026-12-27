@@ -915,52 +915,44 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
 
             // Simple Sync: import any changes another device wrote to
             // full-sync.rcn, applying creates/updates/deletes (tombstones).
+            // The file is read off the main thread (it is often on a cloud or
+            // network mount); the merge and apply run here when it arrives.
+            if let Ok(state_ref) = state_for_sync.try_borrow()
+                && state_ref.simple_sync_enabled()
             {
-                let outcome = if let Ok(mut state_mut) = state_for_sync.try_borrow_mut() {
-                    let device_id = state_mut.settings().sync.device_id;
-                    if state_mut.simple_sync_enabled()
-                        && state_mut
-                            .sync_manager()
-                            .should_import_simple_sync(device_id)
-                    {
-                        Some(state_mut.simple_sync_import_and_apply())
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                };
-                match outcome {
-                    Some(Ok(report)) if !report.is_empty() || report.has_failures() => {
-                        tracing::info!(
-                            created = report.created,
-                            updated = report.updated,
-                            deleted = report.deleted,
-                            failed = report.failed,
-                            "Simple Sync startup import applied"
-                        );
-                        if !report.is_empty() {
-                            MainWindow::reload_sidebar_preserving_state(
-                                &state_for_sync,
-                                &sidebar_for_sync,
+                let state_cb = state_for_sync.clone();
+                let sidebar_cb = sidebar_for_sync.clone();
+                let window_cb = window_for_sync.clone();
+                state_ref.start_simple_sync_import(state_for_sync.clone(), move |outcome| {
+                    match outcome {
+                        Some(Ok(report)) if !report.is_empty() || report.has_failures() => {
+                            tracing::info!(
+                                created = report.created,
+                                updated = report.updated,
+                                deleted = report.deleted,
+                                failed = report.failed,
+                                "Simple Sync startup import applied"
                             );
+                            if !report.is_empty() {
+                                MainWindow::reload_sidebar_preserving_state(&state_cb, &sidebar_cb);
+                            }
+                            if report.has_failures() {
+                                crate::toast::show_toast_on_window(
+                                    &window_cb,
+                                    &crate::i18n::ni18n_f(
+                                        "{} synced change could not be applied",
+                                        "{} synced changes could not be applied",
+                                        u32::try_from(report.failed).unwrap_or(u32::MAX),
+                                        &[&report.failed.to_string()],
+                                    ),
+                                    crate::toast::ToastType::Warning,
+                                );
+                            }
                         }
-                        if report.has_failures() {
-                            crate::toast::show_toast_on_window(
-                                &window_for_sync,
-                                &crate::i18n::ni18n_f(
-                                    "{} synced change could not be applied",
-                                    "{} synced changes could not be applied",
-                                    u32::try_from(report.failed).unwrap_or(u32::MAX),
-                                    &[&report.failed.to_string()],
-                                ),
-                                crate::toast::ToastType::Warning,
-                            );
-                        }
+                        Some(Err(e)) => tracing::warn!(%e, "Simple Sync startup import failed"),
+                        _ => {}
                     }
-                    Some(Err(e)) => tracing::warn!(%e, "Simple Sync startup import failed"),
-                    _ => {}
-                }
+                });
             }
         });
     }
