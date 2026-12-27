@@ -117,7 +117,7 @@
     <control>touch</control>
   </supports>
   <releases>
-    <release version="0.30.1" date="2026-12-26">
+    <release version="0.30.1" date="2026-12-27">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.30.1</url>
       <description>
         <p>Version 0.30.1 - Simple Sync and Cloud Sync fixes, import --update and a fullscreen sidebar:</p>

@@ -27,7 +27,7 @@ rustconn (0.30.1-1) unstable; urgency=medium
     taiki-e/install-action 2.91.7 and softprops/action-gh-release 3.1.0
   * Dependencies: async-trait 0.1.95, curve25519-dalek 5.1.1, proc-macro2
     1.0.112, zocket 0.2.2
- -- Anton Isaiev <totoshko88@gmail.com>  Sat, 26 Dec 2026 22:30:00 +0200
+ -- Anton Isaiev <totoshko88@gmail.com>  Sun, 27 Dec 2026 10:11:53 +0200
 rustconn (0.30.0-1) unstable; urgency=medium
   * Version bump to 0.30.0
   * Added: App Lock, an optional password for the RustConn windows and

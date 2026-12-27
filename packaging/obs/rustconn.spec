@@ -400,7 +400,7 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
-* Sat Dec 26 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.1-0
+* Sun Dec 27 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.1-0
 - Version bump to 0.30.1
 - Added: rustconn-cli import --update updates saved connections from an import, keeping a copy of connections.toml first (PR #625, @roms2000)
 - Added: the sidebar opens over the session in fullscreen and a cancelled credential prompt leaves it open (PR #629, @roms2000)
