@@ -297,10 +297,14 @@ pub use search::{
 #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
 pub use secret::LibSecretBackend;
 pub use secret::{
-    CACHE_TTL_SECONDS, CancellationToken, CredentialResolver, CredentialStatus,
-    CredentialVerificationManager, DialogPreFillData, GroupCreationResult, KEEPASS_ROOT_GROUP,
-    KeePassHierarchy, KeePassStatus, PassBackend, SecretBackend, SecretManager,
-    VerifiedCredentials, parse_keepassxc_version,
+    CACHE_TTL_SECONDS, CancellationToken, CredentialResolver, GroupCreationResult,
+    KEEPASS_ROOT_GROUP, KeePassHierarchy, KeePassStatus, PassBackend, SecretBackend,
+    SecretManager, parse_keepassxc_version,
+};
+// shortcut: no GUI or CLI consumer; hidden from the docs until the owner decides on removal.
+#[doc(hidden)]
+pub use secret::{
+    CredentialStatus, CredentialVerificationManager, DialogPreFillData, VerifiedCredentials,
 };
 pub use session::{LogConfig, LogContext, LogError, LogResult, SessionLogger, SessionType};
 // Session placement (tab / split / detached window) decisions

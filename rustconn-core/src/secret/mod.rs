@@ -176,6 +176,8 @@ pub use transfer_plan::{
     CredentialTransferItem, CredentialTransferPlan, import_store_key, plan_credential_transfer,
     transfer_key_for_group, transfer_keys_for_connection,
 };
+// shortcut: no GUI or CLI consumer; hidden from the docs until the owner decides on removal.
+#[doc(hidden)]
 pub use verification::{
     CredentialStatus, CredentialVerificationManager, DialogPreFillData, VerifiedCredentials,
 };
