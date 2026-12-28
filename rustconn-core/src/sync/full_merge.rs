@@ -4,7 +4,7 @@
 //! doc: entities are matched by UUID, `updated_at` determines the winner,
 //! tombstones track deletions, and expired tombstones are cleaned up.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 
 use chrono::{DateTime, Duration, Utc};
 use uuid::Uuid;
@@ -27,9 +27,10 @@ pub struct LocalState {
     pub snippets: HashMap<Uuid, DateTime<Utc>>,
     /// Local cluster IDs (use export time as proxy).
     pub clusters: HashMap<Uuid, DateTime<Utc>>,
-    /// Names of the local non-secret global variables. Secret variables are
-    /// never in the shared file, so they must not be listed here.
-    pub variables: HashSet<String>,
+    /// Names of the local non-secret global variables with their `updated_at`.
+    /// Secret variables are never in the shared file, so they must not be listed
+    /// here.
+    pub variables: HashMap<String, Option<DateTime<Utc>>>,
     /// Local tombstones.
     pub tombstones: Vec<Tombstone>,
     /// Tombstone retention in days.
@@ -230,13 +231,16 @@ impl FullMergeEngine {
     }
 }
 
-/// Names of the non-secret variables in `variables`: the ones the shared file carries.
+/// The non-secret variables in `variables`, the ones the shared file carries: their
+/// names, and when each was last edited.
 #[must_use]
-pub fn non_secret_variable_names(variables: &[crate::variables::Variable]) -> HashSet<String> {
+pub fn non_secret_variables(
+    variables: &[crate::variables::Variable],
+) -> HashMap<String, Option<DateTime<Utc>>> {
     variables
         .iter()
         .filter(|v| !v.is_secret)
-        .map(|v| v.name.clone())
+        .map(|v| (v.name.clone(), v.updated_at))
         .collect()
 }
 
@@ -256,16 +260,17 @@ pub fn has_unpublished_changes(local: &LocalState, remote: &FullSyncExport) -> b
             .iter()
             .any(|(id, at)| remote.get(id).is_none_or(|remote_at| at > remote_at))
     }
-    // Variables have no `updated_at` and no tombstones, so only a name missing
-    // from the file counts. Trade-off (#645): a variable deleted on another
-    // device is published again by this one at its next start, sooner than
-    // before. Tombstones for variables are planned for 0.31.0.
-    let remote_variables: HashSet<&str> =
-        remote.variables.iter().map(|v| v.name.as_str()).collect();
+    // A variable without a date in the file is not older than ours: RustConn 0.30
+    // drops the dates when it writes the file. Counting it, that device and this
+    // one would write the file again at every start (#645).
+    let remote_variables = non_secret_variables(&remote.variables);
     if local
         .variables
         .iter()
-        .any(|n| !remote_variables.contains(n.as_str()))
+        .any(|(name, at)| match remote_variables.get(name) {
+            None => true,
+            Some(remote_at) => at.zip(*remote_at).is_some_and(|(at, theirs)| at > theirs),
+        })
     {
         return true;
     }
@@ -328,7 +333,7 @@ mod tests {
             templates: HashMap::new(),
             snippets: HashMap::new(),
             clusters: HashMap::new(),
-            variables: HashSet::new(),
+            variables: HashMap::new(),
             tombstones: Vec::new(),
             retention_days: 30,
         }
@@ -380,13 +385,41 @@ mod tests {
         assert!(!has_unpublished_changes(&local, &remote));
 
         // A holds `shared`; B's whole-file export lacks it.
-        local.variables.insert("shared".to_owned());
+        local.variables.insert("shared".to_owned(), None);
         remote.variables.push(Variable::new("other", "1"));
         assert!(has_unpublished_changes(&local, &remote));
 
         // After A's export the file has it and nothing is left to publish.
         remote.variables.push(Variable::new("shared", "x"));
         assert!(!has_unpublished_changes(&local, &remote));
+    }
+
+    /// A later edit here counts only against a date in the file: 0.30 drops them.
+    #[test]
+    fn an_edited_variable_is_unpublished_only_if_both_copies_have_a_date() {
+        use crate::variables::Variable;
+        let now = Utc::now();
+        let earlier = Some(now - Duration::hours(1));
+        for (own, theirs, unpublished) in [
+            (Some(now), earlier, true),
+            (earlier, Some(now), false),
+            (Some(now), Some(now), false),
+            (Some(now), None, false),
+            (None, Some(now), false),
+            (None, None, false),
+        ] {
+            let mut local = empty_local();
+            local.variables.insert("v".to_owned(), own);
+            let mut remote = empty_remote(Uuid::new_v4());
+            let mut variable = Variable::new("v", "1");
+            variable.updated_at = theirs;
+            remote.variables.push(variable);
+            assert_eq!(
+                has_unpublished_changes(&local, &remote),
+                unpublished,
+                "{own:?} against {theirs:?}"
+            );
+        }
     }
 
     /// Secret variables never reach the file, so their absence is not a change.
@@ -398,8 +431,8 @@ mod tests {
             Variable::new("plain", "1"),
             Variable::new_secret("tok", "s"),
         ];
-        let names = non_secret_variable_names(&vars);
-        assert!(names.contains("plain") && !names.contains("tok"));
+        let names = non_secret_variables(&vars);
+        assert!(names.contains_key("plain") && !names.contains_key("tok"));
         let mut local = empty_local();
         local.variables = names;
         let mut remote = empty_remote(Uuid::new_v4());

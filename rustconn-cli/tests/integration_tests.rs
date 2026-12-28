@@ -4239,3 +4239,32 @@ fn import_keeps_a_snippet_renamed_since_the_export() {
     assert!(out.contains("New snippets added: 0"), "{out}");
     assert_eq!(saved(), expected);
 }
+
+/// `var set` dates what it creates or changes, for Simple Sync, and nothing else.
+#[test]
+fn var_set_dates_only_the_variable_it_changes() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let config_dir = temp_dir.path().join("config");
+    let manager = rustconn_core::config::ConfigManager::with_config_dir(config_dir.clone());
+    manager
+        .save_variables(&[rustconn_core::variables::Variable::new("old", "1")])
+        .expect("save");
+    let set = |name: &str, value: &str| {
+        let output = run_cli(&["var", "set", name, value], Some(config_dir.as_path()));
+        assert!(output.status.success(), "stderr: {}", stderr_str(&output));
+    };
+    let date = |name: &str| {
+        let variables = manager.load_variables().expect("load");
+        let variable = variables.iter().find(|v| v.name == name).expect("variable");
+        variable.updated_at
+    };
+
+    set("new", "1");
+    let created = date("new");
+    assert!(created.is_some());
+    assert_eq!(date("old"), None);
+    set("new", "1");
+    assert_eq!(date("new"), created);
+    set("new", "2");
+    assert!(date("new") > created);
+}

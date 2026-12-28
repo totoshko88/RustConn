@@ -148,6 +148,7 @@ fn cmd_var_set(
         .load_variables()
         .map_err(|e| CliError::Variable(format!("Failed to load variables: {e}")))?;
 
+    let before = variables.clone();
     let existing_idx = variables.iter().position(|v| v.name == name);
 
     let var = if secret {
@@ -169,6 +170,7 @@ fn cmd_var_set(
         variables.push(var);
         "Created"
     };
+    rustconn_core::sync::stamp_edited_variables(&before, &mut variables);
 
     config_manager
         .save_variables(&variables)

@@ -948,6 +948,20 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                                     crate::toast::ToastType::Warning,
                                 );
                             }
+                            // No list shows the variables, so say when some are gone.
+                            if report.deleted_variables > 0 {
+                                let count = report.deleted_variables;
+                                crate::toast::show_toast_on_window(
+                                    &window_cb,
+                                    &crate::i18n::ni18n_f(
+                                        "{} variable was deleted on another device",
+                                        "{} variables were deleted on another device",
+                                        u32::try_from(count).unwrap_or(u32::MAX),
+                                        &[&count.to_string()],
+                                    ),
+                                    crate::toast::ToastType::Info,
+                                );
+                            }
                         }
                         Some(Err(e)) => tracing::warn!(%e, "Simple Sync startup import failed"),
                         _ => {}
