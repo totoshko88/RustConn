@@ -260,9 +260,7 @@ impl MainWindow {
                     "desktop color scheme changed; repainting terminals"
                 );
                 notebook.reapply_colors(&theme_name, |connection_id| {
-                    state_ref
-                        .get_connection(connection_id)
-                        .and_then(|c| c.theme_override.clone())
+                    state_ref.effective_theme_override(connection_id)
                 });
             });
         }

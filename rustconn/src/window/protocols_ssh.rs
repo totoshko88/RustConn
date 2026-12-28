@@ -1327,7 +1327,7 @@ fn start_ssh_connection_internal(
         "ssh",
         Some(&resolved_automation),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        super::protocols::state_theme_override(state, connection_id).as_ref(),
         &super::protocols::automation_variables(
             state,
             connection_id,

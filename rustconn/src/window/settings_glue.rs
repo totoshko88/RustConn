@@ -71,14 +71,10 @@ impl MainWindow {
                 // by the global theme application above (fixes #99)
                 {
                     let state_ref = state.borrow();
-                    notebook.reapply_theme_overrides(
-                        &settings.terminal.color_theme,
-                        |connection_id| {
-                            state_ref
-                                .get_connection(connection_id)
-                                .and_then(|c| c.theme_override.clone())
-                        },
-                    );
+                    notebook
+                        .reapply_theme_overrides(&settings.terminal.color_theme, |connection_id| {
+                            state_ref.effective_theme_override(connection_id)
+                        });
                     // Same story for the per-connection Backspace/Delete bytes:
                     // apply_settings reinstalled the global erase bindings over
                     // them (issue #271).
