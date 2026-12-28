@@ -481,6 +481,34 @@ impl SettingsDialog {
             });
         }
 
+        // Maintenance: backup and restore. Every entry
+        // is an `AdwActionRow`, because `AdwPreferencesDialog` search matches
+        // only row titles and subtitles (not group titles or loose widgets).
+        // Placed above the Keyboard Shortcuts groups, not after ~60 rows of them.
+        let maintenance_group = adw::PreferencesGroup::builder()
+            .title(i18n("Maintenance"))
+            .build();
+        let make_maintenance_row = |title: String, subtitle: String| {
+            let row = adw::ActionRow::builder()
+                .title(title)
+                .subtitle(subtitle)
+                .activatable(true)
+                .build();
+            row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
+            row
+        };
+        let backup_row = make_maintenance_row(
+            i18n("Backup Settings…"),
+            i18n("Save all configuration files to a ZIP archive"),
+        );
+        let restore_row = make_maintenance_row(
+            i18n("Restore Settings…"),
+            i18n("Load configuration from a ZIP archive (restart required)"),
+        );
+        maintenance_group.add(&backup_row);
+        maintenance_group.add(&restore_row);
+        ui_page.add(&maintenance_group);
+
         // 2. UI page already has UI groups; add keybinding groups
         move_groups(&keybindings_page, &ui_page);
 
@@ -521,39 +549,9 @@ impl SettingsDialog {
         // Initialize SSH Agent manager from environment
         let ssh_agent_manager = Rc::new(RefCell::new(SshAgentManager::from_env()));
 
-        // === Backup / Restore group on the UI page ===
-        let backup_group = adw::PreferencesGroup::builder()
-            .title(gtk4::glib::markup_escape_text(&i18n("Backup & Restore")))
-            .description(i18n("Export or import all settings as a ZIP archive"))
-            .build();
-
-        let backup_btn = Button::builder()
-            .label(i18n("Backup Settings…"))
-            .tooltip_text(i18n("Save all configuration files to a ZIP archive"))
-            .build();
-        let restore_btn = Button::builder()
-            .label(i18n("Restore Settings…"))
-            .tooltip_text(i18n(
-                "Load configuration from a ZIP archive (restart required)",
-            ))
-            .css_classes(["destructive-action"])
-            .build();
-
-        let btn_box = GtkBox::builder()
-            .orientation(gtk4::Orientation::Horizontal)
-            .spacing(12)
-            .halign(gtk4::Align::Center)
-            .margin_top(6)
-            .margin_bottom(6)
-            .build();
-        btn_box.append(&backup_btn);
-        btn_box.append(&restore_btn);
-        backup_group.add(&btn_box);
-        ui_page.add(&backup_group);
-
         // Backup handler
         let dialog_weak = dialog.downgrade();
-        backup_btn.connect_clicked(move |_| {
+        backup_row.connect_activated(move |_| {
             let Some(dlg) = dialog_weak.upgrade() else {
                 return;
             };
@@ -618,7 +616,7 @@ impl SettingsDialog {
         let settings_for_restore = settings.clone();
         let was_restored: Rc<Cell<bool>> = Rc::new(Cell::new(false));
         let was_restored_for_restore = was_restored.clone();
-        restore_btn.connect_clicked(move |_| {
+        restore_row.connect_activated(move |_| {
             let Some(dlg) = dialog_weak.upgrade() else {
                 return;
             };
