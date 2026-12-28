@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 19:57+0200\n"
+"POT-Creation-Date: 2026-12-29 00:06+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Kazakh\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2679
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2693
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -38,7 +38,7 @@ msgstr ""
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
 #: rustconn/src/window/network_tools/tftp.rs:404
-#: rustconn/src/window/settings_glue.rs:557
+#: rustconn/src/window/settings_glue.rs:553
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr "Жабу"
@@ -88,9 +88,9 @@ msgstr "Жабу"
 #: rustconn/src/terminal/tab_menu.rs:1203
 #: rustconn/src/vault_ops/notices.rs:313 rustconn/src/window/batch_edit.rs:210
 #: rustconn/src/window/clusters.rs:379 rustconn/src/window/clusters.rs:434
-#: rustconn/src/window/edit_group.rs:2308
-#: rustconn/src/window/edit_group.rs:2357
-#: rustconn/src/window/edit_group.rs:2864
+#: rustconn/src/window/edit_group.rs:2315
+#: rustconn/src/window/edit_group.rs:2364
+#: rustconn/src/window/edit_group.rs:2871
 #: rustconn/src/window/group_broadcast.rs:325
 #: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
 #: rustconn/src/window/mod.rs:624
@@ -115,7 +115,7 @@ msgstr "Жабу"
 msgid "Cancel"
 msgstr "Болдырмау"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2874
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2889
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:306
 msgid "OK"
 msgstr "OK"
@@ -157,13 +157,19 @@ msgid_plural "{} synced changes could not be applied"
 msgstr[0] "{} синхрондалған өзгерісті қолдану мүмкін болмады"
 msgstr[1] "{} синхрондалған өзгерісті қолдану мүмкін болмады"
 
-#: rustconn/src/app.rs:1205
+#: rustconn/src/app.rs:957
+msgid "{} variable was deleted on another device"
+msgid_plural "{} variables were deleted on another device"
+msgstr[0] "{} айнымалы басқа құрылғыда жойылды"
+msgstr[1] "{} айнымалы басқа құрылғыда жойылды"
+
+#: rustconn/src/app.rs:1219
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "KeePass құпия сөзі кілттер тізбегінен жүктелмеді — оны Параметрлерде қайта "
 "енгізіңіз"
 
-#: rustconn/src/app.rs:1210 rustconn/src/detached_window.rs:570
+#: rustconn/src/app.rs:1224 rustconn/src/detached_window.rs:570
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:733
 #: rustconn/src/dialogs/settings/mod.rs:254
@@ -173,22 +179,22 @@ msgstr ""
 msgid "Settings"
 msgstr "Баптаулар"
 
-#: rustconn/src/app.rs:2135
+#: rustconn/src/app.rs:2149
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr "{} құлыптаулы. Сақталған құпия сөздерді пайдалану үшін құлпын ашыңыз."
 
-#: rustconn/src/app.rs:2138
+#: rustconn/src/app.rs:2152
 msgid "Unlock…"
 msgstr "Ашу…"
 
-#: rustconn/src/app.rs:2146 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2160 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616
 #: rustconn/src/vault_ops/notices.rs:64 rustconn/src/vault_ops/notices.rs:314
-#: rustconn/src/window/construct.rs:891
+#: rustconn/src/window/construct.rs:889
 msgid "Open Settings"
 msgstr "Параметрлерді ашу"
 
-#: rustconn/src/app.rs:2167
+#: rustconn/src/app.rs:2181
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -198,7 +204,7 @@ msgstr ""
 " connect rustconn:password-manager-service — немесе Баптаулар, содан кейін "
 "Құпиялар бөлімін ашып, басқа бэкендті таңдаңыз."
 
-#: rustconn/src/app.rs:2172
+#: rustconn/src/app.rs:2186
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -206,7 +212,7 @@ msgstr ""
 "{} таңдалды, бірақ ол әзірге құпия сөздерді сақтай алмайды: {}. "
 "Параметрлерді, содан кейін Құпияларды ашыңыз."
 
-#: rustconn/src/app.rs:2630
+#: rustconn/src/app.rs:2644
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -214,7 +220,7 @@ msgstr ""
 "Пайдаланушы нұсқаулығын ашу мүмкін болмады. Әдепкі браузерді тексеріп, "
 "қайталап көріңіз. Мәліметтер: {}"
 
-#: rustconn/src/app.rs:2655
+#: rustconn/src/app.rs:2669
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -226,16 +232,16 @@ msgstr ""
 "Құпиясөздер журналға ешқашан жазылмайды, бірақ журналда хост атаулары, "
 "пайдаланушы аттары және файл жолдары бар. Бөлісер алдында оны оқып шығыңыз."
 
-#: rustconn/src/app.rs:2657 rustconn/src/dialogs/settings/mod.rs:490
+#: rustconn/src/app.rs:2671 rustconn/src/dialogs/settings/mod.rs:490
 msgid "Debug Logging"
 msgstr "Жөндеу журналы"
 
-#: rustconn/src/app.rs:2680
+#: rustconn/src/app.rs:2694
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:245
 msgid "Copy Command"
 msgstr "Пәрменді көшіру"
 
-#: rustconn/src/app.rs:2696
+#: rustconn/src/app.rs:2710
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -245,31 +251,31 @@ msgstr ""
 " VNC, SPICE, Telnet, Serial, Kubernetes және Zero Trust қосылымдарын бір "
 "қолданбадан басқарыңыз."
 
-#: rustconn/src/app.rs:2777
+#: rustconn/src/app.rs:2792
 msgid "User Guide"
 msgstr "Пайдаланушы нұсқаулығы"
 
-#: rustconn/src/app.rs:2779
+#: rustconn/src/app.rs:2794
 msgid "Installation"
 msgstr "Орнату"
 
-#: rustconn/src/app.rs:2783
+#: rustconn/src/app.rs:2798
 msgid "Releases"
 msgstr "Шығарылымдар"
 
-#: rustconn/src/app.rs:2787
+#: rustconn/src/app.rs:2802
 msgid "Changelog"
 msgstr "Өзгерістер журналы"
 
-#: rustconn/src/app.rs:2797
+#: rustconn/src/app.rs:2812
 msgid "Special Thanks"
 msgstr "Ерекше алғыс"
 
-#: rustconn/src/app.rs:2813
+#: rustconn/src/app.rs:2828
 msgid "Made in Ukraine"
 msgstr "Украинада жасалған"
 
-#: rustconn/src/app.rs:2814
+#: rustconn/src/app.rs:2829
 msgid "All contributors and supporters"
 msgstr "Барлық қатысушылар мен қолдаушыларға"
 
@@ -759,7 +765,7 @@ msgstr "Жасау"
 
 #: rustconn/src/dialogs/backend_profiles.rs:484
 #: rustconn/src/dialogs/cluster.rs:107
-#: rustconn/src/dialogs/connection/advanced_tab.rs:899
+#: rustconn/src/dialogs/connection/advanced_tab.rs:912
 #: rustconn/src/dialogs/connection/general_tab.rs:115
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
 #: rustconn/src/dialogs/export.rs:383
@@ -871,12 +877,12 @@ msgid "Could Not Save Settings"
 msgstr "Баптауларды сақтау мүмкін болмады"
 
 #: rustconn/src/dialogs/backend_profiles.rs:921
-#: rustconn/src/window/settings_glue.rs:408
+#: rustconn/src/window/settings_glue.rs:404
 msgid "Credentials Not Saved to Keyring"
 msgstr "Тіркелгі деректері кілттер қоймасына сақталмады"
 
 #: rustconn/src/dialogs/backend_profiles.rs:923
-#: rustconn/src/window/settings_glue.rs:410
+#: rustconn/src/window/settings_glue.rs:406
 msgid ""
 "The system keyring did not accept the credentials, so they are kept for this"
 " session only and will be gone after a restart. Check that your keyring "
@@ -1277,91 +1283,107 @@ msgstr "Қашықтағы файлды өңдеу"
 msgid "Terminal Theme…"
 msgstr "Терминал тақырыбы…"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:70
+#: rustconn/src/dialogs/connection/advanced_tab.rs:71
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1032
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:149
 #: rustconn/src/dialogs/settings/terminal_tab.rs:95
 #: rustconn/src/window/theme_actions.rs:196
 msgid "Terminal Theme"
 msgstr "Терминал тақырыбы"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:71
-msgid "Override terminal colors for this connection"
-msgstr "Осы қосылым үшін терминал түстерін қайта анықтау"
+#: rustconn/src/dialogs/connection/advanced_tab.rs:73
+msgid ""
+"Override terminal colors for this connection. Without an override, the "
+"group's terminal theme applies"
+msgstr ""
+"Осы қосылым үшін терминал түстерін қайта анықтау. Қайта анықтамаса, топтың "
+"терминал тақырыбы қолданылады"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:77
+#: rustconn/src/dialogs/connection/advanced_tab.rs:80
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1042
 #: rustconn/src/dialogs/settings/ui_tab.rs:611
 msgid "Custom"
 msgstr "Реттелетін"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:78
+#: rustconn/src/dialogs/connection/advanced_tab.rs:81
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1043
 #: rustconn/src/environment_ui.rs:44
 msgid "DEV"
 msgstr "DEV"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:79
+#: rustconn/src/dialogs/connection/advanced_tab.rs:82
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1044
 msgid "QA"
 msgstr "QA"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:80
+#: rustconn/src/dialogs/connection/advanced_tab.rs:83
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1045
 #: rustconn/src/environment_ui.rs:43
 msgid "STAGE"
 msgstr "STAGE"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:81
+#: rustconn/src/dialogs/connection/advanced_tab.rs:84
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1046
 #: rustconn/src/environment_ui.rs:42 rustconn/src/sidebar/view.rs:288
 msgid "PROD"
 msgstr "PROD"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:82
+#: rustconn/src/dialogs/connection/advanced_tab.rs:85
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1047
 msgid "DEMO"
 msgstr "DEMO"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:91
+#: rustconn/src/dialogs/connection/advanced_tab.rs:94
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1059
 msgid "Preset"
 msgstr "Алдын ала орнату"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:92
+#: rustconn/src/dialogs/connection/advanced_tab.rs:95
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1060
 msgid "Quick color presets for environment identification"
 msgstr "Ортаны анықтау үшін жылдам түс алдын ала орнатулары"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:107
-#: rustconn/src/dialogs/connection/advanced_tab.rs:945
+#: rustconn/src/dialogs/connection/advanced_tab.rs:110
+#: rustconn/src/dialogs/connection/advanced_tab.rs:958
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1079
 #: rustconn/src/dialogs/settings/terminal_tab.rs:1011
 msgid "Background"
 msgstr "Фон"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:115
+#: rustconn/src/dialogs/connection/advanced_tab.rs:118
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1080
 #: rustconn/src/dialogs/settings/terminal_tab.rs:1012
 msgid "Foreground"
 msgstr "Мәтін"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:124
+#: rustconn/src/dialogs/connection/advanced_tab.rs:127
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1081
 msgid "Cursor Color"
 msgstr "Курсор түсі"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:250
+#: rustconn/src/dialogs/connection/advanced_tab.rs:249
 msgid "Preview"
 msgstr "Алдын ала қарау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:256
+#: rustconn/src/dialogs/connection/advanced_tab.rs:255
 msgid "Reset Theme"
 msgstr "Тақырыпты қалпына келтіру"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:277
+#: rustconn/src/dialogs/connection/advanced_tab.rs:276
 #: rustconn/src/dialogs/settings/mod.rs:1037
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "Қалпына келтіру"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:278
+#: rustconn/src/dialogs/connection/advanced_tab.rs:277
 msgid "Clear color overrides"
 msgstr "Түс қайта анықтауларын тазалау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:289
+#: rustconn/src/dialogs/connection/advanced_tab.rs:288
 msgid "Remote Monitoring"
 msgstr "Қашықтан бақылау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:291
+#: rustconn/src/dialogs/connection/advanced_tab.rs:290
 msgid ""
 "Override global monitoring settings for this connection. Works for SSH only;"
 " not available for RDP, VNC, Telnet and other protocols"
@@ -1369,109 +1391,109 @@ msgstr ""
 "Осы қосылым үшін жаһандық бақылау параметрлерін қайта анықтау. Тек SSH үшін "
 "жұмыс істейді; RDP, VNC, Telnet және басқа протоколдар үшін қолжетімсіз"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:305
+#: rustconn/src/dialogs/connection/advanced_tab.rs:304
 msgid "Enable Monitoring"
 msgstr "Бақылауды қосу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:306
+#: rustconn/src/dialogs/connection/advanced_tab.rs:305
 msgid "Collect CPU, RAM, disk and network metrics via SSH"
 msgstr "SSH арқылы CPU, RAM, диск және желі метрикаларын жинау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:316
+#: rustconn/src/dialogs/connection/advanced_tab.rs:315
 msgid "Session Recording"
 msgstr "Сеанс жазбасы"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:320
+#: rustconn/src/dialogs/connection/advanced_tab.rs:319
 msgid "Record Session"
 msgstr "Сеансты жазу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:321
+#: rustconn/src/dialogs/connection/advanced_tab.rs:320
 msgid "Save terminal output to file"
 msgstr "Терминал шығысын файлға сақтау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:330
+#: rustconn/src/dialogs/connection/advanced_tab.rs:329
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:172
 #: rustconn/src/terminal/tab_menu.rs:1579
 #: rustconn/src/terminal/tab_menu_hosted.rs:171
 msgid "Activity Monitor"
 msgstr "Белсенділік мониторы"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:331
+#: rustconn/src/dialogs/connection/advanced_tab.rs:330
 msgid "Detect terminal output activity or silence"
 msgstr "Терминал шығысының белсенділігін немесе тыныштығын анықтау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:338
+#: rustconn/src/dialogs/connection/advanced_tab.rs:337
 #: rustconn/src/dialogs/connection/web.rs:227
 msgid "Mode"
 msgstr "Режим"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:348
+#: rustconn/src/dialogs/connection/advanced_tab.rs:347
 msgid "Quiet Period"
 msgstr "Тыныш кезең"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:349
+#: rustconn/src/dialogs/connection/advanced_tab.rs:348
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:193
 msgid "Seconds of silence before activity notification"
 msgstr "Белсенділік хабарламасына дейінгі тыныштық секундтары"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:357
+#: rustconn/src/dialogs/connection/advanced_tab.rs:356
 msgid "Silence Timeout"
 msgstr "Тыныштық уақыт шегі"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:358
+#: rustconn/src/dialogs/connection/advanced_tab.rs:357
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:201
 msgid "Seconds of no output before silence notification"
 msgstr "Тыныштық хабарламасына дейінгі шығыссыз секундтар"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:397
+#: rustconn/src/dialogs/connection/advanced_tab.rs:396
 msgid "Automatic Reconnection"
 msgstr "Автоматты қайта қосылу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:398
+#: rustconn/src/dialogs/connection/advanced_tab.rs:397
 msgid "Retry connection with exponential backoff on failure"
 msgstr "Сәтсіздік кезінде экспоненциалды кідіріспен қайта қосылу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:403
+#: rustconn/src/dialogs/connection/advanced_tab.rs:402
 msgid "Enable auto-reconnect"
 msgstr "Автоматты қайта қосылуды қосу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:404
+#: rustconn/src/dialogs/connection/advanced_tab.rs:403
 msgid "Automatically retry when connection drops"
 msgstr "Байланыс үзілгенде автоматты түрде қайталау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:411
+#: rustconn/src/dialogs/connection/advanced_tab.rs:410
 msgid "Maximum attempts"
 msgstr "Ең көп әрекет саны"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:412
+#: rustconn/src/dialogs/connection/advanced_tab.rs:411
 msgid "Number of reconnection attempts before giving up"
 msgstr "Бас тартқанға дейінгі қайта қосылу әрекеттерінің саны"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:419
+#: rustconn/src/dialogs/connection/advanced_tab.rs:418
 msgid "Initial delay (ms)"
 msgstr "Бастапқы кідіріс (мс)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:420
+#: rustconn/src/dialogs/connection/advanced_tab.rs:419
 msgid "Delay before first reconnection attempt"
 msgstr "Бірінші қайта қосылу әрекетіне дейінгі кідіріс"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:428
+#: rustconn/src/dialogs/connection/advanced_tab.rs:427
 msgid "Maximum delay (ms)"
 msgstr "Ең үлкен кідіріс (мс)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:429
+#: rustconn/src/dialogs/connection/advanced_tab.rs:428
 msgid "Upper limit for backoff delay between attempts"
 msgstr "Әрекеттер арасындағы кідірістің жоғарғы шегі"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:464
+#: rustconn/src/dialogs/connection/advanced_tab.rs:463
 msgid "Connection Behavior"
 msgstr "Қосылым әрекеті"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:468
+#: rustconn/src/dialogs/connection/advanced_tab.rs:467
 msgid "Skip port check before connecting"
 msgstr "Қосылу алдында порт тексеруін өткізіп жіберу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:470
+#: rustconn/src/dialogs/connection/advanced_tab.rs:469
 msgid ""
 "Bypass TCP probe of the host. Useful for low-bandwidth links or hosts only "
 "reachable via a gateway."
@@ -1479,217 +1501,225 @@ msgstr ""
 "Хосттың TCP тексеруін айналып өту. Төмен өткізу қабілеті бар байланыстар "
 "немесе тек шлюз арқылы қолжетімді хосттар үшін пайдалы."
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:480
+#: rustconn/src/dialogs/connection/advanced_tab.rs:479
 msgid "e.g., 7000 8000/tcp 9000/udp"
 msgstr "мысалы, 7000 8000/tcp 9000/udp"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:483
+#: rustconn/src/dialogs/connection/advanced_tab.rs:482
 msgid "Port Knock Sequence"
 msgstr "Port knock тізбегі"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:485
+#: rustconn/src/dialogs/connection/advanced_tab.rs:484
 msgid "Send TCP/UDP packets to open firewall before connecting"
 msgstr "Қосылмас бұрын брандмауэрді ашу үшін TCP/UDP пакеттерін жіберу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:508
+#: rustconn/src/dialogs/connection/advanced_tab.rs:507
 #: rustconn/src/dialogs/connection/builders.rs:501
 msgid "Invalid format. Use: 7000 8000/tcp 9000/udp"
 msgstr "Жарамсыз пішім. Қолданыңыз: 7000 8000/tcp 9000/udp"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:518
+#: rustconn/src/dialogs/connection/advanced_tab.rs:517
 msgid "Single Packet Authorization (fwknop)"
 msgstr "Бір пакеттік авторизация (fwknop)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:520
+#: rustconn/src/dialogs/connection/advanced_tab.rs:519
 msgid "Send encrypted UDP packet to open firewall before connecting"
 msgstr "Қосылмас бұрын брандмауэрді ашу үшін шифрланған UDP пакетін жіберу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:526
+#: rustconn/src/dialogs/connection/advanced_tab.rs:525
 msgid "Enable SPA"
 msgstr "SPA қосу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:527
+#: rustconn/src/dialogs/connection/advanced_tab.rs:526
 msgid "Send fwknop packet before connecting"
 msgstr "Қосылмас бұрын fwknop пакетін жіберу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:533
+#: rustconn/src/dialogs/connection/advanced_tab.rs:532
 msgid "Rijndael Key"
 msgstr "Rijndael кілті"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:538
+#: rustconn/src/dialogs/connection/advanced_tab.rs:537
 msgid "HMAC Key"
 msgstr "HMAC кілті"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:543
+#: rustconn/src/dialogs/connection/advanced_tab.rs:542
 #: rustconn/src/window/network_tools.rs:263
 #: rustconn/src/window/network_tools.rs:267
 msgid "Access"
 msgstr "Қол жеткізу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:550
+#: rustconn/src/dialogs/connection/advanced_tab.rs:549
 msgid "Destination Port"
 msgstr "Мақсатты порт"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:551
+#: rustconn/src/dialogs/connection/advanced_tab.rs:550
 msgid "UDP port for the SPA packet (default: 62201)"
 msgstr "SPA пакеті үшін UDP порты (әдепкі: 62201)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:557
+#: rustconn/src/dialogs/connection/advanced_tab.rs:556
 msgid "Source IP"
 msgstr "Бастапқы IP"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:558
+#: rustconn/src/dialogs/connection/advanced_tab.rs:557
 msgid "Resolve Public"
 msgstr "Жалпы IP анықтау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:559
+#: rustconn/src/dialogs/connection/advanced_tab.rs:558
 msgid "Explicit"
 msgstr "Айқын"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:562
+#: rustconn/src/dialogs/connection/advanced_tab.rs:561
 msgid "Allow IP"
 msgstr "IP рұқсат ету"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:563
+#: rustconn/src/dialogs/connection/advanced_tab.rs:562
 msgid "IP address to authorize in the SPA packet"
 msgstr "SPA пакетінде авторизациялайтын IP мекенжайы"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:598
+#: rustconn/src/dialogs/connection/advanced_tab.rs:597
 #: rustconn/src/dialogs/settings/mod.rs:416
 msgid "Highlight Rules"
 msgstr "Бөлектеу ережелері"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:599
+#: rustconn/src/dialogs/connection/advanced_tab.rs:598
 msgid "Regex-based text highlighting for this connection"
 msgstr "Осы қосылым үшін regex негізіндегі мәтінді бөлектеу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:614
+#: rustconn/src/dialogs/connection/advanced_tab.rs:613
 #: rustconn/src/dialogs/settings/mod.rs:2130
 msgid "No highlight rules"
 msgstr "Бөлектеу ережелері жоқ"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:627
+#: rustconn/src/dialogs/connection/advanced_tab.rs:626
 #: rustconn/src/dialogs/connection/automation_tab.rs:176
 #: rustconn/src/dialogs/settings/mod.rs:421
 #: rustconn/src/window/edit_group.rs:1528
 msgid "Add Rule"
 msgstr "Ереже қосу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:642
+#: rustconn/src/dialogs/connection/advanced_tab.rs:641
 #: rustconn/src/dialogs/shortcuts.rs:194 rustconn/src/dialogs/wol.rs:38
 #: rustconn/src/sidebar_ui.rs:506 rustconn/src/smart_folder_ui.rs:464
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:643
-#: rustconn/src/dialogs/connection/advanced_tab.rs:651
+#: rustconn/src/dialogs/connection/advanced_tab.rs:642
+#: rustconn/src/dialogs/connection/advanced_tab.rs:650
 msgid "Send magic packet before connecting"
 msgstr "Қосылу алдында сиқырлы пакет жіберу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:650
+#: rustconn/src/dialogs/connection/advanced_tab.rs:649
 msgid "Enable WOL"
 msgstr "WOL қосу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:660
+#: rustconn/src/dialogs/connection/advanced_tab.rs:659
 msgid "AA:BB:CC:DD:EE:FF"
 msgstr "AA:BB:CC:DD:EE:FF"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:670
+#: rustconn/src/dialogs/connection/advanced_tab.rs:669
 msgid "Detect the MAC address from this network"
 msgstr "Осы желіден MAC-мекенжайын анықтау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:674
+#: rustconn/src/dialogs/connection/advanced_tab.rs:673
 msgid "Detect MAC address"
 msgstr "MAC-мекенжайын анықтау"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:677
+#: rustconn/src/dialogs/connection/advanced_tab.rs:676
 #: rustconn/src/dialogs/wol.rs:83
 msgid "MAC Address"
 msgstr "MAC мекенжайы"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:703
+#: rustconn/src/dialogs/connection/advanced_tab.rs:702
 msgid "Format: AA:BB:CC:DD:EE:FF"
 msgstr "Формат: AA:BB:CC:DD:EE:FF"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:715
+#: rustconn/src/dialogs/connection/advanced_tab.rs:714
 #: rustconn/src/dialogs/wol.rs:88
 msgid "Broadcast Address"
 msgstr "Тарату мекенжайы"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:729
+#: rustconn/src/dialogs/connection/advanced_tab.rs:728
 msgid "UDP Port"
 msgstr "UDP порты"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:730
+#: rustconn/src/dialogs/connection/advanced_tab.rs:729
 msgid "Default: 9"
 msgstr "Әдепкі: 9"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:750
+#: rustconn/src/dialogs/connection/advanced_tab.rs:749
 msgid "Wait Time (sec)"
 msgstr "Күту уақыты (сек)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:751
+#: rustconn/src/dialogs/connection/advanced_tab.rs:750
 msgid "Time to wait for boot"
 msgstr "Жүктелуді күту уақыты"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:809
+#: rustconn/src/dialogs/connection/advanced_tab.rs:808
 msgid "Use global setting"
 msgstr "Жаһандық параметрді пайдалану"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:810
+#: rustconn/src/dialogs/connection/advanced_tab.rs:809
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:220
 #: rustconn/src/dialogs/settings/ui_tab.rs:724
 msgid "Enabled"
 msgstr "Қосылған"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:811
+#: rustconn/src/dialogs/connection/advanced_tab.rs:810
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:497
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "Өшірілген"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:901
-#: rustconn/src/dialogs/connection/advanced_tab.rs:903
+#: rustconn/src/dialogs/connection/advanced_tab.rs:914
+#: rustconn/src/dialogs/connection/advanced_tab.rs:916
 msgid "Rule name"
 msgstr "Ереже атауы"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:909
+#: rustconn/src/dialogs/connection/advanced_tab.rs:922
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields"
 " to the right."
 msgstr ""
 "Тұрақты өрнек, мысалы (?i)\\bINFO\\b. Түсті оң жақтағы өрістерде орнатыңыз."
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:912
-#: rustconn/src/dialogs/connection/advanced_tab.rs:916
+#: rustconn/src/dialogs/connection/advanced_tab.rs:925
+#: rustconn/src/dialogs/connection/advanced_tab.rs:929
 #: rustconn/src/dialogs/settings/mod.rs:2248
 msgid "Pattern (regex)"
 msgstr "Үлгі (regex)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:931
+#: rustconn/src/dialogs/connection/advanced_tab.rs:944
 #: rustconn/src/dialogs/settings/terminal_tab.rs:230
 #: rustconn/src/dialogs/settings/terminal_tab.rs:270
 msgid "Underline"
 msgstr "Асты сызылған"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:960
-#: rustconn/src/dialogs/connection/advanced_tab.rs:963
+#: rustconn/src/dialogs/connection/advanced_tab.rs:973
+#: rustconn/src/dialogs/connection/advanced_tab.rs:976
 #: rustconn/src/dialogs/settings/mod.rs:2192
 #: rustconn/src/dialogs/settings/mod.rs:2194
 msgid "Enable rule"
 msgstr "Ережені қосу"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:968
+#: rustconn/src/dialogs/connection/advanced_tab.rs:981
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:59
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:61
 #: rustconn/src/dialogs/settings/mod.rs:2209
 msgid "Delete rule"
 msgstr "Ережені жою"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:972
+#: rustconn/src/dialogs/connection/advanced_tab.rs:985
 #: rustconn/src/dialogs/settings/mod.rs:2213
 msgid "Delete highlight rule"
 msgstr "Бөлектеу ережесін жою"
+
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1034
+msgid ""
+"Terminal colors inherited by connections in this group; a connection's own "
+"theme overrides them"
+msgstr ""
+"Осы топтағы қосылымдар мұраға алатын терминал түстері; қосылымның өз "
+"тақырыбы оларды қайта анықтайды"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:103
 #: rustconn/src/window/edit_group.rs:1417
@@ -1926,7 +1956,7 @@ msgid "e.g., ChromaTerm for syntax highlighting"
 msgstr "мысалы, синтаксисті бөлектеу үшін ChromaTerm"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:551
-#: rustconn/src/window/edit_group.rs:2309
+#: rustconn/src/window/edit_group.rs:2316
 msgid "Enable"
 msgstr "Қосу"
 
@@ -1949,15 +1979,15 @@ msgstr "Пәрменге берілетін, бос орынмен ажырат�
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:628
 #: rustconn/src/dialogs/connection/automation_tab.rs:630
-#: rustconn/src/window/edit_group.rs:2705
-#: rustconn/src/window/edit_group.rs:2709
+#: rustconn/src/window/edit_group.rs:2712
+#: rustconn/src/window/edit_group.rs:2716
 msgid "Delete script from the library"
 msgstr "Скриптті кітапханадан жою"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:636
 #: rustconn/src/dialogs/connection/automation_tab.rs:638
-#: rustconn/src/window/edit_group.rs:2716
-#: rustconn/src/window/edit_group.rs:2720
+#: rustconn/src/window/edit_group.rs:2723
+#: rustconn/src/window/edit_group.rs:2727
 msgid "Remove from this list"
 msgstr "Осы тізімнен алып тастау"
 
@@ -2162,7 +2192,7 @@ msgstr "Журналдау"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:447
 #: rustconn/src/i18n_markers.rs:35 rustconn/src/window/edit_group.rs:1341
-#: rustconn/src/window/edit_group.rs:1846
+#: rustconn/src/window/edit_group.rs:1851
 msgid "Automation"
 msgstr "Автоматтандыру"
 
@@ -2998,7 +3028,7 @@ msgid "Fire only once, then remove the rule"
 msgstr "Тек бір рет іске қосу, содан кейін ережені жою"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:105
-#: rustconn/src/window/edit_group.rs:1794
+#: rustconn/src/window/edit_group.rs:1799
 msgid "Identity"
 msgstr "Сәйкестік"
 
@@ -3272,7 +3302,7 @@ msgid "Registered"
 msgstr "Тіркелген"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:590
-#: rustconn/src/window/edit_group.rs:1837
+#: rustconn/src/window/edit_group.rs:1842
 msgid "Dynamic"
 msgstr "Динамикалық"
 
@@ -6001,7 +6031,7 @@ msgstr ""
 "құпиясөздерін көшіреді. Түпнұсқалар орнында қалады."
 
 #: rustconn/src/dialogs/credential_transfer.rs:88
-#: rustconn/src/window/edit_group.rs:2851
+#: rustconn/src/window/edit_group.rs:2858
 msgid "From"
 msgstr "Қайдан"
 
@@ -6029,7 +6059,7 @@ msgstr "Тасымалды файлдың құпия тіркесі"
 #: rustconn/src/dialogs/key_setup.rs:628
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:281
 #: rustconn/src/session_group_window.rs:604
-#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:998
+#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:996
 #: rustconn/src/window/remote_script.rs:980
 msgid "Stop"
 msgstr "Тоқтату"
@@ -6044,7 +6074,7 @@ msgstr "Екі түрлі құпиясөз сақтауын таңдаңыз"
 
 #: rustconn/src/dialogs/credential_transfer.rs:223
 #: rustconn/src/vault_ops/profile_copy.rs:234
-#: rustconn/src/window/edit_group.rs:2917
+#: rustconn/src/window/edit_group.rs:2924
 msgid ""
 "These entries would end up in the same place in the destination, so one "
 "would overwrite the other. Rename one of them, or choose a destination that "
@@ -7872,7 +7902,7 @@ msgstr "RustConn файлын таңдау"
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:38
 #: rustconn/src/window/edit_group.rs:1067
 #: rustconn/src/window/edit_group.rs:1118
-#: rustconn/src/window/edit_group.rs:1813
+#: rustconn/src/window/edit_group.rs:1818
 msgid "Cloud Sync"
 msgstr "Бұлттық синхрондау"
 
@@ -7993,7 +8023,7 @@ msgid "Run this command in a terminal:"
 msgstr "Бұл команданы терминалда орындаңыз:"
 
 #: rustconn/src/dialogs/install_client.rs:119
-#: rustconn/src/window/protocols.rs:3215 rustconn/src/window/protocols.rs:3239
+#: rustconn/src/window/protocols.rs:3226 rustconn/src/window/protocols.rs:3250
 msgid "{} is required"
 msgstr "{} қажет"
 
@@ -9160,7 +9190,7 @@ msgstr "Импорт сәтсіз"
 #: rustconn/src/window/connection_dialogs.rs:957
 #: rustconn/src/window/edit_dialogs.rs:484
 #: rustconn/src/window/edit_dialogs.rs:590
-#: rustconn/src/window/edit_group.rs:2225
+#: rustconn/src/window/edit_group.rs:2232
 #: rustconn/src/window/workspaces.rs:375 rustconn/src/window/workspaces.rs:390
 msgid "Error"
 msgstr "Қате"
@@ -9543,7 +9573,7 @@ msgid "Choose sync directory"
 msgstr "Синхрондау каталогын таңдау"
 
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:69
-#: rustconn/src/window/edit_group.rs:2376
+#: rustconn/src/window/edit_group.rs:2383
 msgid "Select Sync Directory"
 msgstr "Синхрондау каталогын таңдау"
 
@@ -12794,7 +12824,7 @@ msgid "All"
 msgstr "Барлығы"
 
 #: rustconn/src/dialogs/template_manager.rs:70
-#: rustconn/src/sidebar/mod.rs:1041 rustconn/src/window/edit_group.rs:1805
+#: rustconn/src/sidebar/mod.rs:1041 rustconn/src/window/edit_group.rs:1810
 msgid "SSH"
 msgstr "SSH"
 
@@ -14983,7 +15013,7 @@ msgstr "Құпия сөздер менеджерін ашу"
 msgid "Backend Settings…"
 msgstr "Бэкенд баптаулары…"
 
-#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2067
+#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2078
 #: rustconn/src/window/rdp_vnc.rs:1852
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "VNC көрушісі табылмады. TigerVNC немесе Remmina орнатыңыз."
@@ -15723,7 +15753,7 @@ msgstr "Қойындыларды іздеу"
 msgid "No matching tabs"
 msgstr "Сәйкес қойындылар жоқ"
 
-#: rustconn/src/state/connections.rs:694
+#: rustconn/src/state/connections.rs:707
 #: rustconn/src/window/edit_dialogs.rs:332
 msgid "Failed to update vault entry: {}"
 msgstr "Қойма жазбасын жаңарту сәтсіз: {}"
@@ -15743,7 +15773,7 @@ msgstr "‘{}’ қосылу сәтсіз аяқталды"
 
 #: rustconn/src/terminal/failure_tab.rs:168
 #: rustconn/src/window/network_tools/remote_edit.rs:253
-#: rustconn/src/window/settings_glue.rs:558
+#: rustconn/src/window/settings_glue.rs:554
 msgid "Retry"
 msgstr "Қайталау"
 
@@ -16195,7 +16225,7 @@ msgstr[1] ""
 #: rustconn/src/vault_ops/migrate.rs:262
 #: rustconn/src/window/edit_dialogs.rs:228
 #: rustconn/src/window/edit_dialogs.rs:262
-#: rustconn/src/window/edit_group.rs:2917
+#: rustconn/src/window/edit_group.rs:2924
 msgid "Passwords Not Moved"
 msgstr "Құпия сөздер жылжытылмады"
 
@@ -16230,7 +16260,7 @@ msgstr ""
 "Сақталған құпия сөзді {} ішіне жылжыту мүмкін болмады, ол {} ішінде қалады"
 
 #: rustconn/src/vault_ops/notices.rs:48
-#: rustconn/src/window/settings_glue.rs:255
+#: rustconn/src/window/settings_glue.rs:251
 msgid "Passphrase Does Not Open the Portable File"
 msgstr "Құпия фраза тасымалды файлды ашпайды"
 
@@ -16773,7 +16803,7 @@ msgid "Notes, contacts, project info"
 msgstr "Жазбалар, байланыстар, жоба ақпараты"
 
 #: rustconn/src/window/connection_dialogs.rs:800
-#: rustconn/src/window/edit_group.rs:1897
+#: rustconn/src/window/edit_group.rs:1903
 msgid "Group name cannot be empty"
 msgstr "Топ атауы бос болмауы керек"
 
@@ -16828,15 +16858,15 @@ msgstr ""
 "сақтау мүмкін болмады: {}. Баптаулардағы бэкендті тексеріп, импортталған "
 "қосылымдарды жойыңыз да, файлды қайта импорттаңыз."
 
-#: rustconn/src/window/construct.rs:864 rustconn/src/window/construct.rs:874
+#: rustconn/src/window/construct.rs:862 rustconn/src/window/construct.rs:872
 msgid "Dismiss"
 msgstr "Елемеу"
 
-#: rustconn/src/window/construct.rs:909
+#: rustconn/src/window/construct.rs:907
 msgid "Open Log"
 msgstr "Журналды ашу"
 
-#: rustconn/src/window/construct.rs:912
+#: rustconn/src/window/construct.rs:910
 msgid ""
 "RustConn closed unexpectedly the last time it ran. A crash log was saved "
 "locally."
@@ -16844,11 +16874,11 @@ msgstr ""
 "RustConn соңғы іске қосылғанда күтпеген жерден жабылды. Апат журналы "
 "жергілікті түрде сақталды."
 
-#: rustconn/src/window/construct.rs:937
+#: rustconn/src/window/construct.rs:935
 msgid "Could not open the crash log. It is saved at {}"
 msgstr "Апат журналын ашу мүмкін болмады. Ол мына жерде сақталған: {}"
 
-#: rustconn/src/window/construct.rs:965
+#: rustconn/src/window/construct.rs:963
 msgid "Touch your hardware key to unlock the password database"
 msgstr "Құпиясөздер дерекқорын құлыптан босату үшін аппараттық кілтке тиіңіз"
 
@@ -17121,8 +17151,8 @@ msgstr "SOCKS релесін іске қосу мүмкін болмады: {}"
 #: rustconn/src/window/edit_actions.rs:1742
 #: rustconn/src/window/edit_actions.rs:2006
 #: rustconn/src/window/edit_actions.rs:2137
-#: rustconn/src/window/protocols.rs:1949 rustconn/src/window/protocols.rs:2007
-#: rustconn/src/window/protocols.rs:2379 rustconn/src/window/protocols.rs:3064
+#: rustconn/src/window/protocols.rs:1960 rustconn/src/window/protocols.rs:2018
+#: rustconn/src/window/protocols.rs:2390 rustconn/src/window/protocols.rs:3075
 msgid "Could not open the SSH tunnel: {}"
 msgstr "SSH тунелін ашу мүмкін болмады: {}"
 
@@ -17305,7 +17335,7 @@ msgid "Name cannot be empty"
 msgstr "Атауы бос болмауы керек"
 
 #: rustconn/src/window/edit_dialogs.rs:463
-#: rustconn/src/window/edit_group.rs:1956
+#: rustconn/src/window/edit_group.rs:1962
 msgid "Group with name '{}' already exists"
 msgstr "'{}' атауымен топ бұрыннан бар"
 
@@ -17567,15 +17597,15 @@ msgstr ""
 "Осы топтағы қосылым басталғаннан кейін орындалатын скрипт кітапханасының "
 "идентификаторлары (қосылымдар мұраға алады)"
 
-#: rustconn/src/window/edit_group.rs:1930
+#: rustconn/src/window/edit_group.rs:1936
 msgid "Select a variable"
 msgstr "Айнымалыны таңдаңыз"
 
-#: rustconn/src/window/edit_group.rs:2127
+#: rustconn/src/window/edit_group.rs:2134
 msgid "Dynamic Folder script cannot be empty"
 msgstr "Динамикалық бума скрипті бос болмауы керек"
 
-#: rustconn/src/window/edit_group.rs:2303
+#: rustconn/src/window/edit_group.rs:2310
 msgid ""
 "This group will be exported to {}. Other team members with read access can "
 "import it."
@@ -17583,19 +17613,19 @@ msgstr ""
 "Бұл топ {} ішіне экспортталады. Оқу рұқсаты бар басқа топ мүшелері оны "
 "импорттай алады."
 
-#: rustconn/src/window/edit_group.rs:2307
+#: rustconn/src/window/edit_group.rs:2314
 msgid "Enable Cloud Sync?"
 msgstr "Бұлттық синхрондауды қосу?"
 
-#: rustconn/src/window/edit_group.rs:2341
+#: rustconn/src/window/edit_group.rs:2348
 msgid "Choose Directory"
 msgstr "Каталогты таңдау"
 
-#: rustconn/src/window/edit_group.rs:2348
+#: rustconn/src/window/edit_group.rs:2355
 msgid "Set Up Cloud Sync"
 msgstr "Бұлттық синхрондауды орнату"
 
-#: rustconn/src/window/edit_group.rs:2350
+#: rustconn/src/window/edit_group.rs:2357
 msgid ""
 "Choose a directory synced with your cloud service (Google Drive, Nextcloud, "
 "Syncthing, etc.)"
@@ -17603,44 +17633,44 @@ msgstr ""
 "Бұлттық қызметіңізбен синхрондалған каталогты таңдаңыз (Google Drive, "
 "Nextcloud, Syncthing, т.б.)"
 
-#: rustconn/src/window/edit_group.rs:2628
+#: rustconn/src/window/edit_group.rs:2635
 msgid "Shell command (e.g., export TERM=xterm-256color)"
 msgstr "Shell командасы (мыс., export TERM=xterm-256color)"
 
-#: rustconn/src/window/edit_group.rs:2629
+#: rustconn/src/window/edit_group.rs:2636
 msgid "Command to execute after login"
 msgstr "Кіргеннен кейін орындалатын команда"
 
-#: rustconn/src/window/edit_group.rs:2639
-#: rustconn/src/window/edit_group.rs:2642
+#: rustconn/src/window/edit_group.rs:2646
+#: rustconn/src/window/edit_group.rs:2649
 msgid "Delete script"
 msgstr "Скриптті жою"
 
-#: rustconn/src/window/edit_group.rs:2843
+#: rustconn/src/window/edit_group.rs:2850
 msgid "No Other Backend"
 msgstr "Басқа бэкенд жоқ"
 
-#: rustconn/src/window/edit_group.rs:2844
+#: rustconn/src/window/edit_group.rs:2851
 msgid "This group's passwords can only be in the backend it uses now."
 msgstr ""
 "Бұл топтың құпия сөздері тек қазір пайдаланылып жатқан бэкендте болуы "
 "мүмкін."
 
-#: rustconn/src/window/edit_group.rs:2861
+#: rustconn/src/window/edit_group.rs:2868
 msgid "Move Saved Passwords?"
 msgstr "Сақталған құпия сөздер жылжытылсын ба?"
 
-#: rustconn/src/window/edit_group.rs:2865 rustconn/src/window/groups.rs:56
+#: rustconn/src/window/edit_group.rs:2872 rustconn/src/window/groups.rs:56
 #: rustconn/src/window/groups.rs:62 rustconn/src/window/operations.rs:1202
 #: rustconn/src/window/operations.rs:1209
 msgid "Move"
 msgstr "Жылжыту"
 
-#: rustconn/src/window/edit_group.rs:2889
+#: rustconn/src/window/edit_group.rs:2896
 msgid "No connection of this group keeps a password there."
 msgstr "Бұл топтағы ешбір қосылым құпия сөзін онда сақтамайды."
 
-#: rustconn/src/window/edit_group.rs:2892
+#: rustconn/src/window/edit_group.rs:2899
 msgid ""
 "Up to {} saved password is copied from {} to {} and then removed from {}. "
 "One not found there is skipped; one that cannot be moved stays where it is."
@@ -17742,11 +17772,11 @@ msgstr ""
 "«{}» айнымалысының құпиясын қоймаға сақтау мүмкін болмады және сақталмады. "
 "Оны қайта енгізіп, Баптаулардағы құпиялар бэкендін тексеріңіз."
 
-#: rustconn/src/window/history_actions.rs:175
+#: rustconn/src/window/history_actions.rs:184
 msgid "Variables Not Saved"
 msgstr "Айнымалылар сақталмады"
 
-#: rustconn/src/window/history_actions.rs:177
+#: rustconn/src/window/history_actions.rs:186
 msgid ""
 "Your changes could not be written to disk and will be lost when RustConn "
 "closes: {}"
@@ -17754,15 +17784,15 @@ msgstr ""
 "Өзгерістеріңізді дискіге жазу мүмкін болмады, олар RustConn жабылғанда "
 "жоғалады: {}"
 
-#: rustconn/src/window/history_actions.rs:183
+#: rustconn/src/window/history_actions.rs:192
 msgid "Global variables could not be saved to disk."
 msgstr "Жаһандық айнымалыларды дискіге сақтау мүмкін болмады."
 
-#: rustconn/src/window/history_actions.rs:390
+#: rustconn/src/window/history_actions.rs:399
 msgid "Connection “{}” added"
 msgstr "«{}» қосылымы қосылды"
 
-#: rustconn/src/window/history_actions.rs:401
+#: rustconn/src/window/history_actions.rs:410
 msgid "Failed to add the connection"
 msgstr "Қосылымды қосу сәтсіз аяқталды"
 
@@ -17834,7 +17864,7 @@ msgstr "Қате кілт тіркестері тым көп. Кілт SSH аг�
 msgid "Could not add the SSH key to the agent: {}"
 msgstr "SSH кілтін агентке қосу мүмкін болмады: {}"
 
-#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:666
+#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:677
 msgid "The command contains a NUL character and cannot be run"
 msgstr "Пәрменде NUL таңбасы бар, оны орындау мүмкін емес"
 
@@ -18719,32 +18749,32 @@ msgstr "{} элемент жылжытылды."
 msgid "Failed to move {} item(s):"
 msgstr "{} элементті жылжыту сәтсіз:"
 
-#: rustconn/src/window/protocols.rs:421
+#: rustconn/src/window/protocols.rs:432
 msgid "The host or user name starts with a dash, so it was not used"
 msgstr ""
 "Хост немесе пайдаланушы аты сызықшадан басталады, сондықтан ол қолданылмады"
 
-#: rustconn/src/window/protocols.rs:665
+#: rustconn/src/window/protocols.rs:676
 msgid "Invalid variable: {}"
 msgstr "Жарамсыз айнымалы: {}"
 
-#: rustconn/src/window/protocols.rs:1143
+#: rustconn/src/window/protocols.rs:1154
 msgid "Could not launch external viewer ‘{}’: {}"
 msgstr "Сыртқы көрушіні ‘{}’ іске қосу мүмкін болмады: {}"
 
-#: rustconn/src/window/protocols.rs:1795
+#: rustconn/src/window/protocols.rs:1806
 msgid "Jump host unreachable, connecting through ‘{}’"
 msgstr "Аралық хост қолжетімсіз, «{}» арқылы қосылуда"
 
-#: rustconn/src/window/protocols.rs:1802
+#: rustconn/src/window/protocols.rs:1813
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Ешбір аралық хост жауап бермеді, «{}» қолданылуда"
 
-#: rustconn/src/window/protocols.rs:2454
+#: rustconn/src/window/protocols.rs:2465
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr "SPICE көрушісі табылмады. virt-viewer орнатыңыз."
 
-#: rustconn/src/window/protocols.rs:2989
+#: rustconn/src/window/protocols.rs:3000
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -18756,7 +18786,7 @@ msgstr ""
 " Ол Flatpak-тан тыс кіру қабықшаңыздың PATH айнымалысында болуы керек (оны "
 "тек ~/.bashrc ішінде емес, ~/.profile ішінде орнатыңыз)."
 
-#: rustconn/src/window/protocols.rs:2992
+#: rustconn/src/window/protocols.rs:3003
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
@@ -18765,7 +18795,7 @@ msgstr ""
 "арқылы қосылыңыз немесе RustConn-ның Flatpak нұсқасын не дистрибутив бумасын"
 " пайдаланыңыз"
 
-#: rustconn/src/window/protocols.rs:2995
+#: rustconn/src/window/protocols.rs:3006
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -18779,27 +18809,27 @@ msgstr ""
 "шелінің PATH айнымалысына қосыңыз. macOS жүйесінде жүйелік Ruby емес, "
 "Homebrew Ruby (brew install ruby) қолданыңыз."
 
-#: rustconn/src/window/protocols.rs:3474
+#: rustconn/src/window/protocols.rs:3485
 msgid "Invalid config: {}"
 msgstr "Жарамсыз конфигурация: {}"
 
-#: rustconn/src/window/protocols.rs:3497
+#: rustconn/src/window/protocols.rs:3508
 msgid "{} requires '{}' CLI tool"
 msgstr "{} үшін ‘{}’ CLI құралы қажет"
 
-#: rustconn/src/window/protocols.rs:3671
+#: rustconn/src/window/protocols.rs:3682
 msgid "Install picocom for Serial connections"
 msgstr "Serial қосылымдары үшін picocom орнатыңыз"
 
-#: rustconn/src/window/protocols.rs:3857
+#: rustconn/src/window/protocols.rs:3868
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Kubernetes қосылымдары үшін kubectl орнатыңыз"
 
-#: rustconn/src/window/protocols.rs:3873
+#: rustconn/src/window/protocols.rs:3884
 msgid "Configure pod and container for Kubernetes"
 msgstr "Kubernetes үшін pod пен контейнерді баптаңыз"
 
-#: rustconn/src/window/protocols.rs:4108
+#: rustconn/src/window/protocols.rs:4119
 msgid "Install mosh for MOSH connections"
 msgstr "MOSH қосылымдары үшін mosh орнатыңыз"
 
@@ -19355,7 +19385,7 @@ msgstr "Жіберілетін мәтін…"
 msgid "Append newline (press Enter)"
 msgstr "Жаңа жол қосу (Enter басыңыз)"
 
-#: rustconn/src/window/settings_glue.rs:257
+#: rustconn/src/window/settings_glue.rs:253
 msgid ""
 "The passphrase you saved does not decrypt the portable credential file, so "
 "none of the passwords in it can be read. Open Settings ▸ Secrets and enter "
@@ -19365,15 +19395,15 @@ msgstr ""
 "сондықтан ондағы құпия сөздердің бірін де оқу мүмкін емес. Баптаулар ▸ "
 "Құпиялар бөлімін ашып, файл жасалған құпия фразаны енгізіңіз."
 
-#: rustconn/src/window/settings_glue.rs:323
+#: rustconn/src/window/settings_glue.rs:319
 msgid "Settings saved"
 msgstr "Баптаулар сақталды"
 
-#: rustconn/src/window/settings_glue.rs:360
+#: rustconn/src/window/settings_glue.rs:356
 msgid "Passphrase Not Saved on This Computer"
 msgstr "Құпия фраза осы компьютерде сақталмады"
 
-#: rustconn/src/window/settings_glue.rs:362
+#: rustconn/src/window/settings_glue.rs:358
 msgid ""
 "The passphrase could not be encrypted for local storage, so it is kept for "
 "this session only and you will be asked for it again after a restart. Choose"
@@ -19385,11 +19415,11 @@ msgstr ""
 "сұралады. Оның орнына «Жүйелік кілттер сақтағышын» таңдаңыз немесе RustConn "
 "өз деректер каталогына жаза алатынын тексеріңіз."
 
-#: rustconn/src/window/settings_glue.rs:513
+#: rustconn/src/window/settings_glue.rs:509
 msgid "Settings Could Not Be Saved: Access Denied"
 msgstr "Баптауларды сақтау мүмкін болмады: қатынау тыйым салынған"
 
-#: rustconn/src/window/settings_glue.rs:515
+#: rustconn/src/window/settings_glue.rs:511
 msgid ""
 "RustConn is not allowed to write its configuration file. Check the "
 "permissions of the configuration folder, then retry."
@@ -19397,11 +19427,11 @@ msgstr ""
 "RustConn-ның өз конфигурация файлына жазуға рұқсаты жоқ. Конфигурация "
 "қалтасының рұқсаттарын тексеріп, қайталап көріңіз."
 
-#: rustconn/src/window/settings_glue.rs:519
+#: rustconn/src/window/settings_glue.rs:515
 msgid "Settings Could Not Be Saved: Invalid Data"
 msgstr "Баптауларды сақтау мүмкін болмады: деректер жарамсыз"
 
-#: rustconn/src/window/settings_glue.rs:521
+#: rustconn/src/window/settings_glue.rs:517
 msgid ""
 "The settings could not be converted to the configuration format. Copy the "
 "details and report the problem."
@@ -19409,22 +19439,22 @@ msgstr ""
 "Баптауларды конфигурация пішіміне түрлендіру мүмкін болмады. Мәліметтерді "
 "көшіріп, мәселе туралы хабарлаңыз."
 
-#: rustconn/src/window/settings_glue.rs:525
+#: rustconn/src/window/settings_glue.rs:521
 msgid "Settings Could Not Be Saved: Invalid Value"
 msgstr "Баптауларды сақтау мүмкін болмады: мән жарамсыз"
 
-#: rustconn/src/window/settings_glue.rs:526
+#: rustconn/src/window/settings_glue.rs:522
 msgid ""
 "A setting has a value that is not allowed. Reopen Settings and correct it."
 msgstr ""
 "Бір баптаудың мәніне рұқсат етілмейді. Баптауларды қайта ашып, оны "
 "түзетіңіз."
 
-#: rustconn/src/window/settings_glue.rs:529
+#: rustconn/src/window/settings_glue.rs:525
 msgid "Settings Could Not Be Saved: Write Error"
 msgstr "Баптауларды сақтау мүмкін болмады: жазу қатесі"
 
-#: rustconn/src/window/settings_glue.rs:531
+#: rustconn/src/window/settings_glue.rs:527
 msgid ""
 "The configuration file could not be written. Check that the disk is not full"
 " and that no other process locks the folder, then retry."
@@ -19432,17 +19462,17 @@ msgstr ""
 "Конфигурация файлын жазу мүмкін болмады. Диск толы емес екенін және қалтаны "
 "басқа процесс бұғаттамайтынын тексеріп, қайталап көріңіз."
 
-#: rustconn/src/window/settings_glue.rs:535
+#: rustconn/src/window/settings_glue.rs:531
 msgid "Settings Could Not Be Saved"
 msgstr "Баптауларды сақтау мүмкін болмады"
 
-#: rustconn/src/window/settings_glue.rs:536
+#: rustconn/src/window/settings_glue.rs:532
 msgid "If you just restored a backup, restart RustConn and try again."
 msgstr ""
 "Жаңа ғана сақтық көшірмесін қалпына келтірсеңіз, RustConn-ды қайта іске "
 "қосып, қайталап көріңіз."
 
-#: rustconn/src/window/settings_glue.rs:571
+#: rustconn/src/window/settings_glue.rs:567
 msgid "Copy Details"
 msgstr "Мәліметтерді көшіру"
 
@@ -19785,6 +19815,9 @@ msgid ""
 "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr ""
 "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Override terminal colors for this connection"
+#~ msgstr "Осы қосылым үшін терминал түстерін қайта анықтау"
 
 #~ msgid "Log Activity"
 #~ msgstr "Белсенділікті тіркеу"

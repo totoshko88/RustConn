@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-28 19:57+0200\n"
+"POT-Creation-Date: 2026-12-29 00:06+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Danish\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "Generated-By: Babel 2.10.3\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2679
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2693
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -38,7 +38,7 @@ msgstr ""
 #: rustconn/src/window/network_tools/share.rs:260
 #: rustconn/src/window/network_tools/share.rs:622
 #: rustconn/src/window/network_tools/tftp.rs:404
-#: rustconn/src/window/settings_glue.rs:557
+#: rustconn/src/window/settings_glue.rs:553
 #: rustconn/src/window/theme_actions.rs:200
 msgid "Close"
 msgstr "Luk"
@@ -88,9 +88,9 @@ msgstr "Luk"
 #: rustconn/src/terminal/tab_menu.rs:1203
 #: rustconn/src/vault_ops/notices.rs:313 rustconn/src/window/batch_edit.rs:210
 #: rustconn/src/window/clusters.rs:379 rustconn/src/window/clusters.rs:434
-#: rustconn/src/window/edit_group.rs:2308
-#: rustconn/src/window/edit_group.rs:2357
-#: rustconn/src/window/edit_group.rs:2864
+#: rustconn/src/window/edit_group.rs:2315
+#: rustconn/src/window/edit_group.rs:2364
+#: rustconn/src/window/edit_group.rs:2871
 #: rustconn/src/window/group_broadcast.rs:325
 #: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
 #: rustconn/src/window/mod.rs:624
@@ -115,7 +115,7 @@ msgstr "Luk"
 msgid "Cancel"
 msgstr "Annuller"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2874
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2889
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:306
 msgid "OK"
 msgstr "OK"
@@ -157,13 +157,19 @@ msgid_plural "{} synced changes could not be applied"
 msgstr[0] "{} synkroniseret ændring kunne ikke anvendes"
 msgstr[1] "{} synkroniserede ændringer kunne ikke anvendes"
 
-#: rustconn/src/app.rs:1205
+#: rustconn/src/app.rs:957
+msgid "{} variable was deleted on another device"
+msgid_plural "{} variables were deleted on another device"
+msgstr[0] "{} variabel blev slettet på en anden enhed"
+msgstr[1] "{} variabler blev slettet på en anden enhed"
+
+#: rustconn/src/app.rs:1219
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "KeePass-adgangskoden blev ikke indlæst fra nøgleringen — indtast den igen i "
 "Indstillinger"
 
-#: rustconn/src/app.rs:1210 rustconn/src/detached_window.rs:570
+#: rustconn/src/app.rs:1224 rustconn/src/detached_window.rs:570
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:733
 #: rustconn/src/dialogs/settings/mod.rs:254
@@ -173,22 +179,22 @@ msgstr ""
 msgid "Settings"
 msgstr "Indstillinger"
 
-#: rustconn/src/app.rs:2135
+#: rustconn/src/app.rs:2149
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr "{} er låst. Lås op for at bruge de gemte adgangskoder."
 
-#: rustconn/src/app.rs:2138
+#: rustconn/src/app.rs:2152
 msgid "Unlock…"
 msgstr "Lås op…"
 
-#: rustconn/src/app.rs:2146 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2160 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2616
 #: rustconn/src/vault_ops/notices.rs:64 rustconn/src/vault_ops/notices.rs:314
-#: rustconn/src/window/construct.rs:891
+#: rustconn/src/window/construct.rs:889
 msgid "Open Settings"
 msgstr "Åbn indstillinger"
 
-#: rustconn/src/app.rs:2167
+#: rustconn/src/app.rs:2181
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -198,7 +204,7 @@ msgstr ""
 "connect rustconn:password-manager-service — eller åbn Indstillinger og "
 "derefter Hemmeligheder for at vælge en anden backend."
 
-#: rustconn/src/app.rs:2172
+#: rustconn/src/app.rs:2186
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
@@ -206,7 +212,7 @@ msgstr ""
 "{} er valgt, men kan endnu ikke gemme adgangskoder: {}. Åbn Indstillinger og"
 " derefter Hemmeligheder."
 
-#: rustconn/src/app.rs:2630
+#: rustconn/src/app.rs:2644
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -214,7 +220,7 @@ msgstr ""
 "Brugervejledningen kunne ikke åbnes. Tjek din standardbrowser, og prøv igen."
 " Detaljer: {}"
 
-#: rustconn/src/app.rs:2655
+#: rustconn/src/app.rs:2669
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -226,16 +232,16 @@ msgstr ""
 "Adgangskoder logges aldrig, men loggen indeholder værtsnavne, brugernavne og"
 " filstier. Læs den, før du deler den."
 
-#: rustconn/src/app.rs:2657 rustconn/src/dialogs/settings/mod.rs:490
+#: rustconn/src/app.rs:2671 rustconn/src/dialogs/settings/mod.rs:490
 msgid "Debug Logging"
 msgstr "Fejlfindingslog"
 
-#: rustconn/src/app.rs:2680
+#: rustconn/src/app.rs:2694
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:245
 msgid "Copy Command"
 msgstr "Kopiér kommando"
 
-#: rustconn/src/app.rs:2696
+#: rustconn/src/app.rs:2710
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -245,31 +251,31 @@ msgstr ""
 "Administrér SSH-, RDP-, VNC-, SPICE-, Telnet-, Seriel-, Kubernetes- og Zero "
 "Trust-forbindelser fra én applikation."
 
-#: rustconn/src/app.rs:2777
+#: rustconn/src/app.rs:2792
 msgid "User Guide"
 msgstr "Brugervejledning"
 
-#: rustconn/src/app.rs:2779
+#: rustconn/src/app.rs:2794
 msgid "Installation"
 msgstr "Installation"
 
-#: rustconn/src/app.rs:2783
+#: rustconn/src/app.rs:2798
 msgid "Releases"
 msgstr "Udgivelser"
 
-#: rustconn/src/app.rs:2787
+#: rustconn/src/app.rs:2802
 msgid "Changelog"
 msgstr "Ændringslog"
 
-#: rustconn/src/app.rs:2797
+#: rustconn/src/app.rs:2812
 msgid "Special Thanks"
 msgstr "Særlig tak"
 
-#: rustconn/src/app.rs:2813
+#: rustconn/src/app.rs:2828
 msgid "Made in Ukraine"
 msgstr "Lavet i Ukraine"
 
-#: rustconn/src/app.rs:2814
+#: rustconn/src/app.rs:2829
 msgid "All contributors and supporters"
 msgstr "Alle bidragydere og støtter"
 
@@ -757,7 +763,7 @@ msgstr "Opret"
 
 #: rustconn/src/dialogs/backend_profiles.rs:484
 #: rustconn/src/dialogs/cluster.rs:107
-#: rustconn/src/dialogs/connection/advanced_tab.rs:899
+#: rustconn/src/dialogs/connection/advanced_tab.rs:912
 #: rustconn/src/dialogs/connection/general_tab.rs:115
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
 #: rustconn/src/dialogs/export.rs:383
@@ -870,12 +876,12 @@ msgid "Could Not Save Settings"
 msgstr "Indstillingerne kunne ikke gemmes"
 
 #: rustconn/src/dialogs/backend_profiles.rs:921
-#: rustconn/src/window/settings_glue.rs:408
+#: rustconn/src/window/settings_glue.rs:404
 msgid "Credentials Not Saved to Keyring"
 msgstr "Legitimationsoplysninger blev ikke gemt i nøgleringen"
 
 #: rustconn/src/dialogs/backend_profiles.rs:923
-#: rustconn/src/window/settings_glue.rs:410
+#: rustconn/src/window/settings_glue.rs:406
 msgid ""
 "The system keyring did not accept the credentials, so they are kept for this"
 " session only and will be gone after a restart. Check that your keyring "
@@ -1273,91 +1279,107 @@ msgstr "Rediger fjernfil"
 msgid "Terminal Theme…"
 msgstr "Terminal-tema…"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:70
+#: rustconn/src/dialogs/connection/advanced_tab.rs:71
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1032
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:149
 #: rustconn/src/dialogs/settings/terminal_tab.rs:95
 #: rustconn/src/window/theme_actions.rs:196
 msgid "Terminal Theme"
 msgstr "Terminal-tema"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:71
-msgid "Override terminal colors for this connection"
-msgstr "Tilsidesæt terminalfarver for denne forbindelse"
+#: rustconn/src/dialogs/connection/advanced_tab.rs:73
+msgid ""
+"Override terminal colors for this connection. Without an override, the "
+"group's terminal theme applies"
+msgstr ""
+"Tilsidesæt terminalfarver for denne forbindelse. Uden tilsidesættelse gælder"
+" gruppens terminaltema"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:77
+#: rustconn/src/dialogs/connection/advanced_tab.rs:80
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1042
 #: rustconn/src/dialogs/settings/ui_tab.rs:611
 msgid "Custom"
 msgstr "Brugerdefineret"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:78
+#: rustconn/src/dialogs/connection/advanced_tab.rs:81
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1043
 #: rustconn/src/environment_ui.rs:44
 msgid "DEV"
 msgstr "DEV"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:79
+#: rustconn/src/dialogs/connection/advanced_tab.rs:82
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1044
 msgid "QA"
 msgstr "QA"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:80
+#: rustconn/src/dialogs/connection/advanced_tab.rs:83
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1045
 #: rustconn/src/environment_ui.rs:43
 msgid "STAGE"
 msgstr "STAGE"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:81
+#: rustconn/src/dialogs/connection/advanced_tab.rs:84
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1046
 #: rustconn/src/environment_ui.rs:42 rustconn/src/sidebar/view.rs:288
 msgid "PROD"
 msgstr "PROD"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:82
+#: rustconn/src/dialogs/connection/advanced_tab.rs:85
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1047
 msgid "DEMO"
 msgstr "DEMO"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:91
+#: rustconn/src/dialogs/connection/advanced_tab.rs:94
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1059
 msgid "Preset"
 msgstr "Forudindstilling"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:92
+#: rustconn/src/dialogs/connection/advanced_tab.rs:95
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1060
 msgid "Quick color presets for environment identification"
 msgstr "Hurtige farveforudindstillinger til miljøidentifikation"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:107
-#: rustconn/src/dialogs/connection/advanced_tab.rs:945
+#: rustconn/src/dialogs/connection/advanced_tab.rs:110
+#: rustconn/src/dialogs/connection/advanced_tab.rs:958
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1079
 #: rustconn/src/dialogs/settings/terminal_tab.rs:1011
 msgid "Background"
 msgstr "Baggrund"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:115
+#: rustconn/src/dialogs/connection/advanced_tab.rs:118
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1080
 #: rustconn/src/dialogs/settings/terminal_tab.rs:1012
 msgid "Foreground"
 msgstr "Forgrund"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:124
+#: rustconn/src/dialogs/connection/advanced_tab.rs:127
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1081
 msgid "Cursor Color"
 msgstr "Markørfarve"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:250
+#: rustconn/src/dialogs/connection/advanced_tab.rs:249
 msgid "Preview"
 msgstr "Forhåndsvisning"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:256
+#: rustconn/src/dialogs/connection/advanced_tab.rs:255
 msgid "Reset Theme"
 msgstr "Nulstil tema"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:277
+#: rustconn/src/dialogs/connection/advanced_tab.rs:276
 #: rustconn/src/dialogs/settings/mod.rs:1037
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "Nulstil"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:278
+#: rustconn/src/dialogs/connection/advanced_tab.rs:277
 msgid "Clear color overrides"
 msgstr "Ryd farvetilsidesættelser"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:289
+#: rustconn/src/dialogs/connection/advanced_tab.rs:288
 msgid "Remote Monitoring"
 msgstr "Fjernovervågning"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:291
+#: rustconn/src/dialogs/connection/advanced_tab.rs:290
 msgid ""
 "Override global monitoring settings for this connection. Works for SSH only;"
 " not available for RDP, VNC, Telnet and other protocols"
@@ -1365,109 +1387,109 @@ msgstr ""
 "Tilsidesæt globale overvågningsindstillinger for denne forbindelse. Virker "
 "kun for SSH; ikke tilgængeligt for RDP, VNC, Telnet og andre protokoller"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:305
+#: rustconn/src/dialogs/connection/advanced_tab.rs:304
 msgid "Enable Monitoring"
 msgstr "Aktivér overvågning"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:306
+#: rustconn/src/dialogs/connection/advanced_tab.rs:305
 msgid "Collect CPU, RAM, disk and network metrics via SSH"
 msgstr "Indsaml CPU-, RAM-, disk- og netværksmetrikker via SSH"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:316
+#: rustconn/src/dialogs/connection/advanced_tab.rs:315
 msgid "Session Recording"
 msgstr "Sessionsoptagelse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:320
+#: rustconn/src/dialogs/connection/advanced_tab.rs:319
 msgid "Record Session"
 msgstr "Optag session"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:321
+#: rustconn/src/dialogs/connection/advanced_tab.rs:320
 msgid "Save terminal output to file"
 msgstr "Gem terminaloutput til fil"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:330
+#: rustconn/src/dialogs/connection/advanced_tab.rs:329
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:172
 #: rustconn/src/terminal/tab_menu.rs:1579
 #: rustconn/src/terminal/tab_menu_hosted.rs:171
 msgid "Activity Monitor"
 msgstr "Aktivitetsovervågning"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:331
+#: rustconn/src/dialogs/connection/advanced_tab.rs:330
 msgid "Detect terminal output activity or silence"
 msgstr "Registrér terminalaktivitet eller stilhed"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:338
+#: rustconn/src/dialogs/connection/advanced_tab.rs:337
 #: rustconn/src/dialogs/connection/web.rs:227
 msgid "Mode"
 msgstr "Tilstand"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:348
+#: rustconn/src/dialogs/connection/advanced_tab.rs:347
 msgid "Quiet Period"
 msgstr "Stilleperiode"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:349
+#: rustconn/src/dialogs/connection/advanced_tab.rs:348
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:193
 msgid "Seconds of silence before activity notification"
 msgstr "Sekunder med stilhed før aktivitetsbesked"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:357
+#: rustconn/src/dialogs/connection/advanced_tab.rs:356
 msgid "Silence Timeout"
 msgstr "Stilhedstimeout"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:358
+#: rustconn/src/dialogs/connection/advanced_tab.rs:357
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:201
 msgid "Seconds of no output before silence notification"
 msgstr "Sekunder uden output før stilhedsbesked"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:397
+#: rustconn/src/dialogs/connection/advanced_tab.rs:396
 msgid "Automatic Reconnection"
 msgstr "Automatisk genoprettelse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:398
+#: rustconn/src/dialogs/connection/advanced_tab.rs:397
 msgid "Retry connection with exponential backoff on failure"
 msgstr "Forsøg forbindelse igen med eksponentiel forsinkelse ved fejl"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:403
+#: rustconn/src/dialogs/connection/advanced_tab.rs:402
 msgid "Enable auto-reconnect"
 msgstr "Aktivér automatisk genoprettelse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:404
+#: rustconn/src/dialogs/connection/advanced_tab.rs:403
 msgid "Automatically retry when connection drops"
 msgstr "Forsøg automatisk igen når forbindelsen afbrydes"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:411
+#: rustconn/src/dialogs/connection/advanced_tab.rs:410
 msgid "Maximum attempts"
 msgstr "Maksimalt antal forsøg"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:412
+#: rustconn/src/dialogs/connection/advanced_tab.rs:411
 msgid "Number of reconnection attempts before giving up"
 msgstr "Antal genoprettelsesforsøg før opgivelse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:419
+#: rustconn/src/dialogs/connection/advanced_tab.rs:418
 msgid "Initial delay (ms)"
 msgstr "Indledende forsinkelse (ms)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:420
+#: rustconn/src/dialogs/connection/advanced_tab.rs:419
 msgid "Delay before first reconnection attempt"
 msgstr "Forsinkelse før første genoprettelsesforsøg"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:428
+#: rustconn/src/dialogs/connection/advanced_tab.rs:427
 msgid "Maximum delay (ms)"
 msgstr "Maksimal forsinkelse (ms)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:429
+#: rustconn/src/dialogs/connection/advanced_tab.rs:428
 msgid "Upper limit for backoff delay between attempts"
 msgstr "Øvre grænse for forsinkelse mellem forsøg"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:464
+#: rustconn/src/dialogs/connection/advanced_tab.rs:463
 msgid "Connection Behavior"
 msgstr "Forbindelsesadfærd"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:468
+#: rustconn/src/dialogs/connection/advanced_tab.rs:467
 msgid "Skip port check before connecting"
 msgstr "Spring portkontrol over før forbindelse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:470
+#: rustconn/src/dialogs/connection/advanced_tab.rs:469
 msgid ""
 "Bypass TCP probe of the host. Useful for low-bandwidth links or hosts only "
 "reachable via a gateway."
@@ -1475,181 +1497,181 @@ msgstr ""
 "Spring TCP-probe af værten over. Nyttigt for forbindelser med lav båndbredde"
 " eller værter, der kun er tilgængelige via en gateway."
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:480
+#: rustconn/src/dialogs/connection/advanced_tab.rs:479
 msgid "e.g., 7000 8000/tcp 9000/udp"
 msgstr "f.eks. 7000 8000/tcp 9000/udp"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:483
+#: rustconn/src/dialogs/connection/advanced_tab.rs:482
 msgid "Port Knock Sequence"
 msgstr "Port knock-sekvens"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:485
+#: rustconn/src/dialogs/connection/advanced_tab.rs:484
 msgid "Send TCP/UDP packets to open firewall before connecting"
 msgstr "Send TCP/UDP-pakker for at åbne firewallen før forbindelse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:508
+#: rustconn/src/dialogs/connection/advanced_tab.rs:507
 #: rustconn/src/dialogs/connection/builders.rs:501
 msgid "Invalid format. Use: 7000 8000/tcp 9000/udp"
 msgstr "Ugyldigt format. Brug: 7000 8000/tcp 9000/udp"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:518
+#: rustconn/src/dialogs/connection/advanced_tab.rs:517
 msgid "Single Packet Authorization (fwknop)"
 msgstr "Single Packet Authorization (fwknop)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:520
+#: rustconn/src/dialogs/connection/advanced_tab.rs:519
 msgid "Send encrypted UDP packet to open firewall before connecting"
 msgstr "Send krypteret UDP-pakke for at åbne firewallen før forbindelse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:526
+#: rustconn/src/dialogs/connection/advanced_tab.rs:525
 msgid "Enable SPA"
 msgstr "Aktivér SPA"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:527
+#: rustconn/src/dialogs/connection/advanced_tab.rs:526
 msgid "Send fwknop packet before connecting"
 msgstr "Send fwknop-pakke før forbindelse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:533
+#: rustconn/src/dialogs/connection/advanced_tab.rs:532
 msgid "Rijndael Key"
 msgstr "Rijndael-nøgle"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:538
+#: rustconn/src/dialogs/connection/advanced_tab.rs:537
 msgid "HMAC Key"
 msgstr "HMAC-nøgle"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:543
+#: rustconn/src/dialogs/connection/advanced_tab.rs:542
 #: rustconn/src/window/network_tools.rs:263
 #: rustconn/src/window/network_tools.rs:267
 msgid "Access"
 msgstr "Adgang"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:550
+#: rustconn/src/dialogs/connection/advanced_tab.rs:549
 msgid "Destination Port"
 msgstr "Destinationsport"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:551
+#: rustconn/src/dialogs/connection/advanced_tab.rs:550
 msgid "UDP port for the SPA packet (default: 62201)"
 msgstr "UDP-port til SPA-pakken (standard: 62201)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:557
+#: rustconn/src/dialogs/connection/advanced_tab.rs:556
 msgid "Source IP"
 msgstr "Kilde-IP"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:558
+#: rustconn/src/dialogs/connection/advanced_tab.rs:557
 msgid "Resolve Public"
 msgstr "Find offentlig IP"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:559
+#: rustconn/src/dialogs/connection/advanced_tab.rs:558
 msgid "Explicit"
 msgstr "Eksplicit"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:562
+#: rustconn/src/dialogs/connection/advanced_tab.rs:561
 msgid "Allow IP"
 msgstr "Tillad IP"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:563
+#: rustconn/src/dialogs/connection/advanced_tab.rs:562
 msgid "IP address to authorize in the SPA packet"
 msgstr "IP-adresse, der skal autoriseres i SPA-pakken"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:598
+#: rustconn/src/dialogs/connection/advanced_tab.rs:597
 #: rustconn/src/dialogs/settings/mod.rs:416
 msgid "Highlight Rules"
 msgstr "Fremhævningsregler"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:599
+#: rustconn/src/dialogs/connection/advanced_tab.rs:598
 msgid "Regex-based text highlighting for this connection"
 msgstr "Regex-baseret tekstfremhævning for denne forbindelse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:614
+#: rustconn/src/dialogs/connection/advanced_tab.rs:613
 #: rustconn/src/dialogs/settings/mod.rs:2130
 msgid "No highlight rules"
 msgstr "Ingen fremhævningsregler"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:627
+#: rustconn/src/dialogs/connection/advanced_tab.rs:626
 #: rustconn/src/dialogs/connection/automation_tab.rs:176
 #: rustconn/src/dialogs/settings/mod.rs:421
 #: rustconn/src/window/edit_group.rs:1528
 msgid "Add Rule"
 msgstr "Tilføj regel"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:642
+#: rustconn/src/dialogs/connection/advanced_tab.rs:641
 #: rustconn/src/dialogs/shortcuts.rs:194 rustconn/src/dialogs/wol.rs:38
 #: rustconn/src/sidebar_ui.rs:506 rustconn/src/smart_folder_ui.rs:464
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:643
-#: rustconn/src/dialogs/connection/advanced_tab.rs:651
+#: rustconn/src/dialogs/connection/advanced_tab.rs:642
+#: rustconn/src/dialogs/connection/advanced_tab.rs:650
 msgid "Send magic packet before connecting"
 msgstr "Send magisk pakke før tilslutning"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:650
+#: rustconn/src/dialogs/connection/advanced_tab.rs:649
 msgid "Enable WOL"
 msgstr "Aktivér WOL"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:660
+#: rustconn/src/dialogs/connection/advanced_tab.rs:659
 msgid "AA:BB:CC:DD:EE:FF"
 msgstr "AA:BB:CC:DD:EE:FF"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:670
+#: rustconn/src/dialogs/connection/advanced_tab.rs:669
 msgid "Detect the MAC address from this network"
 msgstr "Find MAC-adressen fra dette netværk"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:674
+#: rustconn/src/dialogs/connection/advanced_tab.rs:673
 msgid "Detect MAC address"
 msgstr "Find MAC-adresse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:677
+#: rustconn/src/dialogs/connection/advanced_tab.rs:676
 #: rustconn/src/dialogs/wol.rs:83
 msgid "MAC Address"
 msgstr "MAC-adresse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:703
+#: rustconn/src/dialogs/connection/advanced_tab.rs:702
 msgid "Format: AA:BB:CC:DD:EE:FF"
 msgstr "Format: AA:BB:CC:DD:EE:FF"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:715
+#: rustconn/src/dialogs/connection/advanced_tab.rs:714
 #: rustconn/src/dialogs/wol.rs:88
 msgid "Broadcast Address"
 msgstr "Broadcastadresse"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:729
+#: rustconn/src/dialogs/connection/advanced_tab.rs:728
 msgid "UDP Port"
 msgstr "UDP-port"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:730
+#: rustconn/src/dialogs/connection/advanced_tab.rs:729
 msgid "Default: 9"
 msgstr "Standard: 9"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:750
+#: rustconn/src/dialogs/connection/advanced_tab.rs:749
 msgid "Wait Time (sec)"
 msgstr "Ventetid (sek.)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:751
+#: rustconn/src/dialogs/connection/advanced_tab.rs:750
 msgid "Time to wait for boot"
 msgstr "Ventetid for opstart"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:809
+#: rustconn/src/dialogs/connection/advanced_tab.rs:808
 msgid "Use global setting"
 msgstr "Brug global indstilling"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:810
+#: rustconn/src/dialogs/connection/advanced_tab.rs:809
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:220
 #: rustconn/src/dialogs/settings/ui_tab.rs:724
 msgid "Enabled"
 msgstr "Aktiveret"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:811
+#: rustconn/src/dialogs/connection/advanced_tab.rs:810
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:497
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "Deaktiveret"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:901
-#: rustconn/src/dialogs/connection/advanced_tab.rs:903
+#: rustconn/src/dialogs/connection/advanced_tab.rs:914
+#: rustconn/src/dialogs/connection/advanced_tab.rs:916
 msgid "Rule name"
 msgstr "Regelnavn"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:909
+#: rustconn/src/dialogs/connection/advanced_tab.rs:922
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields"
 " to the right."
@@ -1657,36 +1679,44 @@ msgstr ""
 "Regulært udtryk, for eksempel (?i)\\bINFO\\b. Angiv farven i felterne til "
 "højre."
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:912
-#: rustconn/src/dialogs/connection/advanced_tab.rs:916
+#: rustconn/src/dialogs/connection/advanced_tab.rs:925
+#: rustconn/src/dialogs/connection/advanced_tab.rs:929
 #: rustconn/src/dialogs/settings/mod.rs:2248
 msgid "Pattern (regex)"
 msgstr "Mønster (regex)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:931
+#: rustconn/src/dialogs/connection/advanced_tab.rs:944
 #: rustconn/src/dialogs/settings/terminal_tab.rs:230
 #: rustconn/src/dialogs/settings/terminal_tab.rs:270
 msgid "Underline"
 msgstr "Understregning"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:960
-#: rustconn/src/dialogs/connection/advanced_tab.rs:963
+#: rustconn/src/dialogs/connection/advanced_tab.rs:973
+#: rustconn/src/dialogs/connection/advanced_tab.rs:976
 #: rustconn/src/dialogs/settings/mod.rs:2192
 #: rustconn/src/dialogs/settings/mod.rs:2194
 msgid "Enable rule"
 msgstr "Aktivér regel"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:968
+#: rustconn/src/dialogs/connection/advanced_tab.rs:981
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:59
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:61
 #: rustconn/src/dialogs/settings/mod.rs:2209
 msgid "Delete rule"
 msgstr "Slet regel"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:972
+#: rustconn/src/dialogs/connection/advanced_tab.rs:985
 #: rustconn/src/dialogs/settings/mod.rs:2213
 msgid "Delete highlight rule"
 msgstr "Slet fremhævningsregel"
+
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1034
+msgid ""
+"Terminal colors inherited by connections in this group; a connection's own "
+"theme overrides them"
+msgstr ""
+"Terminalfarver, som forbindelserne i denne gruppe arver; en forbindelses "
+"eget tema tilsidesætter dem"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:103
 #: rustconn/src/window/edit_group.rs:1417
@@ -1928,7 +1958,7 @@ msgid "e.g., ChromaTerm for syntax highlighting"
 msgstr "f.eks. ChromaTerm til syntaksfremhævning"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:551
-#: rustconn/src/window/edit_group.rs:2309
+#: rustconn/src/window/edit_group.rs:2316
 msgid "Enable"
 msgstr "Aktivér"
 
@@ -1951,15 +1981,15 @@ msgstr "Argumenter til kommandoen, adskilt med mellemrum"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:628
 #: rustconn/src/dialogs/connection/automation_tab.rs:630
-#: rustconn/src/window/edit_group.rs:2705
-#: rustconn/src/window/edit_group.rs:2709
+#: rustconn/src/window/edit_group.rs:2712
+#: rustconn/src/window/edit_group.rs:2716
 msgid "Delete script from the library"
 msgstr "Slet script fra biblioteket"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:636
 #: rustconn/src/dialogs/connection/automation_tab.rs:638
-#: rustconn/src/window/edit_group.rs:2716
-#: rustconn/src/window/edit_group.rs:2720
+#: rustconn/src/window/edit_group.rs:2723
+#: rustconn/src/window/edit_group.rs:2727
 msgid "Remove from this list"
 msgstr "Fjern fra denne liste"
 
@@ -2163,7 +2193,7 @@ msgstr "Logning"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:447
 #: rustconn/src/i18n_markers.rs:35 rustconn/src/window/edit_group.rs:1341
-#: rustconn/src/window/edit_group.rs:1846
+#: rustconn/src/window/edit_group.rs:1851
 msgid "Automation"
 msgstr "Automatisering"
 
@@ -2996,7 +3026,7 @@ msgid "Fire only once, then remove the rule"
 msgstr "Udløs kun én gang, fjern derefter reglen"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:105
-#: rustconn/src/window/edit_group.rs:1794
+#: rustconn/src/window/edit_group.rs:1799
 msgid "Identity"
 msgstr "Identitet"
 
@@ -3270,7 +3300,7 @@ msgid "Registered"
 msgstr "Registreret"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:590
-#: rustconn/src/window/edit_group.rs:1837
+#: rustconn/src/window/edit_group.rs:1842
 msgid "Dynamic"
 msgstr "Dynamisk"
 
@@ -5989,7 +6019,7 @@ msgstr ""
 "der bruger adgangskodelageret. Originalerne bliver, hvor de er."
 
 #: rustconn/src/dialogs/credential_transfer.rs:88
-#: rustconn/src/window/edit_group.rs:2851
+#: rustconn/src/window/edit_group.rs:2858
 msgid "From"
 msgstr "Fra"
 
@@ -6017,7 +6047,7 @@ msgstr "Adgangsfrase for den portable fil"
 #: rustconn/src/dialogs/key_setup.rs:628
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:281
 #: rustconn/src/session_group_window.rs:604
-#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:998
+#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:996
 #: rustconn/src/window/remote_script.rs:980
 msgid "Stop"
 msgstr "Stop"
@@ -6032,7 +6062,7 @@ msgstr "Vælg to forskellige adgangskodelagre"
 
 #: rustconn/src/dialogs/credential_transfer.rs:223
 #: rustconn/src/vault_ops/profile_copy.rs:234
-#: rustconn/src/window/edit_group.rs:2917
+#: rustconn/src/window/edit_group.rs:2924
 msgid ""
 "These entries would end up in the same place in the destination, so one "
 "would overwrite the other. Rename one of them, or choose a destination that "
@@ -7872,7 +7902,7 @@ msgstr "Vælg RustConn-fil"
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:38
 #: rustconn/src/window/edit_group.rs:1067
 #: rustconn/src/window/edit_group.rs:1118
-#: rustconn/src/window/edit_group.rs:1813
+#: rustconn/src/window/edit_group.rs:1818
 msgid "Cloud Sync"
 msgstr "Skysynkronisering"
 
@@ -7993,7 +8023,7 @@ msgid "Run this command in a terminal:"
 msgstr "Kør denne kommando i en terminal:"
 
 #: rustconn/src/dialogs/install_client.rs:119
-#: rustconn/src/window/protocols.rs:3215 rustconn/src/window/protocols.rs:3239
+#: rustconn/src/window/protocols.rs:3226 rustconn/src/window/protocols.rs:3250
 msgid "{} is required"
 msgstr "{} kræves"
 
@@ -9161,7 +9191,7 @@ msgstr "Import mislykkedes"
 #: rustconn/src/window/connection_dialogs.rs:957
 #: rustconn/src/window/edit_dialogs.rs:484
 #: rustconn/src/window/edit_dialogs.rs:590
-#: rustconn/src/window/edit_group.rs:2225
+#: rustconn/src/window/edit_group.rs:2232
 #: rustconn/src/window/workspaces.rs:375 rustconn/src/window/workspaces.rs:390
 msgid "Error"
 msgstr "Fejl"
@@ -9545,7 +9575,7 @@ msgid "Choose sync directory"
 msgstr "Vælg synkroniseringsmappe"
 
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:69
-#: rustconn/src/window/edit_group.rs:2376
+#: rustconn/src/window/edit_group.rs:2383
 msgid "Select Sync Directory"
 msgstr "Vælg synkroniseringsmappe"
 
@@ -12796,7 +12826,7 @@ msgid "All"
 msgstr "Alle"
 
 #: rustconn/src/dialogs/template_manager.rs:70
-#: rustconn/src/sidebar/mod.rs:1041 rustconn/src/window/edit_group.rs:1805
+#: rustconn/src/sidebar/mod.rs:1041 rustconn/src/window/edit_group.rs:1810
 msgid "SSH"
 msgstr "SSH"
 
@@ -14986,7 +15016,7 @@ msgstr "Åbn adgangskodehåndtering"
 msgid "Backend Settings…"
 msgstr "Backendindstillinger…"
 
-#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2067
+#: rustconn/src/session/vnc.rs:586 rustconn/src/window/protocols.rs:2078
 #: rustconn/src/window/rdp_vnc.rs:1852
 msgid "No VNC viewer found. Install TigerVNC or Remmina."
 msgstr "Ingen VNC-fremviser fundet. Installer TigerVNC eller Remmina."
@@ -15727,7 +15757,7 @@ msgstr "Søg faner"
 msgid "No matching tabs"
 msgstr "Ingen matchende faner"
 
-#: rustconn/src/state/connections.rs:694
+#: rustconn/src/state/connections.rs:707
 #: rustconn/src/window/edit_dialogs.rs:332
 msgid "Failed to update vault entry: {}"
 msgstr "Kunne ikke opdatere Vault-posten: {}"
@@ -15747,7 +15777,7 @@ msgstr "Forbindelse til ‘{}’ mislykkedes"
 
 #: rustconn/src/terminal/failure_tab.rs:168
 #: rustconn/src/window/network_tools/remote_edit.rs:253
-#: rustconn/src/window/settings_glue.rs:558
+#: rustconn/src/window/settings_glue.rs:554
 msgid "Retry"
 msgstr "Prøv igen"
 
@@ -16205,7 +16235,7 @@ msgstr[1] ""
 #: rustconn/src/vault_ops/migrate.rs:262
 #: rustconn/src/window/edit_dialogs.rs:228
 #: rustconn/src/window/edit_dialogs.rs:262
-#: rustconn/src/window/edit_group.rs:2917
+#: rustconn/src/window/edit_group.rs:2924
 msgid "Passwords Not Moved"
 msgstr "Adgangskoderne blev ikke flyttet"
 
@@ -16237,7 +16267,7 @@ msgid "The saved password could not be moved to {} and stays in {}"
 msgstr "Den gemte adgangskode kunne ikke flyttes til {} og forbliver i {}"
 
 #: rustconn/src/vault_ops/notices.rs:48
-#: rustconn/src/window/settings_glue.rs:255
+#: rustconn/src/window/settings_glue.rs:251
 msgid "Passphrase Does Not Open the Portable File"
 msgstr "Adgangsfrasen åbner ikke den portable fil"
 
@@ -16780,7 +16810,7 @@ msgid "Notes, contacts, project info"
 msgstr "Noter, kontakter, projektinfo"
 
 #: rustconn/src/window/connection_dialogs.rs:800
-#: rustconn/src/window/edit_group.rs:1897
+#: rustconn/src/window/edit_group.rs:1903
 msgid "Group name cannot be empty"
 msgstr "Gruppenavn må ikke være tomt"
 
@@ -16838,15 +16868,15 @@ msgstr ""
 "hemmelighedsbackenden: {}. Kontrollér backenden i Indstillinger, slet "
 "derefter de importerede forbindelser, og importér filen igen."
 
-#: rustconn/src/window/construct.rs:864 rustconn/src/window/construct.rs:874
+#: rustconn/src/window/construct.rs:862 rustconn/src/window/construct.rs:872
 msgid "Dismiss"
 msgstr "Afvis"
 
-#: rustconn/src/window/construct.rs:909
+#: rustconn/src/window/construct.rs:907
 msgid "Open Log"
 msgstr "Åbn log"
 
-#: rustconn/src/window/construct.rs:912
+#: rustconn/src/window/construct.rs:910
 msgid ""
 "RustConn closed unexpectedly the last time it ran. A crash log was saved "
 "locally."
@@ -16854,11 +16884,11 @@ msgstr ""
 "RustConn lukkede uventet sidste gang, det kørte. En nedbrudslog blev gemt "
 "lokalt."
 
-#: rustconn/src/window/construct.rs:937
+#: rustconn/src/window/construct.rs:935
 msgid "Could not open the crash log. It is saved at {}"
 msgstr "Kunne ikke åbne nedbrudsloggen. Den er gemt i {}"
 
-#: rustconn/src/window/construct.rs:965
+#: rustconn/src/window/construct.rs:963
 msgid "Touch your hardware key to unlock the password database"
 msgstr "Berør din hardwarenøgle for at låse adgangskodedatabasen op"
 
@@ -17134,8 +17164,8 @@ msgstr "Kunne ikke starte SOCKS-relæet: {}"
 #: rustconn/src/window/edit_actions.rs:1742
 #: rustconn/src/window/edit_actions.rs:2006
 #: rustconn/src/window/edit_actions.rs:2137
-#: rustconn/src/window/protocols.rs:1949 rustconn/src/window/protocols.rs:2007
-#: rustconn/src/window/protocols.rs:2379 rustconn/src/window/protocols.rs:3064
+#: rustconn/src/window/protocols.rs:1960 rustconn/src/window/protocols.rs:2018
+#: rustconn/src/window/protocols.rs:2390 rustconn/src/window/protocols.rs:3075
 msgid "Could not open the SSH tunnel: {}"
 msgstr "Kunne ikke åbne SSH-tunnelen: {}"
 
@@ -17317,7 +17347,7 @@ msgid "Name cannot be empty"
 msgstr "Navn må ikke være tomt"
 
 #: rustconn/src/window/edit_dialogs.rs:463
-#: rustconn/src/window/edit_group.rs:1956
+#: rustconn/src/window/edit_group.rs:1962
 msgid "Group with name '{}' already exists"
 msgstr "Gruppe med navnet '{}' findes allerede"
 
@@ -17579,15 +17609,15 @@ msgstr ""
 "Id'er fra scriptbiblioteket, der køres, når en forbindelse i denne gruppe "
 "starter (arves af forbindelser)"
 
-#: rustconn/src/window/edit_group.rs:1930
+#: rustconn/src/window/edit_group.rs:1936
 msgid "Select a variable"
 msgstr "Vælg en variabel"
 
-#: rustconn/src/window/edit_group.rs:2127
+#: rustconn/src/window/edit_group.rs:2134
 msgid "Dynamic Folder script cannot be empty"
 msgstr "Script til dynamisk mappe må ikke være tomt"
 
-#: rustconn/src/window/edit_group.rs:2303
+#: rustconn/src/window/edit_group.rs:2310
 msgid ""
 "This group will be exported to {}. Other team members with read access can "
 "import it."
@@ -17595,19 +17625,19 @@ msgstr ""
 "Denne gruppe vil blive eksporteret til {}. Andre teammedlemmer med "
 "læseadgang kan importere den."
 
-#: rustconn/src/window/edit_group.rs:2307
+#: rustconn/src/window/edit_group.rs:2314
 msgid "Enable Cloud Sync?"
 msgstr "Aktivér skysynkronisering?"
 
-#: rustconn/src/window/edit_group.rs:2341
+#: rustconn/src/window/edit_group.rs:2348
 msgid "Choose Directory"
 msgstr "Vælg mappe"
 
-#: rustconn/src/window/edit_group.rs:2348
+#: rustconn/src/window/edit_group.rs:2355
 msgid "Set Up Cloud Sync"
 msgstr "Opsæt skysynkronisering"
 
-#: rustconn/src/window/edit_group.rs:2350
+#: rustconn/src/window/edit_group.rs:2357
 msgid ""
 "Choose a directory synced with your cloud service (Google Drive, Nextcloud, "
 "Syncthing, etc.)"
@@ -17615,43 +17645,43 @@ msgstr ""
 "Vælg en mappe synkroniseret med din cloudtjeneste (Google Drive, Nextcloud, "
 "Syncthing osv.)"
 
-#: rustconn/src/window/edit_group.rs:2628
+#: rustconn/src/window/edit_group.rs:2635
 msgid "Shell command (e.g., export TERM=xterm-256color)"
 msgstr "Shell-kommando (f.eks. export TERM=xterm-256color)"
 
-#: rustconn/src/window/edit_group.rs:2629
+#: rustconn/src/window/edit_group.rs:2636
 msgid "Command to execute after login"
 msgstr "Kommando at udføre efter login"
 
-#: rustconn/src/window/edit_group.rs:2639
-#: rustconn/src/window/edit_group.rs:2642
+#: rustconn/src/window/edit_group.rs:2646
+#: rustconn/src/window/edit_group.rs:2649
 msgid "Delete script"
 msgstr "Slet script"
 
-#: rustconn/src/window/edit_group.rs:2843
+#: rustconn/src/window/edit_group.rs:2850
 msgid "No Other Backend"
 msgstr "Ingen anden backend"
 
-#: rustconn/src/window/edit_group.rs:2844
+#: rustconn/src/window/edit_group.rs:2851
 msgid "This group's passwords can only be in the backend it uses now."
 msgstr ""
 "Denne gruppes adgangskoder kan kun ligge i den backend, gruppen bruger nu."
 
-#: rustconn/src/window/edit_group.rs:2861
+#: rustconn/src/window/edit_group.rs:2868
 msgid "Move Saved Passwords?"
 msgstr "Flyt gemte adgangskoder?"
 
-#: rustconn/src/window/edit_group.rs:2865 rustconn/src/window/groups.rs:56
+#: rustconn/src/window/edit_group.rs:2872 rustconn/src/window/groups.rs:56
 #: rustconn/src/window/groups.rs:62 rustconn/src/window/operations.rs:1202
 #: rustconn/src/window/operations.rs:1209
 msgid "Move"
 msgstr "Flyt"
 
-#: rustconn/src/window/edit_group.rs:2889
+#: rustconn/src/window/edit_group.rs:2896
 msgid "No connection of this group keeps a password there."
 msgstr "Ingen forbindelser i denne gruppe har en adgangskode gemt der."
 
-#: rustconn/src/window/edit_group.rs:2892
+#: rustconn/src/window/edit_group.rs:2899
 msgid ""
 "Up to {} saved password is copied from {} to {} and then removed from {}. "
 "One not found there is skipped; one that cannot be moved stays where it is."
@@ -17754,11 +17784,11 @@ msgstr ""
 "gemt. Indtast den igen, og kontrollér din hemmeligheds-backend i "
 "Indstillinger."
 
-#: rustconn/src/window/history_actions.rs:175
+#: rustconn/src/window/history_actions.rs:184
 msgid "Variables Not Saved"
 msgstr "Variabler blev ikke gemt"
 
-#: rustconn/src/window/history_actions.rs:177
+#: rustconn/src/window/history_actions.rs:186
 msgid ""
 "Your changes could not be written to disk and will be lost when RustConn "
 "closes: {}"
@@ -17766,15 +17796,15 @@ msgstr ""
 "Dine ændringer kunne ikke skrives til disken og går tabt, når RustConn "
 "lukkes: {}"
 
-#: rustconn/src/window/history_actions.rs:183
+#: rustconn/src/window/history_actions.rs:192
 msgid "Global variables could not be saved to disk."
 msgstr "Globale variabler kunne ikke gemmes på disken."
 
-#: rustconn/src/window/history_actions.rs:390
+#: rustconn/src/window/history_actions.rs:399
 msgid "Connection “{}” added"
 msgstr "Forbindelsen “{}” er tilføjet"
 
-#: rustconn/src/window/history_actions.rs:401
+#: rustconn/src/window/history_actions.rs:410
 msgid "Failed to add the connection"
 msgstr "Forbindelsen kunne ikke tilføjes"
 
@@ -17847,7 +17877,7 @@ msgstr ""
 msgid "Could not add the SSH key to the agent: {}"
 msgstr "Kunne ikke føje SSH-nøglen til agenten: {}"
 
-#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:666
+#: rustconn/src/window/local_shell.rs:199 rustconn/src/window/protocols.rs:677
 msgid "The command contains a NUL character and cannot be run"
 msgstr "Kommandoen indeholder et NUL-tegn og kan ikke køres"
 
@@ -18727,32 +18757,32 @@ msgstr "Flyttet {} element(er)."
 msgid "Failed to move {} item(s):"
 msgstr "Kunne ikke flytte {} element(er):"
 
-#: rustconn/src/window/protocols.rs:421
+#: rustconn/src/window/protocols.rs:432
 msgid "The host or user name starts with a dash, so it was not used"
 msgstr ""
 "Værten eller brugernavnet starter med en bindestreg, så det blev ikke brugt"
 
-#: rustconn/src/window/protocols.rs:665
+#: rustconn/src/window/protocols.rs:676
 msgid "Invalid variable: {}"
 msgstr "Ugyldig variabel: {}"
 
-#: rustconn/src/window/protocols.rs:1143
+#: rustconn/src/window/protocols.rs:1154
 msgid "Could not launch external viewer ‘{}’: {}"
 msgstr "Kunne ikke starte den eksterne fremviser ‘{}’: {}"
 
-#: rustconn/src/window/protocols.rs:1795
+#: rustconn/src/window/protocols.rs:1806
 msgid "Jump host unreachable, connecting through ‘{}’"
 msgstr "Springværten kan ikke nås, forbinder via “{}”"
 
-#: rustconn/src/window/protocols.rs:1802
+#: rustconn/src/window/protocols.rs:1813
 msgid "No jump host responded, trying ‘{}’"
 msgstr "Ingen springvært svarede, prøver “{}”"
 
-#: rustconn/src/window/protocols.rs:2454
+#: rustconn/src/window/protocols.rs:2465
 msgid "No SPICE viewer found. Install virt-viewer."
 msgstr "Ingen SPICE-fremviser fundet. Installer virt-viewer."
 
-#: rustconn/src/window/protocols.rs:2989
+#: rustconn/src/window/protocols.rs:3000
 msgid ""
 "evil-winrm was not found on this computer. Install it outside the Flatpak, "
 "from your distribution or with: gem install evil-winrm. It must be on the "
@@ -18764,7 +18794,7 @@ msgstr ""
 "ligge i PATH for din login-skal uden for Flatpak (sæt det i ~/.profile, ikke"
 " kun i ~/.bashrc)."
 
-#: rustconn/src/window/protocols.rs:2992
+#: rustconn/src/window/protocols.rs:3003
 msgid ""
 "evil-winrm cannot run inside the Snap. Connect to Windows over SSH instead, "
 "or use the Flatpak or a distribution package of RustConn"
@@ -18772,7 +18802,7 @@ msgstr ""
 "evil-winrm kan ikke køre i Snap'en. Forbind til Windows over SSH i stedet, "
 "eller brug Flatpak'en eller en distributionspakke af RustConn"
 
-#: rustconn/src/window/protocols.rs:2995
+#: rustconn/src/window/protocols.rs:3006
 msgid ""
 "evil-winrm is not installed. Install your distribution's package, if it has "
 "one, or run: gem install --user-install evil-winrm. Add the bin folder of "
@@ -18786,27 +18816,27 @@ msgstr ""
 " login-shell. På macOS skal du bruge Ruby fra Homebrew (brew install ruby), "
 "ikke systemets Ruby."
 
-#: rustconn/src/window/protocols.rs:3474
+#: rustconn/src/window/protocols.rs:3485
 msgid "Invalid config: {}"
 msgstr "Ugyldig konfiguration: {}"
 
-#: rustconn/src/window/protocols.rs:3497
+#: rustconn/src/window/protocols.rs:3508
 msgid "{} requires '{}' CLI tool"
 msgstr "{} kræver CLI-værktøjet ‘{}’"
 
-#: rustconn/src/window/protocols.rs:3671
+#: rustconn/src/window/protocols.rs:3682
 msgid "Install picocom for Serial connections"
 msgstr "Installér picocom til serielle forbindelser"
 
-#: rustconn/src/window/protocols.rs:3857
+#: rustconn/src/window/protocols.rs:3868
 msgid "Install kubectl for Kubernetes connections"
 msgstr "Installér kubectl til Kubernetes-forbindelser"
 
-#: rustconn/src/window/protocols.rs:3873
+#: rustconn/src/window/protocols.rs:3884
 msgid "Configure pod and container for Kubernetes"
 msgstr "Konfigurér pod og container til Kubernetes"
 
-#: rustconn/src/window/protocols.rs:4108
+#: rustconn/src/window/protocols.rs:4119
 msgid "Install mosh for MOSH connections"
 msgstr "Installér mosh til MOSH-forbindelser"
 
@@ -19365,7 +19395,7 @@ msgstr "Tekst til afsendelse…"
 msgid "Append newline (press Enter)"
 msgstr "Tilføj linjeskift (tryk Enter)"
 
-#: rustconn/src/window/settings_glue.rs:257
+#: rustconn/src/window/settings_glue.rs:253
 msgid ""
 "The passphrase you saved does not decrypt the portable credential file, so "
 "none of the passwords in it can be read. Open Settings ▸ Secrets and enter "
@@ -19375,15 +19405,15 @@ msgstr ""
 "så ingen af adgangskoderne i den kan læses. Åbn Indstillinger ▸ "
 "Hemmeligheder og indtast den adgangsfrase, filen blev oprettet med."
 
-#: rustconn/src/window/settings_glue.rs:323
+#: rustconn/src/window/settings_glue.rs:319
 msgid "Settings saved"
 msgstr "Indstillinger gemt"
 
-#: rustconn/src/window/settings_glue.rs:360
+#: rustconn/src/window/settings_glue.rs:356
 msgid "Passphrase Not Saved on This Computer"
 msgstr "Adgangsfrasen blev ikke gemt på denne computer"
 
-#: rustconn/src/window/settings_glue.rs:362
+#: rustconn/src/window/settings_glue.rs:358
 msgid ""
 "The passphrase could not be encrypted for local storage, so it is kept for "
 "this session only and you will be asked for it again after a restart. Choose"
@@ -19395,11 +19425,11 @@ msgstr ""
 "stedet “Systemnøglering”, eller kontrollér at RustConn kan skrive til sin "
 "datamappe."
 
-#: rustconn/src/window/settings_glue.rs:513
+#: rustconn/src/window/settings_glue.rs:509
 msgid "Settings Could Not Be Saved: Access Denied"
 msgstr "Indstillingerne kunne ikke gemmes: adgang nægtet"
 
-#: rustconn/src/window/settings_glue.rs:515
+#: rustconn/src/window/settings_glue.rs:511
 msgid ""
 "RustConn is not allowed to write its configuration file. Check the "
 "permissions of the configuration folder, then retry."
@@ -19407,11 +19437,11 @@ msgstr ""
 "RustConn har ikke tilladelse til at skrive sin konfigurationsfil. Tjek "
 "tilladelserne på konfigurationsmappen, og prøv igen."
 
-#: rustconn/src/window/settings_glue.rs:519
+#: rustconn/src/window/settings_glue.rs:515
 msgid "Settings Could Not Be Saved: Invalid Data"
 msgstr "Indstillingerne kunne ikke gemmes: ugyldige data"
 
-#: rustconn/src/window/settings_glue.rs:521
+#: rustconn/src/window/settings_glue.rs:517
 msgid ""
 "The settings could not be converted to the configuration format. Copy the "
 "details and report the problem."
@@ -19419,22 +19449,22 @@ msgstr ""
 "Indstillingerne kunne ikke konverteres til konfigurationsformatet. Kopiér "
 "detaljerne, og rapportér problemet."
 
-#: rustconn/src/window/settings_glue.rs:525
+#: rustconn/src/window/settings_glue.rs:521
 msgid "Settings Could Not Be Saved: Invalid Value"
 msgstr "Indstillingerne kunne ikke gemmes: ugyldig værdi"
 
-#: rustconn/src/window/settings_glue.rs:526
+#: rustconn/src/window/settings_glue.rs:522
 msgid ""
 "A setting has a value that is not allowed. Reopen Settings and correct it."
 msgstr ""
 "En indstilling har en værdi, der ikke er tilladt. Åbn Indstillinger igen, og"
 " ret den."
 
-#: rustconn/src/window/settings_glue.rs:529
+#: rustconn/src/window/settings_glue.rs:525
 msgid "Settings Could Not Be Saved: Write Error"
 msgstr "Indstillingerne kunne ikke gemmes: skrivefejl"
 
-#: rustconn/src/window/settings_glue.rs:531
+#: rustconn/src/window/settings_glue.rs:527
 msgid ""
 "The configuration file could not be written. Check that the disk is not full"
 " and that no other process locks the folder, then retry."
@@ -19442,17 +19472,17 @@ msgstr ""
 "Konfigurationsfilen kunne ikke skrives. Tjek, at disken ikke er fuld, og at "
 "ingen anden proces låser mappen, og prøv igen."
 
-#: rustconn/src/window/settings_glue.rs:535
+#: rustconn/src/window/settings_glue.rs:531
 msgid "Settings Could Not Be Saved"
 msgstr "Indstillingerne kunne ikke gemmes"
 
-#: rustconn/src/window/settings_glue.rs:536
+#: rustconn/src/window/settings_glue.rs:532
 msgid "If you just restored a backup, restart RustConn and try again."
 msgstr ""
 "Hvis du lige har gendannet en sikkerhedskopi, så genstart RustConn, og prøv "
 "igen."
 
-#: rustconn/src/window/settings_glue.rs:571
+#: rustconn/src/window/settings_glue.rs:567
 msgid "Copy Details"
 msgstr "Kopiér detaljer"
 
@@ -19795,6 +19825,9 @@ msgid ""
 "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr ""
 "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+
+#~ msgid "Override terminal colors for this connection"
+#~ msgstr "Tilsidesæt terminalfarver for denne forbindelse"
 
 #~ msgid "Log Activity"
 #~ msgstr "Log aktivitet"
