@@ -190,6 +190,7 @@ impl BatchImporter {
     ///
     /// Returns a `BatchImportResult` with the processed data.
     #[must_use]
+    #[doc(hidden)]
     pub fn process_import_result(
         &self,
         import_result: ImportResult,

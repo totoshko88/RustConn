@@ -271,6 +271,7 @@ impl ImportPreview {
 
     /// Returns the number of duplicate connections
     #[must_use]
+    #[doc(hidden)]
     pub fn duplicate_connections(&self) -> usize {
         self.connections.iter().filter(|c| c.is_duplicate).count()
     }

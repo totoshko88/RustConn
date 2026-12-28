@@ -145,12 +145,14 @@ impl NativeExport {
 
     /// Sets custom metadata
     #[must_use]
+    #[doc(hidden)]
     pub fn with_metadata(mut self, metadata: HashMap<String, String>) -> Self {
         self.metadata = metadata;
         self
     }
 
     /// Adds a single metadata entry
+    #[doc(hidden)]
     pub fn add_metadata(&mut self, key: impl Into<String>, value: impl Into<String>) {
         self.metadata.insert(key.into(), value.into());
     }
@@ -169,6 +171,7 @@ impl NativeExport {
     /// # Errors
     ///
     /// Returns an error if serialization fails.
+    #[doc(hidden)]
     pub fn to_json_compact(&self) -> Result<String, ExportError> {
         serde_json::to_string(self).map_err(|e| ExportError::Serialization(e.to_string()))
     }

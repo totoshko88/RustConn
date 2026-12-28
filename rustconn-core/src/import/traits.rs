@@ -360,6 +360,7 @@ impl ImportResult {
 
     /// Returns true if the import had any errors
     #[must_use]
+    #[doc(hidden)]
     pub fn has_errors(&self) -> bool {
         !self.errors.is_empty()
     }
@@ -387,6 +388,7 @@ impl ImportResult {
     ///
     /// A kept connection whose jump host was dropped is re-pointed at the
     /// existing connection, so a skipped bastion never leaves a dangling link.
+    #[doc(hidden)]
     pub fn skip_existing(&mut self, existing: &HashMap<String, Uuid>) {
         self.skip_saved(|c| existing.get(&c.name.to_lowercase()).copied());
     }
@@ -621,6 +623,7 @@ impl SkippedField {
 
     /// Creates a skipped field with the original value
     #[must_use]
+    #[doc(hidden)]
     pub fn with_value(
         connection_name: impl Into<String>,
         field_name: impl Into<String>,
@@ -671,35 +674,41 @@ impl ImportStatistics {
     }
 
     /// Records a successful connection import
+    #[doc(hidden)]
     pub fn record_connection_success(&mut self) {
         self.total_connections += 1;
         self.imported_connections += 1;
     }
 
     /// Records a failed connection import
+    #[doc(hidden)]
     pub fn record_connection_failure(&mut self) {
         self.total_connections += 1;
         self.failed_connections += 1;
     }
 
     /// Records a successful group import
+    #[doc(hidden)]
     pub fn record_group_success(&mut self) {
         self.total_groups += 1;
         self.imported_groups += 1;
     }
 
     /// Records a skipped field
+    #[doc(hidden)]
     pub fn record_skipped_field(&mut self, field: SkippedField) {
         self.skipped_fields.push(field);
     }
 
     /// Records a warning
+    #[doc(hidden)]
     pub fn record_warning(&mut self, warning: impl Into<String>) {
         self.warnings.push(warning.into());
     }
 
     /// Returns true if any fields were skipped
     #[must_use]
+    #[doc(hidden)]
     pub fn has_skipped_fields(&self) -> bool {
         !self.skipped_fields.is_empty()
     }
@@ -732,6 +741,7 @@ impl ImportStatistics {
 
     /// Returns skipped fields for a specific connection
     #[must_use]
+    #[doc(hidden)]
     pub fn skipped_fields_for_connection(&self, connection_name: &str) -> Vec<&SkippedField> {
         self.skipped_fields
             .iter()
@@ -741,6 +751,7 @@ impl ImportStatistics {
 
     /// Generates a detailed report of the import
     #[must_use]
+    #[doc(hidden)]
     pub fn detailed_report(&self) -> String {
         use std::fmt::Write;
 
