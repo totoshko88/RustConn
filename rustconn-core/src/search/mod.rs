@@ -169,6 +169,7 @@ impl ConnectionSearchResult {
 
     /// Adds a matched field
     #[must_use]
+    #[doc(hidden)]
     pub fn with_matched_field(mut self, field: impl Into<Cow<'static, str>>) -> Self {
         self.matched_fields.push(field.into());
         self
@@ -176,6 +177,7 @@ impl ConnectionSearchResult {
 
     /// Adds a highlight
     #[must_use]
+    #[doc(hidden)]
     pub fn with_highlight(mut self, highlight: MatchHighlight) -> Self {
         self.highlights.push(highlight);
         self
@@ -815,6 +817,7 @@ impl DebouncedSearchEngine {
 
     /// Creates a new debounced search engine with custom cache settings
     #[must_use]
+    #[doc(hidden)]
     pub fn with_cache(delay: Duration, max_cache_entries: usize, cache_ttl: Duration) -> Self {
         Self {
             engine: SearchEngine::new(),
@@ -971,6 +974,7 @@ impl Default for DebouncedSearchEngine {
 }
 
 /// Search performance benchmarking utilities
+#[doc(hidden)]
 pub mod benchmark {
     use super::{Connection, ConnectionGroup, Duration, Instant, SearchEngine, SearchQuery, Uuid};
 
