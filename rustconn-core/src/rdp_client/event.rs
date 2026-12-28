@@ -493,6 +493,8 @@ pub enum RdpClientEvent {
     },
 
     /// Full framebuffer update (entire screen)
+    // shortcut: no producer exists; hidden from the docs until the owner decides on removal.
+    #[doc(hidden)]
     FullFrameUpdate {
         /// Screen width
         width: u16,
