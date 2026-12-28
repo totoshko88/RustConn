@@ -175,6 +175,7 @@ fn cmd_var_set(
     config_manager
         .save_variables(&variables)
         .map_err(|e| CliError::Variable(format!("Failed to save variables: {e}")))?;
+    record_variable_tombstones(&config_manager, &before, &variables);
 
     println!("{action} variable '{name}'");
 
@@ -188,6 +189,7 @@ fn cmd_var_delete(config_path: Option<&Path>, name: &str) -> Result<(), CliError
         .load_variables()
         .map_err(|e| CliError::Variable(format!("Failed to load variables: {e}")))?;
 
+    let before = variables.clone();
     let initial_len = variables.len();
     variables.retain(|v| v.name != name);
 
@@ -198,8 +200,39 @@ fn cmd_var_delete(config_path: Option<&Path>, name: &str) -> Result<(), CliError
     config_manager
         .save_variables(&variables)
         .map_err(|e| CliError::Variable(format!("Failed to save variables: {e}")))?;
+    record_variable_tombstones(&config_manager, &before, &variables);
 
     println!("Deleted variable '{name}'");
 
     Ok(())
+}
+
+/// Leaves a Simple Sync tombstone for each variable that the change from `before`
+/// to `after` takes away from the other devices (deleted, renamed or made secret),
+/// as the GUI does. Does nothing when Simple Sync is off. A failure is a warning:
+/// the variables are already saved.
+fn record_variable_tombstones(
+    config_manager: &rustconn_core::config::ConfigManager,
+    before: &[Variable],
+    after: &[Variable],
+) {
+    let sync_on = config_manager
+        .load_settings()
+        .is_ok_and(|settings| settings.sync.simple_sync_enabled);
+    if !sync_on {
+        return;
+    }
+    let ids = rustconn_core::sync::unshared_variable_ids(before, after);
+    if ids.is_empty() {
+        return;
+    }
+    let result = config_manager.load_tombstones().and_then(|mut tombstones| {
+        tombstones.extend(ids.into_iter().map(|id| {
+            rustconn_core::sync::Tombstone::new(rustconn_core::sync::SyncEntityType::Variable, id)
+        }));
+        config_manager.save_tombstones(&tombstones)
+    });
+    if let Err(e) = result {
+        eprintln!("Warning: could not record the Simple Sync tombstone: {e}");
+    }
 }

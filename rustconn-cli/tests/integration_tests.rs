@@ -4268,3 +4268,59 @@ fn var_set_dates_only_the_variable_it_changes() {
     set("new", "2");
     assert!(date("new") > created);
 }
+
+/// `var delete` and `var set --secret` leave a Simple Sync tombstone for the variable
+/// that the other devices must lose, as the GUI does; a secret one is never shared.
+#[test]
+fn var_delete_and_secret_leave_a_tombstone_when_simple_sync_is_on() {
+    use rustconn_core::config::merge::Mergeable;
+    use rustconn_core::sync::SyncEntityType;
+    use rustconn_core::variables::Variable;
+
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let config_dir = temp_dir.path().join("config");
+    let manager = rustconn_core::config::ConfigManager::with_config_dir(config_dir.clone());
+    let mut settings = manager.load_settings().expect("settings");
+    settings.sync.simple_sync_enabled = true;
+    manager.save_settings(&settings).expect("save settings");
+    manager
+        .save_variables(&[
+            Variable::new("gone", "1"),
+            Variable::new("hidden", "2"),
+            Variable::new_secret("mine", "3"),
+        ])
+        .expect("save");
+    let cli = |args: &[&str]| {
+        let output = run_cli(args, Some(config_dir.as_path()));
+        assert!(output.status.success(), "stderr: {}", stderr_str(&output));
+    };
+
+    cli(&["var", "delete", "gone"]);
+    cli(&["var", "set", "hidden", "2", "--secret"]);
+    cli(&["var", "delete", "mine"]);
+
+    let ids: Vec<_> = manager
+        .load_tombstones()
+        .expect("tombstones")
+        .into_iter()
+        .inspect(|t| assert_eq!(t.entity_type, SyncEntityType::Variable))
+        .map(|t| t.id)
+        .collect();
+    let expected = ["gone", "hidden"].map(|n| Variable::new(n, "").merge_id());
+    assert_eq!(ids.len(), 2, "{ids:?}");
+    assert!(expected.iter().all(|id| ids.contains(id)));
+}
+
+/// With Simple Sync off, `var delete` writes no tombstone.
+#[test]
+fn var_delete_leaves_no_tombstone_when_simple_sync_is_off() {
+    let temp_dir = TempDir::new().expect("Failed to create temp dir");
+    let config_dir = temp_dir.path().join("config");
+    let manager = rustconn_core::config::ConfigManager::with_config_dir(config_dir.clone());
+    manager
+        .save_variables(&[rustconn_core::variables::Variable::new("gone", "1")])
+        .expect("save");
+    let output = run_cli(&["var", "delete", "gone"], Some(config_dir.as_path()));
+    assert!(output.status.success(), "stderr: {}", stderr_str(&output));
+    assert!(manager.load_tombstones().expect("tombstones").is_empty());
+}
