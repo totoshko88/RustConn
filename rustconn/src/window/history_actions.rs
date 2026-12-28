@@ -129,6 +129,10 @@ impl MainWindow {
 
                         // Save variables to settings
                         let mut state_ref = state_for_save.borrow_mut();
+                        // This path bypasses `update_settings`, which is where a
+                        // change to the variables marks Simple Sync dirty (#645).
+                        let variables_changed =
+                            state_ref.settings().global_variables != vars_to_save;
                         state_ref.settings_mut().global_variables = vars_to_save.clone();
 
                         // A saved secret may differ from a cached copy, so drop
@@ -143,6 +147,10 @@ impl MainWindow {
                         {
                             Ok(()) => {
                                 tracing::info!("Saved {} global variables", vars_to_save.len());
+                                // Publish only what reached the disk.
+                                if variables_changed {
+                                    state_ref.mark_simple_sync_dirty();
+                                }
                                 None
                             }
                             Err(e) => {

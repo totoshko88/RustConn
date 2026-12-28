@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Simple Sync publishes a variable added or edited in the Variables dialog** - the dialog saved the variables without marking Simple Sync as changed, so a new or edited variable reached the shared file only with the next export that something else started. It is marked as changed once the variables are saved to disk. (`rustconn/src/window/history_actions.rs`) Reported by @roms2000 ([#645](https://github.com/totoshko88/RustConn/issues/645)).
+
 ## [0.30.2] - 2026-12-27
 
 ### Added
