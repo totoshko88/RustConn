@@ -448,6 +448,7 @@ mod tests {
                     description: None,
                     kdbx_entry_path: None,
                     vault_entry_name: None,
+                    updated_at: None,
                 },
                 crate::variables::Variable {
                     name: "theirs".to_string(),
@@ -456,6 +457,7 @@ mod tests {
                     description: None,
                     kdbx_entry_path: Some("Internet/MyRouter".to_string()),
                     vault_entry_name: None,
+                    updated_at: None,
                 },
                 crate::variables::Variable {
                     name: "plain".to_string(),
@@ -464,6 +466,7 @@ mod tests {
                     description: None,
                     kdbx_entry_path: None,
                     vault_entry_name: None,
+                    updated_at: None,
                 },
             ],
             ..crate::config::AppSettings::default()

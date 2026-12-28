@@ -1770,9 +1770,9 @@ impl ConfigManager {
     /// A variable another process added or edited since then is kept, a delete
     /// made here is honoured, and a delete made there applies when the variable
     /// is unchanged here. There are no tombstones: the last-seen list is enough
-    /// within one process pair, and a delete does not travel further (Simple Sync
-    /// works the same way). A handle that never read the settings has no base,
-    /// and `variables` is saved as it is; so is a file that cannot be read.
+    /// within one process pair (Simple Sync has its own). A handle that never read
+    /// the settings has no base, and `variables` is saved as it is; so is a file
+    /// that cannot be read.
     ///
     /// Called with the write locks held.
     fn merge_variables_from_disk(&self, variables: &mut Vec<crate::variables::Variable>) {

@@ -27,6 +27,7 @@ pub mod inventory;
 pub mod settings;
 
 pub mod group_export;
+mod variable_merge;
 pub mod variable_template;
 
 pub mod credential_check;
@@ -45,7 +46,7 @@ pub use credential_check::CredentialResolutionResult;
 pub use full_export::FullSyncExport;
 pub use full_merge::{
     FullMergeEngine, FullMergeResult, LocalState, MergeAction, has_unpublished_changes,
-    non_secret_variable_names,
+    non_secret_variables,
 };
 pub use group_apply::GroupSyncPlan;
 pub use group_export::{
@@ -60,5 +61,8 @@ pub use inventory::{
 pub use manager::{GroupSyncState, SyncManager, SyncReport};
 pub use settings::{SyncMode, SyncSettings};
 pub use tombstone::{SyncEntityType, Tombstone, adopt_remote_tombstones, cleanup_tombstones};
+pub use variable_merge::{
+    VariableChanges, merge_shared_variables, stamp_edited_variables, unshared_variable_ids,
+};
 pub use variable_template::VariableTemplate;
 pub use watcher::SyncFileWatcher;
