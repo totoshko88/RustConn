@@ -135,6 +135,14 @@ pub fn create_ui_page() -> (
     let appearance_group = adw::PreferencesGroup::builder()
         .title(i18n("Appearance"))
         .build();
+    // D6-01: sidebar and remote-viewer toolbar rows live in their own groups
+    // (same widgets and load/save, only the container differs).
+    let sidebar_group = adw::PreferencesGroup::builder()
+        .title(i18n("Sidebar"))
+        .build();
+    let remote_toolbar_group = adw::PreferencesGroup::builder()
+        .title(i18n("Remote viewer toolbar"))
+        .build();
 
     // Color scheme selector
     #[cfg(feature = "adw-1-7")]
@@ -285,7 +293,7 @@ pub fn create_ui_page() -> (
     sidebar_fit_button
         .update_property(&[gtk4::accessible::Property::Label(&i18n("Fit to Content"))]);
     sidebar_width_row.add_suffix(&sidebar_fit_button);
-    appearance_group.add(&sidebar_width_row);
+    sidebar_group.add(&sidebar_width_row);
 
     // Opt-in: let the user resize the sidebar by dragging its inner edge.
     // Off by default — libadwaita's adaptive sidebar has no draggable edge,
@@ -294,7 +302,7 @@ pub fn create_ui_page() -> (
         .title(i18n("Resize sidebar by dragging"))
         .subtitle(i18n("Drag the sidebar's edge to change the width above"))
         .build();
-    appearance_group.add(&sidebar_drag_resize);
+    sidebar_group.add(&sidebar_drag_resize);
 
     // Compact interface toggle — denser header bar, tabs and buttons.
     // Live preview: applies the .compact CSS class to all windows on toggle,
@@ -305,7 +313,7 @@ pub fn create_ui_page() -> (
             "Reduce header bar, tab bar, and toolbar height for a denser layout. Applied instantly",
         ))
         .build();
-    appearance_group.add(&compact_ui);
+    sidebar_group.add(&compact_ui);
     compact_ui.connect_active_notify(|row| crate::app::set_compact_pref(row.is_active()));
 
     // Reveal-on-hover for the floating session toolbar. The handle sits at the
@@ -319,7 +327,7 @@ pub fn create_ui_page() -> (
             "Reveal the floating viewer toolbar (RDP, VNC and the embedded browser) from its handle on the top edge of the pane when the pointer touches it. When off, the handle must be clicked. Does not affect terminal sessions, which have no floating toolbar",
         ))
         .build();
-    appearance_group.add(&reveal_toolbar_on_hover);
+    remote_toolbar_group.add(&reveal_toolbar_on_hover);
 
     // Where the compacted session-toolbar handle sits while auto-hidden. Top
     // centre (the default) is where the remote's own title bar and the embedded
@@ -341,7 +349,7 @@ pub fn create_ui_page() -> (
         ))
         .model(&StringList::new(&handle_position_label_refs))
         .build();
-    appearance_group.add(&session_toolbar_handle_position);
+    remote_toolbar_group.add(&session_toolbar_handle_position);
 
     // Sidebar row spacing (issue #379) — per-side vertical padding of each
     // connection row, 0–12px. Independent of Compact (which governs chrome):
@@ -361,7 +369,7 @@ pub fn create_ui_page() -> (
             0.0,
         ))
         .build();
-    appearance_group.add(&sidebar_row_margin_row);
+    sidebar_group.add(&sidebar_row_margin_row);
 
     // Sidebar text size (issue #379) — scales only the row label.
     let sidebar_font_size_row = adw::ComboRow::builder()
@@ -375,7 +383,7 @@ pub fn create_ui_page() -> (
             &i18n(SidebarFontSize::Large.display_name()),
         ]))
         .build();
-    appearance_group.add(&sidebar_font_size_row);
+    sidebar_group.add(&sidebar_font_size_row);
 
     // Live preview: the slider feeds the row margin, the dropdown feeds the
     // font class, both into the one apply function. The dropdown's selected
@@ -437,6 +445,8 @@ pub fn create_ui_page() -> (
         .build();
 
     page.add(&appearance_group);
+    page.add(&sidebar_group);
+    page.add(&remote_toolbar_group);
 
     // === Window Group ===
     let window_group = adw::PreferencesGroup::builder()
@@ -572,7 +582,7 @@ pub fn create_ui_page() -> (
             "Hide the connection list when a session opens, to free space. It returns when you show it again or when the last session closes",
         ))
         .build();
-    connections_group.add(&auto_hide_sidebar_on_connect);
+    sidebar_group.add(&auto_hide_sidebar_on_connect);
 
     // "Open Browser via Tunnel" (SSH context menu) target browser.
     let open_tunnelled_browser_in_embedded = adw::SwitchRow::builder()
