@@ -411,24 +411,6 @@ impl SettingsDialog {
         logging_group.add(&logging_expander);
         terminal_page.add(&logging_group);
 
-        // Diagnostics: not a setting, so it stays out of the logging tuples.
-        // The row only activates `app.debug-log`, which shows the command that
-        // starts RustConn with a debug log (it cannot switch logging on live).
-        let diagnostics_group = adw::PreferencesGroup::builder()
-            .title(i18n("Diagnostics"))
-            .build();
-        let debug_log_row = adw::ActionRow::builder()
-            .title(i18n("Debug Logging"))
-            .subtitle(i18n(
-                "Shows a command that enables debug logging after a restart",
-            ))
-            .activatable(true)
-            .action_name("app.debug-log")
-            .build();
-        debug_log_row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
-        diagnostics_group.add(&debug_log_row);
-        terminal_page.add(&diagnostics_group);
-
         // Add global highlight rules group to terminal page. One ExpanderRow
         // per rule directly in the group's boxed list — no nested
         // ScrolledWindow (scrolling inside a scrollable preferences page is
@@ -481,7 +463,7 @@ impl SettingsDialog {
             });
         }
 
-        // Maintenance: backup and restore. Every entry
+        // Maintenance: backup, restore and the debug-log shortcut. Every entry
         // is an `AdwActionRow`, because `AdwPreferencesDialog` search matches
         // only row titles and subtitles (not group titles or loose widgets).
         // Placed above the Keyboard Shortcuts groups, not after ~60 rows of them.
@@ -505,8 +487,16 @@ impl SettingsDialog {
             i18n("Restore Settings…"),
             i18n("Load configuration from a ZIP archive (restart required)"),
         );
+        // Not a setting: only activates `app.debug-log`, which shows the command
+        // that starts RustConn with a debug log (it cannot switch logging on live).
+        let debug_log_row = make_maintenance_row(
+            i18n("Debug Logging"),
+            i18n("Shows a command that enables debug logging after a restart"),
+        );
+        debug_log_row.set_action_name(Some("app.debug-log"));
         maintenance_group.add(&backup_row);
         maintenance_group.add(&restore_row);
+        maintenance_group.add(&debug_log_row);
         ui_page.add(&maintenance_group);
 
         // 2. UI page already has UI groups; add keybinding groups
