@@ -14,6 +14,7 @@ use rustconn_core::activity_monitor::MonitorMode;
 use rustconn_core::monitoring::MonitoringOverride;
 use rustconn_core::wol::{DEFAULT_BROADCAST_ADDRESS, DEFAULT_WOL_PORT, DEFAULT_WOL_WAIT_SECONDS};
 
+use super::protocol_layout::ProtocolLayoutBuilder;
 use crate::dialogs::widgets::highlight_fields;
 use crate::i18n::i18n;
 
@@ -61,22 +62,7 @@ pub(super) fn create_advanced_tab() -> (
     adw::SpinRow,
     adw::ComboRow,
 ) {
-    let scrolled = ScrolledWindow::builder()
-        .hscrollbar_policy(gtk4::PolicyType::Never)
-        .vscrollbar_policy(gtk4::PolicyType::Automatic)
-        .vexpand(true)
-        .build();
-
-    let clamp = adw::Clamp::builder()
-        .maximum_size(600)
-        .tightening_threshold(400)
-        .build();
-
-    let content = GtkBox::new(Orientation::Vertical, 12);
-    content.set_margin_top(12);
-    content.set_margin_bottom(12);
-    content.set_margin_start(12);
-    content.set_margin_end(12);
+    let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
     // === Terminal Theme Section (collapsible) ===
     let theme_group = adw::PreferencesGroup::builder().build();
@@ -769,12 +755,6 @@ pub(super) fn create_advanced_tab() -> (
 
     wol_group.add(&wol_expander);
     content.append(&wol_group);
-
-    clamp.set_child(Some(&content));
-    scrolled.set_child(Some(&clamp));
-
-    let vbox = GtkBox::new(Orientation::Vertical, 0);
-    vbox.append(&scrolled);
 
     (
         vbox,

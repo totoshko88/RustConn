@@ -8,28 +8,14 @@ use gtk4::prelude::*;
 use gtk4::{Box as GtkBox, Button, ListBox, Orientation, ScrolledWindow};
 use libadwaita as adw;
 
+use super::protocol_layout::ProtocolLayoutBuilder;
 use crate::i18n::i18n;
 
 /// Creates the Data tab combining Variables and Custom Properties.
 ///
 /// Uses libadwaita components following GNOME HIG.
 pub(super) fn create_data_tab() -> (GtkBox, ListBox, Button, ListBox, Button) {
-    let scrolled = ScrolledWindow::builder()
-        .hscrollbar_policy(gtk4::PolicyType::Never)
-        .vscrollbar_policy(gtk4::PolicyType::Automatic)
-        .vexpand(true)
-        .build();
-
-    let clamp = adw::Clamp::builder()
-        .maximum_size(600)
-        .tightening_threshold(400)
-        .build();
-
-    let content = GtkBox::new(Orientation::Vertical, 12);
-    content.set_margin_top(12);
-    content.set_margin_bottom(12);
-    content.set_margin_start(12);
-    content.set_margin_end(12);
+    let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
     // === Variables Section ===
     let variables_group = adw::PreferencesGroup::builder()
@@ -101,12 +87,6 @@ pub(super) fn create_data_tab() -> (GtkBox, ListBox, Button, ListBox, Button) {
 
     properties_group.add(&prop_button_box);
     content.append(&properties_group);
-
-    clamp.set_child(Some(&content));
-    scrolled.set_child(Some(&clamp));
-
-    let vbox = GtkBox::new(Orientation::Vertical, 0);
-    vbox.append(&scrolled);
 
     (
         vbox,

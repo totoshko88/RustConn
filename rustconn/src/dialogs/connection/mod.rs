@@ -23,7 +23,7 @@ mod dialog;
 mod general_tab;
 pub mod kubernetes;
 mod logging_tab;
-mod protocol_layout;
+pub(crate) mod protocol_layout;
 mod rdp;
 pub mod serial;
 mod shared_folders;

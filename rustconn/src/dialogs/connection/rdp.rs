@@ -26,6 +26,7 @@ use rustconn_core::models::{
     RdpPerformanceMode, ScaleOverride, SharedFolder,
 };
 
+use super::protocol_layout::ProtocolLayoutBuilder;
 use crate::i18n::i18n;
 
 /// Creates the RDP options panel with all protocol-specific widgets.
@@ -88,22 +89,7 @@ pub(super) fn create_rdp_options(
     DropDown,
     Entry,
 ) {
-    let scrolled = ScrolledWindow::builder()
-        .hscrollbar_policy(gtk4::PolicyType::Never)
-        .vscrollbar_policy(gtk4::PolicyType::Automatic)
-        .vexpand(true)
-        .build();
-
-    let clamp = adw::Clamp::builder()
-        .maximum_size(600)
-        .tightening_threshold(400)
-        .build();
-
-    let content = GtkBox::new(Orientation::Vertical, 12);
-    content.set_margin_top(12);
-    content.set_margin_bottom(12);
-    content.set_margin_start(12);
-    content.set_margin_end(12);
+    let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
     // === Display Group ===
     let display_group = adw::PreferencesGroup::builder()
@@ -1070,12 +1056,6 @@ pub(super) fn create_rdp_options(
     advanced_group.add(&args_row);
 
     content.append(&advanced_group);
-
-    clamp.set_child(Some(&content));
-    scrolled.set_child(Some(&clamp));
-
-    let vbox = GtkBox::new(Orientation::Vertical, 0);
-    vbox.append(&scrolled);
 
     (
         vbox,

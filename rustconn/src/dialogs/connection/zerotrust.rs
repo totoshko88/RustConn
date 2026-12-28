@@ -13,9 +13,10 @@
 
 use adw::prelude::*;
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, DropDown, Entry, Orientation, ScrolledWindow, Stack, StringList};
+use gtk4::{Box as GtkBox, DropDown, Entry, Orientation, Stack, StringList};
 use libadwaita as adw;
 
+use super::protocol_layout::ProtocolLayoutBuilder;
 use crate::i18n::i18n;
 
 /// Creates the Zero Trust options panel with provider-specific fields using libadwaita.
@@ -57,22 +58,7 @@ pub(super) fn create_zerotrust_options() -> (
     adw::SwitchRow, // generic keep shell open
     Entry,
 ) {
-    let scrolled = ScrolledWindow::builder()
-        .hscrollbar_policy(gtk4::PolicyType::Never)
-        .vscrollbar_policy(gtk4::PolicyType::Automatic)
-        .vexpand(true)
-        .build();
-
-    let clamp = adw::Clamp::builder()
-        .maximum_size(600)
-        .tightening_threshold(400)
-        .build();
-
-    let content = GtkBox::new(Orientation::Vertical, 12);
-    content.set_margin_top(12);
-    content.set_margin_bottom(12);
-    content.set_margin_start(12);
-    content.set_margin_end(12);
+    let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
     // === Provider Selection Group ===
     let provider_group = adw::PreferencesGroup::builder()
@@ -207,12 +193,6 @@ pub(super) fn create_zerotrust_options() -> (
     advanced_group.add(&args_row);
 
     content.append(&advanced_group);
-
-    clamp.set_child(Some(&content));
-    scrolled.set_child(Some(&clamp));
-
-    let vbox = GtkBox::new(Orientation::Vertical, 0);
-    vbox.append(&scrolled);
 
     (
         vbox,

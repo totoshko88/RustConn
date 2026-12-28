@@ -30,6 +30,7 @@ use rustconn_core::models::{
 };
 use uuid::Uuid;
 
+use crate::dialogs::connection::protocol_layout::ProtocolLayoutBuilder;
 use crate::dialogs::widgets::dialog_pack_action;
 use crate::i18n::i18n;
 
@@ -673,22 +674,7 @@ impl TemplateDialog {
         Entry,
         Entry,
     ) {
-        let scrolled = ScrolledWindow::builder()
-            .hscrollbar_policy(gtk4::PolicyType::Never)
-            .vscrollbar_policy(gtk4::PolicyType::Automatic)
-            .vexpand(true)
-            .build();
-
-        let clamp = adw::Clamp::builder()
-            .maximum_size(600)
-            .tightening_threshold(400)
-            .build();
-
-        let content = GtkBox::new(Orientation::Vertical, 12);
-        content.set_margin_top(12);
-        content.set_margin_bottom(12);
-        content.set_margin_start(12);
-        content.set_margin_end(12);
+        let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
         // === Authentication Group ===
         let auth_group = adw::PreferencesGroup::builder()
@@ -828,12 +814,6 @@ impl TemplateDialog {
 
         content.append(&session_group);
 
-        clamp.set_child(Some(&content));
-        scrolled.set_child(Some(&clamp));
-
-        let vbox = GtkBox::new(Orientation::Vertical, 0);
-        vbox.append(&scrolled);
-
         (
             vbox,
             auth_dropdown,
@@ -873,22 +853,7 @@ impl TemplateDialog {
         Entry,
         Entry,
     ) {
-        let scrolled = ScrolledWindow::builder()
-            .hscrollbar_policy(gtk4::PolicyType::Never)
-            .vscrollbar_policy(gtk4::PolicyType::Automatic)
-            .vexpand(true)
-            .build();
-
-        let clamp = adw::Clamp::builder()
-            .maximum_size(600)
-            .tightening_threshold(400)
-            .build();
-
-        let content = GtkBox::new(Orientation::Vertical, 12);
-        content.set_margin_top(12);
-        content.set_margin_bottom(12);
-        content.set_margin_start(12);
-        content.set_margin_end(12);
+        let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
         // === Display Group ===
         let display_group = adw::PreferencesGroup::builder()
@@ -1045,12 +1010,6 @@ impl TemplateDialog {
 
         content.append(&advanced_group);
 
-        clamp.set_child(Some(&content));
-        scrolled.set_child(Some(&clamp));
-
-        let vbox = GtkBox::new(Orientation::Vertical, 0);
-        vbox.append(&scrolled);
-
         (
             vbox,
             client_mode_dropdown,
@@ -1077,22 +1036,7 @@ impl TemplateDialog {
         Entry,
         VncSizeControls,
     ) {
-        let scrolled = ScrolledWindow::builder()
-            .hscrollbar_policy(gtk4::PolicyType::Never)
-            .vscrollbar_policy(gtk4::PolicyType::Automatic)
-            .vexpand(true)
-            .build();
-
-        let clamp = adw::Clamp::builder()
-            .maximum_size(600)
-            .tightening_threshold(400)
-            .build();
-
-        let content = GtkBox::new(Orientation::Vertical, 12);
-        content.set_margin_top(12);
-        content.set_margin_bottom(12);
-        content.set_margin_start(12);
-        content.set_margin_end(12);
+        let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
         // === Display Group ===
         let display_group = adw::PreferencesGroup::builder()
@@ -1257,12 +1201,6 @@ impl TemplateDialog {
 
         content.append(&advanced_group);
 
-        clamp.set_child(Some(&content));
-        scrolled.set_child(Some(&clamp));
-
-        let vbox = GtkBox::new(Orientation::Vertical, 0);
-        vbox.append(&scrolled);
-
         (
             vbox,
             client_mode_dropdown,
@@ -1286,22 +1224,7 @@ impl TemplateDialog {
         adw::SwitchRow,
         DropDown,
     ) {
-        let scrolled = ScrolledWindow::builder()
-            .hscrollbar_policy(gtk4::PolicyType::Never)
-            .vscrollbar_policy(gtk4::PolicyType::Automatic)
-            .vexpand(true)
-            .build();
-
-        let clamp = adw::Clamp::builder()
-            .maximum_size(600)
-            .tightening_threshold(400)
-            .build();
-
-        let content = GtkBox::new(Orientation::Vertical, 12);
-        content.set_margin_top(12);
-        content.set_margin_bottom(12);
-        content.set_margin_start(12);
-        content.set_margin_end(12);
+        let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
         // === Security Group ===
         let security_group = adw::PreferencesGroup::builder()
@@ -1401,12 +1324,6 @@ impl TemplateDialog {
 
         content.append(&performance_group);
 
-        clamp.set_child(Some(&content));
-        scrolled.set_child(Some(&clamp));
-
-        let vbox = GtkBox::new(Orientation::Vertical, 0);
-        vbox.append(&scrolled);
-
         (
             vbox,
             tls_check,
@@ -1455,22 +1372,7 @@ impl TemplateDialog {
         adw::SwitchRow,
         Entry,
     ) {
-        let scrolled = ScrolledWindow::builder()
-            .hscrollbar_policy(gtk4::PolicyType::Never)
-            .vscrollbar_policy(gtk4::PolicyType::Automatic)
-            .vexpand(true)
-            .build();
-
-        let clamp = adw::Clamp::builder()
-            .maximum_size(600)
-            .tightening_threshold(400)
-            .build();
-
-        let content = GtkBox::new(Orientation::Vertical, 12);
-        content.set_margin_top(12);
-        content.set_margin_bottom(12);
-        content.set_margin_start(12);
-        content.set_margin_end(12);
+        let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
         // === Provider Selection Group ===
         let provider_group = adw::PreferencesGroup::builder()
@@ -1596,12 +1498,6 @@ impl TemplateDialog {
         advanced_group.add(&args_row);
 
         content.append(&advanced_group);
-
-        clamp.set_child(Some(&content));
-        scrolled.set_child(Some(&clamp));
-
-        let vbox = GtkBox::new(Orientation::Vertical, 0);
-        vbox.append(&scrolled);
 
         (
             vbox,
