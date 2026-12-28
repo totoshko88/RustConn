@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.31.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 00:06+0200\n"
+"POT-Creation-Date: 2026-12-29 01:41+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -52,7 +52,7 @@ msgstr ""
 #: rustconn/src/dialogs/credential_transfer.rs:457
 #: rustconn/src/dialogs/diagnostics.rs:175
 #: rustconn/src/dialogs/diagnostics.rs:268
-#: rustconn/src/dialogs/flatpak_components.rs:350
+#: rustconn/src/dialogs/flatpak_components.rs:349
 #: rustconn/src/dialogs/history.rs:200 rustconn/src/dialogs/import/mod.rs:124
 #: rustconn/src/dialogs/install_client.rs:239
 #: rustconn/src/dialogs/kdbx_unlock.rs:116
@@ -185,7 +185,7 @@ msgid "Unlock…"
 msgstr ""
 
 #: rustconn/src/app.rs:2160 rustconn/src/dialogs/backend_missing.rs:84
-#: rustconn/src/embedded_rdp/connection.rs:2616
+#: rustconn/src/embedded_rdp/connection.rs:2614
 #: rustconn/src/vault_ops/notices.rs:64 rustconn/src/vault_ops/notices.rs:314
 #: rustconn/src/window/construct.rs:889
 msgid "Open Settings"
@@ -366,8 +366,8 @@ msgid "{} — RustConn"
 msgstr ""
 
 #: rustconn/src/detached_window.rs:173
-#: rustconn/src/embedded_rdp/connection.rs:1898
-#: rustconn/src/embedded_rdp/connection.rs:2948
+#: rustconn/src/embedded_rdp/connection.rs:1896
+#: rustconn/src/embedded_rdp/connection.rs:2946
 #: rustconn/src/embedded_rdp/mod.rs:699 rustconn/src/embedded_rdp/mod.rs:2229
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
@@ -677,9 +677,9 @@ msgstr ""
 #: rustconn/src/dialogs/backend_profiles.rs:306
 #: rustconn/src/dialogs/connection/shared_folders.rs:143
 #: rustconn/src/dialogs/flatpak_components.rs:119
-#: rustconn/src/dialogs/flatpak_components.rs:376
-#: rustconn/src/dialogs/flatpak_components.rs:412
-#: rustconn/src/dialogs/flatpak_components.rs:604
+#: rustconn/src/dialogs/flatpak_components.rs:375
+#: rustconn/src/dialogs/flatpak_components.rs:411
+#: rustconn/src/dialogs/flatpak_components.rs:603
 #: rustconn/src/dialogs/settings/clients_tab.rs:455
 #: rustconn/src/dialogs/widgets.rs:577
 msgid "Remove"
@@ -719,7 +719,7 @@ msgstr ""
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:190
 #: rustconn/src/dialogs/snippet.rs:354 rustconn/src/dialogs/template.rs:578
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
-#: rustconn/src/dialogs/variables.rs:221 rustconn/src/i18n_markers.rs:129
+#: rustconn/src/dialogs/variables.rs:220 rustconn/src/i18n_markers.rs:129
 #: rustconn/src/window/connection_dialogs.rs:439
 #: rustconn/src/window/edit_dialogs.rs:425
 #: rustconn/src/window/edit_group.rs:112
@@ -2314,7 +2314,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection/dialog/construction.rs:520
 #: rustconn/src/dialogs/connection/dialog/rows.rs:74
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:347
-#: rustconn/src/dialogs/flatpak_components.rs:463
+#: rustconn/src/dialogs/flatpak_components.rs:462
 msgid "URL"
 msgstr ""
 
@@ -2666,7 +2666,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:952
 #: rustconn/src/dialogs/connection/dialog/rows.rs:958
-#: rustconn/src/dialogs/variables.rs:210 rustconn/src/dialogs/variables.rs:214
+#: rustconn/src/dialogs/variables.rs:209 rustconn/src/dialogs/variables.rs:213
 msgid "Delete variable"
 msgstr ""
 
@@ -2687,7 +2687,7 @@ msgid "Secret value (masked)"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:996
-#: rustconn/src/dialogs/variables.rs:250
+#: rustconn/src/dialogs/variables.rs:249
 msgid "Secret (mask value)"
 msgstr ""
 
@@ -3216,7 +3216,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:144
 #: rustconn/src/dialogs/connection/rdp.rs:991
-#: rustconn/src/dialogs/connection/serial.rs:104
+#: rustconn/src/dialogs/connection/serial.rs:103
 #: rustconn/src/dialogs/connection/telnet.rs:42
 #: rustconn/src/dialogs/connection/vnc.rs:386
 #: rustconn/src/dialogs/connection/winrm.rs:63
@@ -4075,92 +4075,92 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/serial.rs:57
 msgid ""
-"Serial uses picocom as the terminal client.              Ensure your user is "
-"in the 'dialout' group for device access."
+"Serial uses picocom as the terminal client. Ensure your user is in the "
+"'dialout' group for device access."
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:62
+#: rustconn/src/dialogs/connection/serial.rs:61
 msgid "Device Path"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:63
+#: rustconn/src/dialogs/connection/serial.rs:62
 msgid "Path to the serial device"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:70
+#: rustconn/src/dialogs/connection/serial.rs:69
 msgid "Detect Devices"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:71
+#: rustconn/src/dialogs/connection/serial.rs:70
 msgid "Scan /dev for serial devices, USB adapters first"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:75
+#: rustconn/src/dialogs/connection/serial.rs:74
 msgid "Auto-Detect"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:77
+#: rustconn/src/dialogs/connection/serial.rs:76
 msgid "Scan for ttyUSB, ttyACM, cu.* (macOS), and ttyS devices"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:98
+#: rustconn/src/dialogs/connection/serial.rs:97
 msgid "Found: {}"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:100
+#: rustconn/src/dialogs/connection/serial.rs:99
 msgid "No serial devices found"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:105
+#: rustconn/src/dialogs/connection/serial.rs:104
 msgid "Additional picocom command-line arguments"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:114
+#: rustconn/src/dialogs/connection/serial.rs:113
 msgid "Line Parameters"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:116
+#: rustconn/src/dialogs/connection/serial.rs:115
 msgid "Standard serial line configuration (default: 115200 8N1)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:132
+#: rustconn/src/dialogs/connection/serial.rs:131
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:245
 msgid "Baud Rate"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:133
+#: rustconn/src/dialogs/connection/serial.rs:132
 msgid "Communication speed in bits per second"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:151
+#: rustconn/src/dialogs/connection/serial.rs:150
 msgid "Data Bits"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:152
+#: rustconn/src/dialogs/connection/serial.rs:151
 msgid "Number of data bits per character"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:170
+#: rustconn/src/dialogs/connection/serial.rs:169
 msgid "Stop Bits"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:171
+#: rustconn/src/dialogs/connection/serial.rs:170
 msgid "Number of stop bits"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:192
+#: rustconn/src/dialogs/connection/serial.rs:191
 msgid "Parity"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:193
+#: rustconn/src/dialogs/connection/serial.rs:192
 msgid "Error detection scheme"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:214
+#: rustconn/src/dialogs/connection/serial.rs:213
 msgid "Flow Control"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/serial.rs:215
+#: rustconn/src/dialogs/connection/serial.rs:214
 msgid "Data flow management method"
 msgstr ""
 
@@ -4704,100 +4704,100 @@ msgstr ""
 #: rustconn/src/dialogs/connection/telnet.rs:54
 msgid ""
 "If Backspace or Delete is not recognised, try Backspace (^H) or Delete (^?) "
-"—              devices that reject one default usually reject both"
+"— devices that reject one default usually reject both"
+msgstr ""
+
+#: rustconn/src/dialogs/connection/ssh.rs:991
+#: rustconn/src/dialogs/connection/telnet.rs:73
+msgid "Backspace sends"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/ssh.rs:992
 #: rustconn/src/dialogs/connection/telnet.rs:74
-msgid "Backspace sends"
+msgid "What the Backspace key sends to the remote"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:993
-#: rustconn/src/dialogs/connection/telnet.rs:75
-msgid "What the Backspace key sends to the remote"
+#: rustconn/src/dialogs/connection/ssh.rs:1004
+#: rustconn/src/dialogs/connection/telnet.rs:92
+msgid "Delete sends"
 msgstr ""
 
 #: rustconn/src/dialogs/connection/ssh.rs:1005
 #: rustconn/src/dialogs/connection/telnet.rs:93
-msgid "Delete sends"
-msgstr ""
-
-#: rustconn/src/dialogs/connection/ssh.rs:1006
-#: rustconn/src/dialogs/connection/telnet.rs:94
 msgid "What the Delete key sends to the remote"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1038
+#: rustconn/src/dialogs/connection/ssh.rs:1037
 msgid "Port Forwarding"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1039
+#: rustconn/src/dialogs/connection/ssh.rs:1038
 msgid "Forward ports through the SSH tunnel"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1044
+#: rustconn/src/dialogs/connection/ssh.rs:1043
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:420
 msgid "Local (-L)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1045
+#: rustconn/src/dialogs/connection/ssh.rs:1044
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:421
 msgid "Remote (-R)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1046
+#: rustconn/src/dialogs/connection/ssh.rs:1045
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:422
 msgid "Dynamic (-D)"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1054
+#: rustconn/src/dialogs/connection/ssh.rs:1053
 msgid "Direction"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1055
+#: rustconn/src/dialogs/connection/ssh.rs:1054
 msgid "Type of port forwarding"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1068
+#: rustconn/src/dialogs/connection/ssh.rs:1067
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:458
 msgid "Local Port"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1069
+#: rustconn/src/dialogs/connection/ssh.rs:1068
 msgid "Port to bind locally"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1080
+#: rustconn/src/dialogs/connection/ssh.rs:1079
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:478
 msgid "Remote Host"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1081
+#: rustconn/src/dialogs/connection/ssh.rs:1080
 msgid "Destination host on the remote side"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1094
+#: rustconn/src/dialogs/connection/ssh.rs:1093
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:496
 msgid "Remote Port"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1095
+#: rustconn/src/dialogs/connection/ssh.rs:1094
 msgid "Destination port on the remote side"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1111
+#: rustconn/src/dialogs/connection/ssh.rs:1110
 msgid "Add Forward"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1141
+#: rustconn/src/dialogs/connection/ssh.rs:1140
 msgid "Port already in use"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1218
+#: rustconn/src/dialogs/connection/ssh.rs:1217
 msgid "Remove this port forward"
 msgstr ""
 
-#: rustconn/src/dialogs/connection/ssh.rs:1221
+#: rustconn/src/dialogs/connection/ssh.rs:1220
 msgid "Remove port forward"
 msgstr ""
 
@@ -5993,7 +5993,7 @@ msgid "Warning"
 msgstr ""
 
 #: rustconn/src/dialogs/diagnostics_text.rs:31
-#: rustconn/src/dialogs/flatpak_components.rs:625
+#: rustconn/src/dialogs/flatpak_components.rs:624
 #: rustconn/src/dialogs/statistics.rs:170
 #: rustconn/src/dialogs/statistics.rs:270
 msgid "Failed"
@@ -6734,113 +6734,113 @@ msgstr ""
 
 #: rustconn/src/dialogs/flatpak_components.rs:166
 msgid ""
-"Optional for external RDP/VNC/SPICE connections.              Embedded "
-"clients (IronRDP, vnc-rs) are preferred."
+"Optional for external RDP/VNC/SPICE connections. Embedded clients (IronRDP, "
+"vnc-rs) are preferred."
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:178
+#: rustconn/src/dialogs/flatpak_components.rs:177
 msgid "Zero Trust CLIs"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:179
+#: rustconn/src/dialogs/flatpak_components.rs:178
 msgid ""
 "Required for Zero Trust connections (AWS SSM, GCP IAP, Azure Bastion, etc.)"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:189
+#: rustconn/src/dialogs/flatpak_components.rs:188
 msgid "Password Manager CLIs"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:190
+#: rustconn/src/dialogs/flatpak_components.rs:189
 msgid "Required for Bitwarden, 1Password and Proton Pass integration"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:200
+#: rustconn/src/dialogs/flatpak_components.rs:199
 #: rustconn/src/dialogs/settings/clients_tab.rs:156
 msgid "Container Orchestration"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:201
+#: rustconn/src/dialogs/flatpak_components.rs:200
 msgid "Required for Kubernetes pod shell connections"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:211
+#: rustconn/src/dialogs/flatpak_components.rs:210
 msgid "Remote Scripts"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:212
+#: rustconn/src/dialogs/flatpak_components.rs:211
 msgid "Required to run PowerShell scripts on WinRM hosts with Run Local Script"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:299
-#: rustconn/src/dialogs/flatpak_components.rs:720
+#: rustconn/src/dialogs/flatpak_components.rs:298
+#: rustconn/src/dialogs/flatpak_components.rs:719
 msgid "Installed without a SHA256 hash check"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:302
+#: rustconn/src/dialogs/flatpak_components.rs:301
 msgid "Unverified"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:321
-#: rustconn/src/dialogs/flatpak_components.rs:323
-#: rustconn/src/dialogs/flatpak_components.rs:592
-#: rustconn/src/dialogs/flatpak_components.rs:594
+#: rustconn/src/dialogs/flatpak_components.rs:320
+#: rustconn/src/dialogs/flatpak_components.rs:322
+#: rustconn/src/dialogs/flatpak_components.rs:591
+#: rustconn/src/dialogs/flatpak_components.rs:593
 #: rustconn/src/dialogs/settings/clients_tab.rs:652
 #: rustconn/src/dialogs/settings/clients_tab.rs:661
 msgid "Installed"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:356
+#: rustconn/src/dialogs/flatpak_components.rs:355
 msgid "Cancel component operation"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:363
-#: rustconn/src/dialogs/flatpak_components.rs:452
+#: rustconn/src/dialogs/flatpak_components.rs:362
+#: rustconn/src/dialogs/flatpak_components.rs:451
 msgid "Update"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:369
+#: rustconn/src/dialogs/flatpak_components.rs:368
 msgid "Update component"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:379
-#: rustconn/src/dialogs/flatpak_components.rs:454
-#: rustconn/src/dialogs/flatpak_components.rs:612
+#: rustconn/src/dialogs/flatpak_components.rs:378
+#: rustconn/src/dialogs/flatpak_components.rs:453
+#: rustconn/src/dialogs/flatpak_components.rs:611
 #: rustconn/src/dialogs/install_client.rs:166
 #: rustconn/src/dialogs/settings/clients_tab.rs:729 rustconn/src/toast.rs:419
 msgid "Install"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:382
+#: rustconn/src/dialogs/flatpak_components.rs:381
 #: rustconn/src/dialogs/password_generator.rs:381
 msgid "N/A"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:384
+#: rustconn/src/dialogs/flatpak_components.rs:383
 msgid "Not available for download"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:465
+#: rustconn/src/dialogs/flatpak_components.rs:464
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1159
 msgid "Version"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:467
+#: rustconn/src/dialogs/flatpak_components.rs:466
 #: rustconn/src/dialogs/settings/terminal_tab.rs:75
 msgid "Size"
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:714
+#: rustconn/src/dialogs/flatpak_components.rs:713
 msgid ""
 "The gem file is checked against a pinned SHA256 checksum. Its dependencies "
 "are downloaded from rubygems.org and are not checked."
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:716
+#: rustconn/src/dialogs/flatpak_components.rs:715
 msgid "Verified against a pinned SHA256 checksum."
 msgstr ""
 
-#: rustconn/src/dialogs/flatpak_components.rs:718
+#: rustconn/src/dialogs/flatpak_components.rs:717
 msgid ""
 "Checksum fetched from the vendor at install time; this catches corruption, "
 "not a compromised vendor."
@@ -12644,8 +12644,8 @@ msgid "Connection ‘{}’ requires variable ‘{}’"
 msgstr ""
 
 #: rustconn/src/dialogs/variable_setup.rs:73
-#: rustconn/src/dialogs/variables.rs:226 rustconn/src/dialogs/variables.rs:230
-#: rustconn/src/dialogs/variables.rs:547
+#: rustconn/src/dialogs/variables.rs:225 rustconn/src/dialogs/variables.rs:229
+#: rustconn/src/dialogs/variables.rs:543
 #: rustconn/src/window/connection_dialogs.rs:567
 #: rustconn/src/window/edit_group.rs:319
 msgid "Value"
@@ -12661,56 +12661,54 @@ msgstr ""
 
 #: rustconn/src/dialogs/variables.rs:168
 msgid ""
-"Define variables that can be used in connections                  with $"
-"{variable_name} syntax"
+"Define variables that can be used in connections with ${variable_name} syntax"
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:236 rustconn/src/dialogs/variables.rs:241
+#: rustconn/src/dialogs/variables.rs:235 rustconn/src/dialogs/variables.rs:240
 #: rustconn/src/window/connection_dialogs.rs:560
 #: rustconn/src/window/connection_dialogs.rs:564
 #: rustconn/src/window/edit_group.rs:312 rustconn/src/window/edit_group.rs:316
 msgid "Load password from vault"
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:256
+#: rustconn/src/dialogs/variables.rs:255
 msgid "Description (optional)"
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:262
+#: rustconn/src/dialogs/variables.rs:261
 msgid "KeePass entry"
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:264
+#: rustconn/src/dialogs/variables.rs:263
 msgid ""
-"Custom KeePass entry path. If set, the password is read from "
-"this                  existing entry instead of the default RustConn/"
-"rustconn/var/ path."
+"Custom KeePass entry path. If set, the password is read from this existing "
+"entry instead of the default RustConn/rustconn/var/ path."
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:273
+#: rustconn/src/dialogs/variables.rs:271
 msgid "Vault entry"
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:275
+#: rustconn/src/dialogs/variables.rs:273
 msgid ""
-"Existing vault entry name. If set, the password is fetched from "
-"this                  entry at connection time — no need to enter a password "
-"above.                  Nothing is written back to the vault."
+"Existing vault entry name. If set, the password is fetched from this entry "
+"at connection time — no need to enter a password above. Nothing is written "
+"back to the vault."
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:321 rustconn/src/dialogs/variables.rs:592
+#: rustconn/src/dialogs/variables.rs:317 rustconn/src/dialogs/variables.rs:588
 msgid "New variable"
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:454
+#: rustconn/src/dialogs/variables.rs:450
 msgid "Could not load secret"
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:456
+#: rustconn/src/dialogs/variables.rs:452
 msgid "Failed to load secret. Check secret backend in Settings."
 msgstr ""
 
-#: rustconn/src/dialogs/variables.rs:549
+#: rustconn/src/dialogs/variables.rs:545
 msgid "Fetched from vault at connect time"
 msgstr ""
 
@@ -13104,7 +13102,7 @@ msgid ""
 msgstr ""
 
 #: rustconn/src/embedded_rdp/connection.rs:208
-#: rustconn/src/embedded_rdp/connection.rs:352
+#: rustconn/src/embedded_rdp/connection.rs:351
 msgid "Server certificate has changed since the last connection."
 msgstr ""
 
@@ -13131,243 +13129,242 @@ msgstr ""
 
 #: rustconn/src/embedded_rdp/connection.rs:321
 msgid ""
-"This server requires Network Level Authentication.              The username "
-"or password is likely incorrect — check your credentials and try again."
+"This server requires Network Level Authentication. The username or password "
+"is likely incorrect — check your credentials and try again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:328
+#: rustconn/src/embedded_rdp/connection.rs:327
 msgid ""
 "Connection failed: server is unreachable. Check the host address and port."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:345
+#: rustconn/src/embedded_rdp/connection.rs:344
 msgid ""
 "The server rejected the external client during the capabilities exchange. "
 "This server (for example KRDP) only speaks the embedded client's protocol. "
 "Set the connection's Client Mode to Embedded and connect again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:371
+#: rustconn/src/embedded_rdp/connection.rs:370
 msgid "RDP connection failed ({}). Run with RUST_LOG=debug for details."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:706
+#: rustconn/src/embedded_rdp/connection.rs:705
 msgid "FreeRDP {} is not supported. Install FreeRDP 3."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:714
+#: rustconn/src/embedded_rdp/connection.rs:713
 msgid "RDP connection failed. Install FreeRDP 3 for external RDP sessions."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:777
+#: rustconn/src/embedded_rdp/connection.rs:776
 msgid ""
 "The embedded client does not support the legacy RDP security layer. Using "
 "FreeRDP instead."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:780
+#: rustconn/src/embedded_rdp/connection.rs:779
 msgid ""
 "The embedded client does not support TLS without NLA. Using FreeRDP instead."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:783
+#: rustconn/src/embedded_rdp/connection.rs:782
 msgid ""
 "The embedded client does not support TLS security levels below 2. Using "
 "FreeRDP instead."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:786
+#: rustconn/src/embedded_rdp/connection.rs:785
 msgid "The embedded client does not support RemoteApp. Using FreeRDP instead."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:789
+#: rustconn/src/embedded_rdp/connection.rs:788
 msgid ""
 "The embedded client does not support playing audio on the remote computer. "
 "Using FreeRDP instead."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:792
+#: rustconn/src/embedded_rdp/connection.rs:791
 msgid ""
 "The embedded client does not support microphone redirection. Using FreeRDP "
 "instead."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:918
-#: rustconn/src/embedded_rdp/connection.rs:3236
+#: rustconn/src/embedded_rdp/connection.rs:917
+#: rustconn/src/embedded_rdp/connection.rs:3234
 msgid "Connection cancelled because the server requires legacy RDP security."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:1055
+#: rustconn/src/embedded_rdp/connection.rs:1054
 msgid ""
-"Custom FreeRDP arguments are ignored by the embedded "
-"client.                          Set the RDP client mode to External to "
-"apply them."
+"Custom FreeRDP arguments are ignored by the embedded client. Set the RDP "
+"client mode to External to apply them."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2527
+#: rustconn/src/embedded_rdp/connection.rs:2525
 msgid "The server refused the shared folder “{}”"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2593
+#: rustconn/src/embedded_rdp/connection.rs:2591
 msgid ""
 "H.264 is off — the installed OpenH264 isn't a Cisco build. Open Settings → "
 "Connection → Media Codecs to download it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2597
+#: rustconn/src/embedded_rdp/connection.rs:2595
 msgid ""
 "H.264 is off — no OpenH264 codec is installed. Open Settings → Connection → "
 "Media Codecs to download it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2601
+#: rustconn/src/embedded_rdp/connection.rs:2599
 msgid ""
 "H.264 is off — the OpenH264 codec could not be loaded. Open Settings → "
 "Connection → Media Codecs to re-download it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:2851
+#: rustconn/src/embedded_rdp/connection.rs:2849
 msgid "Connection lost. Reconnecting (attempt {} of {})…"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3273
+#: rustconn/src/embedded_rdp/connection.rs:3271
 msgid "Could not prepare the external RDP compatibility client."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3287
+#: rustconn/src/embedded_rdp/connection.rs:3285
 msgid ""
 "The server offers only legacy RDP security, so the session opened in the "
 "external RDP client. To open it here, turn on TLS on the server, for example "
 "security_layer=tls in xrdp.ini."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3290
+#: rustconn/src/embedded_rdp/connection.rs:3288
 msgid "Using external RDP client (server requires RDS licensing)"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3292
+#: rustconn/src/embedded_rdp/connection.rs:3290
 msgid "Using external RDP client (server incompatible)"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3310
-#: rustconn/src/embedded_rdp/connection.rs:3925
+#: rustconn/src/embedded_rdp/connection.rs:3308
+#: rustconn/src/embedded_rdp/connection.rs:3923
 msgid "The external RDP client could not be started."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3348
+#: rustconn/src/embedded_rdp/connection.rs:3346
 msgid ""
 "Could not start the external RDP client. Install FreeRDP 3 and try again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3435
+#: rustconn/src/embedded_rdp/connection.rs:3433
 msgid "TLS connection failed. The server may not support this security level."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3439
+#: rustconn/src/embedded_rdp/connection.rs:3437
 msgid "Connection refused. Check host and port."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3442
+#: rustconn/src/embedded_rdp/connection.rs:3440
 #: rustconn/src/embedded_web/mod.rs:330
 msgid "Connection timed out. Check that the host is reachable."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3469
+#: rustconn/src/embedded_rdp/connection.rs:3467
 msgid ""
 "Account restrictions refused this sign-in. Protected Users members cannot "
 "use NTLM: turn on Kerberos Authentication in the connection's RDP settings."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3472
+#: rustconn/src/embedded_rdp/connection.rs:3470
 msgid "Authentication failed: account restrictions prevent this login."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3475
+#: rustconn/src/embedded_rdp/connection.rs:3473
 msgid ""
 "The password must be changed before the first sign-in. Change it or ask the "
 "server administrator to reset it, then connect again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3478
+#: rustconn/src/embedded_rdp/connection.rs:3476
 msgid "The account is disabled. Ask the server administrator to enable it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3481
+#: rustconn/src/embedded_rdp/connection.rs:3479
 msgid ""
 "The account is locked out after too many failed sign-ins. Wait for the "
 "lockout to end or ask the server administrator to unlock it."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3484
+#: rustconn/src/embedded_rdp/connection.rs:3482
 msgid ""
 "The password has expired. Change it or ask the server administrator to reset "
 "it, then connect again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3486
+#: rustconn/src/embedded_rdp/connection.rs:3484
 msgid "Authentication failed: account has expired."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3488
+#: rustconn/src/embedded_rdp/connection.rs:3486
 msgid "Authentication failed: account is disabled, locked out or expired."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3491
+#: rustconn/src/embedded_rdp/connection.rs:3489
 msgid "Authentication failed: user is not allowed to log on to this computer."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3495
+#: rustconn/src/embedded_rdp/connection.rs:3493
 msgid ""
 "No Kerberos KDC was found for the {} realm. Enter a KDC Address in the "
 "connection's RDP settings or add the realm to /etc/krb5.conf."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3499
-#: rustconn/src/embedded_rdp/connection.rs:3539
+#: rustconn/src/embedded_rdp/connection.rs:3497
+#: rustconn/src/embedded_rdp/connection.rs:3537
 msgid ""
 "Kerberos needs the DNS domain. Enter it in the Domain field, for example "
 "EXAMPLE.COM."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3503
+#: rustconn/src/embedded_rdp/connection.rs:3501
 msgid ""
 "Could not reach the Kerberos KDC. Enter a domain controller's name or IP "
 "address as the KDC Address in the connection's RDP settings."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3506
+#: rustconn/src/embedded_rdp/connection.rs:3504
 msgid ""
 "Kerberos sign-in failed: this computer's clock differs from the domain's by "
 "more than five minutes. Synchronize the clock and try again."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3509
+#: rustconn/src/embedded_rdp/connection.rs:3507
 msgid ""
 "The domain does not know this server by the name in Host. Connect by the "
 "server's DNS name, as registered in the domain."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3511
+#: rustconn/src/embedded_rdp/connection.rs:3509
 msgid "NLA authentication failed. Check username and password."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3533
+#: rustconn/src/embedded_rdp/connection.rs:3531
 msgid ""
 "Kerberos needs the server's DNS name. Connecting by IP address or through an "
 "SSH tunnel fails."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3536
+#: rustconn/src/embedded_rdp/connection.rs:3534
 msgid ""
 "Kerberos needs the DNS domain, for example EXAMPLE.COM, not the short domain "
 "name."
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3957
+#: rustconn/src/embedded_rdp/connection.rs:3955
 msgid "RDP session will open in an external window"
 msgstr ""
 
-#: rustconn/src/embedded_rdp/connection.rs:3986
+#: rustconn/src/embedded_rdp/connection.rs:3984
 msgid "Failed to start FreeRDP: {}"
 msgstr ""
 
@@ -16319,7 +16316,7 @@ msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr ""
 
 #: rustconn/src/window/edit_actions.rs:2473
-#: rustconn/src/window/edit_actions.rs:2797
+#: rustconn/src/window/edit_actions.rs:2796
 msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
 msgstr ""
 
@@ -16332,23 +16329,22 @@ msgid "SFTP is only available for SSH connections."
 msgstr ""
 
 #: rustconn/src/window/edit_actions.rs:2529
-#: rustconn/src/window/edit_actions.rs:2842
+#: rustconn/src/window/edit_actions.rs:2841
 msgid ""
-"External file managers cannot access SSH agent in "
-"Flatpak.                          Enable \"SFTP via mc\" in Settings for "
-"reliable access."
+"External file managers cannot access SSH agent in Flatpak. Enable \"SFTP via "
+"mc\" in Settings for reliable access."
 msgstr ""
 
-#: rustconn/src/window/edit_actions.rs:2545
-#: rustconn/src/window/edit_actions.rs:2860
+#: rustconn/src/window/edit_actions.rs:2544
+#: rustconn/src/window/edit_actions.rs:2858
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr ""
 
-#: rustconn/src/window/edit_actions.rs:2572
+#: rustconn/src/window/edit_actions.rs:2571
 msgid "Opening SFTP…"
 msgstr ""
 
-#: rustconn/src/window/edit_actions.rs:2626
+#: rustconn/src/window/edit_actions.rs:2625
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr ""
 

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 00:06+0200\n"
+"POT-Creation-Date: 2026-12-29 01:41+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Kazakh\n"
@@ -31,8 +31,7 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:650
-#: rustconn/src/dialogs/widgets.rs:1313
-#: rustconn/src/split_view/adapter.rs:1573
+#: rustconn/src/dialogs/widgets.rs:1313 rustconn/src/split_view/adapter.rs:1573
 #: rustconn/src/terminal/tab_menu.rs:807 rustconn/src/vault_ops/notices.rs:63
 #: rustconn/src/window/mod.rs:625
 #: rustconn/src/window/network_tools/share.rs:260
@@ -52,7 +51,7 @@ msgstr "Жабу"
 #: rustconn/src/dialogs/credential_transfer.rs:457
 #: rustconn/src/dialogs/diagnostics.rs:175
 #: rustconn/src/dialogs/diagnostics.rs:268
-#: rustconn/src/dialogs/flatpak_components.rs:350
+#: rustconn/src/dialogs/flatpak_components.rs:349
 #: rustconn/src/dialogs/history.rs:200 rustconn/src/dialogs/import/mod.rs:124
 #: rustconn/src/dialogs/install_client.rs:239
 #: rustconn/src/dialogs/kdbx_unlock.rs:116
@@ -85,10 +84,9 @@ msgstr "Жабу"
 #: rustconn/src/terminal/split_close.rs:519
 #: rustconn/src/terminal/split_close.rs:567
 #: rustconn/src/terminal/tab_menu.rs:485 rustconn/src/terminal/tab_menu.rs:806
-#: rustconn/src/terminal/tab_menu.rs:1203
-#: rustconn/src/vault_ops/notices.rs:313 rustconn/src/window/batch_edit.rs:210
-#: rustconn/src/window/clusters.rs:379 rustconn/src/window/clusters.rs:434
-#: rustconn/src/window/edit_group.rs:2315
+#: rustconn/src/terminal/tab_menu.rs:1203 rustconn/src/vault_ops/notices.rs:313
+#: rustconn/src/window/batch_edit.rs:210 rustconn/src/window/clusters.rs:379
+#: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2315
 #: rustconn/src/window/edit_group.rs:2364
 #: rustconn/src/window/edit_group.rs:2871
 #: rustconn/src/window/group_broadcast.rs:325
@@ -188,7 +186,7 @@ msgid "Unlock…"
 msgstr "Ашу…"
 
 #: rustconn/src/app.rs:2160 rustconn/src/dialogs/backend_missing.rs:84
-#: rustconn/src/embedded_rdp/connection.rs:2616
+#: rustconn/src/embedded_rdp/connection.rs:2614
 #: rustconn/src/vault_ops/notices.rs:64 rustconn/src/vault_ops/notices.rs:314
 #: rustconn/src/window/construct.rs:889
 msgid "Open Settings"
@@ -200,8 +198,8 @@ msgid ""
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
 "to choose another backend."
 msgstr ""
-"{} таңдалды, бірақ жүйелік кілттер қоймасы қолжетімсіз. Орындаңыз: sudo snap"
-" connect rustconn:password-manager-service — немесе Баптаулар, содан кейін "
+"{} таңдалды, бірақ жүйелік кілттер қоймасы қолжетімсіз. Орындаңыз: sudo snap "
+"connect rustconn:password-manager-service — немесе Баптаулар, содан кейін "
 "Құпиялар бөлімін ашып, басқа бэкендті таңдаңыз."
 
 #: rustconn/src/app.rs:2186
@@ -236,8 +234,7 @@ msgstr ""
 msgid "Debug Logging"
 msgstr "Жөндеу журналы"
 
-#: rustconn/src/app.rs:2694
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:245
+#: rustconn/src/app.rs:2694 rustconn/src/dialogs/settings/cloud_sync_tab.rs:245
 msgid "Copy Command"
 msgstr "Пәрменді көшіру"
 
@@ -247,8 +244,8 @@ msgid ""
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
 "connections from a single application."
 msgstr ""
-"GTK4/Wayland интерфейсі бар Linux үшін заманауи қосылым менеджері. SSH, RDP,"
-" VNC, SPICE, Telnet, Serial, Kubernetes және Zero Trust қосылымдарын бір "
+"GTK4/Wayland интерфейсі бар Linux үшін заманауи қосылым менеджері. SSH, RDP, "
+"VNC, SPICE, Telnet, Serial, Kubernetes және Zero Trust қосылымдарын бір "
 "қолданбадан басқарыңыз."
 
 #: rustconn/src/app.rs:2792
@@ -341,8 +338,7 @@ msgid "Incorrect password"
 msgstr "Құпиясөз дұрыс емес"
 
 #: rustconn/src/app_lock.rs:770 rustconn/src/app_lock.rs:772
-#: rustconn/src/dialogs/app_lock.rs:288
-#: rustconn/src/dialogs/kdbx_unlock.rs:227
+#: rustconn/src/dialogs/app_lock.rs:288 rustconn/src/dialogs/kdbx_unlock.rs:227
 #: rustconn/src/dialogs/portable_unlock.rs:200
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
 msgid "Verification failed"
@@ -391,8 +387,8 @@ msgid "{} — RustConn"
 msgstr "{} — RustConn"
 
 #: rustconn/src/detached_window.rs:173
-#: rustconn/src/embedded_rdp/connection.rs:1898
-#: rustconn/src/embedded_rdp/connection.rs:2948
+#: rustconn/src/embedded_rdp/connection.rs:1896
+#: rustconn/src/embedded_rdp/connection.rs:2946
 #: rustconn/src/embedded_rdp/mod.rs:699 rustconn/src/embedded_rdp/mod.rs:2229
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
@@ -406,8 +402,7 @@ msgstr "Сеанс ажыратылды"
 msgid "Press F11 to leave fullscreen"
 msgstr "Толық экраннан шығу үшін F11 басыңыз"
 
-#: rustconn/src/detached_window.rs:547
-#: rustconn/src/session_group_window.rs:598
+#: rustconn/src/detached_window.rs:547 rustconn/src/session_group_window.rs:598
 msgid "Move to Main Window"
 msgstr "Негізгі терезеге жылжыту"
 
@@ -543,8 +538,8 @@ msgstr "Қазіргі құпия сөзді сақтау үшін жаңа құ
 
 #: rustconn/src/dialogs/app_lock.rs:323
 msgid ""
-"A new password does not change the key of the files. If the old password has"
-" leaked, turn encryption off and on again."
+"A new password does not change the key of the files. If the old password has "
+"leaked, turn encryption off and on again."
 msgstr ""
 "Жаңа құпия сөз файлдар кілтін өзгертпейді. Ескі құпия сөз ашылып қалса, "
 "шифрлауды өшіріп, қайта қосыңыз."
@@ -563,8 +558,8 @@ msgstr "Экранмен бірге құлыптау"
 
 #: rustconn/src/dialogs/app_lock.rs:353
 msgid ""
-"Also when the computer suspends. This sandbox may not report either; see the"
-" User Guide"
+"Also when the computer suspends. This sandbox may not report either; see the "
+"User Guide"
 msgstr ""
 "Компьютер ұйқы режиміне өткенде де. Бұл құмсалғыш мұны хабарламауы мүмкін; "
 "Пайдаланушы нұсқаулығын қараңыз"
@@ -579,8 +574,8 @@ msgstr "Қосылымдар мен параметрлерді шифрлау"
 
 #: rustconn/src/dialogs/app_lock.rs:365
 msgid ""
-"The files on disk can only be read with the password. If you forget it, your"
-" connections are lost."
+"The files on disk can only be read with the password. If you forget it, your "
+"connections are lost."
 msgstr ""
 "Дискідегі файлдарды тек құпиясөзбен оқуға болады. Оны ұмытсаңыз, "
 "қосылымдарыңыз жоғалады."
@@ -628,12 +623,12 @@ msgstr "{} ішінен құпия сөзді оқу мүмкін болмады
 
 #: rustconn/src/dialogs/backend_missing.rs:77
 msgid ""
-"This connection keeps its password in {}, which is not available right now —"
-" it may be locked, not logged in, or not set up on this computer. Open "
+"This connection keeps its password in {}, which is not available right now — "
+"it may be locked, not logged in, or not set up on this computer. Open "
 "Settings, then Secrets, to check its status."
 msgstr ""
-"Бұл қосылым өз құпия сөзін {} ішінде сақтайды, ол қазір қолжетімді емес — ол"
-" құлыпталған, жүйеге кірмеген немесе осы компьютерде бапталмаған болуы "
+"Бұл қосылым өз құпия сөзін {} ішінде сақтайды, ол қазір қолжетімді емес — ол "
+"құлыпталған, жүйеге кірмеген немесе осы компьютерде бапталмаған болуы "
 "мүмкін. Күйін тексеру үшін Параметрлерді, содан кейін Құпияларды ашыңыз."
 
 #: rustconn/src/dialogs/backend_missing.rs:83
@@ -667,8 +662,8 @@ msgstr "Бэкендтер"
 
 #: rustconn/src/dialogs/backend_profiles.rs:120
 msgid ""
-"Each connection or group can take its passwords from one of these instead of"
-" the default backend."
+"Each connection or group can take its passwords from one of these instead of "
+"the default backend."
 msgstr ""
 "Әр қосылым немесе топ құпия сөздерді әдепкі бэкендтің орнына осылардың "
 "бірінен ала алады."
@@ -708,8 +703,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/backend_profiles.rs:289
 msgid ""
-"Used by {}. Saved passwords stay in this backend. Future password operations"
-" will use the default backend until you choose another one."
+"Used by {}. Saved passwords stay in this backend. Future password operations "
+"will use the default backend until you choose another one."
 msgstr ""
 "Пайдаланатындар: {}. Сақталған құпия сөздер осы бэкендте қалады. Басқасын "
 "таңдағанша, құпия сөздерге қатысты кейінгі әрекеттер әдепкі бэкендте "
@@ -730,9 +725,9 @@ msgstr "«{}» өшірілсін бе?"
 #: rustconn/src/dialogs/backend_profiles.rs:306
 #: rustconn/src/dialogs/connection/shared_folders.rs:143
 #: rustconn/src/dialogs/flatpak_components.rs:119
-#: rustconn/src/dialogs/flatpak_components.rs:376
-#: rustconn/src/dialogs/flatpak_components.rs:412
-#: rustconn/src/dialogs/flatpak_components.rs:604
+#: rustconn/src/dialogs/flatpak_components.rs:375
+#: rustconn/src/dialogs/flatpak_components.rs:411
+#: rustconn/src/dialogs/flatpak_components.rs:603
 #: rustconn/src/dialogs/settings/clients_tab.rs:455
 #: rustconn/src/dialogs/widgets.rs:577
 msgid "Remove"
@@ -768,13 +763,11 @@ msgstr "Жасау"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:912
 #: rustconn/src/dialogs/connection/general_tab.rs:115
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
-#: rustconn/src/dialogs/export.rs:383
-#: rustconn/src/dialogs/settings/mod.rs:2228
-#: rustconn/src/dialogs/smart_folder.rs:118
-#: rustconn/src/dialogs/snippet.rs:190 rustconn/src/dialogs/snippet.rs:354
-#: rustconn/src/dialogs/template.rs:578
+#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2228
+#: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:190
+#: rustconn/src/dialogs/snippet.rs:354 rustconn/src/dialogs/template.rs:578
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
-#: rustconn/src/dialogs/variables.rs:221 rustconn/src/i18n_markers.rs:129
+#: rustconn/src/dialogs/variables.rs:220 rustconn/src/i18n_markers.rs:129
 #: rustconn/src/window/connection_dialogs.rs:439
 #: rustconn/src/window/edit_dialogs.rs:425
 #: rustconn/src/window/edit_group.rs:112
@@ -811,8 +804,7 @@ msgstr "Көшіру"
 
 #: rustconn/src/dialogs/backend_profiles.rs:562
 msgid "This backend has no settings. Continue to check that it is ready."
-msgstr ""
-"Бұл бэкендтің баптаулары жоқ. Дайын екенін тексеру үшін жалғастырыңыз."
+msgstr "Бұл бэкендтің баптаулары жоқ. Дайын екенін тексеру үшін жалғастырыңыз."
 
 #: rustconn/src/dialogs/backend_profiles.rs:582
 msgid ""
@@ -884,8 +876,8 @@ msgstr "Тіркелгі деректері кілттер қоймасына с
 #: rustconn/src/dialogs/backend_profiles.rs:923
 #: rustconn/src/window/settings_glue.rs:406
 msgid ""
-"The system keyring did not accept the credentials, so they are kept for this"
-" session only and will be gone after a restart. Check that your keyring "
+"The system keyring did not accept the credentials, so they are kept for this "
+"session only and will be gone after a restart. Check that your keyring "
 "service is running and unlocked, then save the settings again."
 msgstr ""
 "Жүйелік кілттер қоймасы тіркелгі деректерін қабылдамады, сондықтан олар тек "
@@ -931,8 +923,7 @@ msgstr "Пайдаланылатыны: {}"
 
 #: rustconn/src/dialogs/backend_profiles.rs:1357
 msgid "Using: a backend not set up on this computer, from group {}"
-msgstr ""
-"Пайдаланылатын бэкенд: бұл компьютерде бапталмаған, {} тобынан алынған"
+msgstr "Пайдаланылатын бэкенд: бұл компьютерде бапталмаған, {} тобынан алынған"
 
 #: rustconn/src/dialogs/backend_profiles.rs:1361
 msgid "Using: {}, from group {}"
@@ -947,11 +938,9 @@ msgid "Invalid master password"
 msgstr "Негізгі құпия сөз қате"
 
 #: rustconn/src/dialogs/bitwarden_unlock.rs:76
-msgid ""
-"This account is not signed in. Sign it in from Settings, Secrets first."
+msgid "This account is not signed in. Sign it in from Settings, Secrets first."
 msgstr ""
-"Бұл тіркелгіге кірген жоқсыз. Алдымен Баптаулар → Құпиялар бөлімінен "
-"кіріңіз."
+"Бұл тіркелгіге кірген жоқсыз. Алдымен Баптаулар → Құпиялар бөлімінен кіріңіз."
 
 #: rustconn/src/dialogs/bitwarden_unlock.rs:78
 msgid "Could not unlock the vault. Check your connection and try again."
@@ -970,8 +959,8 @@ msgid ""
 "is not stored. The vault stays unlocked until you close RustConn."
 msgstr ""
 "«{}» үшін сақталған құпия сөзді пайдалану үшін негізгі құпия сөзді "
-"енгізіңіз. Негізгі құпия сөз сақталмайды. RustConn жабылғанша қойманың құлпы"
-" ашық қалады."
+"енгізіңіз. Негізгі құпия сөз сақталмайды. RustConn жабылғанша қойманың құлпы "
+"ашық қалады."
 
 #: rustconn/src/dialogs/bitwarden_unlock.rs:130
 msgid ""
@@ -1055,13 +1044,11 @@ msgstr "Қосылымдарды сүзу…"
 
 #: rustconn/src/dialogs/cluster.rs:333
 #: rustconn/src/dialogs/import/preview.rs:376 rustconn/src/sidebar_ui.rs:1416
-#: rustconn/src/terminal/config.rs:488
-#: rustconn/src/window/remote_script.rs:510
+#: rustconn/src/terminal/config.rs:488 rustconn/src/window/remote_script.rs:510
 msgid "Select All"
 msgstr "Барлығын таңдау"
 
-#: rustconn/src/dialogs/cluster.rs:334
-#: rustconn/src/window/remote_script.rs:511
+#: rustconn/src/dialogs/cluster.rs:334 rustconn/src/window/remote_script.rs:511
 msgid "Deselect All"
 msgstr "Барлығын алып тастау"
 
@@ -1111,8 +1098,7 @@ msgstr "Кластерлер анықталмаған. Жасау үшін 'Жа
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
-#: rustconn/src/dialogs/shortcuts.rs:211
-#: rustconn/src/split_view/bridge.rs:2479
+#: rustconn/src/dialogs/shortcuts.rs:211 rustconn/src/split_view/bridge.rs:2479
 msgid "Command Palette"
 msgstr "Пәрмен палитрасы"
 
@@ -1385,8 +1371,8 @@ msgstr "Қашықтан бақылау"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:290
 msgid ""
-"Override global monitoring settings for this connection. Works for SSH only;"
-" not available for RDP, VNC, Telnet and other protocols"
+"Override global monitoring settings for this connection. Works for SSH only; "
+"not available for RDP, VNC, Telnet and other protocols"
 msgstr ""
 "Осы қосылым үшін жаһандық бақылау параметрлерін қайта анықтау. Тек SSH үшін "
 "жұмыс істейді; RDP, VNC, Telnet және басқа протоколдар үшін қолжетімсіз"
@@ -1677,8 +1663,8 @@ msgstr "Ереже атауы"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:922
 msgid ""
-"Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields"
-" to the right."
+"Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
+"to the right."
 msgstr ""
 "Тұрақты өрнек, мысалы (?i)\\bINFO\\b. Түсті оң жақтағы өрістерде орнатыңыз."
 
@@ -1737,8 +1723,8 @@ msgid ""
 "Responses support ${password}, ${username}, and ${VARIABLE_NAME} "
 "placeholders resolved at connection time"
 msgstr ""
-"Жауаптар қосылу кезінде шешілетін ${password}, ${username} және "
-"${VARIABLE_NAME} толтырғыштарын қолдайды"
+"Жауаптар қосылу кезінде шешілетін ${password}, ${username} және $"
+"{VARIABLE_NAME} толтырғыштарын қолдайды"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:129
 #: rustconn/src/window/edit_group.rs:1441
@@ -1762,8 +1748,7 @@ msgstr "Автоіске қосылатын скрипттер"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:189
 msgid ""
-"Scripts from the script library to run after this connection's session "
-"starts"
+"Scripts from the script library to run after this connection's session starts"
 msgstr ""
 "Осы қосылымның сеансы басталғаннан кейін орындалатын кітапхана скрипттері"
 
@@ -1841,8 +1826,8 @@ msgstr "Автоматты кіру"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:362
 msgid ""
-"Telnet and serial sessions log in by typing at the device's own prompts. SSH"
-" types only the password."
+"Telnet and serial sessions log in by typing at the device's own prompts. SSH "
+"types only the password."
 msgstr ""
 "Telnet және сериялық сеанстар құрылғының өз сұрауларына теріп кіреді. SSH "
 "тек құпия сөзді тереді."
@@ -1923,8 +1908,7 @@ msgstr "Тек бірінші қосылу"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:487
 msgid ""
-"Only run when opening the first connection in a folder (useful for VPN "
-"setup)"
+"Only run when opening the first connection in a folder (useful for VPN setup)"
 msgstr "Қалтадағы бірінші қосылуды ашқанда ғана орындау (VPN үшін пайдалы)"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:491
@@ -2221,8 +2205,8 @@ msgstr "MAC-мекенжайы уақытша болуы мүмкін"
 #: rustconn/src/dialogs/connection/dialog/build.rs:528
 msgid ""
 "This looks like a randomized (private) address, which changes periodically. "
-"Wake-on-LAN will stop working once it rotates — turn off the private address"
-" for this network on the target device, or read it again later."
+"Wake-on-LAN will stop working once it rotates — turn off the private address "
+"for this network on the target device, or read it again later."
 msgstr ""
 "Бұл мезгіл-мезгіл өзгеретін кездейсоқ (жеке) мекенжайға ұқсайды. Ол "
 "өзгергенде Wake-on-LAN жұмысын тоқтатады — мақсатты құрылғыда осы желі үшін "
@@ -2235,8 +2219,8 @@ msgstr "MAC-мекенжайы табылмады"
 #: rustconn/src/dialogs/connection/dialog/build.rs:538
 msgid ""
 "The host is not in this computer's ARP cache. It must be powered on and on "
-"the same local network. For a host beyond a router, read its MAC over an SSH"
-" session instead."
+"the same local network. For a host beyond a router, read its MAC over an SSH "
+"session instead."
 msgstr ""
 "Хост осы компьютердің ARP кэшінде жоқ. Ол қосулы және сол жергілікті желіде "
 "болуы керек. Маршрутизатордан тыс хост үшін оның MAC-ын SSH сеансы арқылы "
@@ -2448,7 +2432,7 @@ msgstr "Хаттама"
 #: rustconn/src/dialogs/connection/dialog/construction.rs:520
 #: rustconn/src/dialogs/connection/dialog/rows.rs:74
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:347
-#: rustconn/src/dialogs/flatpak_components.rs:463
+#: rustconn/src/dialogs/flatpak_components.rs:462
 msgid "URL"
 msgstr "URL"
 
@@ -2464,8 +2448,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:990
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:61
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:619
-#: rustconn/src/dialogs/template.rs:1805
-#: rustconn/src/split_view/bridge.rs:2075
+#: rustconn/src/dialogs/template.rs:1805 rustconn/src/split_view/bridge.rs:2075
 #: rustconn/src/window/copy_field_actions.rs:328
 #: rustconn/src/window/edit_dialogs.rs:981
 msgid "Host"
@@ -2551,8 +2534,7 @@ msgid "Test Not Available"
 msgstr "Тест қолжетімсіз"
 
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:999
-msgid ""
-"Credential test is only available when Password Source is set to Vault."
+msgid "Credential test is only available when Password Source is set to Vault."
 msgstr ""
 "Тіркелгі деректерін тексеру тек Құпия сөз көзі Қоймаға орнатылғанда "
 "қолжетімді."
@@ -2781,8 +2763,8 @@ msgid ""
 msgstr ""
 "Терминалға терілетін бір жол. ${username}, ${host}, ${port} және "
 "айнымалыларыңыз толтырылады; ${password} осы қосылым ашылған құпиясөзді "
-"пайдаланады және ол болмаса жіберілмейді. Мәні @ask: деп басталатын айнымалы"
-" алдымен сұралады."
+"пайдаланады және ол болмаса жіберілмейді. Мәні @ask: деп басталатын айнымалы "
+"алдымен сұралады."
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:367
 msgid "Shortcut:"
@@ -2796,8 +2778,8 @@ msgstr "Тіркесім, мыс. <Control><Alt>r"
 msgid ""
 "GTK accelerator that sends this macro while this connection's terminal has "
 "keyboard focus. Needs Ctrl, Alt or Super (F1 to F24 may be used alone) and "
-"must not be one of the application's shortcuts. Without a shortcut the macro"
-" is stored but cannot be sent."
+"must not be one of the application's shortcuts. Without a shortcut the macro "
+"is stored but cannot be sent."
 msgstr ""
 "Осы қосылымның терминалында пернетақта фокусы болғанда осы макросты "
 "жіберетін GTK жеделдеткіші. Ctrl, Alt немесе Super қажет (F1–F24 жеке "
@@ -2838,7 +2820,7 @@ msgstr "Қайта анықтауды жою"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:952
 #: rustconn/src/dialogs/connection/dialog/rows.rs:958
-#: rustconn/src/dialogs/variables.rs:210 rustconn/src/dialogs/variables.rs:214
+#: rustconn/src/dialogs/variables.rs:209 rustconn/src/dialogs/variables.rs:213
 msgid "Delete variable"
 msgstr "Айнымалыны жою"
 
@@ -2859,7 +2841,7 @@ msgid "Secret value (masked)"
 msgstr "Құпия мән (маскаланған)"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:996
-#: rustconn/src/dialogs/variables.rs:250
+#: rustconn/src/dialogs/variables.rs:249
 msgid "Secret (mask value)"
 msgstr "Құпия (мәнді маскалау)"
 
@@ -2960,11 +2942,11 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:94
 msgid ""
-"Response to send when pattern matches. Use ${password}, ${username}, or "
-"${VAR_NAME} for variables."
+"Response to send when pattern matches. Use ${password}, ${username}, or $"
+"{VAR_NAME} for variables."
 msgstr ""
-"Үлгі сәйкес келгенде жіберілетін жауап. Айнымалылар үшін ${password}, "
-"${username} немесе ${VAR_NAME} пайдаланыңыз."
+"Үлгі сәйкес келгенде жіберілетін жауап. Айнымалылар үшін ${password}, $"
+"{username} немесе ${VAR_NAME} пайдаланыңыз."
 
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:102
 msgid "Insert a variable placeholder"
@@ -3102,8 +3084,7 @@ msgstr "Порт"
 #: rustconn/src/dialogs/connection/general_tab.rs:313
 #: rustconn/src/environment_ui.rs:113
 #: rustconn/src/window/connection_dialogs.rs:526
-#: rustconn/src/window/edit_group.rs:271
-#: rustconn/src/window/edit_group.rs:1039
+#: rustconn/src/window/edit_group.rs:271 rustconn/src/window/edit_group.rs:1039
 msgid "Inherit"
 msgstr "Мұралау"
 
@@ -3118,8 +3099,7 @@ msgstr "Желі режимі"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:211
 msgid "Direct ignores a jump host inherited from a group or globally"
-msgstr ""
-"Тікелей топтан немесе жаһандық түрде мұраланған аралық хостты елемейді"
+msgstr "Тікелей топтан немесе жаһандық түрде мұраланған аралық хостты елемейді"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:220
 #: rustconn/src/window/edit_group.rs:1041
@@ -3395,7 +3375,7 @@ msgstr "Уақытша pod үшін контейнер бейнесі"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:144
 #: rustconn/src/dialogs/connection/rdp.rs:991
-#: rustconn/src/dialogs/connection/serial.rs:104
+#: rustconn/src/dialogs/connection/serial.rs:103
 #: rustconn/src/dialogs/connection/telnet.rs:42
 #: rustconn/src/dialogs/connection/vnc.rs:386
 #: rustconn/src/dialogs/connection/winrm.rs:63
@@ -3674,8 +3654,7 @@ msgstr "Кірістірілген режим терезе өлшеміне ав
 #: rustconn/src/dialogs/connection/spice.rs:141
 #: rustconn/src/dialogs/connection/vnc.rs:294
 #: rustconn/src/dialogs/template.rs:953 rustconn/src/dialogs/template.rs:1163
-#: rustconn/src/dialogs/template.rs:1279
-#: rustconn/src/split_view/bridge.rs:2423
+#: rustconn/src/dialogs/template.rs:1279 rustconn/src/split_view/bridge.rs:2423
 msgid "Features"
 msgstr "Мүмкіндіктер"
 
@@ -3699,8 +3678,7 @@ msgid ""
 "reconnects once the server ignores a resize"
 msgstr ""
 "Linux үшін Windows әкімшілік құралдарын жасырады және өлшемді қайта қосылу "
-"арқылы өзгертеді. «Авто» сервер өлшем өзгерісін елемеген кезде қайта "
-"қосылады"
+"арқылы өзгертеді. «Авто» сервер өлшем өзгерісін елемеген кезде қайта қосылады"
 
 #: rustconn/src/dialogs/connection/rdp.rs:370
 #: rustconn/src/dialogs/template.rs:257
@@ -3853,13 +3831,12 @@ msgstr "Ақылды өлшемдеу"
 #: rustconn/src/dialogs/connection/rdp.rs:559
 msgid ""
 "Scale the remote screen to fit the window (External client). For servers "
-"that do not resize dynamically, such as KDE KRdp, or legacy servers on HiDPI"
-" displays. Overrides dynamic resolution"
+"that do not resize dynamically, such as KDE KRdp, or legacy servers on HiDPI "
+"displays. Overrides dynamic resolution"
 msgstr ""
-"Қашықтағы экранды терезе өлшеміне сәйкес масштабтау (сыртқы клиент). Өлшемін"
-" динамикалық өзгертпейтін серверлер үшін, мысалы KDE KRdp, немесе HiDPI "
-"дисплейлеріндегі ескі серверлер үшін. Динамикалық ажыратымдылықты басып "
-"озады"
+"Қашықтағы экранды терезе өлшеміне сәйкес масштабтау (сыртқы клиент). Өлшемін "
+"динамикалық өзгертпейтін серверлер үшін, мысалы KDE KRdp, немесе HiDPI "
+"дисплейлеріндегі ескі серверлер үшін. Динамикалық ажыратымдылықты басып озады"
 
 #: rustconn/src/dialogs/connection/rdp.rs:578
 msgid "Reconnect on Resize"
@@ -3904,8 +3881,8 @@ msgstr "FIDO2 кіру кілттерін бағыттау"
 msgid ""
 "Use local security keys in the remote session (External client, FreeRDP 3.x)"
 msgstr ""
-"Қашықтағы сеанста жергілікті қауіпсіздік кілттерін пайдалану (сыртқы клиент,"
-" FreeRDP 3.x)"
+"Қашықтағы сеанста жергілікті қауіпсіздік кілттерін пайдалану (сыртқы клиент, "
+"FreeRDP 3.x)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:615
 msgid "Admin/console session (/admin)"
@@ -3923,8 +3900,8 @@ msgstr ""
 msgid ""
 "Passes /admin to the external FreeRDP client, connecting to the server's "
 "console/administrative session instead of a normal RDS session. This "
-"bypasses RDS CAL licensing. External client only; the embedded client cannot"
-" request it yet."
+"bypasses RDS CAL licensing. External client only; the embedded client cannot "
+"request it yet."
 msgstr ""
 "Сыртқы FreeRDP клиентіне /admin параметрін береді және әдеттегі RDS "
 "сеансының орнына сервердің консольдік/әкімшілік сеансына қосылады. Бұл RDS "
@@ -3969,8 +3946,8 @@ msgstr "KDC мекенжайы"
 #: rustconn/src/dialogs/connection/rdp.rs:663
 msgid ""
 "Optional. A domain controller name or IP address, a tcp:// or udp:// "
-"address, or an https:// KDC proxy URL. Leave empty to find it automatically."
-" The External client uses only an https://…/KdcProxy proxy and otherwise "
+"address, or an https:// KDC proxy URL. Leave empty to find it automatically. "
+"The External client uses only an https://…/KdcProxy proxy and otherwise "
 "follows the system Kerberos configuration."
 msgstr ""
 "Міндетті емес. Домен контроллерінің атауы не IP-мекенжайы, tcp:// немесе "
@@ -3984,8 +3961,7 @@ msgstr "NLA өшіру"
 
 #: rustconn/src/dialogs/connection/rdp.rs:679
 msgid "Skip Network Level Authentication (less secure)"
-msgstr ""
-"Желі деңгейіндегі аутентификацияны өткізіп жіберу (қауіпсіздігі төмен)"
+msgstr "Желі деңгейіндегі аутентификацияны өткізіп жіберу (қауіпсіздігі төмен)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:695
 #: rustconn/src/dialogs/connection/rdp.rs:697
@@ -4093,8 +4069,7 @@ msgstr "RemoteApp"
 
 #: rustconn/src/dialogs/connection/rdp.rs:861
 msgid "Launch a single application instead of full desktop (requires FreeRDP)"
-msgstr ""
-"Толық жұмыс үстелінің орнына жеке қолданбаны іске қосу (FreeRDP қажет)"
+msgstr "Толық жұмыс үстелінің орнына жеке қолданбаны іске қосу (FreeRDP қажет)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:867
 msgid "||notepad or C:\\Program Files\\app.exe"
@@ -4314,94 +4289,94 @@ msgstr "Құрылғы"
 
 #: rustconn/src/dialogs/connection/serial.rs:57
 msgid ""
-"Serial uses picocom as the terminal client.              Ensure your user is"
-" in the 'dialout' group for device access."
+"Serial uses picocom as the terminal client. Ensure your user is in the "
+"'dialout' group for device access."
 msgstr ""
-"Serial picocom терминал клиентін пайдаланады.              Құрылғыға қол "
-"жеткізу үшін пайдаланушыңыздың 'dialout' тобында екеніне көз жеткізіңіз."
+"Serial picocom терминал клиентін пайдаланады. Құрылғыға қол жеткізу үшін "
+"пайдаланушыңыздың 'dialout' тобында екеніне көз жеткізіңіз."
 
-#: rustconn/src/dialogs/connection/serial.rs:62
+#: rustconn/src/dialogs/connection/serial.rs:61
 msgid "Device Path"
 msgstr "Құрылғы жолы"
 
-#: rustconn/src/dialogs/connection/serial.rs:63
+#: rustconn/src/dialogs/connection/serial.rs:62
 msgid "Path to the serial device"
 msgstr "Сериалдық құрылғы жолы"
 
-#: rustconn/src/dialogs/connection/serial.rs:70
+#: rustconn/src/dialogs/connection/serial.rs:69
 msgid "Detect Devices"
 msgstr "Құрылғыларды анықтау"
 
-#: rustconn/src/dialogs/connection/serial.rs:71
+#: rustconn/src/dialogs/connection/serial.rs:70
 msgid "Scan /dev for serial devices, USB adapters first"
 msgstr "/dev ішінен сериялық құрылғыларды іздеу, алдымен USB адаптерлері"
 
-#: rustconn/src/dialogs/connection/serial.rs:75
+#: rustconn/src/dialogs/connection/serial.rs:74
 msgid "Auto-Detect"
 msgstr "Автоанықтау"
 
-#: rustconn/src/dialogs/connection/serial.rs:77
+#: rustconn/src/dialogs/connection/serial.rs:76
 msgid "Scan for ttyUSB, ttyACM, cu.* (macOS), and ttyS devices"
 msgstr "ttyUSB, ttyACM, cu.* (macOS) және ttyS құрылғыларын іздеу"
 
-#: rustconn/src/dialogs/connection/serial.rs:98
+#: rustconn/src/dialogs/connection/serial.rs:97
 msgid "Found: {}"
 msgstr "Табылды: {}"
 
-#: rustconn/src/dialogs/connection/serial.rs:100
+#: rustconn/src/dialogs/connection/serial.rs:99
 msgid "No serial devices found"
 msgstr "Сериялық құрылғылар табылмады"
 
-#: rustconn/src/dialogs/connection/serial.rs:105
+#: rustconn/src/dialogs/connection/serial.rs:104
 msgid "Additional picocom command-line arguments"
 msgstr "picocom қосымша командалық жол аргументтері"
 
-#: rustconn/src/dialogs/connection/serial.rs:114
+#: rustconn/src/dialogs/connection/serial.rs:113
 msgid "Line Parameters"
 msgstr "Желі параметрлері"
 
-#: rustconn/src/dialogs/connection/serial.rs:116
+#: rustconn/src/dialogs/connection/serial.rs:115
 msgid "Standard serial line configuration (default: 115200 8N1)"
 msgstr "Стандартты тізбекті желі конфигурациясы (әдепкі: 115200 8N1)"
 
-#: rustconn/src/dialogs/connection/serial.rs:132
+#: rustconn/src/dialogs/connection/serial.rs:131
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:245
 msgid "Baud Rate"
 msgstr "Тасымалдау жылдамдығы"
 
-#: rustconn/src/dialogs/connection/serial.rs:133
+#: rustconn/src/dialogs/connection/serial.rs:132
 msgid "Communication speed in bits per second"
 msgstr "Секундына биттермен байланыс жылдамдығы"
 
-#: rustconn/src/dialogs/connection/serial.rs:151
+#: rustconn/src/dialogs/connection/serial.rs:150
 msgid "Data Bits"
 msgstr "Деректер биттері"
 
-#: rustconn/src/dialogs/connection/serial.rs:152
+#: rustconn/src/dialogs/connection/serial.rs:151
 msgid "Number of data bits per character"
 msgstr "Таңбаға деректер биттерінің саны"
 
-#: rustconn/src/dialogs/connection/serial.rs:170
+#: rustconn/src/dialogs/connection/serial.rs:169
 msgid "Stop Bits"
 msgstr "Тоқтау биттері"
 
-#: rustconn/src/dialogs/connection/serial.rs:171
+#: rustconn/src/dialogs/connection/serial.rs:170
 msgid "Number of stop bits"
 msgstr "Тоқтау биттерінің саны"
 
-#: rustconn/src/dialogs/connection/serial.rs:192
+#: rustconn/src/dialogs/connection/serial.rs:191
 msgid "Parity"
 msgstr "Жұптық"
 
-#: rustconn/src/dialogs/connection/serial.rs:193
+#: rustconn/src/dialogs/connection/serial.rs:192
 msgid "Error detection scheme"
 msgstr "Қателерді анықтау схемасы"
 
-#: rustconn/src/dialogs/connection/serial.rs:214
+#: rustconn/src/dialogs/connection/serial.rs:213
 msgid "Flow Control"
 msgstr "Ағынды басқару"
 
-#: rustconn/src/dialogs/connection/serial.rs:215
+#: rustconn/src/dialogs/connection/serial.rs:214
 msgid "Data flow management method"
 msgstr "Деректер ағынын басқару әдісі"
 
@@ -4937,11 +4912,11 @@ msgstr "PKCS#11 провайдері"
 
 #: rustconn/src/dialogs/connection/ssh.rs:920
 msgid ""
-"Path to a PKCS#11 library for hardware-token login (e.g. "
-"/usr/lib64/libykcs11.so.2)"
+"Path to a PKCS#11 library for hardware-token login (e.g. /usr/lib64/"
+"libykcs11.so.2)"
 msgstr ""
-"Аппараттық токен арқылы кіру үшін PKCS#11 кітапханасының жолы (мыс. "
-"/usr/lib64/libykcs11.so.2)"
+"Аппараттық токен арқылы кіру үшін PKCS#11 кітапханасының жолы (мыс. /usr/"
+"lib64/libykcs11.so.2)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:946
 msgid "SFTP Remote Directory"
@@ -4965,103 +4940,103 @@ msgstr "Пернетақта"
 #: rustconn/src/dialogs/connection/telnet.rs:54
 msgid ""
 "If Backspace or Delete is not recognised, try Backspace (^H) or Delete (^?) "
-"—              devices that reject one default usually reject both"
+"— devices that reject one default usually reject both"
 msgstr ""
 "Егер Backspace немесе Delete танылмаса, Backspace (^H) немесе Delete (^?) "
 "көріңіз — бір әдепкі мәнді қабылдамайтын құрылғылар әдетте екіншісін де "
 "қабылдамайды"
 
-#: rustconn/src/dialogs/connection/ssh.rs:992
-#: rustconn/src/dialogs/connection/telnet.rs:74
+#: rustconn/src/dialogs/connection/ssh.rs:991
+#: rustconn/src/dialogs/connection/telnet.rs:73
 msgid "Backspace sends"
 msgstr "Backspace жібереді"
 
-#: rustconn/src/dialogs/connection/ssh.rs:993
-#: rustconn/src/dialogs/connection/telnet.rs:75
+#: rustconn/src/dialogs/connection/ssh.rs:992
+#: rustconn/src/dialogs/connection/telnet.rs:74
 msgid "What the Backspace key sends to the remote"
 msgstr "Backspace пернесі қашықтағы хостқа не жібереді"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1005
-#: rustconn/src/dialogs/connection/telnet.rs:93
+#: rustconn/src/dialogs/connection/ssh.rs:1004
+#: rustconn/src/dialogs/connection/telnet.rs:92
 msgid "Delete sends"
 msgstr "Delete жібереді"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1006
-#: rustconn/src/dialogs/connection/telnet.rs:94
+#: rustconn/src/dialogs/connection/ssh.rs:1005
+#: rustconn/src/dialogs/connection/telnet.rs:93
 msgid "What the Delete key sends to the remote"
 msgstr "Delete пернесі қашықтағы хостқа не жібереді"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1038
+#: rustconn/src/dialogs/connection/ssh.rs:1037
 msgid "Port Forwarding"
 msgstr "Порт бағыттау"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1039
+#: rustconn/src/dialogs/connection/ssh.rs:1038
 msgid "Forward ports through the SSH tunnel"
 msgstr "SSH туннелі арқылы порттарды бағыттау"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1044
+#: rustconn/src/dialogs/connection/ssh.rs:1043
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:420
 msgid "Local (-L)"
 msgstr "Local (-L)"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1045
+#: rustconn/src/dialogs/connection/ssh.rs:1044
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:421
 msgid "Remote (-R)"
 msgstr "Remote (-R)"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1046
+#: rustconn/src/dialogs/connection/ssh.rs:1045
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:422
 msgid "Dynamic (-D)"
 msgstr "Dynamic (-D)"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1054
+#: rustconn/src/dialogs/connection/ssh.rs:1053
 msgid "Direction"
 msgstr "Бағыт"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1055
+#: rustconn/src/dialogs/connection/ssh.rs:1054
 msgid "Type of port forwarding"
 msgstr "Порт бағыттау түрі"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1068
+#: rustconn/src/dialogs/connection/ssh.rs:1067
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:458
 msgid "Local Port"
 msgstr "Жергілікті порт"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1069
+#: rustconn/src/dialogs/connection/ssh.rs:1068
 msgid "Port to bind locally"
 msgstr "Жергілікті байланыстыру порты"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1080
+#: rustconn/src/dialogs/connection/ssh.rs:1079
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:478
 msgid "Remote Host"
 msgstr "Қашықтағы хост"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1081
+#: rustconn/src/dialogs/connection/ssh.rs:1080
 msgid "Destination host on the remote side"
 msgstr "Қашықтағы жақтағы мақсатты хост"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1094
+#: rustconn/src/dialogs/connection/ssh.rs:1093
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:496
 msgid "Remote Port"
 msgstr "Қашықтағы порт"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1095
+#: rustconn/src/dialogs/connection/ssh.rs:1094
 msgid "Destination port on the remote side"
 msgstr "Қашықтағы жақтағы мақсатты порт"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1111
+#: rustconn/src/dialogs/connection/ssh.rs:1110
 msgid "Add Forward"
 msgstr "Бағыттау қосу"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1141
+#: rustconn/src/dialogs/connection/ssh.rs:1140
 msgid "Port already in use"
 msgstr "Порт қазірдің өзінде қолданылуда"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1218
+#: rustconn/src/dialogs/connection/ssh.rs:1217
 msgid "Remove this port forward"
 msgstr "Бұл порт бағыттауды жою"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1221
+#: rustconn/src/dialogs/connection/ssh.rs:1220
 msgid "Remove port forward"
 msgstr "Порт бағыттауды жою"
 
@@ -5234,13 +5209,13 @@ msgstr "SOCKS5 прокси"
 
 #: rustconn/src/dialogs/connection/web.rs:124
 msgid ""
-"Browse through a SOCKS5 proxy: one RustConn opens over an SSH connection, or"
-" an existing one, not both. Enter an existing proxy's address as host:port. "
-"If it needs a login, enter a username and the secret variable that holds the"
-" password."
+"Browse through a SOCKS5 proxy: one RustConn opens over an SSH connection, or "
+"an existing one, not both. Enter an existing proxy's address as host:port. "
+"If it needs a login, enter a username and the secret variable that holds the "
+"password."
 msgstr ""
-"SOCKS5 прокси арқылы шолу: RustConn SSH қосылымы арқылы ашатын прокси немесе"
-" бар прокси, екеуі бірге емес. Бар проксидің мекенжайын хост:порт түрінде "
+"SOCKS5 прокси арқылы шолу: RustConn SSH қосылымы арқылы ашатын прокси немесе "
+"бар прокси, екеуі бірге емес. Бар проксидің мекенжайын хост:порт түрінде "
 "енгізіңіз. Кіруді талап етсе, пайдаланушы атын және құпия сөз сақталған "
 "құпия айнымалыны енгізіңіз."
 
@@ -5712,8 +5687,8 @@ msgid ""
 "The host must be a plain host name or IP address: letters, digits, dots, "
 "hyphens and colons, not starting with a hyphen."
 msgstr ""
-"Хост қарапайым хост атауы немесе IP мекенжайы болуы керек: әріптер, цифрлар,"
-" нүктелер, дефистер және қос нүктелер, дефистен басталмауы керек."
+"Хост қарапайым хост атауы немесе IP мекенжайы болуы керек: әріптер, цифрлар, "
+"нүктелер, дефистер және қос нүктелер, дефистен басталмауы керек."
 
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:399
 msgid ""
@@ -5976,8 +5951,8 @@ msgid ""
 "must already be known: connect to the host once first."
 msgstr ""
 "SSH агенті мен әдепкі кілттеріңізді пайдалану үшін екі өрісті де бос "
-"қалдырыңыз. Хост кілті алдын ала белгілі болуы керек: алдымен хостқа бір рет"
-" қосылыңыз."
+"қалдырыңыз. Хост кілті алдын ала белгілі болуы керек: алдымен хостқа бір рет "
+"қосылыңыз."
 
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:89
 msgid "SSH Key"
@@ -6220,8 +6195,8 @@ msgstr "Хост атаулары мен мәліметтерді қосу"
 
 #: rustconn/src/dialogs/diagnostics.rs:167
 msgid ""
-"Adds host names and key file names to the copied report. Check it before you"
-" share it."
+"Adds host names and key file names to the copied report. Check it before you "
+"share it."
 msgstr ""
 "Көшірілген есепке хост атаулары мен кілт файлдарының атаулары қосылады. "
 "Бөлісер алдында тексеріңіз."
@@ -6312,7 +6287,7 @@ msgid "Warning"
 msgstr "Ескерту"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:31
-#: rustconn/src/dialogs/flatpak_components.rs:625
+#: rustconn/src/dialogs/flatpak_components.rs:624
 #: rustconn/src/dialogs/statistics.rs:170
 #: rustconn/src/dialogs/statistics.rs:270
 msgid "Failed"
@@ -6436,8 +6411,7 @@ msgstr "аралық хосттар арқылы қосылады"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:96
 msgid ""
-"the route is set by a ProxyCommand or ProxyJump option, which is not "
-"followed"
+"the route is set by a ProxyCommand or ProxyJump option, which is not followed"
 msgstr ""
 "бағыт ProxyCommand немесе ProxyJump параметрімен берілген, ол қадағаланбайды"
 
@@ -6573,8 +6547,8 @@ msgstr "хост known_hosts ішінде бар"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:134
 msgid ""
-"the host is not in known_hosts; the first connection will ask to confirm its"
-" key"
+"the host is not in known_hosts; the first connection will ask to confirm its "
+"key"
 msgstr ""
 "хост known_hosts ішінде жоқ; бірінші қосылымда оның кілтін растау сұралады"
 
@@ -6651,8 +6625,8 @@ msgid ""
 "the jump host needs a password, passphrase or confirmation, which a probe "
 "does not give"
 msgstr ""
-"аралық хост құпия сөзді, құпия фразаны немесе растауды қажет етеді, оны зонд"
-" бере алмайды"
+"аралық хост құпия сөзді, құпия фразаны немесе растауды қажет етеді, оны зонд "
+"бере алмайды"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:156
 msgid "a program the probe needs is not installed"
@@ -6839,10 +6813,12 @@ msgstr "Шығыс орны"
 
 #: rustconn/src/dialogs/export.rs:305
 msgid ""
-"Remmina, SecureCRT and RDP Files export to a directory (one file per connection).\n"
+"Remmina, SecureCRT and RDP Files export to a directory (one file per "
+"connection).\n"
 "Other formats export to a single file."
 msgstr ""
-"Remmina, SecureCRT және RDP файлдары каталогқа экспортталады (қосылымға бір файл).\n"
+"Remmina, SecureCRT және RDP файлдары каталогқа экспортталады (қосылымға бір "
+"файл).\n"
 "Қалған пішімдер бір файлға экспортталады."
 
 #: rustconn/src/dialogs/export.rs:311
@@ -7071,110 +7047,108 @@ msgstr "Хаттама клиенттері"
 
 #: rustconn/src/dialogs/flatpak_components.rs:166
 msgid ""
-"Optional for external RDP/VNC/SPICE connections.              Embedded "
-"clients (IronRDP, vnc-rs) are preferred."
+"Optional for external RDP/VNC/SPICE connections. Embedded clients (IronRDP, "
+"vnc-rs) are preferred."
 msgstr ""
-"Сыртқы RDP/VNC/SPICE қосылымдары үшін міндетті емес.              Ендірілген"
-" клиенттер (IronRDP, vnc-rs) артықшылықты."
+"Сыртқы RDP/VNC/SPICE қосылымдары үшін міндетті емес. Ендірілген клиенттер "
+"(IronRDP, vnc-rs) артықшылықты."
 
-#: rustconn/src/dialogs/flatpak_components.rs:178
+#: rustconn/src/dialogs/flatpak_components.rs:177
 msgid "Zero Trust CLIs"
 msgstr "Zero Trust CLI құралдары"
 
-#: rustconn/src/dialogs/flatpak_components.rs:179
+#: rustconn/src/dialogs/flatpak_components.rs:178
 msgid ""
 "Required for Zero Trust connections (AWS SSM, GCP IAP, Azure Bastion, etc.)"
 msgstr ""
-"Zero Trust қосылымдары үшін қажет (AWS SSM, GCP IAP, Azure Bastion және "
-"т.б.)"
+"Zero Trust қосылымдары үшін қажет (AWS SSM, GCP IAP, Azure Bastion және т.б.)"
 
-#: rustconn/src/dialogs/flatpak_components.rs:189
+#: rustconn/src/dialogs/flatpak_components.rs:188
 msgid "Password Manager CLIs"
 msgstr "Құпия сөз менеджері CLI құралдары"
 
-#: rustconn/src/dialogs/flatpak_components.rs:190
+#: rustconn/src/dialogs/flatpak_components.rs:189
 msgid "Required for Bitwarden, 1Password and Proton Pass integration"
 msgstr "Bitwarden, 1Password және Proton Pass интеграциясы үшін қажет"
 
-#: rustconn/src/dialogs/flatpak_components.rs:200
+#: rustconn/src/dialogs/flatpak_components.rs:199
 #: rustconn/src/dialogs/settings/clients_tab.rs:156
 msgid "Container Orchestration"
 msgstr "Контейнер оркестрациясы"
 
-#: rustconn/src/dialogs/flatpak_components.rs:201
+#: rustconn/src/dialogs/flatpak_components.rs:200
 msgid "Required for Kubernetes pod shell connections"
 msgstr "Kubernetes pod shell қосылымдары үшін қажет"
 
-#: rustconn/src/dialogs/flatpak_components.rs:211
+#: rustconn/src/dialogs/flatpak_components.rs:210
 msgid "Remote Scripts"
 msgstr "Қашықтағы сценарийлер"
 
-#: rustconn/src/dialogs/flatpak_components.rs:212
-msgid ""
-"Required to run PowerShell scripts on WinRM hosts with Run Local Script"
+#: rustconn/src/dialogs/flatpak_components.rs:211
+msgid "Required to run PowerShell scripts on WinRM hosts with Run Local Script"
 msgstr ""
 "«Жергілікті сценарийді орындау» арқылы WinRM хосттарында PowerShell "
 "сценарийлерін іске қосу үшін қажет"
 
-#: rustconn/src/dialogs/flatpak_components.rs:299
-#: rustconn/src/dialogs/flatpak_components.rs:720
+#: rustconn/src/dialogs/flatpak_components.rs:298
+#: rustconn/src/dialogs/flatpak_components.rs:719
 msgid "Installed without a SHA256 hash check"
 msgstr "SHA256 хэшін тексермей орнатылған"
 
-#: rustconn/src/dialogs/flatpak_components.rs:302
+#: rustconn/src/dialogs/flatpak_components.rs:301
 msgid "Unverified"
 msgstr "Тексерілмеген"
 
-#: rustconn/src/dialogs/flatpak_components.rs:321
-#: rustconn/src/dialogs/flatpak_components.rs:323
-#: rustconn/src/dialogs/flatpak_components.rs:592
-#: rustconn/src/dialogs/flatpak_components.rs:594
+#: rustconn/src/dialogs/flatpak_components.rs:320
+#: rustconn/src/dialogs/flatpak_components.rs:322
+#: rustconn/src/dialogs/flatpak_components.rs:591
+#: rustconn/src/dialogs/flatpak_components.rs:593
 #: rustconn/src/dialogs/settings/clients_tab.rs:652
 #: rustconn/src/dialogs/settings/clients_tab.rs:661
 msgid "Installed"
 msgstr "Орнатылған"
 
-#: rustconn/src/dialogs/flatpak_components.rs:356
+#: rustconn/src/dialogs/flatpak_components.rs:355
 msgid "Cancel component operation"
 msgstr "Компонент операциясын болдырмау"
 
-#: rustconn/src/dialogs/flatpak_components.rs:363
-#: rustconn/src/dialogs/flatpak_components.rs:452
+#: rustconn/src/dialogs/flatpak_components.rs:362
+#: rustconn/src/dialogs/flatpak_components.rs:451
 msgid "Update"
 msgstr "Жаңарту"
 
-#: rustconn/src/dialogs/flatpak_components.rs:369
+#: rustconn/src/dialogs/flatpak_components.rs:368
 msgid "Update component"
 msgstr "Компонентті жаңарту"
 
-#: rustconn/src/dialogs/flatpak_components.rs:379
-#: rustconn/src/dialogs/flatpak_components.rs:454
-#: rustconn/src/dialogs/flatpak_components.rs:612
+#: rustconn/src/dialogs/flatpak_components.rs:378
+#: rustconn/src/dialogs/flatpak_components.rs:453
+#: rustconn/src/dialogs/flatpak_components.rs:611
 #: rustconn/src/dialogs/install_client.rs:166
 #: rustconn/src/dialogs/settings/clients_tab.rs:729 rustconn/src/toast.rs:419
 msgid "Install"
 msgstr "Орнату"
 
-#: rustconn/src/dialogs/flatpak_components.rs:382
+#: rustconn/src/dialogs/flatpak_components.rs:381
 #: rustconn/src/dialogs/password_generator.rs:381
 msgid "N/A"
 msgstr "Қ/Е"
 
-#: rustconn/src/dialogs/flatpak_components.rs:384
+#: rustconn/src/dialogs/flatpak_components.rs:383
 msgid "Not available for download"
 msgstr "Жүктеуге қолжетімсіз"
 
-#: rustconn/src/dialogs/flatpak_components.rs:465
+#: rustconn/src/dialogs/flatpak_components.rs:464
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1159
 msgid "Version"
 msgstr "Нұсқа"
 
-#: rustconn/src/dialogs/flatpak_components.rs:467
+#: rustconn/src/dialogs/flatpak_components.rs:466
 #: rustconn/src/dialogs/settings/terminal_tab.rs:75
 msgid "Size"
 msgstr "Өлшем"
 
-#: rustconn/src/dialogs/flatpak_components.rs:714
+#: rustconn/src/dialogs/flatpak_components.rs:713
 msgid ""
 "The gem file is checked against a pinned SHA256 checksum. Its dependencies "
 "are downloaded from rubygems.org and are not checked."
@@ -7182,11 +7156,11 @@ msgstr ""
 "Gem файлы бекітілген SHA256 бақылау сомасымен тексеріледі. Оның "
 "тәуелділіктері rubygems.org сайтынан жүктеледі және тексерілмейді."
 
-#: rustconn/src/dialogs/flatpak_components.rs:716
+#: rustconn/src/dialogs/flatpak_components.rs:715
 msgid "Verified against a pinned SHA256 checksum."
 msgstr "Бекітілген SHA256 бақылау сомасымен расталды."
 
-#: rustconn/src/dialogs/flatpak_components.rs:718
+#: rustconn/src/dialogs/flatpak_components.rs:717
 msgid ""
 "Checksum fetched from the vendor at install time; this catches corruption, "
 "not a compromised vendor."
@@ -7281,8 +7255,7 @@ msgstr "Белгішелер"
 msgid "Emoji"
 msgstr "Эмодзи"
 
-#: rustconn/src/dialogs/import/mod.rs:81
-#: rustconn/src/dialogs/import/mod.rs:689
+#: rustconn/src/dialogs/import/mod.rs:81 rustconn/src/dialogs/import/mod.rs:689
 msgid "Review Import"
 msgstr "Импортты қарап шығу"
 
@@ -7294,8 +7267,7 @@ msgstr ""
 "Қосылымдар табылмады. {} топты, {} сниппетті және {} ақылды қалтаны "
 "импорттауға болады."
 
-#: rustconn/src/dialogs/import/mod.rs:95
-#: rustconn/src/dialogs/import/mod.rs:264
+#: rustconn/src/dialogs/import/mod.rs:95 rustconn/src/dialogs/import/mod.rs:264
 msgid "Import Complete"
 msgstr "Импорт аяқталды"
 
@@ -7370,8 +7342,8 @@ msgstr "«{}» қосылымы: жарамсыз Port «{}» ескерілме
 msgid ""
 "Imported as Cloud Sync group (Import mode). Use Sync Now to keep it updated."
 msgstr ""
-"Бұлттық синхрондау тобы ретінде импортталған (импорт режимі). Жаңартып отыру"
-" үшін Қазір синхрондау пайдаланыңыз."
+"Бұлттық синхрондау тобы ретінде импортталған (импорт режимі). Жаңартып отыру "
+"үшін Қазір синхрондау пайдаланыңыз."
 
 #: rustconn/src/dialogs/import/mod.rs:507
 msgid "{} template(s) skipped (not supported in batch import)"
@@ -7414,9 +7386,9 @@ msgstr ""
 #: rustconn/src/dialogs/import/mod.rs:531
 msgid ""
 "Remmina passwords were not imported: the Secret Service (GNOME Keyring, "
-"KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or"
-" allow access to org.freedesktop.secrets in a sandbox, and import again. The"
-" connections ask for a password on connect."
+"KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or "
+"allow access to org.freedesktop.secrets in a sandbox, and import again. The "
+"connections ask for a password on connect."
 msgstr ""
 "Remmina құпия сөздері импортталмады: Secret Service (GNOME Keyring, KWallet "
 "немесе KeePassXC) RustConn үшін қолжетімсіз. Оны іске қосыңыз немесе құлпын "
@@ -7536,8 +7508,8 @@ msgid ""
 "A saved connection has the same name, or the same host and port. Tick an "
 "entry to add it as a separate connection."
 msgstr ""
-"Сақталған қосылымның аты бірдей немесе хосты мен порты бірдей. Бөлек қосылым"
-" ретінде қосу үшін жазбаны белгілеңіз."
+"Сақталған қосылымның аты бірдей немесе хосты мен порты бірдей. Бөлек қосылым "
+"ретінде қосу үшін жазбаны белгілеңіз."
 
 #: rustconn/src/dialogs/import/preview.rs:82
 msgid ""
@@ -7599,8 +7571,8 @@ msgstr "Сақталған қосылымдарды жаңарту"
 #: rustconn/src/dialogs/import/preview.rs:322
 msgid ""
 "Instead of skipping exact duplicates, change the saved connection to the "
-"settings of the import. Logins and passwords stay as they are. A copy of the"
-" connections file is made first."
+"settings of the import. Logins and passwords stay as they are. A copy of the "
+"connections file is made first."
 msgstr ""
 "Дәл көшірмелерді өткізіп жіберудің орнына сақталған қосылымды импорт "
 "параметрлеріне ауыстыру. Логиндер мен құпия сөздер өзгермейді. Алдымен "
@@ -8028,8 +8000,8 @@ msgid "{} is required"
 msgstr "{} қажет"
 
 #: rustconn/src/dialogs/install_client.rs:249
-#: rustconn/src/dialogs/workspace.rs:134
-#: rustconn/src/terminal/link_open.rs:342 rustconn/src/window/mc_launch.rs:636
+#: rustconn/src/dialogs/workspace.rs:134 rustconn/src/terminal/link_open.rs:342
+#: rustconn/src/window/mc_launch.rs:636
 msgid "Open"
 msgstr "Ашу"
 
@@ -8097,8 +8069,8 @@ msgid ""
 "about the key, check it before you accept."
 msgstr ""
 "RustConn бұл сервердің хост кілтін әлі көрген жоқ, сондықтан ештеңе "
-"жіберілмеді. Кілт жазылуы үшін бір рет қосылып, қайта көріңіз. Терминал кілт"
-" туралы сұраса, қабылдамас бұрын тексеріңіз."
+"жіберілмеді. Кілт жазылуы үшін бір рет қосылып, қайта көріңіз. Терминал кілт "
+"туралы сұраса, қабылдамас бұрын тексеріңіз."
 
 #: rustconn/src/dialogs/key_setup.rs:245
 msgid "Unknown Host Key"
@@ -8165,8 +8137,8 @@ msgid ""
 "The server has no POSIX shell, for example a Windows server. Key setup "
 "supports Linux and other Unix-like servers."
 msgstr ""
-"Серверде POSIX қабығы жоқ, мысалы, Windows сервері. Кілтті баптау Linux және"
-" басқа Unix тәрізді серверлерді қолдайды."
+"Серверде POSIX қабығы жоқ, мысалы, Windows сервері. Кілтті баптау Linux және "
+"басқа Unix тәрізді серверлерді қолдайды."
 
 #: rustconn/src/dialogs/key_setup.rs:286
 msgid "ssh exited with code {}."
@@ -8203,8 +8175,8 @@ msgstr "{} орнында файл бұрыннан бар."
 #: rustconn/src/dialogs/key_setup.rs:318
 msgid "There is no free key file name in {}. Remove unused keys from it."
 msgstr ""
-"{} ішінде кілт файлының бос атауы қалмады. Ондағы пайдаланылмайтын кілттерді"
-" жойыңыз."
+"{} ішінде кілт файлының бос атауы қалмады. Ондағы пайдаланылмайтын кілттерді "
+"жойыңыз."
 
 #: rustconn/src/dialogs/key_setup.rs:322
 msgid "Could not read the key file {}."
@@ -8233,8 +8205,8 @@ msgstr "{} жеке кілт емес. .pub файлын емес, жеке кі
 
 #: rustconn/src/dialogs/key_setup.rs:350
 msgid ""
-"The public key for {} was not found. Put its .pub file next to it, or choose"
-" a key in the OpenSSH format."
+"The public key for {} was not found. Put its .pub file next to it, or choose "
+"a key in the OpenSSH format."
 msgstr ""
 "{} үшін ашық кілт табылмады. Оның .pub файлын қасына қойыңыз немесе OpenSSH "
 "пішімінде кілт таңдаңыз."
@@ -8327,8 +8299,7 @@ msgid ""
 "The server did not accept the password. Enter the account password and try "
 "again."
 msgstr ""
-"Сервер құпиясөзді қабылдамады. Тіркелгінің құпиясөзін енгізіп, қайта "
-"көріңіз."
+"Сервер құпиясөзді қабылдамады. Тіркелгінің құпиясөзін енгізіп, қайта көріңіз."
 
 #: rustconn/src/dialogs/key_setup.rs:441
 msgid ""
@@ -8408,8 +8379,7 @@ msgstr "Кілтті қолдану"
 msgid "Keep Current Settings"
 msgstr "Ағымдағы баптауларды сақтау"
 
-#: rustconn/src/dialogs/key_setup.rs:623
-#: rustconn/src/dialogs/key_setup.rs:1085
+#: rustconn/src/dialogs/key_setup.rs:623 rustconn/src/dialogs/key_setup.rs:1085
 msgid "Set Up"
 msgstr "Баптау"
 
@@ -8506,8 +8476,8 @@ msgstr "Кілт тіркесі"
 msgid "Incorrect passphrase"
 msgstr "Кілт тіркесі дұрыс емес"
 
-#: rustconn/src/dialogs/log_viewer.rs:40
-#: rustconn/src/dialogs/log_viewer.rs:139 rustconn/src/window/ui.rs:388
+#: rustconn/src/dialogs/log_viewer.rs:40 rustconn/src/dialogs/log_viewer.rs:139
+#: rustconn/src/window/ui.rs:388
 msgid "Session Logs"
 msgstr "Сеанс журналдары"
 
@@ -8542,8 +8512,8 @@ msgstr "Жүктелуде…"
 msgid ""
 "Could not read the log file: {}. The file may have been moved or deleted."
 msgstr ""
-"Журнал файлын оқу мүмкін болмады: {}. Файл жылжытылған немесе жойылған болуы"
-" мүмкін."
+"Журнал файлын оқу мүмкін болмады: {}. Файл жылжытылған немесе жойылған болуы "
+"мүмкін."
 
 #: rustconn/src/dialogs/mod.rs:14
 msgid "Do not play"
@@ -8608,8 +8578,7 @@ msgstr "Желі немесе адрестер ауқымы"
 
 #: rustconn/src/dialogs/network_scan.rs:100
 msgid ""
-"Looks for hosts answering on the SSH, RDP, VNC, Telnet, HTTP and HTTPS "
-"ports."
+"Looks for hosts answering on the SSH, RDP, VNC, Telnet, HTTP and HTTPS ports."
 msgstr ""
 "SSH, RDP, VNC, Telnet, HTTP және HTTPS порттарында жауап беретін хосттарды "
 "іздейді."
@@ -8879,11 +8848,15 @@ msgstr "Тіркелгі деректерін тасымалды файлға к
 
 #: rustconn/src/dialogs/portable_migration.rs:52
 msgid ""
-"{} stored passwords are currently protected by a key that only works on this computer. Copying them into the portable file re-encrypts them with your passphrase, so they can be opened on your other devices.\n"
+"{} stored passwords are currently protected by a key that only works on this "
+"computer. Copying them into the portable file re-encrypts them with your "
+"passphrase, so they can be opened on your other devices.\n"
 "\n"
 "The originals are kept, so nothing is lost if you change your mind."
 msgstr ""
-"{} сақталған құпия сөз қазір осы компьютерде ғана жұмыс істейтін кілтпен қорғалған. Оларды тасымалды файлға көшіру кілт тіркесіңізбен қайта шифрлайды, сондықтан оларды басқа құрылғыларыңызда ашуға болады.\n"
+"{} сақталған құпия сөз қазір осы компьютерде ғана жұмыс істейтін кілтпен "
+"қорғалған. Оларды тасымалды файлға көшіру кілт тіркесіңізбен қайта "
+"шифрлайды, сондықтан оларды басқа құрылғыларыңызда ашуға болады.\n"
 "\n"
 "Түпнұсқалар сақталады, сондықтан шешіміңізді өзгертсеңіз, ештеңе жоғалмайды."
 
@@ -8987,14 +8960,14 @@ msgid ""
 "protecting it."
 msgstr ""
 "Мұндай қысқа кодтық тіркесті тез табуға болады. Бұл файл басқа "
-"компьютерлеріңізге көшіруге арналған, сондықтан оны қорғайтын жалғыз нәрсе —"
-" кодтық тіркес."
+"компьютерлеріңізге көшіруге арналған, сондықтан оны қорғайтын жалғыз нәрсе — "
+"кодтық тіркес."
 
 #: rustconn/src/dialogs/portable_passphrase_change.rs:288
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1113
 msgid ""
-"This passphrase would not take long to guess. Several unrelated words make a"
-" much stronger one, and are easier to remember than symbols."
+"This passphrase would not take long to guess. Several unrelated words make a "
+"much stronger one, and are easier to remember than symbols."
 msgstr ""
 "Бұл кодтық тіркесті табу ұзаққа бармайды. Бір-бірімен байланыссыз бірнеше "
 "сөз әлдеқайда мықтысын береді және оларды таңбаларға қарағанда есте сақтау "
@@ -9066,8 +9039,8 @@ msgstr "Жазбалар жоқ"
 
 #: rustconn/src/dialogs/recording.rs:140
 msgid ""
-"Session recordings will appear here. Use the context menu to start recording"
-" a session."
+"Session recordings will appear here. Use the context menu to start recording "
+"a session."
 msgstr ""
 "Сеанс жазбалары осында көрсетіледі. Сеансты жазуды бастау үшін контекстік "
 "мәзірді пайдаланыңыз."
@@ -9137,9 +9110,8 @@ msgstr "Бұл жазба файлдарын дискіден біржола ж�
 #: rustconn/src/smart_folder_ui.rs:476 rustconn/src/window/clusters.rs:640
 #: rustconn/src/window/edit_actions.rs:614
 #: rustconn/src/window/key_setup.rs:1028 rustconn/src/window/operations.rs:174
-#: rustconn/src/window/smart_folders.rs:173
-#: rustconn/src/window/snippets.rs:452 rustconn/src/window/snippets.rs:514
-#: rustconn/src/window/templates.rs:151
+#: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:452
+#: rustconn/src/window/snippets.rs:514 rustconn/src/window/templates.rs:151
 msgid "Delete"
 msgstr "Жою"
 
@@ -9184,14 +9156,13 @@ msgid "Import failed"
 msgstr "Импорт сәтсіз"
 
 #: rustconn/src/dialogs/recording.rs:815 rustconn/src/dialogs/recording.rs:827
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:334
-#: rustconn/src/toast.rs:134 rustconn/src/toast.rs:413
-#: rustconn/src/window/clusters.rs:605
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:334 rustconn/src/toast.rs:134
+#: rustconn/src/toast.rs:413 rustconn/src/window/clusters.rs:605
 #: rustconn/src/window/connection_dialogs.rs:957
 #: rustconn/src/window/edit_dialogs.rs:484
 #: rustconn/src/window/edit_dialogs.rs:590
-#: rustconn/src/window/edit_group.rs:2232
-#: rustconn/src/window/workspaces.rs:375 rustconn/src/window/workspaces.rs:390
+#: rustconn/src/window/edit_group.rs:2232 rustconn/src/window/workspaces.rs:375
+#: rustconn/src/window/workspaces.rs:390
 msgid "Error"
 msgstr "Қате"
 
@@ -9330,11 +9301,11 @@ msgstr "Скриптті жою керек пе?"
 
 #: rustconn/src/dialogs/script.rs:841
 msgid ""
-"“{}” will be removed from the script library, and every connection and group"
-" that runs it will stop running it."
+"“{}” will be removed from the script library, and every connection and group "
+"that runs it will stop running it."
 msgstr ""
-"«{}» скрипт кітапханасынан жойылады және оны орындайтын ешбір қосылым немесе"
-" топ оны енді орындамайды."
+"«{}» скрипт кітапханасынан жойылады және оны орындайтын ешбір қосылым немесе "
+"топ оны енді орындамайды."
 
 #: rustconn/src/dialogs/script.rs:860
 msgid "Deleted script “{}”"
@@ -9431,8 +9402,8 @@ msgstr "Баптауды сақтау мүмкін болмады"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:225
 msgid ""
-"Use OpenH264 was not changed because the settings file could not be written:"
-" {}"
+"Use OpenH264 was not changed because the settings file could not be written: "
+"{}"
 msgstr ""
 "OpenH264 пайдалану өзгертілмеді, себебі баптаулар файлын жазу мүмкін "
 "болмады: {}"
@@ -9469,13 +9440,15 @@ msgstr "Жою сәтсіз аяқталды"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:503
 msgid ""
-"This downloads the OpenH264 Video Codec provided by Cisco Systems, Inc. from:\n"
+"This downloads the OpenH264 Video Codec provided by Cisco Systems, Inc. "
+"from:\n"
 "{}\n"
 "\n"
 "and installs it to:\n"
 "{}\n"
 "\n"
-"Cisco — not RustConn — provides this binary and holds the MPEG-LA patent licence for it. By downloading you accept Cisco's binary licence:\n"
+"Cisco — not RustConn — provides this binary and holds the MPEG-LA patent "
+"licence for it. By downloading you accept Cisco's binary licence:\n"
 "{}\n"
 "\n"
 "Download it?"
@@ -9486,7 +9459,9 @@ msgstr ""
 "және оны мынаған орнатады:\n"
 "{}\n"
 "\n"
-"Бұл бинарлық файлды Cisco береді — RustConn емес — және оның MPEG-LA патенттік лицензиясын Cisco ұстайды. Жүктеу арқылы сіз Cisco бинарлық лицензиясын қабылдайсыз:\n"
+"Бұл бинарлық файлды Cisco береді — RustConn емес — және оның MPEG-LA "
+"патенттік лицензиясын Cisco ұстайды. Жүктеу арқылы сіз Cisco бинарлық "
+"лицензиясын қабылдайсыз:\n"
 "{}\n"
 "\n"
 "Жүктеу керек пе?"
@@ -9627,21 +9602,26 @@ msgstr "Синхрондау файлын импорттау"
 
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:232
 msgid ""
-"The Flatpak sandbox cannot directly access this directory. File monitoring will not work through the document portal.\n"
+"The Flatpak sandbox cannot directly access this directory. File monitoring "
+"will not work through the document portal.\n"
 "\n"
 "To grant access, run in a terminal:\n"
 "\n"
 "flatpak override --user --filesystem={} {}\n"
 "\n"
-"Adjust the path if needed to match the actual location on your filesystem. Then restart RustConn and set the sync directory again."
+"Adjust the path if needed to match the actual location on your filesystem. "
+"Then restart RustConn and set the sync directory again."
 msgstr ""
-"Flatpak құмсалғышы бұл каталогқа тікелей қол жеткізе алмайды. Файлдарды бақылау құжат порталы арқылы жұмыс істемейді.\n"
+"Flatpak құмсалғышы бұл каталогқа тікелей қол жеткізе алмайды. Файлдарды "
+"бақылау құжат порталы арқылы жұмыс істемейді.\n"
 "\n"
 "Рұқсат беру үшін терминалда орындаңыз:\n"
 "\n"
 "flatpak override --user --filesystem={} {}\n"
 "\n"
-"Қажет болса, жолды файлдық жүйедегі нақты орынға сәйкестендіріңіз. Содан кейін RustConn-ды қайта іске қосыңыз және синхрондау каталогын қайта орнатыңыз."
+"Қажет болса, жолды файлдық жүйедегі нақты орынға сәйкестендіріңіз. Содан "
+"кейін RustConn-ды қайта іске қосыңыз және синхрондау каталогын қайта "
+"орнатыңыз."
 
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:237
 msgid "Flatpak: filesystem access required"
@@ -9806,8 +9786,7 @@ msgstr "ZIP мұрағатынан конфигурацияны жүктеу (қ
 
 #: rustconn/src/dialogs/settings/mod.rs:491
 msgid "Shows a command that enables debug logging after a restart"
-msgstr ""
-"Қайта іске қосқаннан кейін жөндеу журналын қосатын команданы көрсетеді"
+msgstr "Қайта іске қосқаннан кейін жөндеу журналын қосатын команданы көрсетеді"
 
 #: rustconn/src/dialogs/settings/mod.rs:524
 msgid "Tunnelled browser"
@@ -9846,8 +9825,7 @@ msgstr "Параметрлерді қалпына келтіру керек пе
 
 #: rustconn/src/dialogs/settings/mod.rs:653
 msgid ""
-"This will overwrite current settings. A restart is required to apply "
-"changes."
+"This will overwrite current settings. A restart is required to apply changes."
 msgstr ""
 "Бұл ағымдағы параметрлерді қайта жазады. Өзгерістерді қолдану үшін қайта "
 "іске қосу қажет."
@@ -9862,8 +9840,8 @@ msgid ""
 "The files were restored, but the settings could not be reloaded. Restart "
 "RustConn to apply them."
 msgstr ""
-"Файлдар қалпына келтірілді, бірақ параметрлерді қайта жүктеу мүмкін болмады."
-" Оларды қолдану үшін RustConn-ды қайта іске қосыңыз."
+"Файлдар қалпына келтірілді, бірақ параметрлерді қайта жүктеу мүмкін болмады. "
+"Оларды қолдану үшін RustConn-ды қайта іске қосыңыз."
 
 #: rustconn/src/dialogs/settings/mod.rs:710
 msgid ""
@@ -9910,13 +9888,12 @@ msgstr "Қосылым бойынша өзгертулерді қалпына к
 
 #: rustconn/src/dialogs/settings/mod.rs:1032
 msgid ""
-"Connections that switch monitoring on or off themselves: {}. After the reset"
-" they follow the global switch. Polling intervals set per connection are "
-"kept."
+"Connections that switch monitoring on or off themselves: {}. After the reset "
+"they follow the global switch. Polling intervals set per connection are kept."
 msgstr ""
 "Бақылауды өздері қосатын немесе өшіретін қосылымдар: {}. Қалпына келтіруден "
-"кейін олар жаһандық қосқышты ұстанады. Қосылым бойынша орнатылған сұрау салу"
-" аралықтары сақталады."
+"кейін олар жаһандық қосқышты ұстанады. Қосылым бойынша орнатылған сұрау салу "
+"аралықтары сақталады."
 
 #: rustconn/src/dialogs/settings/mod.rs:1055
 msgid "Connections reset to the global monitoring setting: {}"
@@ -9953,13 +9930,13 @@ msgstr "Құпия фраза сақталмады"
 
 #: rustconn/src/dialogs/settings/mod.rs:1892
 msgid ""
-"The passphrase for the portable file was not confirmed, so it was not saved."
-" Everything else you changed was. Open Secrets again and type the passphrase"
-" in both fields."
+"The passphrase for the portable file was not confirmed, so it was not saved. "
+"Everything else you changed was. Open Secrets again and type the passphrase "
+"in both fields."
 msgstr ""
 "Тасымалды файлдың құпия фразасы растатылмағандықтан сақталмады. Өзгертілген "
-"қалған нәрселердің бәрі сақталды. Құпиялар бөлімін қайта ашып, құпия фразаны"
-" екі жолға да енгізіңіз."
+"қалған нәрселердің бәрі сақталды. Құпиялар бөлімін қайта ашып, құпия фразаны "
+"екі жолға да енгізіңіз."
 
 #: rustconn/src/dialogs/settings/mod.rs:2175
 msgid "Untitled rule"
@@ -9967,8 +9944,8 @@ msgstr "Атаусыз ереже"
 
 #: rustconn/src/dialogs/settings/mod.rs:2255
 msgid ""
-"Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields"
-" below."
+"Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
+"below."
 msgstr ""
 "Тұрақты өрнек, мысалы (?i)\\bINFO\\b. Түсті төмендегі өрістерде орнатыңыз."
 
@@ -10090,11 +10067,9 @@ msgstr "Жаһандық аралық хост"
 
 #: rustconn/src/dialogs/settings/network_tab.rs:69
 msgid ""
-"A saved connection also carries its port, identity file and its own jump "
-"host"
+"A saved connection also carries its port, identity file and its own jump host"
 msgstr ""
-"Сақталған қосылым өз портын, кілт файлын және өз аралық хостын да алып "
-"жүреді"
+"Сақталған қосылым өз портын, кілт файлын және өз аралық хостын да алып жүреді"
 
 #: rustconn/src/dialogs/settings/network_tab.rs:74
 msgid "Global ProxyJump"
@@ -10102,11 +10077,11 @@ msgstr "Жаһандық ProxyJump"
 
 #: rustconn/src/dialogs/settings/network_tab.rs:87
 msgid ""
-"OpenSSH syntax, for example user@bastion. Chained after the Global Jump Host"
-" when both are set"
+"OpenSSH syntax, for example user@bastion. Chained after the Global Jump Host "
+"when both are set"
 msgstr ""
-"OpenSSH синтаксисі, мысалы user@bastion. Екеуі де берілгенде жаһандық аралық"
-" хосттан кейін тізбекке қосылады"
+"OpenSSH синтаксисі, мысалы user@bastion. Екеуі де берілгенде жаһандық аралық "
+"хосттан кейін тізбекке қосылады"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:13
 msgid ""
@@ -10127,8 +10102,7 @@ msgid "Light, dark or follow the system appearance"
 msgstr "Ашық, қараңғы немесе жүйелік безендіру"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:33
-msgid ""
-"Show a preview and ask before pasting multiline text from the clipboard"
+msgid "Show a preview and ask before pasting multiline text from the clipboard"
 msgstr ""
 "Буферден көп жолды мәтінді қою алдында алдын ала қарауды көрсетіп, сұрау"
 
@@ -10405,11 +10379,10 @@ msgstr "Сақтаулар арасында тасымалдау"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1232
 msgid ""
-"Copy the passwords you already have from one store into another, for example"
-" into the portable file"
+"Copy the passwords you already have from one store into another, for example "
+"into the portable file"
 msgstr ""
-"Бар құпиясөздерді бір сақтаудан екіншісіне көшіріңіз, мысалы тасымалды "
-"файлға"
+"Бар құпиясөздерді бір сақтаудан екіншісіне көшіріңіз, мысалы тасымалды файлға"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1276
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1295
@@ -10819,8 +10792,8 @@ msgstr "Файлды реттеу"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2387
 msgid ""
-"Create the file now, or check that your passphrase opens one that is already"
-" there"
+"Create the file now, or check that your passphrase opens one that is already "
+"there"
 msgstr ""
 "Файлды қазір жасаңыз немесе құпия тіркесіңіз бар файлды ашатынын тексеріңіз"
 
@@ -10859,8 +10832,7 @@ msgstr "Кодтық тіркесті өзгерту…"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2474
 msgid ""
-"Choose a new passphrase and encrypt every password in the file again under "
-"it"
+"Choose a new passphrase and encrypt every password in the file again under it"
 msgstr ""
 "Жаңа кодтық тіркесті таңдап, файлдағы әр құпия сөзді онымен қайта шифрлаңыз"
 
@@ -10868,16 +10840,15 @@ msgstr ""
 msgid ""
 "Copy passwords from the machine-bound encrypted file into this portable file"
 msgstr ""
-"Құпия сөздерді компьютерге байланған шифрланған файлдан осы тасымалды файлға"
-" көшіру"
+"Құпия сөздерді компьютерге байланған шифрланған файлдан осы тасымалды файлға "
+"көшіру"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2491
 msgid "Existing passwords"
 msgstr "Бар құпия сөздер"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2493
-msgid ""
-"Re-encrypt credentials from the machine-bound file with your passphrase"
+msgid "Re-encrypt credentials from the machine-bound file with your passphrase"
 msgstr ""
 "Компьютерге байланған файлдағы тіркелгі деректерін кілт тіркесіңізбен қайта "
 "шифрлау"
@@ -11049,11 +11020,11 @@ msgstr "Дерекқор жолы қажет"
 
 #: rustconn/src/dialogs/settings/secrets_tab/proton_login.rs:46
 msgid ""
-"Open the link below in your browser to finish signing in. This window closes"
-" once you are signed in."
+"Open the link below in your browser to finish signing in. This window closes "
+"once you are signed in."
 msgstr ""
-"Кіруді аяқтау үшін төмендегі сілтемені браузерде ашыңыз. Кіргеннен кейін бұл"
-" терезе жабылады."
+"Кіруді аяқтау үшін төмендегі сілтемені браузерде ашыңыз. Кіргеннен кейін бұл "
+"терезе жабылады."
 
 #: rustconn/src/dialogs/settings/secrets_tab/proton_login.rs:69
 msgid "Sign In to Proton Pass"
@@ -11109,8 +11080,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:79
 msgid ""
-"Nothing exists at this path. Check that the agent is running and the path is"
-" correct."
+"Nothing exists at this path. Check that the agent is running and the path is "
+"correct."
 msgstr ""
 "Бұл жолда ештеңе жоқ. Агенттің жұмыс істеп тұрғанын және жолдың дұрыстығын "
 "тексеріңіз."
@@ -11189,8 +11160,7 @@ msgid "Not available"
 msgstr "Қолжетімсіз"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:296
-#: rustconn/src/dialogs/tunnel.rs:415
-#: rustconn/src/window/remote_script.rs:1854
+#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1854
 msgid "Running"
 msgstr "Жұмыс істеуде"
 
@@ -11279,11 +11249,13 @@ msgstr "Файл таңдағышты ашу мүмкін болмады"
 msgid ""
 "{}\n"
 "\n"
-"Keys already in ~/.ssh are listed under Available Key Files, and can be added from there without the file chooser."
+"Keys already in ~/.ssh are listed under Available Key Files, and can be "
+"added from there without the file chooser."
 msgstr ""
 "{}\n"
 "\n"
-"~/.ssh ішінде бар кілттер «Қолжетімді кілт файлдары» бөлімінде тізілген және оларды файл таңдағышсыз сол жерден қосуға болады."
+"~/.ssh ішінде бар кілттер «Қолжетімді кілт файлдары» бөлімінде тізілген және "
+"оларды файл таңдағышсыз сол жерден қосуға болады."
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:796
 msgid "Remove from agent"
@@ -11795,8 +11767,7 @@ msgstr "Бүйір панелі мәтінінің өлшемі"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:378
 msgid "Font size of the connection names in the sidebar. Applied instantly"
-msgstr ""
-"Бүйір панеліндегі қосылым атауларының қаріп өлшемі. Бірден қолданылады"
+msgstr "Бүйір панеліндегі қосылым атауларының қаріп өлшемі. Бірден қолданылады"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:423
 msgid "Send terminal control shortcuts to the session"
@@ -11821,8 +11792,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:441
 msgid "Auto-capture shortcuts in remote desktop"
-msgstr ""
-"Қашықтағы жұмыс үстелінде пернелер тіркесімдерін автоматты түрде ұстау"
+msgstr "Қашықтағы жұмыс үстелінде пернелер тіркесімдерін автоматты түрде ұстау"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:443
 msgid ""
@@ -11925,8 +11895,8 @@ msgstr "Бөлінген панельдерде меңзегендегі бас�
 #: rustconn/src/dialogs/settings/ui_tab.rs:530
 msgid ""
 "Hide the reveal arrow with the close/detach/reconnect buttons at the middle "
-"of the right edge of every split-view pane (all protocols). Close and detach"
-" stay reachable from the pane menu (Shift+F10) and the sidebar"
+"of the right edge of every split-view pane (all protocols). Close and detach "
+"stay reachable from the pane menu (Shift+F10) and the sidebar"
 msgstr ""
 "Әр бөлінген көрініс панелінің (барлық хаттамалар) оң жиегінің ортасындағы "
 "жабу/ажырату/қайта қосылу түймелерімен бірге көрсету көрсеткісін жасыру. "
@@ -11939,8 +11909,8 @@ msgstr "Қойындыларды бағыты бойынша жабу тарма
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:542
 msgid ""
-"Add \"Close to the Left\" and \"Close to the Right\" to the tab menu's close"
-" options"
+"Add \"Close to the Left\" and \"Close to the Right\" to the tab menu's close "
+"options"
 msgstr ""
 "Қойынды мәзіріндегі жабу опцияларына «Сол жақтағыларды жабу» және «Оң "
 "жақтағыларды жабу» қосу"
@@ -12027,9 +11997,8 @@ msgid ""
 "Command or path to a Chromium-based browser for the external tunnelled "
 "browser (e.g. chromium, brave-browser). Leave empty to auto-detect."
 msgstr ""
-"Туннельдік сыртқы браузерге арналған Chromium негізіндегі браузердің пәрмені"
-" немесе жолы (мыс. chromium, brave-browser). Автоанықтау үшін бос "
-"қалдырыңыз."
+"Туннельдік сыртқы браузерге арналған Chromium негізіндегі браузердің пәрмені "
+"немесе жолы (мыс. chromium, brave-browser). Автоанықтау үшін бос қалдырыңыз."
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:656
 msgid "Startup"
@@ -12271,8 +12240,7 @@ msgstr "Алдыңғы сұрау"
 msgid "Next Prompt"
 msgstr "Келесі сұрау"
 
-#: rustconn/src/dialogs/shortcuts.rs:231
-#: rustconn/src/split_view/adapter.rs:230
+#: rustconn/src/dialogs/shortcuts.rs:231 rustconn/src/split_view/adapter.rs:230
 #: rustconn/src/split_view/adapter.rs:1535
 #: rustconn/src/split_view/adapter.rs:1540
 #: rustconn/src/split_view/adapter.rs:2356
@@ -12350,8 +12318,7 @@ msgstr "Қосылымдар БАРЛЫҚ белсенді сүзгілерге 
 
 #: rustconn/src/dialogs/smart_folder.rs:141
 #: rustconn/src/dialogs/smart_folder.rs:181
-#: rustconn/src/dialogs/smart_folder.rs:252
-#: rustconn/src/dialogs/snippet.rs:222
+#: rustconn/src/dialogs/smart_folder.rs:252 rustconn/src/dialogs/snippet.rs:222
 msgid "Any"
 msgstr "Кез келген"
 
@@ -12481,8 +12448,8 @@ msgid ""
 "Choose the tabs to show next to “{}”. They are arranged in a grid and keep "
 "their connections."
 msgstr ""
-"«{}» жанында көрсетілетін қойындыларды таңдаңыз. Олар тор түрінде орналасады"
-" және қосылымдарын сақтайды."
+"«{}» жанында көрсетілетін қойындыларды таңдаңыз. Олар тор түрінде орналасады "
+"және қосылымдарын сақтайды."
 
 #: rustconn/src/dialogs/split_tabs.rs:44
 msgid "Tabs to split"
@@ -12492,8 +12459,7 @@ msgstr "Бөлінетін қойындылар"
 msgid "Split"
 msgstr "Бөлу"
 
-#: rustconn/src/dialogs/statistics.rs:32
-#: rustconn/src/dialogs/statistics.rs:148
+#: rustconn/src/dialogs/statistics.rs:32 rustconn/src/dialogs/statistics.rs:148
 msgid "Connection Statistics"
 msgstr "Қосылым статистикасы"
 
@@ -12823,23 +12789,20 @@ msgstr "Хаттама бойынша сүзу:"
 msgid "All"
 msgstr "Барлығы"
 
-#: rustconn/src/dialogs/template_manager.rs:70
-#: rustconn/src/sidebar/mod.rs:1041 rustconn/src/window/edit_group.rs:1810
+#: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1041
+#: rustconn/src/window/edit_group.rs:1810
 msgid "SSH"
 msgstr "SSH"
 
-#: rustconn/src/dialogs/template_manager.rs:71
-#: rustconn/src/sidebar/mod.rs:1042
+#: rustconn/src/dialogs/template_manager.rs:71 rustconn/src/sidebar/mod.rs:1042
 msgid "RDP"
 msgstr "RDP"
 
-#: rustconn/src/dialogs/template_manager.rs:72
-#: rustconn/src/sidebar/mod.rs:1043
+#: rustconn/src/dialogs/template_manager.rs:72 rustconn/src/sidebar/mod.rs:1043
 msgid "VNC"
 msgstr "VNC"
 
-#: rustconn/src/dialogs/template_manager.rs:73
-#: rustconn/src/sidebar/mod.rs:1044
+#: rustconn/src/dialogs/template_manager.rs:73 rustconn/src/sidebar/mod.rs:1044
 msgid "SPICE"
 msgstr "SPICE"
 
@@ -12849,8 +12812,7 @@ msgstr "Үлгілер жоқ"
 
 #: rustconn/src/dialogs/template_manager.rs:98
 msgid ""
-"Create a template to quickly set up new connections with predefined "
-"settings."
+"Create a template to quickly set up new connections with predefined settings."
 msgstr ""
 "Алдын ала анықталған параметрлермен жаңа қосылымдарды жылдам орнату үшін "
 "үлгі жасаңыз."
@@ -13090,8 +13052,8 @@ msgid ""
 "distributions). Install them, or turn off Multipath TCP for this connection."
 msgstr ""
 "Ол Multipath TCP құралдарымен бірге келеді (көптеген дистрибутивтерде "
-"«mptcpd» дестесі). Оларды орнатыңыз немесе осы қосылым үшін Multipath TCP-ны"
-" өшіріңіз."
+"«mptcpd» дестесі). Оларды орнатыңыз немесе осы қосылым үшін Multipath TCP-ны "
+"өшіріңіз."
 
 #: rustconn/src/dialogs/tunnel.rs:689
 msgid "Install it, or make sure it can be found on PATH."
@@ -13159,8 +13121,7 @@ msgstr "Қосылым табылмады"
 msgid ""
 "The SSH connection referenced by this tunnel no longer exists. Select a "
 "different connection."
-msgstr ""
-"Осы туннель сілтейтін SSH қосылымы енді жоқ. Басқа қосылымды таңдаңыз."
+msgstr "Осы туннель сілтейтін SSH қосылымы енді жоқ. Басқа қосылымды таңдаңыз."
 
 #: rustconn/src/dialogs/tunnel_builder/path_diagram.rs:136
 #: rustconn/src/dialogs/tunnel_builder/path_diagram.rs:203
@@ -13331,8 +13292,8 @@ msgid "Connection ‘{}’ requires variable ‘{}’"
 msgstr "‘{}’ қосылымы ‘{}’ айнымалысын қажет етеді"
 
 #: rustconn/src/dialogs/variable_setup.rs:73
-#: rustconn/src/dialogs/variables.rs:226 rustconn/src/dialogs/variables.rs:230
-#: rustconn/src/dialogs/variables.rs:547
+#: rustconn/src/dialogs/variables.rs:225 rustconn/src/dialogs/variables.rs:229
+#: rustconn/src/dialogs/variables.rs:543
 #: rustconn/src/window/connection_dialogs.rs:567
 #: rustconn/src/window/edit_group.rs:319
 msgid "Value"
@@ -13348,63 +13309,61 @@ msgstr "Жаһандық айнымалылар"
 
 #: rustconn/src/dialogs/variables.rs:168
 msgid ""
-"Define variables that can be used in connections                  with "
-"${variable_name} syntax"
+"Define variables that can be used in connections with ${variable_name} syntax"
 msgstr ""
-"Қосылымдарда ${variable_name} синтаксисімен                  қолданылатын "
-"айнымалыларды анықтаңыз"
+"Қосылымдарда ${variable_name} синтаксисімен қолданылатын айнымалыларды "
+"анықтаңыз"
 
-#: rustconn/src/dialogs/variables.rs:236 rustconn/src/dialogs/variables.rs:241
+#: rustconn/src/dialogs/variables.rs:235 rustconn/src/dialogs/variables.rs:240
 #: rustconn/src/window/connection_dialogs.rs:560
 #: rustconn/src/window/connection_dialogs.rs:564
 #: rustconn/src/window/edit_group.rs:312 rustconn/src/window/edit_group.rs:316
 msgid "Load password from vault"
 msgstr "Қоймадан құпия сөзді жүктеу"
 
-#: rustconn/src/dialogs/variables.rs:256
+#: rustconn/src/dialogs/variables.rs:255
 msgid "Description (optional)"
 msgstr "Сипаттама (міндетті емес)"
 
-#: rustconn/src/dialogs/variables.rs:262
+#: rustconn/src/dialogs/variables.rs:261
 msgid "KeePass entry"
 msgstr "KeePass жазбасы"
 
-#: rustconn/src/dialogs/variables.rs:264
+#: rustconn/src/dialogs/variables.rs:263
 msgid ""
-"Custom KeePass entry path. If set, the password is read from this"
-"                  existing entry instead of the default "
-"RustConn/rustconn/var/ path."
+"Custom KeePass entry path. If set, the password is read from this existing "
+"entry instead of the default RustConn/rustconn/var/ path."
 msgstr ""
 "KeePass жазбасының реттелетін жолы. Орнатылған болса, құпиясөз әдепкі "
 "RustConn/rustconn/var/ жолының орнына осы бар жазбадан оқылады."
 
-#: rustconn/src/dialogs/variables.rs:273
+#: rustconn/src/dialogs/variables.rs:271
 msgid "Vault entry"
 msgstr "Қойма жазбасы"
 
-#: rustconn/src/dialogs/variables.rs:275
+#: rustconn/src/dialogs/variables.rs:273
 msgid ""
-"Existing vault entry name. If set, the password is fetched from this"
-"                  entry at connection time — no need to enter a password "
-"above.                  Nothing is written back to the vault."
+"Existing vault entry name. If set, the password is fetched from this entry "
+"at connection time — no need to enter a password above. Nothing is written "
+"back to the vault."
 msgstr ""
-"Бар қойма жазбасының атауы. Орнатылса, құпия сөз қосылу кезінде осы жазбадан"
-" алынады — жоғарыда құпия сөз енгізудің қажеті жоқ. Қоймаға ештеңе кері "
+"Бар қойма жазбасының атауы. Орнатылса, құпия сөз қосылу кезінде осы жазбадан "
+"алынады — жоғарыда құпия сөз енгізудің қажеті жоқ. Қоймаға ештеңе кері "
 "жазылмайды."
 
-#: rustconn/src/dialogs/variables.rs:321 rustconn/src/dialogs/variables.rs:592
+#: rustconn/src/dialogs/variables.rs:317 rustconn/src/dialogs/variables.rs:588
 msgid "New variable"
 msgstr "Жаңа айнымалы"
 
-#: rustconn/src/dialogs/variables.rs:454
+#: rustconn/src/dialogs/variables.rs:450
 msgid "Could not load secret"
 msgstr "Құпияны жүктеу мүмкін болмады"
 
-#: rustconn/src/dialogs/variables.rs:456
+#: rustconn/src/dialogs/variables.rs:452
 msgid "Failed to load secret. Check secret backend in Settings."
 msgstr "Құпияны жүктеу сәтсіз. Параметрлерде бэкендті тексеріңіз."
 
-#: rustconn/src/dialogs/variables.rs:549
+#: rustconn/src/dialogs/variables.rs:545
 msgid "Fetched from vault at connect time"
 msgstr "Қосылу кезінде қоймадан алынды"
 
@@ -13642,8 +13601,7 @@ msgstr "Қосылуда…"
 msgid "Disconnect"
 msgstr "Ажырату"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the
-#. connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Қашықтағы жұмыс үстелі {}"
@@ -13655,8 +13613,8 @@ msgid ""
 "Keys typed here go to the remote desktop. {} turns keyboard passthrough on "
 "or off. In GNOME, Super+Escape gives the desktop shortcuts back."
 msgstr ""
-"Мұнда басылған пернелер қашықтағы жұмыс үстеліне жіберіледі. {} пернетақтаны"
-" тікелей беруді қосады немесе өшіреді. GNOME ортасында Super+Escape жұмыс "
+"Мұнда басылған пернелер қашықтағы жұмыс үстеліне жіберіледі. {} пернетақтаны "
+"тікелей беруді қосады немесе өшіреді. GNOME ортасында Super+Escape жұмыс "
 "үстелінің пернетақта тіркесімдерін қайтарады."
 
 #: rustconn/src/embedded.rs:177
@@ -13664,21 +13622,19 @@ msgid ""
 "Keys typed here go to the remote desktop. In GNOME, Super+Escape gives the "
 "desktop shortcuts back."
 msgstr ""
-"Мұнда басылған пернелер қашықтағы жұмыс үстеліне жіберіледі. GNOME ортасында"
-" Super+Escape жұмыс үстелінің пернетақта тіркесімдерін қайтарады."
+"Мұнда басылған пернелер қашықтағы жұмыс үстеліне жіберіледі. GNOME ортасында "
+"Super+Escape жұмыс үстелінің пернетақта тіркесімдерін қайтарады."
 
 #: rustconn/src/embedded.rs:233
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Оң жақ Ctrl пернетақта мен тінтуір ұстауын босатады"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{} сеансы - {} (ендірілген)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{} сеансы - {} (сыртқы терезе)"
@@ -13710,8 +13666,8 @@ msgid ""
 "tracker."
 msgstr ""
 "Орнатылған FreeRDP клиенті «{}» опциясын қабылдамады. FreeRDP нұсқаңыз ол "
-"үшін тым ескі болуы мүмкін; FreeRDP-ті жаңартыңыз немесе бұл туралы RustConn"
-" мәселелерін бақылаушысында хабарлаңыз."
+"үшін тым ескі болуы мүмкін; FreeRDP-ті жаңартыңыз немесе бұл туралы RustConn "
+"мәселелерін бақылаушысында хабарлаңыз."
 
 #: rustconn/src/embedded.rs:698
 msgid ""
@@ -13745,8 +13701,8 @@ msgid ""
 "connection settings, or set the security layer to RDP for a legacy server."
 msgstr ""
 "TLS сертификатын тексеру сәтсіз аяқталды. Қосылым параметрлерінде "
-"«Сертификатты қабылдау» қосыңыз немесе ескі сервер үшін қауіпсіздік деңгейін"
-" RDP-ге орнатыңыз."
+"«Сертификатты қабылдау» қосыңыз немесе ескі сервер үшін қауіпсіздік деңгейін "
+"RDP-ге орнатыңыз."
 
 #: rustconn/src/embedded_rdp/autotype.rs:61
 #: rustconn/src/embedded_rdp/clipboard.rs:32
@@ -13830,7 +13786,7 @@ msgstr ""
 "Бұрын сенімді: {}"
 
 #: rustconn/src/embedded_rdp/connection.rs:208
-#: rustconn/src/embedded_rdp/connection.rs:352
+#: rustconn/src/embedded_rdp/connection.rs:351
 msgid "Server certificate has changed since the last connection."
 msgstr "Сервер сертификаты соңғы қосылымнан бері өзгерді."
 
@@ -13859,20 +13815,20 @@ msgstr ""
 
 #: rustconn/src/embedded_rdp/connection.rs:321
 msgid ""
-"This server requires Network Level Authentication.              The username"
-" or password is likely incorrect — check your credentials and try again."
+"This server requires Network Level Authentication. The username or password "
+"is likely incorrect — check your credentials and try again."
 msgstr ""
-"Бұл сервер желі деңгейіндегі аутентификацияны (NLA) талап етеді. Пайдаланушы"
-" аты немесе құпия сөз қате болуы ықтимал — тіркелгі деректерін тексеріп, "
+"Бұл сервер желі деңгейіндегі аутентификацияны (NLA) талап етеді. Пайдаланушы "
+"аты немесе құпия сөз қате болуы ықтимал — тіркелгі деректерін тексеріп, "
 "қайталап көріңіз."
 
-#: rustconn/src/embedded_rdp/connection.rs:328
+#: rustconn/src/embedded_rdp/connection.rs:327
 msgid ""
 "Connection failed: server is unreachable. Check the host address and port."
 msgstr ""
 "Қосылу сәтсіз: сервер қолжетімсіз. Хост мекенжайы мен портты тексеріңіз."
 
-#: rustconn/src/embedded_rdp/connection.rs:345
+#: rustconn/src/embedded_rdp/connection.rs:344
 msgid ""
 "The server rejected the external client during the capabilities exchange. "
 "This server (for example KRDP) only speaks the embedded client's protocol. "
@@ -13882,21 +13838,21 @@ msgstr ""
 "(мысалы, KRDP) тек ендірілген клиент хаттамасын қолдайды. Қосылымның Клиент "
 "режимін Ендірілген етіп орнатып, қайта қосылыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:371
+#: rustconn/src/embedded_rdp/connection.rs:370
 msgid "RDP connection failed ({}). Run with RUST_LOG=debug for details."
 msgstr ""
 "RDP қосылуы сәтсіз ({}). Егжей-тегжей үшін RUST_LOG=debug-пен іске қосыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:706
+#: rustconn/src/embedded_rdp/connection.rs:705
 msgid "FreeRDP {} is not supported. Install FreeRDP 3."
 msgstr "FreeRDP {} қолдау көрсетілмейді. FreeRDP 3 орнатыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:714
+#: rustconn/src/embedded_rdp/connection.rs:713
 msgid "RDP connection failed. Install FreeRDP 3 for external RDP sessions."
 msgstr ""
 "RDP қосылымы сәтсіз аяқталды. Сыртқы RDP сеанстары үшін FreeRDP 3 орнатыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:777
+#: rustconn/src/embedded_rdp/connection.rs:776
 msgid ""
 "The embedded client does not support the legacy RDP security layer. Using "
 "FreeRDP instead."
@@ -13904,14 +13860,14 @@ msgstr ""
 "Кірістірілген клиент ескі RDP қауіпсіздік деңгейін қолдамайды. Оның орнына "
 "FreeRDP пайдаланылуда."
 
-#: rustconn/src/embedded_rdp/connection.rs:780
+#: rustconn/src/embedded_rdp/connection.rs:779
 msgid ""
 "The embedded client does not support TLS without NLA. Using FreeRDP instead."
 msgstr ""
 "Кірістірілген клиент NLA-сыз TLS қолдамайды. Оның орнына FreeRDP "
 "пайдаланылуда."
 
-#: rustconn/src/embedded_rdp/connection.rs:783
+#: rustconn/src/embedded_rdp/connection.rs:782
 msgid ""
 "The embedded client does not support TLS security levels below 2. Using "
 "FreeRDP instead."
@@ -13919,13 +13875,12 @@ msgstr ""
 "Кірістірілген клиент 2-ден төмен TLS қауіпсіздік деңгейлерін қолдамайды. "
 "Оның орнына FreeRDP пайдаланылуда."
 
-#: rustconn/src/embedded_rdp/connection.rs:786
+#: rustconn/src/embedded_rdp/connection.rs:785
 msgid "The embedded client does not support RemoteApp. Using FreeRDP instead."
 msgstr ""
-"Кірістірілген клиент RemoteApp қолдамайды. Оның орнына FreeRDP "
-"пайдаланылуда."
+"Кірістірілген клиент RemoteApp қолдамайды. Оның орнына FreeRDP пайдаланылуда."
 
-#: rustconn/src/embedded_rdp/connection.rs:789
+#: rustconn/src/embedded_rdp/connection.rs:788
 msgid ""
 "The embedded client does not support playing audio on the remote computer. "
 "Using FreeRDP instead."
@@ -13933,7 +13888,7 @@ msgstr ""
 "Кірістірілген клиент қашықтағы компьютерде аудио ойнатуды қолдамайды. Оның "
 "орнына FreeRDP пайдаланылуда."
 
-#: rustconn/src/embedded_rdp/connection.rs:792
+#: rustconn/src/embedded_rdp/connection.rs:791
 msgid ""
 "The embedded client does not support microphone redirection. Using FreeRDP "
 "instead."
@@ -13941,34 +13896,34 @@ msgstr ""
 "Кірістірілген клиент микрофонды қайта бағыттауды қолдамайды. Оның орнына "
 "FreeRDP пайдаланылуда."
 
-#: rustconn/src/embedded_rdp/connection.rs:918
-#: rustconn/src/embedded_rdp/connection.rs:3236
+#: rustconn/src/embedded_rdp/connection.rs:917
+#: rustconn/src/embedded_rdp/connection.rs:3234
 msgid "Connection cancelled because the server requires legacy RDP security."
 msgstr ""
 "Сервер ескірген RDP қауіпсіздігін талап ететіндіктен, қосылымнан бас "
 "тартылды."
 
-#: rustconn/src/embedded_rdp/connection.rs:1055
+#: rustconn/src/embedded_rdp/connection.rs:1054
 msgid ""
-"Custom FreeRDP arguments are ignored by the embedded client."
-"                          Set the RDP client mode to External to apply them."
+"Custom FreeRDP arguments are ignored by the embedded client. Set the RDP "
+"client mode to External to apply them."
 msgstr ""
 "Ендірілген клиент FreeRDP қосымша аргументтерін ескермейді. Оларды қолдану "
 "үшін RDP клиент режимін «Сыртқы» етіп қойыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:2527
+#: rustconn/src/embedded_rdp/connection.rs:2525
 msgid "The server refused the shared folder “{}”"
 msgstr "Сервер «{}» ортақ қалтасын қабылдамады"
 
-#: rustconn/src/embedded_rdp/connection.rs:2593
+#: rustconn/src/embedded_rdp/connection.rs:2591
 msgid ""
 "H.264 is off — the installed OpenH264 isn't a Cisco build. Open Settings → "
 "Connection → Media Codecs to download it."
 msgstr ""
-"H.264 өшірулі — орнатылған OpenH264 Cisco құрастырмасы емес. Оны жүктеу үшін"
-" Параметрлер → Қосылым → Медиакодектер бетін ашыңыз."
+"H.264 өшірулі — орнатылған OpenH264 Cisco құрастырмасы емес. Оны жүктеу үшін "
+"Параметрлер → Қосылым → Медиакодектер бетін ашыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:2597
+#: rustconn/src/embedded_rdp/connection.rs:2595
 msgid ""
 "H.264 is off — no OpenH264 codec is installed. Open Settings → Connection → "
 "Media Codecs to download it."
@@ -13976,7 +13931,7 @@ msgstr ""
 "H.264 өшірулі — OpenH264 кодегі орнатылмаған. Оны жүктеу үшін Параметрлер → "
 "Қосылым → Медиакодектер бетін ашыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:2601
+#: rustconn/src/embedded_rdp/connection.rs:2599
 msgid ""
 "H.264 is off — the OpenH264 codec could not be loaded. Open Settings → "
 "Connection → Media Codecs to re-download it."
@@ -13984,73 +13939,72 @@ msgstr ""
 "H.264 өшірулі — OpenH264 кодегін жүктеу мүмкін болмады. Оны қайта жүктеу "
 "үшін Параметрлер → Қосылым → Медиакодектер бетін ашыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:2851
+#: rustconn/src/embedded_rdp/connection.rs:2849
 msgid "Connection lost. Reconnecting (attempt {} of {})…"
 msgstr "Байланыс жоғалды. Қайта қосылуда ({} / {} әрекет)…"
 
-#: rustconn/src/embedded_rdp/connection.rs:3273
+#: rustconn/src/embedded_rdp/connection.rs:3271
 msgid "Could not prepare the external RDP compatibility client."
 msgstr "Үйлесімділікке арналған сыртқы RDP клиентін дайындау мүмкін болмады."
 
-#: rustconn/src/embedded_rdp/connection.rs:3287
+#: rustconn/src/embedded_rdp/connection.rs:3285
 msgid ""
 "The server offers only legacy RDP security, so the session opened in the "
-"external RDP client. To open it here, turn on TLS on the server, for example"
-" security_layer=tls in xrdp.ini."
+"external RDP client. To open it here, turn on TLS on the server, for example "
+"security_layer=tls in xrdp.ini."
 msgstr ""
 "Сервер тек ескірген RDP қауіпсіздігін ұсынады, сондықтан сеанс сыртқы RDP "
-"клиентінде ашылды. Оны осында ашу үшін серверде TLS қосыңыз, мысалы xrdp.ini"
-" ішінде security_layer=tls."
+"клиентінде ашылды. Оны осында ашу үшін серверде TLS қосыңыз, мысалы xrdp.ini "
+"ішінде security_layer=tls."
 
-#: rustconn/src/embedded_rdp/connection.rs:3290
+#: rustconn/src/embedded_rdp/connection.rs:3288
 msgid "Using external RDP client (server requires RDS licensing)"
 msgstr ""
 "Сыртқы RDP клиенті пайдаланылуда (сервер RDS лицензиялауын талап етеді)"
 
-#: rustconn/src/embedded_rdp/connection.rs:3292
+#: rustconn/src/embedded_rdp/connection.rs:3290
 msgid "Using external RDP client (server incompatible)"
 msgstr "Сыртқы RDP клиенті пайдаланылуда (сервер сәйкес емес)"
 
-#: rustconn/src/embedded_rdp/connection.rs:3310
-#: rustconn/src/embedded_rdp/connection.rs:3925
+#: rustconn/src/embedded_rdp/connection.rs:3308
+#: rustconn/src/embedded_rdp/connection.rs:3923
 msgid "The external RDP client could not be started."
 msgstr "Сыртқы RDP клиентін іске қосу мүмкін болмады."
 
-#: rustconn/src/embedded_rdp/connection.rs:3348
+#: rustconn/src/embedded_rdp/connection.rs:3346
 msgid ""
 "Could not start the external RDP client. Install FreeRDP 3 and try again."
 msgstr ""
 "Сыртқы RDP клиентін іске қосу мүмкін болмады. FreeRDP 3 орнатып, қайта "
 "көріңіз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3435
+#: rustconn/src/embedded_rdp/connection.rs:3433
 msgid "TLS connection failed. The server may not support this security level."
-msgstr ""
-"TLS қосылымы сәтсіз. Сервер бұл қауіпсіздік деңгейін қолдамауы мүмкін."
+msgstr "TLS қосылымы сәтсіз. Сервер бұл қауіпсіздік деңгейін қолдамауы мүмкін."
 
-#: rustconn/src/embedded_rdp/connection.rs:3439
+#: rustconn/src/embedded_rdp/connection.rs:3437
 msgid "Connection refused. Check host and port."
 msgstr "Қосылым қабылданбады. Хост пен портты тексеріңіз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3442
+#: rustconn/src/embedded_rdp/connection.rs:3440
 #: rustconn/src/embedded_web/mod.rs:330
 msgid "Connection timed out. Check that the host is reachable."
 msgstr "Қосылым уақыты бітті. Хосттың қолжетімді екенін тексеріңіз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3469
+#: rustconn/src/embedded_rdp/connection.rs:3467
 msgid ""
 "Account restrictions refused this sign-in. Protected Users members cannot "
 "use NTLM: turn on Kerberos Authentication in the connection's RDP settings."
 msgstr ""
 "Тіркелгі шектеулері бұл кіруден бас тартты. Protected Users мүшелері NTLM "
-"пайдалана алмайды: қосылымның RDP параметрлерінде Kerberos аутентификациясын"
-" қосыңыз."
+"пайдалана алмайды: қосылымның RDP параметрлерінде Kerberos аутентификациясын "
+"қосыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3472
+#: rustconn/src/embedded_rdp/connection.rs:3470
 msgid "Authentication failed: account restrictions prevent this login."
 msgstr "Аутентификация сәтсіз: тіркелгі шектеулері кіруге жол бермейді."
 
-#: rustconn/src/embedded_rdp/connection.rs:3475
+#: rustconn/src/embedded_rdp/connection.rs:3473
 msgid ""
 "The password must be changed before the first sign-in. Change it or ask the "
 "server administrator to reset it, then connect again."
@@ -14058,42 +14012,42 @@ msgstr ""
 "Алғашқы кіру алдында құпиясөзді өзгерту керек. Оны өзгертіңіз немесе сервер "
 "әкімшісінен оны қалпына келтіруді сұраңыз, содан кейін қайта қосылыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3478
+#: rustconn/src/embedded_rdp/connection.rs:3476
 msgid "The account is disabled. Ask the server administrator to enable it."
 msgstr "Тіркелгі өшірілген. Сервер әкімшісінен оны қосуды сұраңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3481
+#: rustconn/src/embedded_rdp/connection.rs:3479
 msgid ""
 "The account is locked out after too many failed sign-ins. Wait for the "
 "lockout to end or ask the server administrator to unlock it."
 msgstr ""
-"Тым көп сәтсіз кіру әрекетінен кейін тіркелгі құлыпталды. Құлыптың аяқталуын"
-" күтіңіз немесе сервер әкімшісінен оны құлыптан босатуды сұраңыз."
+"Тым көп сәтсіз кіру әрекетінен кейін тіркелгі құлыпталды. Құлыптың аяқталуын "
+"күтіңіз немесе сервер әкімшісінен оны құлыптан босатуды сұраңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3484
+#: rustconn/src/embedded_rdp/connection.rs:3482
 msgid ""
-"The password has expired. Change it or ask the server administrator to reset"
-" it, then connect again."
+"The password has expired. Change it or ask the server administrator to reset "
+"it, then connect again."
 msgstr ""
 "Құпиясөздің мерзімі өтті. Оны өзгертіңіз немесе сервер әкімшісінен оны "
 "қалпына келтіруді сұраңыз, содан кейін қайта қосылыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3486
+#: rustconn/src/embedded_rdp/connection.rs:3484
 msgid "Authentication failed: account has expired."
 msgstr "Аутентификация сәтсіз: тіркелгінің мерзімі өтті."
 
-#: rustconn/src/embedded_rdp/connection.rs:3488
+#: rustconn/src/embedded_rdp/connection.rs:3486
 msgid "Authentication failed: account is disabled, locked out or expired."
 msgstr ""
 "Аутентификация сәтсіз аяқталды: тіркелгі өшірілген, құлыпталған немесе "
 "мерзімі өткен."
 
-#: rustconn/src/embedded_rdp/connection.rs:3491
+#: rustconn/src/embedded_rdp/connection.rs:3489
 msgid "Authentication failed: user is not allowed to log on to this computer."
 msgstr ""
 "Аутентификация сәтсіз: пайдаланушыға бұл компьютерге кіруге рұқсат жоқ."
 
-#: rustconn/src/embedded_rdp/connection.rs:3495
+#: rustconn/src/embedded_rdp/connection.rs:3493
 msgid ""
 "No Kerberos KDC was found for the {} realm. Enter a KDC Address in the "
 "connection's RDP settings or add the realm to /etc/krb5.conf."
@@ -14101,8 +14055,8 @@ msgstr ""
 "{} саласы үшін Kerberos KDC табылмады. Қосылымның RDP параметрлерінде KDC "
 "мекенжайын енгізіңіз немесе саланы /etc/krb5.conf файлына қосыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3499
-#: rustconn/src/embedded_rdp/connection.rs:3539
+#: rustconn/src/embedded_rdp/connection.rs:3497
+#: rustconn/src/embedded_rdp/connection.rs:3537
 msgid ""
 "Kerberos needs the DNS domain. Enter it in the Domain field, for example "
 "EXAMPLE.COM."
@@ -14110,7 +14064,7 @@ msgstr ""
 "Kerberos үшін DNS домені қажет. Оны Домен өрісіне енгізіңіз, мысалы "
 "EXAMPLE.COM."
 
-#: rustconn/src/embedded_rdp/connection.rs:3503
+#: rustconn/src/embedded_rdp/connection.rs:3501
 msgid ""
 "Could not reach the Kerberos KDC. Enter a domain controller's name or IP "
 "address as the KDC Address in the connection's RDP settings."
@@ -14119,7 +14073,7 @@ msgstr ""
 "KDC мекенжайы ретінде домен контроллерінің атауын немесе IP мекенжайын "
 "енгізіңіз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3506
+#: rustconn/src/embedded_rdp/connection.rs:3504
 msgid ""
 "Kerberos sign-in failed: this computer's clock differs from the domain's by "
 "more than five minutes. Synchronize the clock and try again."
@@ -14127,7 +14081,7 @@ msgstr ""
 "Kerberos кіруі сәтсіз аяқталды: бұл компьютердің сағаты доменнің сағатынан "
 "бес минуттан артық ерекшеленеді. Сағатты синхрондап, қайталап көріңіз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3509
+#: rustconn/src/embedded_rdp/connection.rs:3507
 msgid ""
 "The domain does not know this server by the name in Host. Connect by the "
 "server's DNS name, as registered in the domain."
@@ -14135,31 +14089,31 @@ msgstr ""
 "Домен бұл серверді Host өрісіндегі атауы бойынша танымайды. Доменде "
 "тіркелгендей, сервердің DNS атауы бойынша қосылыңыз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3511
+#: rustconn/src/embedded_rdp/connection.rs:3509
 msgid "NLA authentication failed. Check username and password."
 msgstr ""
 "NLA аутентификациясы сәтсіз. Пайдаланушы аты мен құпия сөзді тексеріңіз."
 
-#: rustconn/src/embedded_rdp/connection.rs:3533
+#: rustconn/src/embedded_rdp/connection.rs:3531
 msgid ""
-"Kerberos needs the server's DNS name. Connecting by IP address or through an"
-" SSH tunnel fails."
+"Kerberos needs the server's DNS name. Connecting by IP address or through an "
+"SSH tunnel fails."
 msgstr ""
 "Kerberos үшін сервердің DNS атауы қажет. IP мекенжайы бойынша немесе SSH "
 "туннелі арқылы қосылу сәтсіз аяқталады."
 
-#: rustconn/src/embedded_rdp/connection.rs:3536
+#: rustconn/src/embedded_rdp/connection.rs:3534
 msgid ""
-"Kerberos needs the DNS domain, for example EXAMPLE.COM, not the short domain"
-" name."
+"Kerberos needs the DNS domain, for example EXAMPLE.COM, not the short domain "
+"name."
 msgstr ""
 "Kerberos үшін DNS домені қажет, мысалы EXAMPLE.COM, қысқа домен атауы емес."
 
-#: rustconn/src/embedded_rdp/connection.rs:3957
+#: rustconn/src/embedded_rdp/connection.rs:3955
 msgid "RDP session will open in an external window"
 msgstr "RDP сеансы сыртқы терезеде ашылады"
 
-#: rustconn/src/embedded_rdp/connection.rs:3986
+#: rustconn/src/embedded_rdp/connection.rs:3984
 msgid "Failed to start FreeRDP: {}"
 msgstr "FreeRDP іске қосу мүмкін болмады: {}"
 
@@ -14279,8 +14233,7 @@ msgid ""
 "{} file(s) copied to the remote clipboard — press Ctrl+V in the session to "
 "paste"
 msgstr ""
-"{} файл қашықтағы алмасу буферіне көшірілді — қою үшін сеанста Ctrl+V "
-"басыңыз"
+"{} файл қашықтағы алмасу буферіне көшірілді — қою үшін сеанста Ctrl+V басыңыз"
 
 #: rustconn/src/embedded_rdp/mod.rs:1049
 msgid "PowerShell"
@@ -14595,11 +14548,11 @@ msgstr "Сеанс деректерін тазарту керек пе?"
 
 #: rustconn/src/embedded_web/navigation.rs:533
 msgid ""
-"Cookies, saved logins and other site data of this connection will be erased,"
-" and you will have to sign in again. This cannot be undone."
+"Cookies, saved logins and other site data of this connection will be erased, "
+"and you will have to sign in again. This cannot be undone."
 msgstr ""
-"Осы қосылымның cookie файлдары, сақталған кірулері және басқа сайт деректері"
-" өшіріледі, қайта кіруге тура келеді. Бұл әрекетті болдырмау мүмкін емес."
+"Осы қосылымның cookie файлдары, сақталған кірулері және басқа сайт деректері "
+"өшіріледі, қайта кіруге тура келеді. Бұл әрекетті болдырмау мүмкін емес."
 
 #: rustconn/src/embedded_web/navigation.rs:570
 msgid "Session data cleared"
@@ -14918,8 +14871,8 @@ msgstr "Серверді баптау"
 msgid ""
 "Command finished needs these lines in ~/.bashrc or ~/.zshrc on each server"
 msgstr ""
-"«Команда аяқталды» әр серверде ~/.bashrc немесе ~/.zshrc ішінде осы жолдарды"
-" талап етеді"
+"«Команда аяқталды» әр серверде ~/.bashrc немесе ~/.zshrc ішінде осы жолдарды "
+"талап етеді"
 
 #: rustconn/src/monitor_mode.rs:101
 msgid "Copy the lines for ~/.bashrc or ~/.zshrc"
@@ -14959,8 +14912,8 @@ msgstr "⚠ Мониторинг тоқтатылды — метрикалар �
 
 #: rustconn/src/portal_check.rs:84
 msgid ""
-"Desktop portal not found — file dialogs may not open. See Troubleshooting in"
-" the User Guide"
+"Desktop portal not found — file dialogs may not open. See Troubleshooting in "
+"the User Guide"
 msgstr ""
 "Жұмыс үстелі порталы табылмады — файл диалогтары ашылмауы мүмкін. "
 "Пайдаланушы нұсқаулығындағы «Ақауларды жою» бөлімін қараңыз"
@@ -14995,8 +14948,7 @@ msgstr "Өшірулі"
 
 #: rustconn/src/secret_popover.rs:122
 msgid ""
-"Could not open the password manager. Check that its application is "
-"installed."
+"Could not open the password manager. Check that its application is installed."
 msgstr ""
 "Құпия сөздер менеджерін ашу мүмкін болмады. Оның қолданбасы орнатылғанын "
 "тексеріңіз."
@@ -15035,8 +14987,7 @@ msgstr ""
 "remmina, krdc"
 
 #: rustconn/src/session/vnc.rs:610
-msgid ""
-"Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
+msgid "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
 msgstr ""
 "VNC көрушісін (RealVNC немесе TigerVNC) орнатыңыз немесе macOS экранын "
 "бөлісу құралын (Screen Sharing) пайдаланыңыз"
@@ -15432,8 +15383,7 @@ msgstr "Барлығын қосу"
 msgid "New Connection in Group"
 msgstr "Топтағы жаңа қосылым"
 
-#: rustconn/src/sidebar_ui.rs:669
-#: rustconn/src/window/connection_dialogs.rs:395
+#: rustconn/src/sidebar_ui.rs:669 rustconn/src/window/connection_dialogs.rs:395
 msgid "New Subgroup"
 msgstr "Жаңа ішкі топ"
 
@@ -15818,8 +15768,7 @@ msgstr "Жазбаны басынан қайталау"
 msgid "Search recordings"
 msgstr "Жазбаларды іздеу"
 
-#: rustconn/src/terminal/playback.rs:394
-#: rustconn/src/terminal/recording.rs:312
+#: rustconn/src/terminal/playback.rs:394 rustconn/src/terminal/recording.rs:312
 msgid "Playback: {}"
 msgstr "Ойнату: {}"
 
@@ -15870,8 +15819,8 @@ msgstr "{} уақытта қайта қосылды"
 
 #: rustconn/src/terminal/session_lifecycle.rs:809
 msgid ""
-"Press R to reconnect, Q or Ctrl+D to close, or Enter twice for the suggested"
-" action"
+"Press R to reconnect, Q or Ctrl+D to close, or Enter twice for the suggested "
+"action"
 msgstr ""
 "Қайта қосылу үшін R, жабу үшін Q немесе Ctrl+D, ұсынылған әрекет үшін Enter "
 "пернесін екі рет басыңыз"
@@ -15976,11 +15925,14 @@ msgstr "Бөлінген көрінісі бар қойындыларды жаб
 msgid ""
 "This tab belongs to '{}'. Its split view also shows {}.\n"
 "\n"
-"Remove Split keeps every session open in its own tab. Close All Sessions disconnects all of them."
+"Remove Split keeps every session open in its own tab. Close All Sessions "
+"disconnects all of them."
 msgstr ""
-"Бұл қойынды '{}' сеансына тиесілі. Оның бөлінген көрінісі сондай-ақ {} көрсетеді.\n"
+"Бұл қойынды '{}' сеансына тиесілі. Оның бөлінген көрінісі сондай-ақ {} "
+"көрсетеді.\n"
 "\n"
-"«Бөлуді алып тастау» әр сеансты өз қойындысында ашық қалдырады. «Барлық сеанстарды жабу» олардың барлығын ажыратады."
+"«Бөлуді алып тастау» әр сеансты өз қойындысында ашық қалдырады. «Барлық "
+"сеанстарды жабу» олардың барлығын ажыратады."
 
 #. Translators: starts the tab tooltip line listing the sessions shown in a
 #. split view, e.g. "Panes: server_A, server_B". Keep it on one line.
@@ -16016,8 +15968,7 @@ msgstr "Бар топтар:"
 msgid "or enter a new name:"
 msgstr "немесе жаңа атау енгізіңіз:"
 
-#: rustconn/src/terminal/tab_menu.rs:486
-#: rustconn/src/terminal/tab_menu.rs:1204
+#: rustconn/src/terminal/tab_menu.rs:486 rustconn/src/terminal/tab_menu.rs:1204
 #: rustconn/src/window/batch_edit.rs:212
 msgid "Apply"
 msgstr "Қолдану"
@@ -16026,8 +15977,7 @@ msgstr "Қолдану"
 msgid "Close all tabs in group “{}”?"
 msgstr "«{}» тобындағы барлық қойындыларды жабу керек пе?"
 
-#: rustconn/src/terminal/tab_menu.rs:803
-#: rustconn/src/terminal/tab_menu.rs:1543
+#: rustconn/src/terminal/tab_menu.rs:803 rustconn/src/terminal/tab_menu.rs:1543
 msgid "Close All in Group"
 msgstr "Топтағы барлығын жабу"
 
@@ -16183,8 +16133,8 @@ msgstr "Ішкі қате әрекетті үзіп тастады"
 
 #: rustconn/src/vault_ops/delete.rs:165
 msgid ""
-"SPA keys moved to the secret store. connections.toml.pre-spa-vault.bak still"
-" holds them. It is deleted after the first successful SPA connection"
+"SPA keys moved to the secret store. connections.toml.pre-spa-vault.bak still "
+"holds them. It is deleted after the first successful SPA connection"
 msgstr ""
 "SPA кілттері құпиялар қоймасына жылжытылды. connections.toml.pre-spa-"
 "vault.bak оларды әлі сақтайды. Ол SPA арқылы алғашқы сәтті қосылудан кейін "
@@ -16219,8 +16169,8 @@ msgstr[0] ""
 "{} құпия сөзін топтың жаңа бэкендіне жылжыту мүмкін болмады. Ол бұрынғы "
 "бэкендте қалды. Оны қосылым диалогында қайта сақтаңыз."
 msgstr[1] ""
-"{} құпия сөздерін топтың жаңа бэкендіне жылжыту мүмкін болмады. Олар бұрынғы"
-" бэкендте қалды. Әр құпия сөзді тиісті қосылым диалогында қайта сақтаңыз."
+"{} құпия сөздерін топтың жаңа бэкендіне жылжыту мүмкін болмады. Олар бұрынғы "
+"бэкендте қалды. Әр құпия сөзді тиісті қосылым диалогында қайта сақтаңыз."
 
 #: rustconn/src/vault_ops/migrate.rs:262
 #: rustconn/src/window/edit_dialogs.rs:228
@@ -16236,8 +16186,7 @@ msgstr ""
 "расталмады."
 
 #: rustconn/src/vault_ops/migrate.rs:1072
-msgid ""
-"The KeePass database {} is read-only, so the saved password stays in {}"
+msgid "The KeePass database {} is read-only, so the saved password stays in {}"
 msgstr ""
 "KeePass дерекқоры {} тек оқуға арналған, сондықтан сақталған құпия сөз {} "
 "ішінде қалады"
@@ -16271,8 +16220,8 @@ msgid ""
 "passphrase the file was created with."
 msgstr ""
 "Құпия сөз сақталмады. Қолданылған құпия фраза тасымалды тіркелгі деректері "
-"файлын шешпейді. Баптаулар, содан кейін Құпиялар бөлімін ашып, файл жасалған"
-" құпия фразаны енгізіңіз."
+"файлын шешпейді. Баптаулар, содан кейін Құпиялар бөлімін ашып, файл жасалған "
+"құпия фразаны енгізіңіз."
 
 #: rustconn/src/vault_ops/notices.rs:55
 msgid "Portable File Is Locked"
@@ -16280,8 +16229,8 @@ msgstr "Тасымалды файл құлыпталған"
 
 #: rustconn/src/vault_ops/notices.rs:57
 msgid ""
-"The password was not saved because the portable credential file has not been"
-" unlocked in this session. Open Settings, then Secrets, and enter its "
+"The password was not saved because the portable credential file has not been "
+"unlocked in this session. Open Settings, then Secrets, and enter its "
 "passphrase."
 msgstr ""
 "Тасымалды тіркелгі деректері файлы осы сеанста құлпы ашылмағандықтан құпия "
@@ -16386,8 +16335,7 @@ msgstr "Тек белгіленген өрістер таңдауға қолда
 msgid "Apply group change"
 msgstr "Топ өзгерісін қолдану"
 
-#: rustconn/src/window/batch_edit.rs:234
-#: rustconn/src/window/operations.rs:1287
+#: rustconn/src/window/batch_edit.rs:234 rustconn/src/window/operations.rs:1287
 msgid "(No Group)"
 msgstr "(Топ жоқ)"
 
@@ -16499,8 +16447,8 @@ msgstr[1] "«{}» бір уақытта {} қосылымды ашады."
 
 #: rustconn/src/window/clusters.rs:374
 msgid ""
-"Most of them may come from its auto-membership pattern. If that is more than"
-" you expected, cancel and narrow the pattern."
+"Most of them may come from its auto-membership pattern. If that is more than "
+"you expected, cancel and narrow the pattern."
 msgstr ""
 "Олардың көпшілігі оның авто-мүшелік үлгісінен келуі мүмкін. Егер бұл "
 "күткеннен көп болса, бас тартып, үлгіні тарылтыңыз."
@@ -16511,8 +16459,8 @@ msgstr "Барлық қосылымдарды ашу керек пе?"
 
 #: rustconn/src/window/clusters.rs:423
 msgid ""
-"{} cluster member has a jump host that no longer exists or points to itself:"
-" {}."
+"{} cluster member has a jump host that no longer exists or points to itself: "
+"{}."
 msgid_plural ""
 "{} cluster members have a jump host that no longer exists or points to "
 "itself: {}."
@@ -16527,8 +16475,7 @@ msgid ""
 "servers directly. Open a member on its own to see the details."
 msgstr ""
 "Қазір қосылу бұл аралық түйіндерді өткізіп жібереді, сондықтан бұл мүшелер "
-"серверлеріне тікелей жетуі мүмкін. Мәліметтерді көру үшін мүшені жеке "
-"ашыңыз."
+"серверлеріне тікелей жетуі мүмкін. Мәліметтерді көру үшін мүшені жеке ашыңыз."
 
 #: rustconn/src/window/clusters.rs:433
 msgid "Jump Host Unavailable"
@@ -16574,8 +16521,8 @@ msgstr "Синхрондалған '{}': +{} қосылым, ~{} жаңарты�
 
 #: rustconn/src/window/connection_actions.rs:326
 msgid ""
-"Sync directory is not configured. In Flatpak, grant filesystem access first:"
-" flatpak override --user --filesystem=/path/to/sync "
+"Sync directory is not configured. In Flatpak, grant filesystem access first: "
+"flatpak override --user --filesystem=/path/to/sync "
 "io.github.totoshko88.RustConn"
 msgstr ""
 "Синхрондау каталогы конфигурацияланбаған. Flatpak-та алдымен файлдық жүйеге "
@@ -16584,8 +16531,8 @@ msgstr ""
 
 #: rustconn/src/window/connection_actions.rs:332
 msgid ""
-"Sync directory is not accessible from Flatpak sandbox. Run: flatpak override"
-" --user --filesystem={} io.github.totoshko88.RustConn"
+"Sync directory is not accessible from Flatpak sandbox. Run: flatpak override "
+"--user --filesystem={} io.github.totoshko88.RustConn"
 msgstr ""
 "Синхрондау каталогы Flatpak құмсалғышынан қолжетімсіз. Орындаңыз: flatpak "
 "override --user --filesystem={} io.github.totoshko88.RustConn"
@@ -16623,21 +16570,28 @@ msgstr ""
 
 #: rustconn/src/window/connection_actions.rs:1010
 msgid ""
-"The host key of {} differs from the one on record. Someone may be intercepting the connection, or the server was reinstalled. Check the new fingerprint with the server's administrator before you continue.\n"
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
 "\n"
 "New key: {} {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"Replacing removes the old entry for {} from this file and adds only the key shown here. The refresh then runs again and accepts no other key."
+"Replacing removes the old entry for {} from this file and adds only the key "
+"shown here. The refresh then runs again and accepts no other key."
 msgstr ""
-"{} хост кілті сақталғанынан өзгеше. Біреу қосылымды ұстап алуы мүмкін немесе сервер қайта орнатылған. Жалғастырмас бұрын жаңа саусақ ізін сервер әкімшісімен тексеріңіз.\n"
+"{} хост кілті сақталғанынан өзгеше. Біреу қосылымды ұстап алуы мүмкін немесе "
+"сервер қайта орнатылған. Жалғастырмас бұрын жаңа саусақ ізін сервер "
+"әкімшісімен тексеріңіз.\n"
 "\n"
 "Жаңа кілт: {} {}\n"
 "Бұрын сенімді болған: {}\n"
 "Белгілі хосттар файлы: {}\n"
 "\n"
-"Ауыстыру бұл файлдан {} үшін ескі жазбаны жояды және тек осында көрсетілген кілтті қосады. Содан кейін жаңарту қайта іске қосылады және басқа кілтті қабылдамайды."
+"Ауыстыру бұл файлдан {} үшін ескі жазбаны жояды және тек осында көрсетілген "
+"кілтті қосады. Содан кейін жаңарту қайта іске қосылады және басқа кілтті "
+"қабылдамайды."
 
 #: rustconn/src/window/connection_actions.rs:1027
 msgid "Replace Key and Retry"
@@ -16649,21 +16603,29 @@ msgstr "Хост кілтін ауыстыру мүмкін болмады: {}"
 
 #: rustconn/src/window/connection_actions.rs:1072
 msgid ""
-"The host key of {} differs from the one on record. Someone may be intercepting the connection, or the server was reinstalled. Check the new fingerprint with the server's administrator before you continue.\n"
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
 "\n"
 "Fingerprint ssh reported: {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"The new key could not be fetched to show it here: {}. Removing the old key does not trust the new one: connect to {} once over SSH and accept the new key, then refresh again."
+"The new key could not be fetched to show it here: {}. Removing the old key "
+"does not trust the new one: connect to {} once over SSH and accept the new "
+"key, then refresh again."
 msgstr ""
-"{} хост кілті сақталғанынан өзгеше. Біреу қосылымды ұстап алуы мүмкін немесе сервер қайта орнатылған. Жалғастырмас бұрын жаңа саусақ ізін сервер әкімшісімен тексеріңіз.\n"
+"{} хост кілті сақталғанынан өзгеше. Біреу қосылымды ұстап алуы мүмкін немесе "
+"сервер қайта орнатылған. Жалғастырмас бұрын жаңа саусақ ізін сервер "
+"әкімшісімен тексеріңіз.\n"
 "\n"
 "ssh хабарлаған саусақ ізі: {}\n"
 "Бұрын сенімді болған: {}\n"
 "Белгілі хосттар файлы: {}\n"
 "\n"
-"Жаңа кілтті осында көрсету үшін алу мүмкін болмады: {}. Ескі кілтті жою жаңасына сенім білдірмейді: {} хостына SSH арқылы бір рет қосылып, жаңа кілтті қабылдаңыз, содан кейін қайта жаңартыңыз."
+"Жаңа кілтті осында көрсету үшін алу мүмкін болмады: {}. Ескі кілтті жою "
+"жаңасына сенім білдірмейді: {} хостына SSH арқылы бір рет қосылып, жаңа "
+"кілтті қабылдаңыз, содан кейін қайта жаңартыңыз."
 
 #: rustconn/src/window/connection_actions.rs:1087
 msgid "Remove Old Key and Retry"
@@ -17062,8 +17024,8 @@ msgstr ""
 
 #: rustconn/src/window/edit_actions.rs:603
 msgid ""
-"The group “{}” will be removed together with its saved password, if any. Its"
-" connections stay in the trash. This cannot be undone."
+"The group “{}” will be removed together with its saved password, if any. Its "
+"connections stay in the trash. This cannot be undone."
 msgstr ""
 "«{}» тобы сақталған құпиясөзімен (бар болса) бірге жойылады. Оның "
 "қосылымдары себетте қалады. Бұл әрекетті болдырмау мүмкін емес."
@@ -17082,8 +17044,7 @@ msgstr "Біржола жою мүмкін болмады: {}"
 
 #: rustconn/src/window/edit_actions.rs:743
 msgid "No Wake-on-LAN configured. Edit the connection to set a MAC address."
-msgstr ""
-"Wake-on-LAN бапталмаған. MAC-мекенжайын орнату үшін қосылымды өңдеңіз."
+msgstr "Wake-on-LAN бапталмаған. MAC-мекенжайын орнату үшін қосылымды өңдеңіз."
 
 #: rustconn/src/window/edit_actions.rs:771
 msgid "Wake-on-LAN sent to {} — waiting for host to come online…"
@@ -17174,8 +17135,8 @@ msgstr ""
 #: rustconn/src/window/edit_actions.rs:1673
 msgid ""
 "The tunnelled browser command ‘{}’ is not a Chromium-based browser. Only "
-"Chromium-family browsers can be proxied through the tunnel; set a "
-"chromium/chrome/brave/vivaldi/edge command in Settings."
+"Chromium-family browsers can be proxied through the tunnel; set a chromium/"
+"chrome/brave/vivaldi/edge command in Settings."
 msgstr ""
 "Туннельдік браузер пәрмені ‘{}’ Chromium негізіндегі браузер емес. Туннель "
 "арқылы тек Chromium тобының браузерлерін проксилеуге болады; Баптауларда "
@@ -17184,8 +17145,8 @@ msgstr ""
 #: rustconn/src/window/edit_actions.rs:1679
 msgid ""
 "The tunnelled browser command ‘{}’ was not found on PATH; opening the "
-"embedded browser instead. Check the command in Settings, or clear it to "
-"auto-detect a browser."
+"embedded browser instead. Check the command in Settings, or clear it to auto-"
+"detect a browser."
 msgstr ""
 "Туннельдік браузер пәрмені ‘{}’ PATH ішінен табылмады; орнына кірістірілген "
 "браузер ашылуда. Баптаулардағы пәрменді тексеріңіз немесе браузерді "
@@ -17265,8 +17226,8 @@ msgstr ""
 
 #: rustconn/src/window/edit_actions.rs:2374
 msgid ""
-"No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on"
-" \"SFTP via mc\" in Settings."
+"No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on "
+"\"SFTP via mc\" in Settings."
 msgstr ""
 "SFTP ашатын қолданба жоқ. FileZilla немесе Cyberduck орнатыңыз, не "
 "Баптауларда \"mc арқылы SFTP\" қосыңыз."
@@ -17276,9 +17237,8 @@ msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr "SSH агенті іске қосылмаған. «eval $(ssh-agent)» орындап, қайталаңыз."
 
 #: rustconn/src/window/edit_actions.rs:2473
-#: rustconn/src/window/edit_actions.rs:2797
-msgid ""
-"Could not check whether the SSH agent holds the key. Opening mc anyway."
+#: rustconn/src/window/edit_actions.rs:2796
+msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
 msgstr ""
 "SSH агентінде кілт бар-жоғын тексеру мүмкін болмады. mc бәрібір ашылады."
 
@@ -17286,33 +17246,30 @@ msgstr ""
 msgid "SSH key not available"
 msgstr "SSH кілті қолжетімсіз"
 
-#: rustconn/src/window/edit_actions.rs:2500
-#: rustconn/src/window/mc_launch.rs:62
+#: rustconn/src/window/edit_actions.rs:2500 rustconn/src/window/mc_launch.rs:62
 msgid "SFTP is only available for SSH connections."
 msgstr "SFTP тек SSH қосылымдары үшін қолжетімді."
 
 #: rustconn/src/window/edit_actions.rs:2529
-#: rustconn/src/window/edit_actions.rs:2842
+#: rustconn/src/window/edit_actions.rs:2841
 msgid ""
-"External file managers cannot access SSH agent in Flatpak."
-"                          Enable \"SFTP via mc\" in Settings for reliable "
-"access."
+"External file managers cannot access SSH agent in Flatpak. Enable \"SFTP via "
+"mc\" in Settings for reliable access."
 msgstr ""
-"Сыртқы файл менеджерлері Flatpak ішіндегі SSH агентіне қол жеткізе алмайды."
-"                          Сенімді қол жеткізу үшін Параметрлерде \"SFTP via "
-"mc\" қосыңыз."
+"Сыртқы файл менеджерлері Flatpak ішіндегі SSH агентіне қол жеткізе алмайды. "
+"Сенімді қол жеткізу үшін Параметрлерде \"SFTP via mc\" қосыңыз."
 
-#: rustconn/src/window/edit_actions.rs:2545
-#: rustconn/src/window/edit_actions.rs:2860
+#: rustconn/src/window/edit_actions.rs:2544
+#: rustconn/src/window/edit_actions.rs:2858
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr ""
 "Аралық хост анықталды. SFTP файл басқарушысының орнына mc арқылы ашылады."
 
-#: rustconn/src/window/edit_actions.rs:2572
+#: rustconn/src/window/edit_actions.rs:2571
 msgid "Opening SFTP…"
 msgstr "SFTP ашылуда…"
 
-#: rustconn/src/window/edit_actions.rs:2626
+#: rustconn/src/window/edit_actions.rs:2625
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr ""
 "SSH агенті іске қосылмаған — файл менеджері аутентификациядан өтпеуі мүмкін."
@@ -17411,8 +17368,7 @@ msgstr ""
 "Өшіру осы топтың барлық SSH параметрлерін тазалайды. Бұл әрекетті қайтару "
 "мүмкін емес."
 
-#: rustconn/src/window/edit_group.rs:759
-#: rustconn/src/window/edit_group.rs:1376
+#: rustconn/src/window/edit_group.rs:759 rustconn/src/window/edit_group.rs:1376
 msgid "Keep"
 msgstr "Сақтау"
 
@@ -17547,8 +17503,8 @@ msgstr "Автоматтандыруды тазалау керек пе?"
 
 #: rustconn/src/window/edit_group.rs:1371
 msgid ""
-"Disabling will clear all expect rules and post-login scripts for this group."
-" This cannot be undone."
+"Disabling will clear all expect rules and post-login scripts for this group. "
+"This cannot be undone."
 msgstr ""
 "Өшіру осы топтың барлық күту ережелері мен кіру кейінгі скрипттерін "
 "тазалайды. Бұл әрекетті қайтару мүмкін емес."
@@ -17591,8 +17547,8 @@ msgstr "Кіру кейінгі скрипттер жоқ"
 
 #: rustconn/src/window/edit_group.rs:1697
 msgid ""
-"Script library ids run after a connection in this group starts (inherited by"
-" connections)"
+"Script library ids run after a connection in this group starts (inherited by "
+"connections)"
 msgstr ""
 "Осы топтағы қосылым басталғаннан кейін орындалатын скрипт кітапханасының "
 "идентификаторлары (қосылымдар мұраға алады)"
@@ -17653,8 +17609,7 @@ msgstr "Басқа бэкенд жоқ"
 #: rustconn/src/window/edit_group.rs:2851
 msgid "This group's passwords can only be in the backend it uses now."
 msgstr ""
-"Бұл топтың құпия сөздері тек қазір пайдаланылып жатқан бэкендте болуы "
-"мүмкін."
+"Бұл топтың құпия сөздері тек қазір пайдаланылып жатқан бэкендте болуы мүмкін."
 
 #: rustconn/src/window/edit_group.rs:2868
 msgid "Move Saved Passwords?"
@@ -17704,8 +17659,8 @@ msgid ""
 "Move the pointer to the top edge to leave fullscreen, or press {} to turn "
 "keyboard passthrough off"
 msgstr ""
-"Толық экраннан шығу үшін меңзерді жоғарғы шетке жылжытыңыз немесе пернетақта"
-" берілуін өшіру үшін {} басыңыз"
+"Толық экраннан шығу үшін меңзерді жоғарғы шетке жылжытыңыз немесе пернетақта "
+"берілуін өшіру үшін {} басыңыз"
 
 #: rustconn/src/window/fullscreen_header.rs:188
 msgid "Move the pointer to the top edge to leave fullscreen"
@@ -17856,8 +17811,7 @@ msgid "The SSH agent refused the key, so it was not added."
 msgstr "SSH агенті кілтті қабылдамады, сондықтан ол қосылмады."
 
 #: rustconn/src/window/key_unlock.rs:238
-msgid ""
-"Too many incorrect passphrases. The key was not added to the SSH agent."
+msgid "Too many incorrect passphrases. The key was not added to the SSH agent."
 msgstr "Қате кілт тіркестері тым көп. Кілт SSH агентіне қосылмады."
 
 #: rustconn/src/window/key_unlock.rs:243
@@ -17915,8 +17869,8 @@ msgstr "mc SFTP ашылуда…"
 
 #: rustconn/src/window/mc_launch.rs:209
 msgid ""
-"mc did not get a password from RustConn. Type it in the mc tab when mc waits"
-" for it."
+"mc did not get a password from RustConn. Type it in the mc tab when mc waits "
+"for it."
 msgstr ""
 "mc RustConn-нан құпия сөз алмады. mc оны күткенде, оны mc қойындысында "
 "енгізіңіз."
@@ -17926,8 +17880,8 @@ msgid ""
 "RustConn could not hand the password to mc. Type it in the mc tab when mc "
 "waits for it."
 msgstr ""
-"RustConn құпия сөзді mc-ге бере алмады. mc оны күткенде, оны mc қойындысында"
-" енгізіңіз."
+"RustConn құпия сөзді mc-ге бере алмады. mc оны күткенде, оны mc қойындысында "
+"енгізіңіз."
 
 #: rustconn/src/window/mc_launch.rs:622
 msgid "Password for {}"
@@ -18159,8 +18113,8 @@ msgstr "Осы сеансты бөлісу"
 msgid ""
 "The viewer gets the live terminal output read-only. Local and LAN links are "
 "unencrypted. The internet link opens in a browser over WebTransport (QUIC); "
-"RustConn asks before it contacts any server to find your public address. The"
-" tab shows ◉ and its menu has Stop Sharing."
+"RustConn asks before it contacts any server to find your public address. The "
+"tab shows ◉ and its menu has Stop Sharing."
 msgstr ""
 "Қарап отырушы терминалдың тікелей шығысын тек оқу режимінде алады. "
 "Жергілікті және LAN сілтемелері шифрланбаған. Интернет сілтемесі браузерде "
@@ -18192,12 +18146,12 @@ msgstr ""
 #: rustconn/src/window/network_tools/share.rs:247
 msgid ""
 "Anyone on this computer who has this link can watch the session read-only, "
-"any number of times, until you stop sharing. The tab is marked ◉ while it is"
-" shared. {}"
+"any number of times, until you stop sharing. The tab is marked ◉ while it is "
+"shared. {}"
 msgstr ""
-"Осы компьютердегі сілтемесі бар кез келген адам бөлісуді тоқтатқанша сеансты"
-" тек оқу режимінде, шектеусіз рет бақылай алады. Бөлісіліп тұрғанда қойынды "
-"◉ белгісімен белгіленеді. {}"
+"Осы компьютердегі сілтемесі бар кез келген адам бөлісуді тоқтатқанша сеансты "
+"тек оқу режимінде, шектеусіз рет бақылай алады. Бөлісіліп тұрғанда қойынды ◉ "
+"белгісімен белгіленеді. {}"
 
 #: rustconn/src/window/network_tools/share.rs:252
 #: rustconn/src/window/network_tools/share.rs:614
@@ -18218,8 +18172,7 @@ msgstr "Сілтеме буферге көшірілді"
 #: rustconn/src/window/network_tools/share.rs:320
 msgid "Session sharing stopped after one hour. Share again to continue"
 msgstr ""
-"Сеансты бөлісу бір сағаттан кейін тоқтатылды. Жалғастыру үшін қайта "
-"бөлісіңіз"
+"Сеансты бөлісу бір сағаттан кейін тоқтатылды. Жалғастыру үшін қайта бөлісіңіз"
 
 #: rustconn/src/window/network_tools/share.rs:327
 msgid "Session sharing stops in 5 minutes. Share again afterwards to continue"
@@ -18245,8 +18198,8 @@ msgstr ""
 "Интернет арқылы жұмыс істейтін сілтеме жасау үшін RustConn осы компьютердің "
 "жария мекенжайы мен портын Google (stun.l.google.com) және Cloudflare "
 "(stun.cloudflare.com) жүргізетін жария STUN серверлерінен сұрай алады. Бұл "
-"компаниялар осы компьютердің IP мекенжайын көреді. Оларға терминал деректері"
-" жіберілмейді. Анықтаусыз сілтеме тек жергілікті желіде жұмыс істейді."
+"компаниялар осы компьютердің IP мекенжайын көреді. Оларға терминал деректері "
+"жіберілмейді. Анықтаусыз сілтеме тек жергілікті желіде жұмыс істейді."
 
 #: rustconn/src/window/network_tools/share.rs:377
 msgid "Local Network Only"
@@ -18266,8 +18219,8 @@ msgstr "Endpoint (жергілікті желі)"
 
 #: rustconn/src/window/network_tools/share.rs:486
 msgid ""
-"If the viewer times out, forward TCP and UDP port {} to this computer on the"
-" router. Another RustConn needs only UDP."
+"If the viewer times out, forward TCP and UDP port {} to this computer on the "
+"router. Another RustConn needs only UDP."
 msgstr ""
 "Егер қарап отырушының уақыты бітсе, маршрутизаторда {} TCP және UDP портын "
 "осы компьютерге бағыттаңыз. Басқа RustConn үшін тек UDP жеткілікті."
@@ -18283,11 +18236,11 @@ msgstr ""
 
 #: rustconn/src/window/network_tools/share.rs:497
 msgid ""
-"Anyone who has this link can watch read-only until you stop sharing. Send it"
-" only over a channel you trust. Another RustConn checks the certificate by "
+"Anyone who has this link can watch read-only until you stop sharing. Send it "
+"only over a channel you trust. Another RustConn checks the certificate by "
 "itself. A browser shows a certificate warning: before you continue, compare "
-"the certificate's SHA-256 fingerprint with the fp= part of the link. The tab"
-" is marked ◉ while it is shared."
+"the certificate's SHA-256 fingerprint with the fp= part of the link. The tab "
+"is marked ◉ while it is shared."
 msgstr ""
 "Осы сілтемесі бар кез келген адам бөлісуді тоқтатқанша тек оқу режимінде "
 "бақылай алады. Оны тек сенімді арна арқылы жіберіңіз. Басқа RustConn "
@@ -18300,11 +18253,11 @@ msgid ""
 "This link only reaches viewers on the local network. Anyone who has it can "
 "watch read-only until you stop sharing. Another RustConn checks the "
 "certificate by itself. A browser shows a certificate warning: before you "
-"continue, compare the certificate's SHA-256 fingerprint with the fp= part of"
-" the link. The tab is marked ◉ while it is shared."
+"continue, compare the certificate's SHA-256 fingerprint with the fp= part of "
+"the link. The tab is marked ◉ while it is shared."
 msgstr ""
-"Бұл сілтеме тек жергілікті желідегі көрермендерге жетеді. Оған ие кез келген"
-" адам бөлісуді тоқтатқанша тек оқу режимінде бақылай алады. Басқа RustConn "
+"Бұл сілтеме тек жергілікті желідегі көрермендерге жетеді. Оған ие кез келген "
+"адам бөлісуді тоқтатқанша тек оқу режимінде бақылай алады. Басқа RustConn "
 "сертификатты өзі тексереді. Браузер сертификат туралы ескерту көрсетеді: "
 "жалғастырар алдында сертификаттың SHA-256 саусақ ізін сілтемедегі fp= "
 "бөлігімен салыстырыңыз. Бөлісіліп тұрғанда қойынды ◉ белгісімен белгіленеді."
@@ -18423,8 +18376,7 @@ msgid ""
 "permissions."
 msgstr ""
 "RustConn 69 портын ашу үшін әкімші құқықтарын бір рет сұрай алады. Бұл "
-"құқықтармен тек порт ашылады; файлдар бұрынғыдай өз құқықтарыңызбен "
-"беріледі."
+"құқықтармен тек порт ашылады; файлдар бұрынғыдай өз құқықтарыңызбен беріледі."
 
 #: rustconn/src/window/network_tools/tftp.rs:280
 msgid "Start with Administrator Rights"
@@ -18530,8 +18482,7 @@ msgstr "«{}» тобын жою керек пе?"
 msgid "Keep Connections"
 msgstr "Қосылымдарды сақтау"
 
-#: rustconn/src/window/operations.rs:121
-#: rustconn/src/window/operations.rs:1015
+#: rustconn/src/window/operations.rs:121 rustconn/src/window/operations.rs:1015
 msgid "Delete All"
 msgstr "Барлығын жою"
 
@@ -18601,8 +18552,8 @@ msgid ""
 "Creates one copy per number, for example web[01-10]. A leading zero in the "
 "first number keeps the numbers padded."
 msgstr ""
-"Әр санға бір көшірме жасайды, мысалы web[01-10]. Бірінші сандағы алдыңғы нөл"
-" сандардың нөлмен толтырылуын сақтайды."
+"Әр санға бір көшірме жасайды, мысалы web[01-10]. Бірінші сандағы алдыңғы нөл "
+"сандардың нөлмен толтырылуын сақтайды."
 
 #: rustconn/src/window/operations.rs:588
 msgid "Name Pattern"
@@ -18782,8 +18733,8 @@ msgid ""
 "~/.bashrc)."
 msgstr ""
 "evil-winrm бұл компьютерде табылмады. Оны Flatpak-тан тыс, "
-"дистрибутивіңізден немесе мына командамен орнатыңыз: gem install evil-winrm."
-" Ол Flatpak-тан тыс кіру қабықшаңыздың PATH айнымалысында болуы керек (оны "
+"дистрибутивіңізден немесе мына командамен орнатыңыз: gem install evil-winrm. "
+"Ол Flatpak-тан тыс кіру қабықшаңыздың PATH айнымалысында болуы керек (оны "
 "тек ~/.bashrc ішінде емес, ~/.profile ішінде орнатыңыз)."
 
 #: rustconn/src/window/protocols.rs:3003
@@ -18792,8 +18743,8 @@ msgid ""
 "or use the Flatpak or a distribution package of RustConn"
 msgstr ""
 "evil-winrm Snap ішінде жұмыс істей алмайды. Оның орнына Windows-қа SSH "
-"арқылы қосылыңыз немесе RustConn-ның Flatpak нұсқасын не дистрибутив бумасын"
-" пайдаланыңыз"
+"арқылы қосылыңыз немесе RustConn-ның Flatpak нұсқасын не дистрибутив бумасын "
+"пайдаланыңыз"
 
 #: rustconn/src/window/protocols.rs:3006
 msgid ""
@@ -18847,12 +18798,12 @@ msgstr "Ескірген RDP қауіпсіздігін пайдалану ке�
 
 #: rustconn/src/window/rdp_vnc.rs:890
 msgid ""
-"This server only supports Standard RDP Security, which is weaker than TLS or"
-" Network Level Authentication. Continue with the external RDP client?"
+"This server only supports Standard RDP Security, which is weaker than TLS or "
+"Network Level Authentication. Continue with the external RDP client?"
 msgstr ""
 "Бұл сервер тек стандартты RDP қауіпсіздігін қолдайды, ол TLS немесе желі "
-"деңгейіндегі аутентификациядан әлсіз. Сыртқы RDP клиентімен жалғастыру керек"
-" пе?"
+"деңгейіндегі аутентификациядан әлсіз. Сыртқы RDP клиентімен жалғастыру керек "
+"пе?"
 
 #: rustconn/src/window/rdp_vnc.rs:921 rustconn/src/window/rdp_vnc.rs:1238
 msgid "Certificate changed"
@@ -18884,16 +18835,16 @@ msgid ""
 "The pywinrm library is not installed. Install pywinrm in Menu → Components "
 "to run scripts on WinRM hosts."
 msgstr ""
-"pywinrm кітапханасы орнатылмаған. WinRM хосттарында скрипттерді орындау үшін"
-" pywinrm-ді Мәзір → Компоненттер арқылы орнатыңыз."
+"pywinrm кітапханасы орнатылмаған. WinRM хосттарында скрипттерді орындау үшін "
+"pywinrm-ді Мәзір → Компоненттер арқылы орнатыңыз."
 
 #: rustconn/src/window/remote_script.rs:168
 msgid ""
 "The pywinrm library is not installed. Install python3-winrm from your "
 "distribution, or run: pip install pywinrm"
 msgstr ""
-"pywinrm кітапханасы орнатылмаған. Дистрибутивіңізден python3-winrm орнатыңыз"
-" немесе орындаңыз: pip install pywinrm"
+"pywinrm кітапханасы орнатылмаған. Дистрибутивіңізден python3-winrm орнатыңыз "
+"немесе орындаңыз: pip install pywinrm"
 
 #: rustconn/src/window/remote_script.rs:171
 msgid "WinRM needs a password, and none is saved or entered for this host"
@@ -19038,14 +18989,14 @@ msgstr ""
 
 #: rustconn/src/window/remote_script.rs:816
 msgid ""
-"A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash"
-" on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host"
-" you have never connected to is refused until its key is known."
+"A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash "
+"on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host "
+"you have never connected to is refused until its key is known."
 msgstr ""
-".ps1 файлы WinRM хосттарында PowerShell-де орындалады; кез келген басқа файл"
-" SSH хосттарында кіру пайдаланушысы ретінде bash арқылы орындалады. "
-"Хосттарда ештеңе сақталмайды. Сіз ешқашан қосылмаған SSH хосты оның кілті "
-"белгілі болғанша қабылданбайды."
+".ps1 файлы WinRM хосттарында PowerShell-де орындалады; кез келген басқа файл "
+"SSH хосттарында кіру пайдаланушысы ретінде bash арқылы орындалады. Хосттарда "
+"ештеңе сақталмайды. Сіз ешқашан қосылмаған SSH хосты оның кілті белгілі "
+"болғанша қабылданбайды."
 
 #: rustconn/src/window/remote_script.rs:849
 msgid "Script File"
@@ -19131,8 +19082,7 @@ msgid "[further output dropped]"
 msgstr "[қалған шығыс алынып тасталды]"
 
 #: rustconn/src/window/remote_script.rs:2013
-msgid ""
-"The output folder could not be created, so host output is not saved: {}"
+msgid "The output folder could not be created, so host output is not saved: {}"
 msgstr ""
 "Шығыс қалтасын жасау мүмкін болмады, сондықтан хосттардың шығысы "
 "сақталмайды: {}"
@@ -19151,8 +19101,8 @@ msgstr "Сценарийді тоқтату керек пе?"
 
 #: rustconn/src/window/remote_script.rs:2124
 msgid ""
-"It is stopped on every host still running it, and the window closes. Changes"
-" it has already made stay in place."
+"It is stopped on every host still running it, and the window closes. Changes "
+"it has already made stay in place."
 msgstr ""
 "Сценарий әлі орындалып жатқан барлық хосттарда тоқтатылады, ал терезе "
 "жабылады. Ол енгізіп үлгерген өзгерістер сақталады."
@@ -19198,8 +19148,8 @@ msgid ""
 "Recording — what you type is saved, including passwords. Stop it from the "
 "terminal menu"
 msgstr ""
-"Жазу жүріп жатыр — теріп жатқаныңыз, соның ішінде құпия сөздер де сақталады."
-" Терминал мәзірінен тоқтатыңыз"
+"Жазу жүріп жатыр — теріп жатқаныңыз, соның ішінде құпия сөздер де сақталады. "
+"Терминал мәзірінен тоқтатыңыз"
 
 #: rustconn/src/window/script_actions.rs:238
 msgid "Recording saved with no steps to {}"
@@ -19244,8 +19194,7 @@ msgstr "Команда сәтсіз, күй {}: {}"
 
 #: rustconn/src/window/session_lifecycle.rs:1430
 msgid ""
-"Sign in again in the browser. The session reconnects when the login "
-"finishes."
+"Sign in again in the browser. The session reconnects when the login finishes."
 msgstr "Браузерде қайта кіріңіз. Кіру аяқталғанда сеанс қайта қосылады."
 
 #: rustconn/src/window/session_restore.rs:217
@@ -19301,7 +19250,8 @@ msgid ""
 "Now points to:\n"
 "{}\n"
 "\n"
-"If you did not make this change, cancel — connecting could send saved credentials to a different machine."
+"If you did not make this change, cancel — connecting could send saved "
+"credentials to a different machine."
 msgstr ""
 "Бұл қосылым бұрынғы жеріне бармайды.\n"
 "\n"
@@ -19311,7 +19261,8 @@ msgstr ""
 "Енді мынаны көрсетеді:\n"
 "{}\n"
 "\n"
-"Егер бұл өзгерісті сіз жасамасаңыз, бас тартыңыз — қосылу сақталған тіркелгі деректерін басқа машинаға жіберуі мүмкін."
+"Егер бұл өзгерісті сіз жасамасаңыз, бас тартыңыз — қосылу сақталған тіркелгі "
+"деректерін басқа машинаға жіберуі мүмкін."
 
 #: rustconn/src/window/session_start.rs:1293
 msgid "Routing changed for “{}”"
@@ -19406,8 +19357,8 @@ msgstr "Құпия фраза осы компьютерде сақталмады
 #: rustconn/src/window/settings_glue.rs:358
 msgid ""
 "The passphrase could not be encrypted for local storage, so it is kept for "
-"this session only and you will be asked for it again after a restart. Choose"
-" \"System keyring\" instead, or check that RustConn can write to its data "
+"this session only and you will be asked for it again after a restart. Choose "
+"\"System keyring\" instead, or check that RustConn can write to its data "
 "directory."
 msgstr ""
 "Құпия фразаны жергілікті сақтау үшін шифрлау мүмкін болмады, сондықтан ол "
@@ -19447,8 +19398,7 @@ msgstr "Баптауларды сақтау мүмкін болмады: мән 
 msgid ""
 "A setting has a value that is not allowed. Reopen Settings and correct it."
 msgstr ""
-"Бір баптаудың мәніне рұқсат етілмейді. Баптауларды қайта ашып, оны "
-"түзетіңіз."
+"Бір баптаудың мәніне рұқсат етілмейді. Баптауларды қайта ашып, оны түзетіңіз."
 
 #: rustconn/src/window/settings_glue.rs:525
 msgid "Settings Could Not Be Saved: Write Error"
@@ -19456,8 +19406,8 @@ msgstr "Баптауларды сақтау мүмкін болмады: жаз�
 
 #: rustconn/src/window/settings_glue.rs:527
 msgid ""
-"The configuration file could not be written. Check that the disk is not full"
-" and that no other process locks the folder, then retry."
+"The configuration file could not be written. Check that the disk is not full "
+"and that no other process locks the folder, then retry."
 msgstr ""
 "Конфигурация файлын жазу мүмкін болмады. Диск толы емес екенін және қалтаны "
 "басқа процесс бұғаттамайтынын тексеріп, қайталап көріңіз."
@@ -19599,8 +19549,8 @@ msgid ""
 "Tip: press Ctrl+Shift+B or use the Broadcast button to mirror keystrokes "
 "across split panes"
 msgstr ""
-"Кеңес: пернелер басуды барлық бөлінген тақталарға қайталау үшін Ctrl+Shift+B"
-" басыңыз немесе «Тарату» түймесін қолданыңыз"
+"Кеңес: пернелер басуды барлық бөлінген тақталарға қайталау үшін Ctrl+Shift+B "
+"басыңыз немесе «Тарату» түймесін қолданыңыз"
 
 #: rustconn/src/window/split_view_actions.rs:707
 #: rustconn/src/window/split_view_actions.rs:929
@@ -19609,8 +19559,8 @@ msgid ""
 "Split view is not available for external-viewer sessions. Switch this "
 "connection to embedded mode to use split."
 msgstr ""
-"Бөлінген көрініс сыртқы көрсеткіші бар сеанстар үшін қолжетімді емес. Бөлуді"
-" пайдалану үшін бұл қосылымды ендірілген режимге ауыстырыңыз."
+"Бөлінген көрініс сыртқы көрсеткіші бар сеанстар үшін қолжетімді емес. Бөлуді "
+"пайдалану үшін бұл қосылымды ендірілген режимге ауыстырыңыз."
 
 #: rustconn/src/window/split_view_actions.rs:1444
 msgid ""
@@ -19629,8 +19579,7 @@ msgstr "Іске қосу қосылымы табылмады"
 
 #: rustconn/src/window/startup.rs:201
 msgid ""
-"RustConn cannot open “{}” links. It opens telnet://, vnc:// and rdp:// "
-"links."
+"RustConn cannot open “{}” links. It opens telnet://, vnc:// and rdp:// links."
 msgstr ""
 "RustConn «{}» сілтемелерін аша алмайды. Ол telnet://, vnc:// және rdp:// "
 "сілтемелерін ашады."
@@ -19691,8 +19640,8 @@ msgstr "Бұл үлгіні жоюға сенімдісіз бе?"
 
 #: rustconn/src/window/terminal_actions.rs:492
 msgid ""
-"Could not start recording for '{}' — the recordings folder is missing or not"
-" writable"
+"Could not start recording for '{}' — the recordings folder is missing or not "
+"writable"
 msgstr ""
 "«{}» үшін жазуды бастау мүмкін болмады — жазбалар қалтасы жоқ немесе жазуға "
 "болмайды"
@@ -19811,10 +19760,8 @@ msgid "Connection Manager"
 msgstr "Қосылым менеджері"
 
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
-msgid ""
-"ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
-msgstr ""
-"ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 
 #~ msgid "Override terminal colors for this connection"
 #~ msgstr "Осы қосылым үшін терминал түстерін қайта анықтау"
@@ -19832,7 +19779,8 @@ msgstr ""
 #~ msgstr "Сақтық көшірме және қалпына келтіру"
 
 #~ msgid "Export or import all settings as a ZIP archive"
-#~ msgstr "Барлық параметрлерді ZIP мұрағаты ретінде экспорттау немесе импорттау"
+#~ msgstr ""
+#~ "Барлық параметрлерді ZIP мұрағаты ретінде экспорттау немесе импорттау"
 
 #~ msgid "Theme"
 #~ msgstr "Тақырып"
@@ -19850,8 +19798,8 @@ msgstr ""
 #~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 #~ "the session"
 #~ msgstr ""
-#~ "Әйтпесе пернетақта берілуі өз ауыстырғышынан басқа барлық тіркесімді сеансқа"
-#~ " жібереді"
+#~ "Әйтпесе пернетақта берілуі өз ауыстырғышынан басқа барлық тіркесімді "
+#~ "сеансқа жібереді"
 
 #~ msgid "Ctrl+Q and F11 now go to the session"
 #~ msgstr "Ctrl+Q және F11 енді сеансқа жіберіледі"
@@ -19892,8 +19840,8 @@ msgstr ""
 #~ "сұрау"
 
 #~ msgid ""
-#~ "Ask first when closing a tab with a live session. Connecting, disconnected "
-#~ "and local shell tabs close without asking"
+#~ "Ask first when closing a tab with a live session. Connecting, "
+#~ "disconnected and local shell tabs close without asking"
 #~ msgstr ""
 #~ "Белсенді сеансы бар бетбелгіні жабар алдында сұрау. Әлі қосылып жатқан, "
 #~ "ажыратылған бетбелгілер және жергілікті қабықшалар сұраусыз жабылады"
@@ -19929,8 +19877,8 @@ msgstr ""
 #~ "{} of {} connections have the same name as existing ones. Imported copies "
 #~ "are kept alongside the existing connections under a numbered name."
 #~ msgstr ""
-#~ "{} қосылым (барлығы {} ішінен) бұрыннан бар қосылымдармен бірдей атауға ие. "
-#~ "Импортталған көшірмелер нөмірленген атаумен бар қосылымдардың қасында "
+#~ "{} қосылым (барлығы {} ішінен) бұрыннан бар қосылымдармен бірдей атауға "
+#~ "ие. Импортталған көшірмелер нөмірленген атаумен бар қосылымдардың қасында "
 #~ "сақталады."
 
 #~ msgid "Skip Duplicates"
@@ -19950,8 +19898,8 @@ msgstr ""
 #~ msgstr "Кіші терезелерде автоматты түрде тығыздау"
 
 #~ msgid ""
-#~ "Switch to compact chrome when the window becomes short or narrow, and back "
-#~ "when it grows"
+#~ "Switch to compact chrome when the window becomes short or narrow, and "
+#~ "back when it grows"
 #~ msgstr ""
 #~ "Терезе кіші немесе тар болғанда тығыз көрініске ауысу, ұлғайғанда кері"
 
@@ -20003,8 +19951,8 @@ msgstr ""
 #~ msgid ""
 #~ "Press R to reconnect, Q to close, or Enter twice for the suggested action"
 #~ msgstr ""
-#~ "Қайта қосылу үшін R, жабу үшін Q, ұсынылған әрекет үшін Enter пернесін екі "
-#~ "рет басыңыз"
+#~ "Қайта қосылу үшін R, жабу үшін Q, ұсынылған әрекет үшін Enter пернесін "
+#~ "екі рет басыңыз"
 
 #~ msgid "Inherit from group or global"
 #~ msgstr "Топтан немесе жаһандық түрде мұралау"
@@ -20068,7 +20016,8 @@ msgstr ""
 #~ msgstr "Міндетті емес: virt-viewer бумасын орнатыңыз"
 
 #~ msgid "Optional: Install waypipe package for Wayland forwarding"
-#~ msgstr "Міндетті емес: Wayland қайта бағыттау үшін waypipe бумасын орнатыңыз"
+#~ msgstr ""
+#~ "Міндетті емес: Wayland қайта бағыттау үшін waypipe бумасын орнатыңыз"
 
 #~ msgid "Required for WinRM: install evil-winrm on the host"
 #~ msgstr "WinRM үшін қажет: evil-winrm-ді хост жүйесіне орнатыңыз"
@@ -20088,9 +20037,9 @@ msgstr ""
 
 #~ msgid ""
 #~ "Start the session with keyboard and mouse input gated. Applies to the "
-#~ "embedded RDP client only; an external client (xfreerdp) is not affected. The"
-#~ " toolbar's View Only toggle can switch it back mid-session, and the tab "
-#~ "carries the View Only eye while it is on."
+#~ "embedded RDP client only; an external client (xfreerdp) is not affected. "
+#~ "The toolbar's View Only toggle can switch it back mid-session, and the "
+#~ "tab carries the View Only eye while it is on."
 #~ msgstr ""
 #~ "Сеансты пернетақта мен тінтуір енгізуі бұғатталған күйде бастайды. Тек "
 #~ "кірістірілген RDP клиентіне қолданылады; сыртқы клиентке (xfreerdp) әсер "
@@ -20099,14 +20048,15 @@ msgstr ""
 
 #~ msgid "Restored files but failed to reload settings. Please restart."
 #~ msgstr ""
-#~ "Файлдар қалпына келтірілді, бірақ параметрлерді қайта жүктеу сәтсіз. Қайта "
-#~ "іске қосыңыз."
+#~ "Файлдар қалпына келтірілді, бірақ параметрлерді қайта жүктеу сәтсіз. "
+#~ "Қайта іске қосыңыз."
 
 #~ msgid "No SSH or WinRM connections are selected"
 #~ msgstr "SSH немесе WinRM байланыстары таңдалмаған"
 
 #~ msgid "Authentication failed: password must be changed before first login."
-#~ msgstr "Аутентификация сәтсіз: алғашқы кіру алдында құпиясөзді өзгерту керек."
+#~ msgstr ""
+#~ "Аутентификация сәтсіз: алғашқы кіру алдында құпиясөзді өзгерту керек."
 
 #~ msgid "Authentication failed: account is disabled."
 #~ msgstr "Аутентификация сәтсіз: тіркелгі өшірілген."
@@ -20121,8 +20071,8 @@ msgstr ""
 #~ "The label names this tab only. Leave it empty to go back to the default "
 #~ "name."
 #~ msgstr ""
-#~ "Белгі тек осы қойындыны ғана атайды. Әдепкі атауды қалпына келтіру үшін бос "
-#~ "қалдырыңыз."
+#~ "Белгі тек осы қойындыны ғана атайды. Әдепкі атауды қалпына келтіру үшін "
+#~ "бос қалдырыңыз."
 
 #~ msgid "Required for Bitwarden and 1Password integration"
 #~ msgstr "Bitwarden және 1Password интеграциясы үшін қажет"
@@ -20314,8 +20264,8 @@ msgstr ""
 #~ "Creates one copy per number. A leading zero in the first number keeps the "
 #~ "numbers padded."
 #~ msgstr ""
-#~ "Әр санға бір көшірме жасайды. Бірінші сандағы алдыңғы нөл сандардың нөлмен "
-#~ "толтырылуын сақтайды."
+#~ "Әр санға бір көшірме жасайды. Бірінші сандағы алдыңғы нөл сандардың "
+#~ "нөлмен толтырылуын сақтайды."
 
 #~ msgid "Remove from Split"
 #~ msgstr "Бөлінген көріністен алып тастау"

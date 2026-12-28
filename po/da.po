@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 00:06+0200\n"
+"POT-Creation-Date: 2026-12-29 01:41+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: Danish\n"
@@ -31,8 +31,7 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:650
-#: rustconn/src/dialogs/widgets.rs:1313
-#: rustconn/src/split_view/adapter.rs:1573
+#: rustconn/src/dialogs/widgets.rs:1313 rustconn/src/split_view/adapter.rs:1573
 #: rustconn/src/terminal/tab_menu.rs:807 rustconn/src/vault_ops/notices.rs:63
 #: rustconn/src/window/mod.rs:625
 #: rustconn/src/window/network_tools/share.rs:260
@@ -52,7 +51,7 @@ msgstr "Luk"
 #: rustconn/src/dialogs/credential_transfer.rs:457
 #: rustconn/src/dialogs/diagnostics.rs:175
 #: rustconn/src/dialogs/diagnostics.rs:268
-#: rustconn/src/dialogs/flatpak_components.rs:350
+#: rustconn/src/dialogs/flatpak_components.rs:349
 #: rustconn/src/dialogs/history.rs:200 rustconn/src/dialogs/import/mod.rs:124
 #: rustconn/src/dialogs/install_client.rs:239
 #: rustconn/src/dialogs/kdbx_unlock.rs:116
@@ -85,10 +84,9 @@ msgstr "Luk"
 #: rustconn/src/terminal/split_close.rs:519
 #: rustconn/src/terminal/split_close.rs:567
 #: rustconn/src/terminal/tab_menu.rs:485 rustconn/src/terminal/tab_menu.rs:806
-#: rustconn/src/terminal/tab_menu.rs:1203
-#: rustconn/src/vault_ops/notices.rs:313 rustconn/src/window/batch_edit.rs:210
-#: rustconn/src/window/clusters.rs:379 rustconn/src/window/clusters.rs:434
-#: rustconn/src/window/edit_group.rs:2315
+#: rustconn/src/terminal/tab_menu.rs:1203 rustconn/src/vault_ops/notices.rs:313
+#: rustconn/src/window/batch_edit.rs:210 rustconn/src/window/clusters.rs:379
+#: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2315
 #: rustconn/src/window/edit_group.rs:2364
 #: rustconn/src/window/edit_group.rs:2871
 #: rustconn/src/window/group_broadcast.rs:325
@@ -188,7 +186,7 @@ msgid "Unlock…"
 msgstr "Lås op…"
 
 #: rustconn/src/app.rs:2160 rustconn/src/dialogs/backend_missing.rs:84
-#: rustconn/src/embedded_rdp/connection.rs:2616
+#: rustconn/src/embedded_rdp/connection.rs:2614
 #: rustconn/src/vault_ops/notices.rs:64 rustconn/src/vault_ops/notices.rs:314
 #: rustconn/src/window/construct.rs:889
 msgid "Open Settings"
@@ -209,16 +207,16 @@ msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr ""
-"{} er valgt, men kan endnu ikke gemme adgangskoder: {}. Åbn Indstillinger og"
-" derefter Hemmeligheder."
+"{} er valgt, men kan endnu ikke gemme adgangskoder: {}. Åbn Indstillinger og "
+"derefter Hemmeligheder."
 
 #: rustconn/src/app.rs:2644
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
 msgstr ""
-"Brugervejledningen kunne ikke åbnes. Tjek din standardbrowser, og prøv igen."
-" Detaljer: {}"
+"Brugervejledningen kunne ikke åbnes. Tjek din standardbrowser, og prøv igen. "
+"Detaljer: {}"
 
 #: rustconn/src/app.rs:2669
 msgid ""
@@ -229,15 +227,14 @@ msgid ""
 msgstr ""
 "Afslut RustConn, kør derefter denne kommando i en terminal, og genskab "
 "problemet. Loggen skrives til rustconn.log i den aktuelle mappe. "
-"Adgangskoder logges aldrig, men loggen indeholder værtsnavne, brugernavne og"
-" filstier. Læs den, før du deler den."
+"Adgangskoder logges aldrig, men loggen indeholder værtsnavne, brugernavne og "
+"filstier. Læs den, før du deler den."
 
 #: rustconn/src/app.rs:2671 rustconn/src/dialogs/settings/mod.rs:490
 msgid "Debug Logging"
 msgstr "Fejlfindingslog"
 
-#: rustconn/src/app.rs:2694
-#: rustconn/src/dialogs/settings/cloud_sync_tab.rs:245
+#: rustconn/src/app.rs:2694 rustconn/src/dialogs/settings/cloud_sync_tab.rs:245
 msgid "Copy Command"
 msgstr "Kopiér kommando"
 
@@ -341,8 +338,7 @@ msgid "Incorrect password"
 msgstr "Forkert adgangskode"
 
 #: rustconn/src/app_lock.rs:770 rustconn/src/app_lock.rs:772
-#: rustconn/src/dialogs/app_lock.rs:288
-#: rustconn/src/dialogs/kdbx_unlock.rs:227
+#: rustconn/src/dialogs/app_lock.rs:288 rustconn/src/dialogs/kdbx_unlock.rs:227
 #: rustconn/src/dialogs/portable_unlock.rs:200
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3318
 msgid "Verification failed"
@@ -391,8 +387,8 @@ msgid "{} — RustConn"
 msgstr "{} — RustConn"
 
 #: rustconn/src/detached_window.rs:173
-#: rustconn/src/embedded_rdp/connection.rs:1898
-#: rustconn/src/embedded_rdp/connection.rs:2948
+#: rustconn/src/embedded_rdp/connection.rs:1896
+#: rustconn/src/embedded_rdp/connection.rs:2946
 #: rustconn/src/embedded_rdp/mod.rs:699 rustconn/src/embedded_rdp/mod.rs:2229
 #: rustconn/src/embedded_rdp/polling_handlers.rs:85
 #: rustconn/src/embedded_vnc/ui.rs:86
@@ -406,8 +402,7 @@ msgstr "Session afbrudt"
 msgid "Press F11 to leave fullscreen"
 msgstr "Tryk på F11 for at forlade fuld skærm"
 
-#: rustconn/src/detached_window.rs:547
-#: rustconn/src/session_group_window.rs:598
+#: rustconn/src/detached_window.rs:547 rustconn/src/session_group_window.rs:598
 msgid "Move to Main Window"
 msgstr "Flyt til hovedvindue"
 
@@ -542,8 +537,8 @@ msgstr "Lad den nye adgangskode stå tom for at beholde den nuværende."
 
 #: rustconn/src/dialogs/app_lock.rs:323
 msgid ""
-"A new password does not change the key of the files. If the old password has"
-" leaked, turn encryption off and on again."
+"A new password does not change the key of the files. If the old password has "
+"leaked, turn encryption off and on again."
 msgstr ""
 "En ny adgangskode ændrer ikke filernes nøgle. Hvis den gamle adgangskode er "
 "lækket, så slå kryptering fra og til igen."
@@ -562,8 +557,8 @@ msgstr "Lås sammen med skærmen"
 
 #: rustconn/src/dialogs/app_lock.rs:353
 msgid ""
-"Also when the computer suspends. This sandbox may not report either; see the"
-" User Guide"
+"Also when the computer suspends. This sandbox may not report either; see the "
+"User Guide"
 msgstr ""
 "Også når computeren går i dvale. Denne sandkasse rapporterer måske ingen af "
 "delene; se brugervejledningen"
@@ -578,8 +573,8 @@ msgstr "Kryptér forbindelser og indstillinger"
 
 #: rustconn/src/dialogs/app_lock.rs:365
 msgid ""
-"The files on disk can only be read with the password. If you forget it, your"
-" connections are lost."
+"The files on disk can only be read with the password. If you forget it, your "
+"connections are lost."
 msgstr ""
 "Filerne på disken kan kun læses med adgangskoden. Hvis du glemmer den, går "
 "dine forbindelser tabt."
@@ -627,8 +622,8 @@ msgstr "Kunne ikke læse adgangskoden fra {}"
 
 #: rustconn/src/dialogs/backend_missing.rs:77
 msgid ""
-"This connection keeps its password in {}, which is not available right now —"
-" it may be locked, not logged in, or not set up on this computer. Open "
+"This connection keeps its password in {}, which is not available right now — "
+"it may be locked, not logged in, or not set up on this computer. Open "
 "Settings, then Secrets, to check its status."
 msgstr ""
 "Denne forbindelse gemmer sin adgangskode i {}, som ikke er tilgængelig lige "
@@ -666,8 +661,8 @@ msgstr "Backends"
 
 #: rustconn/src/dialogs/backend_profiles.rs:120
 msgid ""
-"Each connection or group can take its passwords from one of these instead of"
-" the default backend."
+"Each connection or group can take its passwords from one of these instead of "
+"the default backend."
 msgstr ""
 "Hver forbindelse eller gruppe kan hente sine adgangskoder fra en af disse i "
 "stedet for standardbackenden."
@@ -707,8 +702,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/backend_profiles.rs:289
 msgid ""
-"Used by {}. Saved passwords stay in this backend. Future password operations"
-" will use the default backend until you choose another one."
+"Used by {}. Saved passwords stay in this backend. Future password operations "
+"will use the default backend until you choose another one."
 msgstr ""
 "Bruges af {}. Gemte adgangskoder bliver i denne backend. Fremover bruges "
 "standardbackenden til adgangskoder, indtil du vælger en anden."
@@ -728,9 +723,9 @@ msgstr "Fjern “{}”?"
 #: rustconn/src/dialogs/backend_profiles.rs:306
 #: rustconn/src/dialogs/connection/shared_folders.rs:143
 #: rustconn/src/dialogs/flatpak_components.rs:119
-#: rustconn/src/dialogs/flatpak_components.rs:376
-#: rustconn/src/dialogs/flatpak_components.rs:412
-#: rustconn/src/dialogs/flatpak_components.rs:604
+#: rustconn/src/dialogs/flatpak_components.rs:375
+#: rustconn/src/dialogs/flatpak_components.rs:411
+#: rustconn/src/dialogs/flatpak_components.rs:603
 #: rustconn/src/dialogs/settings/clients_tab.rs:455
 #: rustconn/src/dialogs/widgets.rs:577
 msgid "Remove"
@@ -766,13 +761,11 @@ msgstr "Opret"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:912
 #: rustconn/src/dialogs/connection/general_tab.rs:115
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
-#: rustconn/src/dialogs/export.rs:383
-#: rustconn/src/dialogs/settings/mod.rs:2228
-#: rustconn/src/dialogs/smart_folder.rs:118
-#: rustconn/src/dialogs/snippet.rs:190 rustconn/src/dialogs/snippet.rs:354
-#: rustconn/src/dialogs/template.rs:578
+#: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2228
+#: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:190
+#: rustconn/src/dialogs/snippet.rs:354 rustconn/src/dialogs/template.rs:578
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
-#: rustconn/src/dialogs/variables.rs:221 rustconn/src/i18n_markers.rs:129
+#: rustconn/src/dialogs/variables.rs:220 rustconn/src/i18n_markers.rs:129
 #: rustconn/src/window/connection_dialogs.rs:439
 #: rustconn/src/window/edit_dialogs.rs:425
 #: rustconn/src/window/edit_group.rs:112
@@ -810,17 +803,17 @@ msgstr "Kopiér"
 #: rustconn/src/dialogs/backend_profiles.rs:562
 msgid "This backend has no settings. Continue to check that it is ready."
 msgstr ""
-"Denne backend har ingen indstillinger. Fortsæt for at kontrollere, at den er"
-" klar."
+"Denne backend har ingen indstillinger. Fortsæt for at kontrollere, at den er "
+"klar."
 
 #: rustconn/src/dialogs/backend_profiles.rs:582
 msgid ""
 "Leave the server empty for bitwarden.com. For Vaultwarden, a self-hosted or "
 "an EU server enter its address, e.g. https://vault.bitwarden.eu."
 msgstr ""
-"Lad serverfeltet stå tomt for bitwarden.com. Bruger du Vaultwarden, din egen"
-" server eller en EU-server, så indtast adressen, f.eks. "
-"https://vault.bitwarden.eu."
+"Lad serverfeltet stå tomt for bitwarden.com. Bruger du Vaultwarden, din egen "
+"server eller en EU-server, så indtast adressen, f.eks. https://"
+"vault.bitwarden.eu."
 
 #: rustconn/src/dialogs/backend_profiles.rs:596
 #: rustconn/src/dialogs/backend_profiles.rs:1045
@@ -883,8 +876,8 @@ msgstr "Legitimationsoplysninger blev ikke gemt i nøgleringen"
 #: rustconn/src/dialogs/backend_profiles.rs:923
 #: rustconn/src/window/settings_glue.rs:406
 msgid ""
-"The system keyring did not accept the credentials, so they are kept for this"
-" session only and will be gone after a restart. Check that your keyring "
+"The system keyring did not accept the credentials, so they are kept for this "
+"session only and will be gone after a restart. Check that your keyring "
 "service is running and unlocked, then save the settings again."
 msgstr ""
 "Systemnøgleringen accepterede ikke legitimationsoplysningerne, så de gemmes "
@@ -945,8 +938,7 @@ msgid "Invalid master password"
 msgstr "Ugyldig hovedadgangskode"
 
 #: rustconn/src/dialogs/bitwarden_unlock.rs:76
-msgid ""
-"This account is not signed in. Sign it in from Settings, Secrets first."
+msgid "This account is not signed in. Sign it in from Settings, Secrets first."
 msgstr ""
 "Du er ikke logget ind på denne konto. Log først ind under Indstillinger → "
 "Hemmeligheder."
@@ -1052,13 +1044,11 @@ msgstr "Filtrer forbindelser…"
 
 #: rustconn/src/dialogs/cluster.rs:333
 #: rustconn/src/dialogs/import/preview.rs:376 rustconn/src/sidebar_ui.rs:1416
-#: rustconn/src/terminal/config.rs:488
-#: rustconn/src/window/remote_script.rs:510
+#: rustconn/src/terminal/config.rs:488 rustconn/src/window/remote_script.rs:510
 msgid "Select All"
 msgstr "Vælg alle"
 
-#: rustconn/src/dialogs/cluster.rs:334
-#: rustconn/src/window/remote_script.rs:511
+#: rustconn/src/dialogs/cluster.rs:334 rustconn/src/window/remote_script.rs:511
 msgid "Deselect All"
 msgstr "Fravælg alle"
 
@@ -1108,8 +1098,7 @@ msgstr "Ingen klynger defineret. Klik på 'Ny klynge' for at oprette en."
 
 #: rustconn/src/dialogs/command_palette.rs:82
 #: rustconn/src/dialogs/command_palette.rs:101
-#: rustconn/src/dialogs/shortcuts.rs:211
-#: rustconn/src/split_view/bridge.rs:2479
+#: rustconn/src/dialogs/shortcuts.rs:211 rustconn/src/split_view/bridge.rs:2479
 msgid "Command Palette"
 msgstr "Kommandopalette"
 
@@ -1292,8 +1281,8 @@ msgid ""
 "Override terminal colors for this connection. Without an override, the "
 "group's terminal theme applies"
 msgstr ""
-"Tilsidesæt terminalfarver for denne forbindelse. Uden tilsidesættelse gælder"
-" gruppens terminaltema"
+"Tilsidesæt terminalfarver for denne forbindelse. Uden tilsidesættelse gælder "
+"gruppens terminaltema"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:80
 #: rustconn/src/dialogs/connection/advanced_tab.rs:1042
@@ -1381,8 +1370,8 @@ msgstr "Fjernovervågning"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:290
 msgid ""
-"Override global monitoring settings for this connection. Works for SSH only;"
-" not available for RDP, VNC, Telnet and other protocols"
+"Override global monitoring settings for this connection. Works for SSH only; "
+"not available for RDP, VNC, Telnet and other protocols"
 msgstr ""
 "Tilsidesæt globale overvågningsindstillinger for denne forbindelse. Virker "
 "kun for SSH; ikke tilgængeligt for RDP, VNC, Telnet og andre protokoller"
@@ -1494,8 +1483,8 @@ msgid ""
 "Bypass TCP probe of the host. Useful for low-bandwidth links or hosts only "
 "reachable via a gateway."
 msgstr ""
-"Spring TCP-probe af værten over. Nyttigt for forbindelser med lav båndbredde"
-" eller værter, der kun er tilgængelige via en gateway."
+"Spring TCP-probe af værten over. Nyttigt for forbindelser med lav båndbredde "
+"eller værter, der kun er tilgængelige via en gateway."
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:479
 msgid "e.g., 7000 8000/tcp 9000/udp"
@@ -1673,8 +1662,8 @@ msgstr "Regelnavn"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:922
 msgid ""
-"Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields"
-" to the right."
+"Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
+"to the right."
 msgstr ""
 "Regulært udtryk, for eksempel (?i)\\bINFO\\b. Angiv farven i felterne til "
 "højre."
@@ -1734,8 +1723,8 @@ msgid ""
 "Responses support ${password}, ${username}, and ${VARIABLE_NAME} "
 "placeholders resolved at connection time"
 msgstr ""
-"Svar understøtter pladsholderne ${password}, ${username} og "
-"${VARIABLE_NAME}, som erstattes ved forbindelsestidspunktet"
+"Svar understøtter pladsholderne ${password}, ${username} og $"
+"{VARIABLE_NAME}, som erstattes ved forbindelsestidspunktet"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:129
 #: rustconn/src/window/edit_group.rs:1441
@@ -1759,8 +1748,7 @@ msgstr "Automatisk kørte scripts"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:189
 msgid ""
-"Scripts from the script library to run after this connection's session "
-"starts"
+"Scripts from the script library to run after this connection's session starts"
 msgstr ""
 "Scripts fra scriptbiblioteket, der køres, når denne forbindelses session "
 "starter"
@@ -1839,8 +1827,8 @@ msgstr "Automatisk login"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:362
 msgid ""
-"Telnet and serial sessions log in by typing at the device's own prompts. SSH"
-" types only the password."
+"Telnet and serial sessions log in by typing at the device's own prompts. SSH "
+"types only the password."
 msgstr ""
 "Telnet- og serielle sessioner logger ind ved at skrive ved enhedens egne "
 "prompter. SSH skriver kun adgangskoden."
@@ -1859,8 +1847,7 @@ msgstr "Adgangskode-prompt"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:376
 msgid "Expected text; empty detects Password: in every supported language"
-msgstr ""
-"Forventet tekst; tom registrerer Password: på alle understøttede sprog"
+msgstr "Forventet tekst; tom registrerer Password: på alle understøttede sprog"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:394
 msgid "Login Timeout (seconds)"
@@ -1921,8 +1908,7 @@ msgstr "Kun første tilslutning"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:487
 msgid ""
-"Only run when opening the first connection in a folder (useful for VPN "
-"setup)"
+"Only run when opening the first connection in a folder (useful for VPN setup)"
 msgstr ""
 "Kør kun ved åbning af den første tilslutning i en mappe (nyttigt for VPN)"
 
@@ -2034,8 +2020,8 @@ msgid ""
 "The KDC address is not valid. Enter a host name, host:port, or a tcp://, "
 "udp://, http:// or https:// address."
 msgstr ""
-"KDC-adressen er ikke gyldig. Angiv et værtsnavn, host:port eller en tcp://-,"
-" udp://-, http://- eller https://-adresse."
+"KDC-adressen er ikke gyldig. Angiv et værtsnavn, host:port eller en tcp://-, "
+"udp://-, http://- eller https://-adresse."
 
 #: rustconn/src/dialogs/connection/builders.rs:471
 msgid ""
@@ -2087,8 +2073,7 @@ msgstr "GCP-instansnavn og zone er påkrævet"
 #: rustconn/src/dialogs/connection/builders.rs:578
 msgid ""
 "Azure Bastion resource ID, resource group, and bastion name are required"
-msgstr ""
-"Azure Bastion ressource-ID, ressourcegruppe og bastionnavn er påkrævet"
+msgstr "Azure Bastion ressource-ID, ressourcegruppe og bastionnavn er påkrævet"
 
 #: rustconn/src/dialogs/connection/builders.rs:584
 msgid "Azure VM name and resource group are required"
@@ -2222,11 +2207,11 @@ msgstr "MAC-adressen kan være midlertidig"
 #: rustconn/src/dialogs/connection/dialog/build.rs:528
 msgid ""
 "This looks like a randomized (private) address, which changes periodically. "
-"Wake-on-LAN will stop working once it rotates — turn off the private address"
-" for this network on the target device, or read it again later."
+"Wake-on-LAN will stop working once it rotates — turn off the private address "
+"for this network on the target device, or read it again later."
 msgstr ""
-"Dette ligner en tilfældig (privat) adresse, som ændres jævnligt. Wake-on-LAN"
-" holder op med at virke, når den skifter — slå den private adresse fra for "
+"Dette ligner en tilfældig (privat) adresse, som ændres jævnligt. Wake-on-LAN "
+"holder op med at virke, når den skifter — slå den private adresse fra for "
 "dette netværk på målenheden, eller aflæs den igen senere."
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:536
@@ -2236,12 +2221,12 @@ msgstr "MAC-adresse blev ikke fundet"
 #: rustconn/src/dialogs/connection/dialog/build.rs:538
 msgid ""
 "The host is not in this computer's ARP cache. It must be powered on and on "
-"the same local network. For a host beyond a router, read its MAC over an SSH"
-" session instead."
+"the same local network. For a host beyond a router, read its MAC over an SSH "
+"session instead."
 msgstr ""
 "Værten er ikke i denne computers ARP-cache. Den skal være tændt og på det "
-"samme lokale netværk. For en vært bag en router skal du i stedet aflæse dens"
-" MAC via en SSH-session."
+"samme lokale netværk. For en vært bag en router skal du i stedet aflæse dens "
+"MAC via en SSH-session."
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:603
 #: rustconn/src/dialogs/connection/general_tab.rs:457
@@ -2366,8 +2351,8 @@ msgid ""
 "The test failed without a specific error. Check the host address and port, "
 "then try again."
 msgstr ""
-"Testen mislykkedes uden en bestemt fejl. Kontrollér værtsadressen og porten,"
-" og prøv igen."
+"Testen mislykkedes uden en bestemt fejl. Kontrollér værtsadressen og porten, "
+"og prøv igen."
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:1545
 msgid "Test timed out"
@@ -2449,7 +2434,7 @@ msgstr "Protokol"
 #: rustconn/src/dialogs/connection/dialog/construction.rs:520
 #: rustconn/src/dialogs/connection/dialog/rows.rs:74
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:347
-#: rustconn/src/dialogs/flatpak_components.rs:463
+#: rustconn/src/dialogs/flatpak_components.rs:462
 msgid "URL"
 msgstr "URL"
 
@@ -2465,8 +2450,7 @@ msgstr "https://example.com"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:990
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:61
 #: rustconn/src/dialogs/export.rs:389 rustconn/src/dialogs/template.rs:619
-#: rustconn/src/dialogs/template.rs:1805
-#: rustconn/src/split_view/bridge.rs:2075
+#: rustconn/src/dialogs/template.rs:1805 rustconn/src/split_view/bridge.rs:2075
 #: rustconn/src/window/copy_field_actions.rs:328
 #: rustconn/src/window/edit_dialogs.rs:981
 msgid "Host"
@@ -2552,8 +2536,7 @@ msgid "Test Not Available"
 msgstr "Test ikke tilgængelig"
 
 #: rustconn/src/dialogs/connection/dialog/passwords.rs:999
-msgid ""
-"Credential test is only available when Password Source is set to Vault."
+msgid "Credential test is only available when Password Source is set to Vault."
 msgstr ""
 "Legitimationstest er kun tilgængelig, når adgangskodekilde er sat til Vault."
 
@@ -2701,8 +2684,8 @@ msgid ""
 "Saved jump host no longer exists and is skipped when connecting — pick "
 "another"
 msgstr ""
-"Den gemte spring-vært findes ikke længere og springes over ved forbindelse —"
-" vælg en anden"
+"Den gemte spring-vært findes ikke længere og springes over ved forbindelse — "
+"vælg en anden"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:49
 #: rustconn/src/dialogs/connection/dialog/rows.rs:328
@@ -2795,12 +2778,12 @@ msgstr "Genvej, f.eks. <Control><Alt>r"
 msgid ""
 "GTK accelerator that sends this macro while this connection's terminal has "
 "keyboard focus. Needs Ctrl, Alt or Super (F1 to F24 may be used alone) and "
-"must not be one of the application's shortcuts. Without a shortcut the macro"
-" is stored but cannot be sent."
+"must not be one of the application's shortcuts. Without a shortcut the macro "
+"is stored but cannot be sent."
 msgstr ""
 "GTK-genvej, der sender dette makro, mens denne forbindelses terminal har "
-"tastaturfokus. Kræver Ctrl, Alt eller Super (F1 til F24 kan bruges alene) og"
-" må ikke være en af programmets genveje. Uden en genvej gemmes makroen, men "
+"tastaturfokus. Kræver Ctrl, Alt eller Super (F1 til F24 kan bruges alene) og "
+"må ikke være en af programmets genveje. Uden en genvej gemmes makroen, men "
 "kan ikke sendes."
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:387
@@ -2838,7 +2821,7 @@ msgstr "Fjern tilsidesættelse"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:952
 #: rustconn/src/dialogs/connection/dialog/rows.rs:958
-#: rustconn/src/dialogs/variables.rs:210 rustconn/src/dialogs/variables.rs:214
+#: rustconn/src/dialogs/variables.rs:209 rustconn/src/dialogs/variables.rs:213
 msgid "Delete variable"
 msgstr "Slet variabel"
 
@@ -2859,7 +2842,7 @@ msgid "Secret value (masked)"
 msgstr "Hemmelig værdi (maskeret)"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:996
-#: rustconn/src/dialogs/variables.rs:250
+#: rustconn/src/dialogs/variables.rs:249
 msgid "Secret (mask value)"
 msgstr "Hemmeligt (maskér værdi)"
 
@@ -2958,11 +2941,11 @@ msgstr "Tekst at sende (f.eks. ${password}\\n)"
 
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:94
 msgid ""
-"Response to send when pattern matches. Use ${password}, ${username}, or "
-"${VAR_NAME} for variables."
+"Response to send when pattern matches. Use ${password}, ${username}, or $"
+"{VAR_NAME} for variables."
 msgstr ""
-"Svar at sende ved mønstermatch. Brug ${password}, ${username} eller "
-"${VAR_NAME} for variabler."
+"Svar at sende ved mønstermatch. Brug ${password}, ${username} eller $"
+"{VAR_NAME} for variabler."
 
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:102
 msgid "Insert a variable placeholder"
@@ -3100,8 +3083,7 @@ msgstr "Port"
 #: rustconn/src/dialogs/connection/general_tab.rs:313
 #: rustconn/src/environment_ui.rs:113
 #: rustconn/src/window/connection_dialogs.rs:526
-#: rustconn/src/window/edit_group.rs:271
-#: rustconn/src/window/edit_group.rs:1039
+#: rustconn/src/window/edit_group.rs:271 rustconn/src/window/edit_group.rs:1039
 msgid "Inherit"
 msgstr "Nedarv"
 
@@ -3393,7 +3375,7 @@ msgstr "Containerbillede til midlertidig pod"
 
 #: rustconn/src/dialogs/connection/kubernetes.rs:144
 #: rustconn/src/dialogs/connection/rdp.rs:991
-#: rustconn/src/dialogs/connection/serial.rs:104
+#: rustconn/src/dialogs/connection/serial.rs:103
 #: rustconn/src/dialogs/connection/telnet.rs:42
 #: rustconn/src/dialogs/connection/vnc.rs:386
 #: rustconn/src/dialogs/connection/winrm.rs:63
@@ -3672,8 +3654,7 @@ msgstr "Indlejret tilstand tilpasser automatisk vinduesstørrelse"
 #: rustconn/src/dialogs/connection/spice.rs:141
 #: rustconn/src/dialogs/connection/vnc.rs:294
 #: rustconn/src/dialogs/template.rs:953 rustconn/src/dialogs/template.rs:1163
-#: rustconn/src/dialogs/template.rs:1279
-#: rustconn/src/split_view/bridge.rs:2423
+#: rustconn/src/dialogs/template.rs:1279 rustconn/src/split_view/bridge.rs:2423
 msgid "Features"
 msgstr "Funktioner"
 
@@ -3849,8 +3830,8 @@ msgstr "Smart tilpasning"
 #: rustconn/src/dialogs/connection/rdp.rs:559
 msgid ""
 "Scale the remote screen to fit the window (External client). For servers "
-"that do not resize dynamically, such as KDE KRdp, or legacy servers on HiDPI"
-" displays. Overrides dynamic resolution"
+"that do not resize dynamically, such as KDE KRdp, or legacy servers on HiDPI "
+"displays. Overrides dynamic resolution"
 msgstr ""
 "Skalér fjernskærmen, så den passer til vinduet (ekstern klient). Til "
 "servere, der ikke ændrer størrelse dynamisk, såsom KDE KRdp, eller ældre "
@@ -3874,8 +3855,8 @@ msgid ""
 "Use multiple network paths for seamless mobility (Linux 5.6+, embedded mode "
 "only)"
 msgstr ""
-"Brug flere netværksstier for problemfri mobilitet (Linux 5.6+, kun indlejret"
-" tilstand)"
+"Brug flere netværksstier for problemfri mobilitet (Linux 5.6+, kun indlejret "
+"tilstand)"
 
 #: rustconn/src/dialogs/connection/rdp.rs:590
 #: rustconn/src/dialogs/connection/vnc.rs:354
@@ -3911,19 +3892,19 @@ msgid ""
 "Connect to the console/admin session (External client). Bypasses RDS CAL "
 "licensing"
 msgstr ""
-"Opret forbindelse til konsol-/administratorsessionen (ekstern klient). Omgår"
-" RDS CAL-licensering"
+"Opret forbindelse til konsol-/administratorsessionen (ekstern klient). Omgår "
+"RDS CAL-licensering"
 
 #: rustconn/src/dialogs/connection/rdp.rs:622
 msgid ""
 "Passes /admin to the external FreeRDP client, connecting to the server's "
 "console/administrative session instead of a normal RDS session. This "
-"bypasses RDS CAL licensing. External client only; the embedded client cannot"
-" request it yet."
+"bypasses RDS CAL licensing. External client only; the embedded client cannot "
+"request it yet."
 msgstr ""
 "Sender /admin til den eksterne FreeRDP-klient og opretter forbindelse til "
-"serverens konsol-/administrative session i stedet for en normal RDS-session."
-" Dette omgår RDS CAL-licensering. Kun ekstern klient; den indlejrede klient "
+"serverens konsol-/administrative session i stedet for en normal RDS-session. "
+"Dette omgår RDS CAL-licensering. Kun ekstern klient; den indlejrede klient "
 "kan ikke anmode om det endnu."
 
 #: rustconn/src/dialogs/connection/rdp.rs:632
@@ -3953,8 +3934,7 @@ msgid ""
 msgstr ""
 "Kræves til AD “Protected Users”; værten skal være serverens DNS-navn. "
 "Indbygget klient: kun Kerberos, med den gemte adgangskode. Ekstern klient: "
-"FreeRDP prøver selv Kerberos, og RemoteApp er ikke længere begrænset til "
-"NTLM"
+"FreeRDP prøver selv Kerberos, og RemoteApp er ikke længere begrænset til NTLM"
 
 #: rustconn/src/dialogs/connection/rdp.rs:661
 msgid "KDC Address"
@@ -3963,8 +3943,8 @@ msgstr "KDC-adresse"
 #: rustconn/src/dialogs/connection/rdp.rs:663
 msgid ""
 "Optional. A domain controller name or IP address, a tcp:// or udp:// "
-"address, or an https:// KDC proxy URL. Leave empty to find it automatically."
-" The External client uses only an https://…/KdcProxy proxy and otherwise "
+"address, or an https:// KDC proxy URL. Leave empty to find it automatically. "
+"The External client uses only an https://…/KdcProxy proxy and otherwise "
 "follows the system Kerberos configuration."
 msgstr ""
 "Valgfrit. Et domænecontrollernavn eller en IP-adresse, en tcp:// eller "
@@ -4305,94 +4285,94 @@ msgstr "Enhed"
 
 #: rustconn/src/dialogs/connection/serial.rs:57
 msgid ""
-"Serial uses picocom as the terminal client.              Ensure your user is"
-" in the 'dialout' group for device access."
+"Serial uses picocom as the terminal client. Ensure your user is in the "
+"'dialout' group for device access."
 msgstr ""
-"Serial bruger picocom som terminalklient.              Sørg for, at din "
-"bruger er i gruppen 'dialout' for enhedsadgang."
+"Serial bruger picocom som terminalklient. Sørg for, at din bruger er i "
+"gruppen 'dialout' for enhedsadgang."
 
-#: rustconn/src/dialogs/connection/serial.rs:62
+#: rustconn/src/dialogs/connection/serial.rs:61
 msgid "Device Path"
 msgstr "Enhedssti"
 
-#: rustconn/src/dialogs/connection/serial.rs:63
+#: rustconn/src/dialogs/connection/serial.rs:62
 msgid "Path to the serial device"
 msgstr "Sti til den serielle enhed"
 
-#: rustconn/src/dialogs/connection/serial.rs:70
+#: rustconn/src/dialogs/connection/serial.rs:69
 msgid "Detect Devices"
 msgstr "Registrer enheder"
 
-#: rustconn/src/dialogs/connection/serial.rs:71
+#: rustconn/src/dialogs/connection/serial.rs:70
 msgid "Scan /dev for serial devices, USB adapters first"
 msgstr "Scan /dev for serielle enheder, USB-adaptere først"
 
-#: rustconn/src/dialogs/connection/serial.rs:75
+#: rustconn/src/dialogs/connection/serial.rs:74
 msgid "Auto-Detect"
 msgstr "Automatisk registrering"
 
-#: rustconn/src/dialogs/connection/serial.rs:77
+#: rustconn/src/dialogs/connection/serial.rs:76
 msgid "Scan for ttyUSB, ttyACM, cu.* (macOS), and ttyS devices"
 msgstr "Søg efter enheder af typen ttyUSB, ttyACM, cu.* (macOS) og ttyS"
 
-#: rustconn/src/dialogs/connection/serial.rs:98
+#: rustconn/src/dialogs/connection/serial.rs:97
 msgid "Found: {}"
 msgstr "Fundet: {}"
 
-#: rustconn/src/dialogs/connection/serial.rs:100
+#: rustconn/src/dialogs/connection/serial.rs:99
 msgid "No serial devices found"
 msgstr "Ingen serielle enheder fundet"
 
-#: rustconn/src/dialogs/connection/serial.rs:105
+#: rustconn/src/dialogs/connection/serial.rs:104
 msgid "Additional picocom command-line arguments"
 msgstr "Yderligere kommandolinjeargumenter til picocom"
 
-#: rustconn/src/dialogs/connection/serial.rs:114
+#: rustconn/src/dialogs/connection/serial.rs:113
 msgid "Line Parameters"
 msgstr "Linjeparametre"
 
-#: rustconn/src/dialogs/connection/serial.rs:116
+#: rustconn/src/dialogs/connection/serial.rs:115
 msgid "Standard serial line configuration (default: 115200 8N1)"
 msgstr "Standard seriel linjekonfiguration (standard: 115200 8N1)"
 
-#: rustconn/src/dialogs/connection/serial.rs:132
+#: rustconn/src/dialogs/connection/serial.rs:131
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:245
 msgid "Baud Rate"
 msgstr "Baudrate"
 
-#: rustconn/src/dialogs/connection/serial.rs:133
+#: rustconn/src/dialogs/connection/serial.rs:132
 msgid "Communication speed in bits per second"
 msgstr "Kommunikationshastighed i bit per sekund"
 
-#: rustconn/src/dialogs/connection/serial.rs:151
+#: rustconn/src/dialogs/connection/serial.rs:150
 msgid "Data Bits"
 msgstr "Databits"
 
-#: rustconn/src/dialogs/connection/serial.rs:152
+#: rustconn/src/dialogs/connection/serial.rs:151
 msgid "Number of data bits per character"
 msgstr "Antal databits per tegn"
 
-#: rustconn/src/dialogs/connection/serial.rs:170
+#: rustconn/src/dialogs/connection/serial.rs:169
 msgid "Stop Bits"
 msgstr "Stopbits"
 
-#: rustconn/src/dialogs/connection/serial.rs:171
+#: rustconn/src/dialogs/connection/serial.rs:170
 msgid "Number of stop bits"
 msgstr "Antal stopbits"
 
-#: rustconn/src/dialogs/connection/serial.rs:192
+#: rustconn/src/dialogs/connection/serial.rs:191
 msgid "Parity"
 msgstr "Paritet"
 
-#: rustconn/src/dialogs/connection/serial.rs:193
+#: rustconn/src/dialogs/connection/serial.rs:192
 msgid "Error detection scheme"
 msgstr "Fejldetekteringsmetode"
 
-#: rustconn/src/dialogs/connection/serial.rs:214
+#: rustconn/src/dialogs/connection/serial.rs:213
 msgid "Flow Control"
 msgstr "Flowkontrol"
 
-#: rustconn/src/dialogs/connection/serial.rs:215
+#: rustconn/src/dialogs/connection/serial.rs:214
 msgid "Data flow management method"
 msgstr "Metode til styring af dataflow"
 
@@ -4622,9 +4602,9 @@ msgid ""
 "One anchored regex per line, for example ^Secret code:\\s*$. Leave empty to "
 "use the built-in sudo, su, doas and enable patterns."
 msgstr ""
-"Ét regulært udtryk pr. linje, forankret til hele linjen, f.eks. ^Secret "
-"code:\\s*$. Lad feltet være tomt for de indbyggede mønstre til sudo, su, "
-"doas og enable."
+"Ét regulært udtryk pr. linje, forankret til hele linjen, f.eks. ^Secret code:"
+"\\s*$. Lad feltet være tomt for de indbyggede mønstre til sudo, su, doas og "
+"enable."
 
 #: rustconn/src/dialogs/connection/ssh.rs:260
 msgid "Custom Prompt Patterns"
@@ -4931,11 +4911,11 @@ msgstr "PKCS#11-udbyder"
 
 #: rustconn/src/dialogs/connection/ssh.rs:920
 msgid ""
-"Path to a PKCS#11 library for hardware-token login (e.g. "
-"/usr/lib64/libykcs11.so.2)"
+"Path to a PKCS#11 library for hardware-token login (e.g. /usr/lib64/"
+"libykcs11.so.2)"
 msgstr ""
-"Sti til et PKCS#11-bibliotek til login med hardware-token (f.eks. "
-"/usr/lib64/libykcs11.so.2)"
+"Sti til et PKCS#11-bibliotek til login med hardware-token (f.eks. /usr/lib64/"
+"libykcs11.so.2)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:946
 msgid "SFTP Remote Directory"
@@ -4959,102 +4939,102 @@ msgstr "Tastatur"
 #: rustconn/src/dialogs/connection/telnet.rs:54
 msgid ""
 "If Backspace or Delete is not recognised, try Backspace (^H) or Delete (^?) "
-"—              devices that reject one default usually reject both"
+"— devices that reject one default usually reject both"
 msgstr ""
-"Hvis Backspace eller Delete ikke genkendes, prøv Backspace (^H) eller Delete"
-" (^?) — enheder, der afviser én standardværdi, afviser normalt begge"
+"Hvis Backspace eller Delete ikke genkendes, prøv Backspace (^H) eller Delete "
+"(^?) — enheder, der afviser én standardværdi, afviser normalt begge"
 
-#: rustconn/src/dialogs/connection/ssh.rs:992
-#: rustconn/src/dialogs/connection/telnet.rs:74
+#: rustconn/src/dialogs/connection/ssh.rs:991
+#: rustconn/src/dialogs/connection/telnet.rs:73
 msgid "Backspace sends"
 msgstr "Backspace sender"
 
-#: rustconn/src/dialogs/connection/ssh.rs:993
-#: rustconn/src/dialogs/connection/telnet.rs:75
+#: rustconn/src/dialogs/connection/ssh.rs:992
+#: rustconn/src/dialogs/connection/telnet.rs:74
 msgid "What the Backspace key sends to the remote"
 msgstr "Hvad Backspace-tasten sender til fjernværten"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1005
-#: rustconn/src/dialogs/connection/telnet.rs:93
+#: rustconn/src/dialogs/connection/ssh.rs:1004
+#: rustconn/src/dialogs/connection/telnet.rs:92
 msgid "Delete sends"
 msgstr "Delete sender"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1006
-#: rustconn/src/dialogs/connection/telnet.rs:94
+#: rustconn/src/dialogs/connection/ssh.rs:1005
+#: rustconn/src/dialogs/connection/telnet.rs:93
 msgid "What the Delete key sends to the remote"
 msgstr "Hvad Delete-tasten sender til fjernværten"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1038
+#: rustconn/src/dialogs/connection/ssh.rs:1037
 msgid "Port Forwarding"
 msgstr "Portvideresendelse"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1039
+#: rustconn/src/dialogs/connection/ssh.rs:1038
 msgid "Forward ports through the SSH tunnel"
 msgstr "Videresend porte gennem SSH-tunnelen"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1044
+#: rustconn/src/dialogs/connection/ssh.rs:1043
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:420
 msgid "Local (-L)"
 msgstr "Local (-L)"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1045
+#: rustconn/src/dialogs/connection/ssh.rs:1044
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:421
 msgid "Remote (-R)"
 msgstr "Remote (-R)"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1046
+#: rustconn/src/dialogs/connection/ssh.rs:1045
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:422
 msgid "Dynamic (-D)"
 msgstr "Dynamic (-D)"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1054
+#: rustconn/src/dialogs/connection/ssh.rs:1053
 msgid "Direction"
 msgstr "Retning"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1055
+#: rustconn/src/dialogs/connection/ssh.rs:1054
 msgid "Type of port forwarding"
 msgstr "Type portvideresendelse"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1068
+#: rustconn/src/dialogs/connection/ssh.rs:1067
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:458
 msgid "Local Port"
 msgstr "Lokal port"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1069
+#: rustconn/src/dialogs/connection/ssh.rs:1068
 msgid "Port to bind locally"
 msgstr "Port til lokal binding"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1080
+#: rustconn/src/dialogs/connection/ssh.rs:1079
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:478
 msgid "Remote Host"
 msgstr "Fjernvært"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1081
+#: rustconn/src/dialogs/connection/ssh.rs:1080
 msgid "Destination host on the remote side"
 msgstr "Destinationsvært på fjernsiden"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1094
+#: rustconn/src/dialogs/connection/ssh.rs:1093
 #: rustconn/src/dialogs/tunnel_builder/step_forwards.rs:496
 msgid "Remote Port"
 msgstr "Fjernport"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1095
+#: rustconn/src/dialogs/connection/ssh.rs:1094
 msgid "Destination port on the remote side"
 msgstr "Destinationsport på fjernsiden"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1111
+#: rustconn/src/dialogs/connection/ssh.rs:1110
 msgid "Add Forward"
 msgstr "Tilføj videresendelse"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1141
+#: rustconn/src/dialogs/connection/ssh.rs:1140
 msgid "Port already in use"
 msgstr "Port allerede i brug"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1218
+#: rustconn/src/dialogs/connection/ssh.rs:1217
 msgid "Remove this port forward"
 msgstr "Fjern denne portvideresendelse"
 
-#: rustconn/src/dialogs/connection/ssh.rs:1221
+#: rustconn/src/dialogs/connection/ssh.rs:1220
 msgid "Remove port forward"
 msgstr "Fjern portvideresendelse"
 
@@ -5098,8 +5078,8 @@ msgid ""
 "Fit to window resizes the server's desktop; Server size leaves it alone "
 "(embedded client only)"
 msgstr ""
-"»Tilpas til vindue« ændrer serverens skrivebordsstørrelse; »Serverstørrelse«"
-" lader den være (kun indbygget klient)"
+"»Tilpas til vindue« ændrer serverens skrivebordsstørrelse; »Serverstørrelse« "
+"lader den være (kun indbygget klient)"
 
 #: rustconn/src/dialogs/connection/vnc.rs:225
 msgid "Override HiDPI scaling for embedded viewer"
@@ -5223,10 +5203,10 @@ msgstr "SOCKS5-proxy"
 
 #: rustconn/src/dialogs/connection/web.rs:124
 msgid ""
-"Browse through a SOCKS5 proxy: one RustConn opens over an SSH connection, or"
-" an existing one, not both. Enter an existing proxy's address as host:port. "
-"If it needs a login, enter a username and the secret variable that holds the"
-" password."
+"Browse through a SOCKS5 proxy: one RustConn opens over an SSH connection, or "
+"an existing one, not both. Enter an existing proxy's address as host:port. "
+"If it needs a login, enter a username and the secret variable that holds the "
+"password."
 msgstr ""
 "Brug en SOCKS5-proxy: en som RustConn åbner over en SSH-forbindelse, eller "
 "en eksisterende, ikke begge. Angiv en eksisterende proxys adresse som "
@@ -5573,8 +5553,8 @@ msgid ""
 "tab; ${host}, ${port}, ${username} and ${name} come from the connection "
 "itself"
 msgstr ""
-"Pladsholdere som ${id} tages fra de lokale variabler på fanen Data; ${host},"
-" ${port}, ${username} og ${name} kommer fra selve forbindelsen"
+"Pladsholdere som ${id} tages fra de lokale variabler på fanen Data; ${host}, "
+"${port}, ${username} og ${name} kommer fra selve forbindelsen"
 
 #: rustconn/src/dialogs/connection/zerotrust.rs:492
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:319
@@ -5942,8 +5922,8 @@ msgid ""
 "Containers open with pct enter; virtual machines over SSH through the host, "
 "or on their serial console. Log in as root, or as a user that may use sudo."
 msgstr ""
-"Mappen viser klyngens virtuelle maskiner og containere. Containere åbnes med"
-" pct enter. Virtuelle maskiner åbnes via SSH gennem værten eller via deres "
+"Mappen viser klyngens virtuelle maskiner og containere. Containere åbnes med "
+"pct enter. Virtuelle maskiner åbnes via SSH gennem værten eller via deres "
 "serielle konsol. Log ind som root eller som en bruger med adgang til sudo."
 
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:58
@@ -6069,8 +6049,8 @@ msgid ""
 "keeps groups apart."
 msgstr ""
 "Disse poster ville ende på samme sted i destinationen, så den ene ville "
-"overskrive den anden. Omdøb en af dem, eller vælg en destination, der holder"
-" grupper adskilt."
+"overskrive den anden. Omdøb en af dem, eller vælg en destination, der holder "
+"grupper adskilt."
 
 #: rustconn/src/dialogs/credential_transfer.rs:238
 msgid ""
@@ -6112,8 +6092,8 @@ msgid ""
 "The copy did not finish. Some entries may already have been copied; running "
 "it again completes it."
 msgstr ""
-"Kopieringen blev ikke færdig. Nogle poster kan allerede være kopieret; en ny"
-" kørsel fuldfører den."
+"Kopieringen blev ikke færdig. Nogle poster kan allerede være kopieret; en ny "
+"kørsel fuldfører den."
 
 #: rustconn/src/dialogs/credential_transfer.rs:597
 msgid ""
@@ -6210,8 +6190,8 @@ msgstr "Medtag værtsnavne og detaljer"
 
 #: rustconn/src/dialogs/diagnostics.rs:167
 msgid ""
-"Adds host names and key file names to the copied report. Check it before you"
-" share it."
+"Adds host names and key file names to the copied report. Check it before you "
+"share it."
 msgstr ""
 "Føjer værtsnavne og nøglefilnavne til den kopierede rapport. Tjek den, før "
 "du deler den."
@@ -6302,7 +6282,7 @@ msgid "Warning"
 msgstr "Advarsel"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:31
-#: rustconn/src/dialogs/flatpak_components.rs:625
+#: rustconn/src/dialogs/flatpak_components.rs:624
 #: rustconn/src/dialogs/statistics.rs:170
 #: rustconn/src/dialogs/statistics.rs:270
 msgid "Failed"
@@ -6426,8 +6406,7 @@ msgstr "forbinder via springværter"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:96
 msgid ""
-"the route is set by a ProxyCommand or ProxyJump option, which is not "
-"followed"
+"the route is set by a ProxyCommand or ProxyJump option, which is not followed"
 msgstr ""
 "ruten er angivet med en ProxyCommand- eller ProxyJump-indstilling, som ikke "
 "følges"
@@ -6566,8 +6545,8 @@ msgstr "værten er i known_hosts"
 
 #: rustconn/src/dialogs/diagnostics_text.rs:134
 msgid ""
-"the host is not in known_hosts; the first connection will ask to confirm its"
-" key"
+"the host is not in known_hosts; the first connection will ask to confirm its "
+"key"
 msgstr ""
 "værten er ikke i known_hosts; den første forbindelse beder om at bekræfte "
 "dens nøgle"
@@ -6832,10 +6811,12 @@ msgstr "Outputplacering"
 
 #: rustconn/src/dialogs/export.rs:305
 msgid ""
-"Remmina, SecureCRT and RDP Files export to a directory (one file per connection).\n"
+"Remmina, SecureCRT and RDP Files export to a directory (one file per "
+"connection).\n"
 "Other formats export to a single file."
 msgstr ""
-"Remmina, SecureCRT og RDP-filer eksporteres til en mappe (én fil pr. forbindelse).\n"
+"Remmina, SecureCRT og RDP-filer eksporteres til en mappe (én fil pr. "
+"forbindelse).\n"
 "Andre formater eksporteres til én fil."
 
 #: rustconn/src/dialogs/export.rs:311
@@ -6873,8 +6854,8 @@ msgid ""
 "Passwords are stored in your password manager and not included in exports. "
 "Export your credential structure separately if needed."
 msgstr ""
-"Adgangskoder gemmes i din adgangskodemanager og inkluderes ikke i eksporter."
-" Eksporter din legitimationsstruktur separat om nødvendigt."
+"Adgangskoder gemmes i din adgangskodemanager og inkluderes ikke i eksporter. "
+"Eksporter din legitimationsstruktur separat om nødvendigt."
 
 #: rustconn/src/dialogs/export.rs:361
 msgid "CSV Options"
@@ -7047,8 +7028,8 @@ msgid ""
 "Showing sandbox-compatible components only. Rows marked Unverified are "
 "installed without a SHA256 hash check."
 msgstr ""
-"Viser kun sandbox-kompatible komponenter. Rækker markeret „Ikke verificeret“"
-" installeres uden kontrol af SHA256-hash."
+"Viser kun sandbox-kompatible komponenter. Rækker markeret „Ikke verificeret“ "
+"installeres uden kontrol af SHA256-hash."
 
 #: rustconn/src/dialogs/flatpak_components.rs:155
 msgid ""
@@ -7064,121 +7045,120 @@ msgstr "Protokolklienter"
 
 #: rustconn/src/dialogs/flatpak_components.rs:166
 msgid ""
-"Optional for external RDP/VNC/SPICE connections.              Embedded "
-"clients (IronRDP, vnc-rs) are preferred."
+"Optional for external RDP/VNC/SPICE connections. Embedded clients (IronRDP, "
+"vnc-rs) are preferred."
 msgstr ""
-"Valgfrit for eksterne RDP/VNC/SPICE-forbindelser.              Indlejrede "
-"klienter (IronRDP, vnc-rs) foretrækkes."
+"Valgfrit for eksterne RDP/VNC/SPICE-forbindelser. Indlejrede klienter "
+"(IronRDP, vnc-rs) foretrækkes."
 
-#: rustconn/src/dialogs/flatpak_components.rs:178
+#: rustconn/src/dialogs/flatpak_components.rs:177
 msgid "Zero Trust CLIs"
 msgstr "Zero Trust CLI-værktøjer"
 
-#: rustconn/src/dialogs/flatpak_components.rs:179
+#: rustconn/src/dialogs/flatpak_components.rs:178
 msgid ""
 "Required for Zero Trust connections (AWS SSM, GCP IAP, Azure Bastion, etc.)"
 msgstr ""
 "Påkrævet for Zero Trust-forbindelser (AWS SSM, GCP IAP, Azure Bastion osv.)"
 
-#: rustconn/src/dialogs/flatpak_components.rs:189
+#: rustconn/src/dialogs/flatpak_components.rs:188
 msgid "Password Manager CLIs"
 msgstr "CLI-værktøjer til adgangskodehåndtering"
 
-#: rustconn/src/dialogs/flatpak_components.rs:190
+#: rustconn/src/dialogs/flatpak_components.rs:189
 msgid "Required for Bitwarden, 1Password and Proton Pass integration"
 msgstr "Påkrævet for Bitwarden-, 1Password- og Proton Pass-integration"
 
-#: rustconn/src/dialogs/flatpak_components.rs:200
+#: rustconn/src/dialogs/flatpak_components.rs:199
 #: rustconn/src/dialogs/settings/clients_tab.rs:156
 msgid "Container Orchestration"
 msgstr "Containerorkestrering"
 
-#: rustconn/src/dialogs/flatpak_components.rs:201
+#: rustconn/src/dialogs/flatpak_components.rs:200
 msgid "Required for Kubernetes pod shell connections"
 msgstr "Påkrævet for Kubernetes pod shell-forbindelser"
 
-#: rustconn/src/dialogs/flatpak_components.rs:211
+#: rustconn/src/dialogs/flatpak_components.rs:210
 msgid "Remote Scripts"
 msgstr "Fjernscripts"
 
-#: rustconn/src/dialogs/flatpak_components.rs:212
-msgid ""
-"Required to run PowerShell scripts on WinRM hosts with Run Local Script"
+#: rustconn/src/dialogs/flatpak_components.rs:211
+msgid "Required to run PowerShell scripts on WinRM hosts with Run Local Script"
 msgstr ""
 "Påkrævet for at køre PowerShell-scripts på WinRM-værter med »Kør lokalt "
 "script«"
 
-#: rustconn/src/dialogs/flatpak_components.rs:299
-#: rustconn/src/dialogs/flatpak_components.rs:720
+#: rustconn/src/dialogs/flatpak_components.rs:298
+#: rustconn/src/dialogs/flatpak_components.rs:719
 msgid "Installed without a SHA256 hash check"
 msgstr "Installeret uden kontrol af SHA256-hash"
 
-#: rustconn/src/dialogs/flatpak_components.rs:302
+#: rustconn/src/dialogs/flatpak_components.rs:301
 msgid "Unverified"
 msgstr "Ikke verificeret"
 
-#: rustconn/src/dialogs/flatpak_components.rs:321
-#: rustconn/src/dialogs/flatpak_components.rs:323
-#: rustconn/src/dialogs/flatpak_components.rs:592
-#: rustconn/src/dialogs/flatpak_components.rs:594
+#: rustconn/src/dialogs/flatpak_components.rs:320
+#: rustconn/src/dialogs/flatpak_components.rs:322
+#: rustconn/src/dialogs/flatpak_components.rs:591
+#: rustconn/src/dialogs/flatpak_components.rs:593
 #: rustconn/src/dialogs/settings/clients_tab.rs:652
 #: rustconn/src/dialogs/settings/clients_tab.rs:661
 msgid "Installed"
 msgstr "Installeret"
 
-#: rustconn/src/dialogs/flatpak_components.rs:356
+#: rustconn/src/dialogs/flatpak_components.rs:355
 msgid "Cancel component operation"
 msgstr "Annuller komponenthandling"
 
-#: rustconn/src/dialogs/flatpak_components.rs:363
-#: rustconn/src/dialogs/flatpak_components.rs:452
+#: rustconn/src/dialogs/flatpak_components.rs:362
+#: rustconn/src/dialogs/flatpak_components.rs:451
 msgid "Update"
 msgstr "Opdatér"
 
-#: rustconn/src/dialogs/flatpak_components.rs:369
+#: rustconn/src/dialogs/flatpak_components.rs:368
 msgid "Update component"
 msgstr "Opdater komponent"
 
-#: rustconn/src/dialogs/flatpak_components.rs:379
-#: rustconn/src/dialogs/flatpak_components.rs:454
-#: rustconn/src/dialogs/flatpak_components.rs:612
+#: rustconn/src/dialogs/flatpak_components.rs:378
+#: rustconn/src/dialogs/flatpak_components.rs:453
+#: rustconn/src/dialogs/flatpak_components.rs:611
 #: rustconn/src/dialogs/install_client.rs:166
 #: rustconn/src/dialogs/settings/clients_tab.rs:729 rustconn/src/toast.rs:419
 msgid "Install"
 msgstr "Installér"
 
-#: rustconn/src/dialogs/flatpak_components.rs:382
+#: rustconn/src/dialogs/flatpak_components.rs:381
 #: rustconn/src/dialogs/password_generator.rs:381
 msgid "N/A"
 msgstr "N/A"
 
-#: rustconn/src/dialogs/flatpak_components.rs:384
+#: rustconn/src/dialogs/flatpak_components.rs:383
 msgid "Not available for download"
 msgstr "Ikke tilgængelig til download"
 
-#: rustconn/src/dialogs/flatpak_components.rs:465
+#: rustconn/src/dialogs/flatpak_components.rs:464
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1159
 msgid "Version"
 msgstr "Version"
 
-#: rustconn/src/dialogs/flatpak_components.rs:467
+#: rustconn/src/dialogs/flatpak_components.rs:466
 #: rustconn/src/dialogs/settings/terminal_tab.rs:75
 msgid "Size"
 msgstr "Størrelse"
 
-#: rustconn/src/dialogs/flatpak_components.rs:714
+#: rustconn/src/dialogs/flatpak_components.rs:713
 msgid ""
 "The gem file is checked against a pinned SHA256 checksum. Its dependencies "
 "are downloaded from rubygems.org and are not checked."
 msgstr ""
-"Gem-filen kontrolleres mod en fastlagt SHA256-kontrolsum. Dens afhængigheder"
-" hentes fra rubygems.org og kontrolleres ikke."
+"Gem-filen kontrolleres mod en fastlagt SHA256-kontrolsum. Dens afhængigheder "
+"hentes fra rubygems.org og kontrolleres ikke."
 
-#: rustconn/src/dialogs/flatpak_components.rs:716
+#: rustconn/src/dialogs/flatpak_components.rs:715
 msgid "Verified against a pinned SHA256 checksum."
 msgstr "Bekræftet mod en fastgjort SHA256-kontrolsum."
 
-#: rustconn/src/dialogs/flatpak_components.rs:718
+#: rustconn/src/dialogs/flatpak_components.rs:717
 msgid ""
 "Checksum fetched from the vendor at install time; this catches corruption, "
 "not a compromised vendor."
@@ -7273,8 +7253,7 @@ msgstr "Ikoner"
 msgid "Emoji"
 msgstr "Emoji"
 
-#: rustconn/src/dialogs/import/mod.rs:81
-#: rustconn/src/dialogs/import/mod.rs:689
+#: rustconn/src/dialogs/import/mod.rs:81 rustconn/src/dialogs/import/mod.rs:689
 msgid "Review Import"
 msgstr "Gennemgå import"
 
@@ -7286,8 +7265,7 @@ msgstr ""
 "Der blev ikke fundet nogen forbindelser. Du kan importere {} gruppe(r), {} "
 "snippet(s) og {} smart(e) mappe(r)."
 
-#: rustconn/src/dialogs/import/mod.rs:95
-#: rustconn/src/dialogs/import/mod.rs:264
+#: rustconn/src/dialogs/import/mod.rs:95 rustconn/src/dialogs/import/mod.rs:264
 msgid "Import Complete"
 msgstr "Import fuldført"
 
@@ -7383,8 +7361,8 @@ msgid ""
 "Connection '{}': its saved password could not be decrypted, so it was not "
 "imported. The connection asks for a password on connect."
 msgstr ""
-"Forbindelsen “{}”: den gemte adgangskode kunne ikke dekrypteres, så den blev"
-" ikke importeret. Forbindelsen beder om en adgangskode, når der oprettes "
+"Forbindelsen “{}”: den gemte adgangskode kunne ikke dekrypteres, så den blev "
+"ikke importeret. Forbindelsen beder om en adgangskode, når der oprettes "
 "forbindelse."
 
 #: rustconn/src/dialogs/import/mod.rs:523
@@ -7409,9 +7387,9 @@ msgstr ""
 #: rustconn/src/dialogs/import/mod.rs:531
 msgid ""
 "Remmina passwords were not imported: the Secret Service (GNOME Keyring, "
-"KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or"
-" allow access to org.freedesktop.secrets in a sandbox, and import again. The"
-" connections ask for a password on connect."
+"KWallet or KeePassXC) is not reachable from RustConn. Start or unlock it, or "
+"allow access to org.freedesktop.secrets in a sandbox, and import again. The "
+"connections ask for a password on connect."
 msgstr ""
 "Remmina-adgangskoder blev ikke importeret: Secret Service (GNOME Keyring, "
 "KWallet eller KeePassXC) kan ikke nås fra RustConn. Start eller lås den op, "
@@ -7560,8 +7538,7 @@ msgstr "Allerede opdateret"
 #: rustconn/src/dialogs/import/preview.rs:212
 msgid "Managed by a dynamic folder or Group Sync, not updated"
 msgstr ""
-"Administreres af en dynamisk mappe eller gruppesynkronisering, ikke "
-"opdateret"
+"Administreres af en dynamisk mappe eller gruppesynkronisering, ikke opdateret"
 
 #: rustconn/src/dialogs/import/preview.rs:214
 msgid "The saved connection uses another protocol, not updated"
@@ -7599,8 +7576,8 @@ msgstr "Opdatér gemte forbindelser"
 #: rustconn/src/dialogs/import/preview.rs:322
 msgid ""
 "Instead of skipping exact duplicates, change the saved connection to the "
-"settings of the import. Logins and passwords stay as they are. A copy of the"
-" connections file is made first."
+"settings of the import. Logins and passwords stay as they are. A copy of the "
+"connections file is made first."
 msgstr ""
 "I stedet for at springe nøjagtige dubletter over ændres den gemte "
 "forbindelse til importens indstillinger. Logins og adgangskoder forbliver "
@@ -8028,8 +8005,8 @@ msgid "{} is required"
 msgstr "{} kræves"
 
 #: rustconn/src/dialogs/install_client.rs:249
-#: rustconn/src/dialogs/workspace.rs:134
-#: rustconn/src/terminal/link_open.rs:342 rustconn/src/window/mc_launch.rs:636
+#: rustconn/src/dialogs/workspace.rs:134 rustconn/src/terminal/link_open.rs:342
+#: rustconn/src/window/mc_launch.rs:636
 msgid "Open"
 msgstr "Åbn"
 
@@ -8112,8 +8089,8 @@ msgid ""
 "server's administrator before connecting."
 msgstr ""
 "Serverens værtsnøgle afviger fra den registrerede. Nogen kan opfange "
-"forbindelsen. Intet er sendt. Kontrollér nøglen hos serverens administrator,"
-" før du opretter forbindelse."
+"forbindelsen. Intet er sendt. Kontrollér nøglen hos serverens administrator, "
+"før du opretter forbindelse."
 
 #: rustconn/src/dialogs/key_setup.rs:251
 #: rustconn/src/window/connection_actions.rs:1025
@@ -8158,8 +8135,8 @@ msgid ""
 "Sign-in worked, but the server did not run the install command. The account "
 "may be limited to a fixed command or a restricted shell."
 msgstr ""
-"Login lykkedes, men serveren kørte ikke installationskommandoen. Kontoen kan"
-" være begrænset til en fast kommando eller en begrænset shell."
+"Login lykkedes, men serveren kørte ikke installationskommandoen. Kontoen kan "
+"være begrænset til en fast kommando eller en begrænset shell."
 
 #: rustconn/src/dialogs/key_setup.rs:279
 msgid ""
@@ -8230,16 +8207,15 @@ msgstr "Den genererede offentlige nøgle er ikke gyldig."
 msgid ""
 "{} is not a private key. Choose the private key file, not the .pub file."
 msgstr ""
-"{} er ikke en privat nøgle. Vælg selve den private nøglefil, ikke .pub-"
-"filen."
+"{} er ikke en privat nøgle. Vælg selve den private nøglefil, ikke .pub-filen."
 
 #: rustconn/src/dialogs/key_setup.rs:350
 msgid ""
-"The public key for {} was not found. Put its .pub file next to it, or choose"
-" a key in the OpenSSH format."
+"The public key for {} was not found. Put its .pub file next to it, or choose "
+"a key in the OpenSSH format."
 msgstr ""
-"Den offentlige nøgle for {} blev ikke fundet. Placer dens .pub-fil ved siden"
-" af den, eller vælg en nøgle i OpenSSH-format."
+"Den offentlige nøgle for {} blev ikke fundet. Placer dens .pub-fil ved siden "
+"af den, eller vælg en nøgle i OpenSSH-format."
 
 #: rustconn/src/dialogs/key_setup.rs:354
 msgid "This host name or user name cannot be used for key setup."
@@ -8266,8 +8242,7 @@ msgid ""
 "Connection refused. Check the host, the port and that the SSH server is "
 "running."
 msgstr ""
-"Forbindelsen blev afvist. Kontrollér værten, porten og at SSH-serveren "
-"kører."
+"Forbindelsen blev afvist. Kontrollér værten, porten og at SSH-serveren kører."
 
 #: rustconn/src/dialogs/key_setup.rs:379
 msgid "The connection timed out. Check that the host is reachable."
@@ -8304,8 +8279,8 @@ msgid ""
 "Could not add the key to ~/.ssh/authorized_keys on the server. Check the "
 "disk space and file permissions."
 msgstr ""
-"Kunne ikke tilføje nøglen til ~/.ssh/authorized_keys på serveren. Kontrollér"
-" diskpladsen og filrettighederne."
+"Kunne ikke tilføje nøglen til ~/.ssh/authorized_keys på serveren. Kontrollér "
+"diskpladsen og filrettighederne."
 
 #: rustconn/src/dialogs/key_setup.rs:420
 msgid ""
@@ -8336,15 +8311,14 @@ msgid ""
 "The server asks for a password, but this connection's options or proxy "
 "prevent RustConn from passing the stored one safely."
 msgstr ""
-"Serveren beder om en adgangskode, men denne forbindelses indstillinger eller"
-" proxy forhindrer RustConn i sikkert at videregive den gemte."
+"Serveren beder om en adgangskode, men denne forbindelses indstillinger eller "
+"proxy forhindrer RustConn i sikkert at videregive den gemte."
 
 #: rustconn/src/dialogs/key_setup.rs:445
 msgid ""
 "The server asks for a password. Enter the account password and try again."
 msgstr ""
-"Serveren beder om en adgangskode. Indtast kontoens adgangskode, og prøv "
-"igen."
+"Serveren beder om en adgangskode. Indtast kontoens adgangskode, og prøv igen."
 
 #: rustconn/src/dialogs/key_setup.rs:501
 msgid "Create a New Key"
@@ -8410,8 +8384,7 @@ msgstr "Brug nøgle"
 msgid "Keep Current Settings"
 msgstr "Behold nuværende indstillinger"
 
-#: rustconn/src/dialogs/key_setup.rs:623
-#: rustconn/src/dialogs/key_setup.rs:1085
+#: rustconn/src/dialogs/key_setup.rs:623 rustconn/src/dialogs/key_setup.rs:1085
 msgid "Set Up"
 msgstr "Opsæt"
 
@@ -8432,8 +8405,8 @@ msgid ""
 "RustConn installs the key on {} and checks that it signs in. The stored "
 "password is kept."
 msgstr ""
-"RustConn installerer nøglen på {} og kontrollerer, at den kan logge ind. Den"
-" gemte adgangskode bevares."
+"RustConn installerer nøglen på {} og kontrollerer, at den kan logge ind. Den "
+"gemte adgangskode bevares."
 
 #: rustconn/src/dialogs/key_setup.rs:705
 msgid ""
@@ -8509,8 +8482,8 @@ msgstr "Adgangsudtryk"
 msgid "Incorrect passphrase"
 msgstr "Forkert adgangsudtryk"
 
-#: rustconn/src/dialogs/log_viewer.rs:40
-#: rustconn/src/dialogs/log_viewer.rs:139 rustconn/src/window/ui.rs:388
+#: rustconn/src/dialogs/log_viewer.rs:40 rustconn/src/dialogs/log_viewer.rs:139
+#: rustconn/src/window/ui.rs:388
 msgid "Session Logs"
 msgstr "Sessionslogfiler"
 
@@ -8610,11 +8583,10 @@ msgstr "Netværk eller adresseinterval"
 
 #: rustconn/src/dialogs/network_scan.rs:100
 msgid ""
-"Looks for hosts answering on the SSH, RDP, VNC, Telnet, HTTP and HTTPS "
-"ports."
+"Looks for hosts answering on the SSH, RDP, VNC, Telnet, HTTP and HTTPS ports."
 msgstr ""
-"Søger efter værter, der svarer på portene til SSH, RDP, VNC, Telnet, HTTP og"
-" HTTPS."
+"Søger efter værter, der svarer på portene til SSH, RDP, VNC, Telnet, HTTP og "
+"HTTPS."
 
 #: rustconn/src/dialogs/network_scan.rs:110
 msgid "Scan progress"
@@ -8650,8 +8622,7 @@ msgstr "Den sidste adresse må ikke ligge før den første."
 msgid "This range covers {} address; a scan is limited to {}."
 msgid_plural "This range covers {} addresses; a scan is limited to {}."
 msgstr[0] "Dette interval dækker {} adresse; en scanning er begrænset til {}."
-msgstr[1] ""
-"Dette interval dækker {} adresser; en scanning er begrænset til {}."
+msgstr[1] "Dette interval dækker {} adresser; en scanning er begrænset til {}."
 
 #: rustconn/src/dialogs/network_scan.rs:223
 msgid "Answers, but none of the scanned ports is open"
@@ -8881,11 +8852,15 @@ msgstr "Kopiér legitimationsoplysningerne til den portable fil?"
 
 #: rustconn/src/dialogs/portable_migration.rs:52
 msgid ""
-"{} stored passwords are currently protected by a key that only works on this computer. Copying them into the portable file re-encrypts them with your passphrase, so they can be opened on your other devices.\n"
+"{} stored passwords are currently protected by a key that only works on this "
+"computer. Copying them into the portable file re-encrypts them with your "
+"passphrase, so they can be opened on your other devices.\n"
 "\n"
 "The originals are kept, so nothing is lost if you change your mind."
 msgstr ""
-"{} gemte adgangskoder er i øjeblikket beskyttet af en nøgle, der kun virker på denne computer. Når de kopieres til den portable fil, krypteres de igen med dit adgangsudtryk, så de kan åbnes på dine andre enheder.\n"
+"{} gemte adgangskoder er i øjeblikket beskyttet af en nøgle, der kun virker "
+"på denne computer. Når de kopieres til den portable fil, krypteres de igen "
+"med dit adgangsudtryk, så de kan åbnes på dine andre enheder.\n"
 "\n"
 "Originalerne bevares, så intet går tabt, hvis du skifter mening."
 
@@ -8912,8 +8887,8 @@ msgid ""
 "The transfer did not finish. The portable file may hold only some of your "
 "credentials; run the copy again to complete it."
 msgstr ""
-"Overførslen blev ikke fuldført. Den portable fil indeholder måske kun en del"
-" af dine legitimationsoplysninger. Kør kopieringen igen for at fuldføre den."
+"Overførslen blev ikke fuldført. Den portable fil indeholder måske kun en del "
+"af dine legitimationsoplysninger. Kør kopieringen igen for at fuldføre den."
 
 #: rustconn/src/dialogs/portable_migration.rs:182
 msgid ""
@@ -8989,14 +8964,14 @@ msgid ""
 "protecting it."
 msgstr ""
 "En så kort adgangsfrase kan gættes hurtigt. Denne fil er beregnet til at "
-"blive kopieret til dine andre computere, så adgangsfrasen er det eneste, der"
-" beskytter den."
+"blive kopieret til dine andre computere, så adgangsfrasen er det eneste, der "
+"beskytter den."
 
 #: rustconn/src/dialogs/portable_passphrase_change.rs:288
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1113
 msgid ""
-"This passphrase would not take long to guess. Several unrelated words make a"
-" much stronger one, and are easier to remember than symbols."
+"This passphrase would not take long to guess. Several unrelated words make a "
+"much stronger one, and are easier to remember than symbols."
 msgstr ""
 "Denne adgangsfrase tager ikke lang tid at gætte. Flere usammenhængende ord "
 "giver en meget stærkere, og de er nemmere at huske end symboler."
@@ -9067,11 +9042,11 @@ msgstr "Ingen optagelser"
 
 #: rustconn/src/dialogs/recording.rs:140
 msgid ""
-"Session recordings will appear here. Use the context menu to start recording"
-" a session."
+"Session recordings will appear here. Use the context menu to start recording "
+"a session."
 msgstr ""
-"Sessionsoptagelser vises her. Brug kontekstmenuen til at starte optagelse af"
-" en session."
+"Sessionsoptagelser vises her. Brug kontekstmenuen til at starte optagelse af "
+"en session."
 
 #: rustconn/src/dialogs/recording.rs:295
 msgid "Could Not Load Recordings"
@@ -9138,9 +9113,8 @@ msgstr "Dette vil permanent fjerne optagelsesfilerne fra disken."
 #: rustconn/src/smart_folder_ui.rs:476 rustconn/src/window/clusters.rs:640
 #: rustconn/src/window/edit_actions.rs:614
 #: rustconn/src/window/key_setup.rs:1028 rustconn/src/window/operations.rs:174
-#: rustconn/src/window/smart_folders.rs:173
-#: rustconn/src/window/snippets.rs:452 rustconn/src/window/snippets.rs:514
-#: rustconn/src/window/templates.rs:151
+#: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:452
+#: rustconn/src/window/snippets.rs:514 rustconn/src/window/templates.rs:151
 msgid "Delete"
 msgstr "Slet"
 
@@ -9185,14 +9159,13 @@ msgid "Import failed"
 msgstr "Import mislykkedes"
 
 #: rustconn/src/dialogs/recording.rs:815 rustconn/src/dialogs/recording.rs:827
-#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:334
-#: rustconn/src/toast.rs:134 rustconn/src/toast.rs:413
-#: rustconn/src/window/clusters.rs:605
+#: rustconn/src/dialogs/settings/ssh_agent_tab.rs:334 rustconn/src/toast.rs:134
+#: rustconn/src/toast.rs:413 rustconn/src/window/clusters.rs:605
 #: rustconn/src/window/connection_dialogs.rs:957
 #: rustconn/src/window/edit_dialogs.rs:484
 #: rustconn/src/window/edit_dialogs.rs:590
-#: rustconn/src/window/edit_group.rs:2232
-#: rustconn/src/window/workspaces.rs:375 rustconn/src/window/workspaces.rs:390
+#: rustconn/src/window/edit_group.rs:2232 rustconn/src/window/workspaces.rs:375
+#: rustconn/src/window/workspaces.rs:390
 msgid "Error"
 msgstr "Fejl"
 
@@ -9331,8 +9304,8 @@ msgstr "Slet script?"
 
 #: rustconn/src/dialogs/script.rs:841
 msgid ""
-"“{}” will be removed from the script library, and every connection and group"
-" that runs it will stop running it."
+"“{}” will be removed from the script library, and every connection and group "
+"that runs it will stop running it."
 msgstr ""
 "»{}« fjernes fra scriptbiblioteket, og ingen forbindelse eller gruppe, der "
 "kører det, vil køre det længere."
@@ -9414,8 +9387,8 @@ msgid ""
 "OpenH264 Video Codec provided by Cisco Systems, Inc. — optional H.264 "
 "decoder for RDP graphics (GFX) sessions."
 msgstr ""
-"OpenH264 Video Codec provided by Cisco Systems, Inc. — valgfri H.264-dekoder"
-" til RDP-grafiksessioner (GFX)."
+"OpenH264 Video Codec provided by Cisco Systems, Inc. — valgfri H.264-dekoder "
+"til RDP-grafiksessioner (GFX)."
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:190
 msgid "Use OpenH264"
@@ -9433,8 +9406,8 @@ msgstr "Indstillingen kunne ikke gemmes"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:225
 msgid ""
-"Use OpenH264 was not changed because the settings file could not be written:"
-" {}"
+"Use OpenH264 was not changed because the settings file could not be written: "
+"{}"
 msgstr ""
 "Brug OpenH264 blev ikke ændret, fordi indstillingsfilen ikke kunne skrives: "
 "{}"
@@ -9471,13 +9444,15 @@ msgstr "Fjernelse mislykkedes"
 
 #: rustconn/src/dialogs/settings/clients_tab.rs:503
 msgid ""
-"This downloads the OpenH264 Video Codec provided by Cisco Systems, Inc. from:\n"
+"This downloads the OpenH264 Video Codec provided by Cisco Systems, Inc. "
+"from:\n"
 "{}\n"
 "\n"
 "and installs it to:\n"
 "{}\n"
 "\n"
-"Cisco — not RustConn — provides this binary and holds the MPEG-LA patent licence for it. By downloading you accept Cisco's binary licence:\n"
+"Cisco — not RustConn — provides this binary and holds the MPEG-LA patent "
+"licence for it. By downloading you accept Cisco's binary licence:\n"
 "{}\n"
 "\n"
 "Download it?"
@@ -9488,7 +9463,8 @@ msgstr ""
 "og installerer den til:\n"
 "{}\n"
 "\n"
-"Denne binære fil leveres af Cisco — ikke RustConn — og Cisco har MPEG-LA-patentlicensen til den. Ved at hente accepterer du Ciscos binære licens:\n"
+"Denne binære fil leveres af Cisco — ikke RustConn — og Cisco har MPEG-LA-"
+"patentlicensen til den. Ved at hente accepterer du Ciscos binære licens:\n"
 "{}\n"
 "\n"
 "Hent den?"
@@ -9629,21 +9605,25 @@ msgstr "Importér synkroniseringsfil"
 
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:232
 msgid ""
-"The Flatpak sandbox cannot directly access this directory. File monitoring will not work through the document portal.\n"
+"The Flatpak sandbox cannot directly access this directory. File monitoring "
+"will not work through the document portal.\n"
 "\n"
 "To grant access, run in a terminal:\n"
 "\n"
 "flatpak override --user --filesystem={} {}\n"
 "\n"
-"Adjust the path if needed to match the actual location on your filesystem. Then restart RustConn and set the sync directory again."
+"Adjust the path if needed to match the actual location on your filesystem. "
+"Then restart RustConn and set the sync directory again."
 msgstr ""
-"Flatpak-sandkassen kan ikke direkte tilgå denne mappe. Filovervågning vil ikke fungere via dokumentportalen.\n"
+"Flatpak-sandkassen kan ikke direkte tilgå denne mappe. Filovervågning vil "
+"ikke fungere via dokumentportalen.\n"
 "\n"
 "For at give adgang, kør i en terminal:\n"
 "\n"
 "flatpak override --user --filesystem={} {}\n"
 "\n"
-"Justér stien om nødvendigt, så den matcher den faktiske placering i dit filsystem. Genstart derefter RustConn og indstil synkroniseringsmappen igen."
+"Justér stien om nødvendigt, så den matcher den faktiske placering i dit "
+"filsystem. Genstart derefter RustConn og indstil synkroniseringsmappen igen."
 
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:237
 msgid "Flatpak: filesystem access required"
@@ -9847,8 +9827,7 @@ msgstr "Gendan indstillinger?"
 
 #: rustconn/src/dialogs/settings/mod.rs:653
 msgid ""
-"This will overwrite current settings. A restart is required to apply "
-"changes."
+"This will overwrite current settings. A restart is required to apply changes."
 msgstr "Dette overskriver de aktuelle indstillinger. En genstart er påkrævet."
 
 #: rustconn/src/dialogs/settings/mod.rs:657 rustconn/src/sidebar_ui.rs:749
@@ -9861,8 +9840,8 @@ msgid ""
 "The files were restored, but the settings could not be reloaded. Restart "
 "RustConn to apply them."
 msgstr ""
-"Filerne blev gendannet, men indstillingerne kunne ikke genindlæses. Genstart"
-" RustConn for at anvende dem."
+"Filerne blev gendannet, men indstillingerne kunne ikke genindlæses. Genstart "
+"RustConn for at anvende dem."
 
 #: rustconn/src/dialogs/settings/mod.rs:710
 msgid ""
@@ -9901,8 +9880,7 @@ msgstr "Ingen tilsidesættelser at nulstille"
 
 #: rustconn/src/dialogs/settings/mod.rs:1023
 msgid "Every connection already follows the global monitoring switch."
-msgstr ""
-"Alle forbindelser følger allerede den globale overvågningsindstilling."
+msgstr "Alle forbindelser følger allerede den globale overvågningsindstilling."
 
 #: rustconn/src/dialogs/settings/mod.rs:1030
 msgid "Reset Per-Connection Overrides?"
@@ -9910,9 +9888,8 @@ msgstr "Nulstil tilsidesættelser pr. forbindelse?"
 
 #: rustconn/src/dialogs/settings/mod.rs:1032
 msgid ""
-"Connections that switch monitoring on or off themselves: {}. After the reset"
-" they follow the global switch. Polling intervals set per connection are "
-"kept."
+"Connections that switch monitoring on or off themselves: {}. After the reset "
+"they follow the global switch. Polling intervals set per connection are kept."
 msgstr ""
 "Forbindelser, der selv slår overvågning til eller fra: {}. Efter "
 "nulstillingen følger de den globale indstilling. Pollingintervaller, der er "
@@ -9952,9 +9929,9 @@ msgstr "Adgangsfrasen blev ikke gemt"
 
 #: rustconn/src/dialogs/settings/mod.rs:1892
 msgid ""
-"The passphrase for the portable file was not confirmed, so it was not saved."
-" Everything else you changed was. Open Secrets again and type the passphrase"
-" in both fields."
+"The passphrase for the portable file was not confirmed, so it was not saved. "
+"Everything else you changed was. Open Secrets again and type the passphrase "
+"in both fields."
 msgstr ""
 "Adgangsfrasen til den portable fil blev ikke bekræftet, så den blev ikke "
 "gemt. Alt andet, du ændrede, blev gemt. Åbn Hemmeligheder igen, og indtast "
@@ -9966,8 +9943,8 @@ msgstr "Unavngiven regel"
 
 #: rustconn/src/dialogs/settings/mod.rs:2255
 msgid ""
-"Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields"
-" below."
+"Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
+"below."
 msgstr ""
 "Regulært udtryk, for eksempel (?i)\\bINFO\\b. Angiv farven i felterne "
 "nedenfor."
@@ -10013,8 +9990,8 @@ msgid ""
 "Make every connection follow the global switch. Polling intervals set per "
 "connection are kept."
 msgstr ""
-"Lad alle forbindelser følge den globale indstilling. Pollingintervaller, der"
-" er angivet pr. forbindelse, bevares."
+"Lad alle forbindelser følge den globale indstilling. Pollingintervaller, der "
+"er angivet pr. forbindelse, bevares."
 
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:91
 msgid "Reset…"
@@ -10090,8 +10067,7 @@ msgstr "Global springvært"
 
 #: rustconn/src/dialogs/settings/network_tab.rs:69
 msgid ""
-"A saved connection also carries its port, identity file and its own jump "
-"host"
+"A saved connection also carries its port, identity file and its own jump host"
 msgstr ""
 "En gemt forbindelse har også sin port, identitetsfil og sin egen springvært"
 
@@ -10101,8 +10077,8 @@ msgstr "Global ProxyJump"
 
 #: rustconn/src/dialogs/settings/network_tab.rs:87
 msgid ""
-"OpenSSH syntax, for example user@bastion. Chained after the Global Jump Host"
-" when both are set"
+"OpenSSH syntax, for example user@bastion. Chained after the Global Jump Host "
+"when both are set"
 msgstr ""
 "OpenSSH-syntaks, for eksempel user@bastion. Kædes efter den globale "
 "springvært, når begge er angivet"
@@ -10111,8 +10087,7 @@ msgstr ""
 msgid ""
 "Gateway, bastion or proxy host that every inheriting connection goes through"
 msgstr ""
-"Gateway-, bastion- eller proxyvært, som alle arvende forbindelser går "
-"igennem"
+"Gateway-, bastion- eller proxyvært, som alle arvende forbindelser går igennem"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:18
 msgid "Load a private key (and its certificate, if present) from a file"
@@ -10128,8 +10103,7 @@ msgid "Light, dark or follow the system appearance"
 msgstr "Lyst, mørkt eller følg systemets udseende"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:33
-msgid ""
-"Show a preview and ask before pasting multiline text from the clipboard"
+msgid "Show a preview and ask before pasting multiline text from the clipboard"
 msgstr ""
 "Vis en forhåndsvisning, og spørg, før flerlinjet tekst indsættes fra "
 "udklipsholderen"
@@ -10371,8 +10345,8 @@ msgid ""
 "Repeat the passphrase to confirm it. A new file cannot be recovered if the "
 "passphrase is wrong."
 msgstr ""
-"Gentag adgangsfrasen for at bekræfte den. En ny fil kan ikke gendannes, hvis"
-" adgangsfrasen er forkert."
+"Gentag adgangsfrasen for at bekræfte den. En ny fil kan ikke gendannes, hvis "
+"adgangsfrasen er forkert."
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1122
 msgid "Secrets"
@@ -10408,8 +10382,8 @@ msgstr "Flyt mellem lagre"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1232
 msgid ""
-"Copy the passwords you already have from one store into another, for example"
-" into the portable file"
+"Copy the passwords you already have from one store into another, for example "
+"into the portable file"
 msgstr ""
 "Kopiér de adgangskoder du allerede har fra et lager til et andet, for "
 "eksempel til den portable fil"
@@ -10543,8 +10517,8 @@ msgid ""
 "Look up secrets anywhere in the vault, not just the RustConn folder. The "
 "first entry with a matching name is used"
 msgstr ""
-"Søg efter hemmeligheder hvor som helst i boksen, ikke kun i RustConn-mappen."
-" Den første post med et matchende navn bruges"
+"Søg efter hemmeligheder hvor som helst i boksen, ikke kun i RustConn-mappen. "
+"Den første post med et matchende navn bruges"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:1574
 msgid "Keep the CLI running (faster)"
@@ -10731,8 +10705,8 @@ msgstr "Proton Pass"
 msgid ""
 "Credentials are kept in a vault named RustConn, created on the first save"
 msgstr ""
-"Loginoplysninger gemmes i en boks ved navn RustConn, som oprettes ved første"
-" gem"
+"Loginoplysninger gemmes i en boks ved navn RustConn, som oprettes ved første "
+"gem"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2001
 msgid "Sign in to Proton Pass (opens terminal)"
@@ -10764,9 +10738,9 @@ msgid ""
 "machine, so the file cannot be opened anywhere else — and cannot be "
 "recovered if the machine is lost."
 msgstr ""
-"Legitimationsoplysninger i en fil på denne computer. Nøglen udledes af denne"
-" maskine, så filen kan ikke åbnes andre steder — og kan ikke gendannes, hvis"
-" maskinen mistes."
+"Legitimationsoplysninger i en fil på denne computer. Nøglen udledes af denne "
+"maskine, så filen kan ikke åbnes andre steder — og kan ikke gendannes, hvis "
+"maskinen mistes."
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2080
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2132
@@ -10785,8 +10759,8 @@ msgid ""
 "twice."
 msgstr ""
 "Legitimationsoplysninger i en fil krypteret med en adgangsfrase du selv "
-"vælger. Læg den i en mappe, din cloud-klient synkroniserer, og den samme fil"
-" åbner på dine andre computere. Adgangsfrasen kan ikke gendannes, så der "
+"vælger. Læg den i en mappe, din cloud-klient synkroniserer, og den samme fil "
+"åbner på dine andre computere. Adgangsfrasen kan ikke gendannes, så der "
 "spørges om den to gange."
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2119
@@ -10823,8 +10797,8 @@ msgstr "Klargør filen"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2387
 msgid ""
-"Create the file now, or check that your passphrase opens one that is already"
-" there"
+"Create the file now, or check that your passphrase opens one that is already "
+"there"
 msgstr ""
 "Opret filen nu, eller kontrollér at din adgangsfrase åbner en, der allerede "
 "findes"
@@ -10864,8 +10838,7 @@ msgstr "Skift adgangsfrase…"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2474
 msgid ""
-"Choose a new passphrase and encrypt every password in the file again under "
-"it"
+"Choose a new passphrase and encrypt every password in the file again under it"
 msgstr ""
 "Vælg en ny adgangsfrase, og kryptér hver adgangskode i filen igen under den"
 
@@ -10881,8 +10854,7 @@ msgid "Existing passwords"
 msgstr "Eksisterende adgangskoder"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:2493
-msgid ""
-"Re-encrypt credentials from the machine-bound file with your passphrase"
+msgid "Re-encrypt credentials from the machine-bound file with your passphrase"
 msgstr ""
 "Kryptér legitimationsoplysningerne fra den maskinbundne fil igen med dit "
 "adgangsudtryk"
@@ -11053,8 +11025,8 @@ msgstr "Databasesti påkrævet"
 
 #: rustconn/src/dialogs/settings/secrets_tab/proton_login.rs:46
 msgid ""
-"Open the link below in your browser to finish signing in. This window closes"
-" once you are signed in."
+"Open the link below in your browser to finish signing in. This window closes "
+"once you are signed in."
 msgstr ""
 "Åbn linket nedenfor i din browser for at fuldføre login. Dette vindue "
 "lukkes, når du er logget ind."
@@ -11112,8 +11084,8 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:79
 msgid ""
-"Nothing exists at this path. Check that the agent is running and the path is"
-" correct."
+"Nothing exists at this path. Check that the agent is running and the path is "
+"correct."
 msgstr ""
 "Der findes intet på denne sti. Kontrollér, at agenten kører, og at stien er "
 "korrekt."
@@ -11192,8 +11164,7 @@ msgid "Not available"
 msgstr "Ikke tilgængelig"
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:296
-#: rustconn/src/dialogs/tunnel.rs:415
-#: rustconn/src/window/remote_script.rs:1854
+#: rustconn/src/dialogs/tunnel.rs:415 rustconn/src/window/remote_script.rs:1854
 msgid "Running"
 msgstr "Kører"
 
@@ -11282,11 +11253,13 @@ msgstr "Filvælgeren kunne ikke åbnes"
 msgid ""
 "{}\n"
 "\n"
-"Keys already in ~/.ssh are listed under Available Key Files, and can be added from there without the file chooser."
+"Keys already in ~/.ssh are listed under Available Key Files, and can be "
+"added from there without the file chooser."
 msgstr ""
 "{}\n"
 "\n"
-"Nøgler, der allerede ligger i ~/.ssh, står under Tilgængelige nøglefiler og kan tilføjes derfra uden filvælgeren."
+"Nøgler, der allerede ligger i ~/.ssh, står under Tilgængelige nøglefiler og "
+"kan tilføjes derfra uden filvælgeren."
 
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:796
 msgid "Remove from agent"
@@ -11741,10 +11714,10 @@ msgid ""
 "off, the handle must be clicked. Does not affect terminal sessions, which "
 "have no floating toolbar"
 msgstr ""
-"Vis fremviserens flydende værktøjslinje (RDP, VNC og den indlejrede browser)"
-" fra dens håndtag ved rudens øverste kant, når markøren rører den. Når slået"
-" fra skal håndtaget klikkes. Påvirker ikke terminalsessioner, der ikke har "
-"en flydende værktøjslinje"
+"Vis fremviserens flydende værktøjslinje (RDP, VNC og den indlejrede browser) "
+"fra dens håndtag ved rudens øverste kant, når markøren rører den. Når slået "
+"fra skal håndtaget klikkes. Påvirker ikke terminalsessioner, der ikke har en "
+"flydende værktøjslinje"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:336
 msgid "Top centre"
@@ -11798,8 +11771,7 @@ msgstr "Tekststørrelse i sidepanelet"
 #: rustconn/src/dialogs/settings/ui_tab.rs:378
 msgid "Font size of the connection names in the sidebar. Applied instantly"
 msgstr ""
-"Skriftstørrelse for forbindelsesnavnene i sidepanelet. Anvendes med det "
-"samme"
+"Skriftstørrelse for forbindelsesnavnene i sidepanelet. Anvendes med det samme"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:423
 msgid "Send terminal control shortcuts to the session"
@@ -11926,8 +11898,8 @@ msgstr "Skjul svæveknapper i opdelte paneler"
 #: rustconn/src/dialogs/settings/ui_tab.rs:530
 msgid ""
 "Hide the reveal arrow with the close/detach/reconnect buttons at the middle "
-"of the right edge of every split-view pane (all protocols). Close and detach"
-" stay reachable from the pane menu (Shift+F10) and the sidebar"
+"of the right edge of every split-view pane (all protocols). Close and detach "
+"stay reachable from the pane menu (Shift+F10) and the sidebar"
 msgstr ""
 "Skjul visningspilen med knapperne luk/frakobl/genforbind midt på højre kant "
 "af hver rude i den opdelte visning (alle protokoller). Luk og frakobl er "
@@ -11939,8 +11911,8 @@ msgstr "Vis retningsbestemte faneluk-punkter"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:542
 msgid ""
-"Add \"Close to the Left\" and \"Close to the Right\" to the tab menu's close"
-" options"
+"Add \"Close to the Left\" and \"Close to the Right\" to the tab menu's close "
+"options"
 msgstr ""
 "Tilføj »Luk til venstre« og »Luk til højre« til lukkemulighederne i "
 "fanemenuen"
@@ -11972,8 +11944,8 @@ msgid ""
 "Double-clicking a connection always starts another session instead of "
 "focusing the one already open"
 msgstr ""
-"Dobbeltklik på en forbindelse starter altid endnu en session i stedet for at"
-" skifte til den, der allerede er åben"
+"Dobbeltklik på en forbindelse starter altid endnu en session i stedet for at "
+"skifte til den, der allerede er åben"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:580
 msgid "Auto-hide the sidebar on connect"
@@ -12272,8 +12244,7 @@ msgstr "Forrige prompt"
 msgid "Next Prompt"
 msgstr "Næste prompt"
 
-#: rustconn/src/dialogs/shortcuts.rs:231
-#: rustconn/src/split_view/adapter.rs:230
+#: rustconn/src/dialogs/shortcuts.rs:231 rustconn/src/split_view/adapter.rs:230
 #: rustconn/src/split_view/adapter.rs:1535
 #: rustconn/src/split_view/adapter.rs:1540
 #: rustconn/src/split_view/adapter.rs:2356
@@ -12351,8 +12322,7 @@ msgstr "Forbindelser skal matche ALLE aktive filtre"
 
 #: rustconn/src/dialogs/smart_folder.rs:141
 #: rustconn/src/dialogs/smart_folder.rs:181
-#: rustconn/src/dialogs/smart_folder.rs:252
-#: rustconn/src/dialogs/snippet.rs:222
+#: rustconn/src/dialogs/smart_folder.rs:252 rustconn/src/dialogs/snippet.rs:222
 msgid "Any"
 msgstr "Enhver"
 
@@ -12463,8 +12433,7 @@ msgstr "Variabler"
 
 #: rustconn/src/dialogs/snippet.rs:295
 msgid "Variables are auto-detected from ${name} placeholders in the command"
-msgstr ""
-"Variabler registreres automatisk fra ${name}-pladsholdere i kommandoen"
+msgstr "Variabler registreres automatisk fra ${name}-pladsholdere i kommandoen"
 
 #: rustconn/src/dialogs/snippet.rs:392 rustconn/src/window/snippets.rs:447
 msgid "Edit Snippet"
@@ -12494,8 +12463,7 @@ msgstr "Faner der skal opdeles"
 msgid "Split"
 msgstr "Opdel"
 
-#: rustconn/src/dialogs/statistics.rs:32
-#: rustconn/src/dialogs/statistics.rs:148
+#: rustconn/src/dialogs/statistics.rs:32 rustconn/src/dialogs/statistics.rs:148
 msgid "Connection Statistics"
 msgstr "Forbindelsesstatistik"
 
@@ -12606,8 +12574,8 @@ msgid ""
 "Pick a monochrome icon with the button, or type an emoji or icon name "
 "(optional)"
 msgstr ""
-"Vælg et ensfarvet ikon med knappen, eller indtast en emoji eller et ikonnavn"
-" (valgfrit)"
+"Vælg et ensfarvet ikon med knappen, eller indtast en emoji eller et ikonnavn "
+"(valgfrit)"
 
 #: rustconn/src/dialogs/template.rs:603
 msgid "Connection protocol type"
@@ -12825,23 +12793,20 @@ msgstr "Filtrér efter protokol:"
 msgid "All"
 msgstr "Alle"
 
-#: rustconn/src/dialogs/template_manager.rs:70
-#: rustconn/src/sidebar/mod.rs:1041 rustconn/src/window/edit_group.rs:1810
+#: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1041
+#: rustconn/src/window/edit_group.rs:1810
 msgid "SSH"
 msgstr "SSH"
 
-#: rustconn/src/dialogs/template_manager.rs:71
-#: rustconn/src/sidebar/mod.rs:1042
+#: rustconn/src/dialogs/template_manager.rs:71 rustconn/src/sidebar/mod.rs:1042
 msgid "RDP"
 msgstr "RDP"
 
-#: rustconn/src/dialogs/template_manager.rs:72
-#: rustconn/src/sidebar/mod.rs:1043
+#: rustconn/src/dialogs/template_manager.rs:72 rustconn/src/sidebar/mod.rs:1043
 msgid "VNC"
 msgstr "VNC"
 
-#: rustconn/src/dialogs/template_manager.rs:73
-#: rustconn/src/sidebar/mod.rs:1044
+#: rustconn/src/dialogs/template_manager.rs:73 rustconn/src/sidebar/mod.rs:1044
 msgid "SPICE"
 msgstr "SPICE"
 
@@ -12851,8 +12816,7 @@ msgstr "Ingen skabeloner"
 
 #: rustconn/src/dialogs/template_manager.rs:98
 msgid ""
-"Create a template to quickly set up new connections with predefined "
-"settings."
+"Create a template to quickly set up new connections with predefined settings."
 msgstr ""
 "Opret en skabelon til hurtigt at oprette nye forbindelser med "
 "foruddefinerede indstillinger."
@@ -13335,8 +13299,8 @@ msgid "Connection ‘{}’ requires variable ‘{}’"
 msgstr "Forbindelse ‘{}’ kræver variabel ‘{}’"
 
 #: rustconn/src/dialogs/variable_setup.rs:73
-#: rustconn/src/dialogs/variables.rs:226 rustconn/src/dialogs/variables.rs:230
-#: rustconn/src/dialogs/variables.rs:547
+#: rustconn/src/dialogs/variables.rs:225 rustconn/src/dialogs/variables.rs:229
+#: rustconn/src/dialogs/variables.rs:543
 #: rustconn/src/window/connection_dialogs.rs:567
 #: rustconn/src/window/edit_group.rs:319
 msgid "Value"
@@ -13352,63 +13316,60 @@ msgstr "Globale variabler"
 
 #: rustconn/src/dialogs/variables.rs:168
 msgid ""
-"Define variables that can be used in connections                  with "
-"${variable_name} syntax"
+"Define variables that can be used in connections with ${variable_name} syntax"
 msgstr ""
-"Definér variabler, der kan bruges i forbindelser                  med "
-"${variable_name}-syntaks"
+"Definér variabler, der kan bruges i forbindelser med ${variable_name}-syntaks"
 
-#: rustconn/src/dialogs/variables.rs:236 rustconn/src/dialogs/variables.rs:241
+#: rustconn/src/dialogs/variables.rs:235 rustconn/src/dialogs/variables.rs:240
 #: rustconn/src/window/connection_dialogs.rs:560
 #: rustconn/src/window/connection_dialogs.rs:564
 #: rustconn/src/window/edit_group.rs:312 rustconn/src/window/edit_group.rs:316
 msgid "Load password from vault"
 msgstr "Indlæs adgangskode fra boks"
 
-#: rustconn/src/dialogs/variables.rs:256
+#: rustconn/src/dialogs/variables.rs:255
 msgid "Description (optional)"
 msgstr "Beskrivelse (valgfri)"
 
-#: rustconn/src/dialogs/variables.rs:262
+#: rustconn/src/dialogs/variables.rs:261
 msgid "KeePass entry"
 msgstr "KeePass-post"
 
-#: rustconn/src/dialogs/variables.rs:264
+#: rustconn/src/dialogs/variables.rs:263
 msgid ""
-"Custom KeePass entry path. If set, the password is read from this"
-"                  existing entry instead of the default "
-"RustConn/rustconn/var/ path."
+"Custom KeePass entry path. If set, the password is read from this existing "
+"entry instead of the default RustConn/rustconn/var/ path."
 msgstr ""
 "Brugerdefineret KeePass-poststi. Hvis angivet, læses adgangskoden fra denne "
 "eksisterende post i stedet for standardstien RustConn/rustconn/var/."
 
-#: rustconn/src/dialogs/variables.rs:273
+#: rustconn/src/dialogs/variables.rs:271
 msgid "Vault entry"
 msgstr "Boksspost"
 
-#: rustconn/src/dialogs/variables.rs:275
+#: rustconn/src/dialogs/variables.rs:273
 msgid ""
-"Existing vault entry name. If set, the password is fetched from this"
-"                  entry at connection time — no need to enter a password "
-"above.                  Nothing is written back to the vault."
+"Existing vault entry name. If set, the password is fetched from this entry "
+"at connection time — no need to enter a password above. Nothing is written "
+"back to the vault."
 msgstr ""
 "Navn på eksisterende boksindgang. Hvis det er angivet, hentes adgangskoden "
 "fra denne indgang ved tilslutning — du behøver ikke indtaste en adgangskode "
 "ovenfor. Der skrives intet tilbage til boksen."
 
-#: rustconn/src/dialogs/variables.rs:321 rustconn/src/dialogs/variables.rs:592
+#: rustconn/src/dialogs/variables.rs:317 rustconn/src/dialogs/variables.rs:588
 msgid "New variable"
 msgstr "Ny variabel"
 
-#: rustconn/src/dialogs/variables.rs:454
+#: rustconn/src/dialogs/variables.rs:450
 msgid "Could not load secret"
 msgstr "Kunne ikke indlæse hemmelighed"
 
-#: rustconn/src/dialogs/variables.rs:456
+#: rustconn/src/dialogs/variables.rs:452
 msgid "Failed to load secret. Check secret backend in Settings."
 msgstr "Kunne ikke indlæse hemmelighed. Kontroller backend i Indstillinger."
 
-#: rustconn/src/dialogs/variables.rs:549
+#: rustconn/src/dialogs/variables.rs:545
 msgid "Fetched from vault at connect time"
 msgstr "Hentet fra boksen ved tilslutning"
 
@@ -13646,8 +13607,7 @@ msgstr "Opretter forbindelse…"
 msgid "Disconnect"
 msgstr "Afbryd"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the
-#. connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Fjernskrivebord {}"
@@ -13675,14 +13635,12 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Højre Ctrl slipper grebet om tastatur og mus"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{}-session - {} (indlejret)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{}-session - {} (eksternt vindue)"
@@ -13740,8 +13698,8 @@ msgid ""
 "TLS handshake failed. For a legacy server (e.g. Windows 2008 R2), set the "
 "security layer to RDP in connection settings."
 msgstr ""
-"TLS-handshake mislykkedes. For en ældre server (f.eks. Windows 2008 R2) skal"
-" du indstille sikkerhedslaget til RDP i forbindelsesindstillingerne."
+"TLS-handshake mislykkedes. For en ældre server (f.eks. Windows 2008 R2) skal "
+"du indstille sikkerhedslaget til RDP i forbindelsesindstillingerne."
 
 #: rustconn/src/embedded.rs:721
 msgid ""
@@ -13834,7 +13792,7 @@ msgstr ""
 "Tidligere betroet: {}"
 
 #: rustconn/src/embedded_rdp/connection.rs:208
-#: rustconn/src/embedded_rdp/connection.rs:352
+#: rustconn/src/embedded_rdp/connection.rs:351
 msgid "Server certificate has changed since the last connection."
 msgstr "Servercertifikatet er ændret siden sidste forbindelse."
 
@@ -13858,51 +13816,48 @@ msgstr "Kontoen er deaktiveret på serveren."
 
 #: rustconn/src/embedded_rdp/connection.rs:305
 msgid "Password expired. Change the password on the server and try again."
-msgstr ""
-"Adgangskoden er udløbet. Skift adgangskoden på serveren, og prøv igen."
+msgstr "Adgangskoden er udløbet. Skift adgangskoden på serveren, og prøv igen."
 
 #: rustconn/src/embedded_rdp/connection.rs:321
 msgid ""
-"This server requires Network Level Authentication.              The username"
-" or password is likely incorrect — check your credentials and try again."
+"This server requires Network Level Authentication. The username or password "
+"is likely incorrect — check your credentials and try again."
 msgstr ""
 "Denne server kræver Network Level Authentication (NLA). Brugernavnet eller "
-"adgangskoden er sandsynligvis forkert — kontrollér dine loginoplysninger, og"
-" prøv igen."
+"adgangskoden er sandsynligvis forkert — kontrollér dine loginoplysninger, og "
+"prøv igen."
 
-#: rustconn/src/embedded_rdp/connection.rs:328
+#: rustconn/src/embedded_rdp/connection.rs:327
 msgid ""
 "Connection failed: server is unreachable. Check the host address and port."
 msgstr ""
 "Forbindelse mislykkedes: serveren er utilgængelig. Kontrollér værtsadresse "
 "og port."
 
-#: rustconn/src/embedded_rdp/connection.rs:345
+#: rustconn/src/embedded_rdp/connection.rs:344
 msgid ""
 "The server rejected the external client during the capabilities exchange. "
 "This server (for example KRDP) only speaks the embedded client's protocol. "
 "Set the connection's Client Mode to Embedded and connect again."
 msgstr ""
-"Serveren afviste den eksterne klient under udvekslingen af egenskaber. Denne"
-" server (for eksempel KRDP) understøtter kun den indlejrede klients "
-"protokol. Sæt forbindelsens Klienttilstand til Indlejret, og forbind igen."
+"Serveren afviste den eksterne klient under udvekslingen af egenskaber. Denne "
+"server (for eksempel KRDP) understøtter kun den indlejrede klients protokol. "
+"Sæt forbindelsens Klienttilstand til Indlejret, og forbind igen."
 
-#: rustconn/src/embedded_rdp/connection.rs:371
+#: rustconn/src/embedded_rdp/connection.rs:370
 msgid "RDP connection failed ({}). Run with RUST_LOG=debug for details."
-msgstr ""
-"RDP-forbindelse mislykkedes ({}). Kør med RUST_LOG=debug for detaljer."
+msgstr "RDP-forbindelse mislykkedes ({}). Kør med RUST_LOG=debug for detaljer."
 
-#: rustconn/src/embedded_rdp/connection.rs:706
+#: rustconn/src/embedded_rdp/connection.rs:705
 msgid "FreeRDP {} is not supported. Install FreeRDP 3."
 msgstr "FreeRDP {} understøttes ikke. Installér FreeRDP 3."
 
-#: rustconn/src/embedded_rdp/connection.rs:714
+#: rustconn/src/embedded_rdp/connection.rs:713
 msgid "RDP connection failed. Install FreeRDP 3 for external RDP sessions."
 msgstr ""
-"RDP-forbindelsen mislykkedes. Installér FreeRDP 3 til eksterne RDP-"
-"sessioner."
+"RDP-forbindelsen mislykkedes. Installér FreeRDP 3 til eksterne RDP-sessioner."
 
-#: rustconn/src/embedded_rdp/connection.rs:777
+#: rustconn/src/embedded_rdp/connection.rs:776
 msgid ""
 "The embedded client does not support the legacy RDP security layer. Using "
 "FreeRDP instead."
@@ -13910,14 +13865,14 @@ msgstr ""
 "Den indlejrede klient understøtter ikke det ældre RDP-sikkerhedslag. Bruger "
 "FreeRDP i stedet."
 
-#: rustconn/src/embedded_rdp/connection.rs:780
+#: rustconn/src/embedded_rdp/connection.rs:779
 msgid ""
 "The embedded client does not support TLS without NLA. Using FreeRDP instead."
 msgstr ""
 "Den indlejrede klient understøtter ikke TLS uden NLA. Bruger FreeRDP i "
 "stedet."
 
-#: rustconn/src/embedded_rdp/connection.rs:783
+#: rustconn/src/embedded_rdp/connection.rs:782
 msgid ""
 "The embedded client does not support TLS security levels below 2. Using "
 "FreeRDP instead."
@@ -13925,12 +13880,12 @@ msgstr ""
 "Den indlejrede klient understøtter ikke TLS-sikkerhedsniveauer under 2. "
 "Bruger FreeRDP i stedet."
 
-#: rustconn/src/embedded_rdp/connection.rs:786
+#: rustconn/src/embedded_rdp/connection.rs:785
 msgid "The embedded client does not support RemoteApp. Using FreeRDP instead."
 msgstr ""
 "Den indlejrede klient understøtter ikke RemoteApp. Bruger FreeRDP i stedet."
 
-#: rustconn/src/embedded_rdp/connection.rs:789
+#: rustconn/src/embedded_rdp/connection.rs:788
 msgid ""
 "The embedded client does not support playing audio on the remote computer. "
 "Using FreeRDP instead."
@@ -13938,33 +13893,33 @@ msgstr ""
 "Den indlejrede klient understøtter ikke afspilning af lyd på "
 "fjerncomputeren. Bruger FreeRDP i stedet."
 
-#: rustconn/src/embedded_rdp/connection.rs:792
+#: rustconn/src/embedded_rdp/connection.rs:791
 msgid ""
 "The embedded client does not support microphone redirection. Using FreeRDP "
 "instead."
 msgstr ""
-"Den indlejrede klient understøtter ikke mikrofonomdirigering. Bruger FreeRDP"
-" i stedet."
+"Den indlejrede klient understøtter ikke mikrofonomdirigering. Bruger FreeRDP "
+"i stedet."
 
-#: rustconn/src/embedded_rdp/connection.rs:918
-#: rustconn/src/embedded_rdp/connection.rs:3236
+#: rustconn/src/embedded_rdp/connection.rs:917
+#: rustconn/src/embedded_rdp/connection.rs:3234
 msgid "Connection cancelled because the server requires legacy RDP security."
 msgstr ""
 "Forbindelsen blev annulleret, fordi serveren kræver ældre RDP-sikkerhed."
 
-#: rustconn/src/embedded_rdp/connection.rs:1055
+#: rustconn/src/embedded_rdp/connection.rs:1054
 msgid ""
-"Custom FreeRDP arguments are ignored by the embedded client."
-"                          Set the RDP client mode to External to apply them."
+"Custom FreeRDP arguments are ignored by the embedded client. Set the RDP "
+"client mode to External to apply them."
 msgstr ""
 "Den indbyggede klient ignorerer egne FreeRDP-argumenter. Skift RDP-"
 "klienttilstand til Ekstern for at anvende dem."
 
-#: rustconn/src/embedded_rdp/connection.rs:2527
+#: rustconn/src/embedded_rdp/connection.rs:2525
 msgid "The server refused the shared folder “{}”"
 msgstr "Serveren afviste den delte mappe “{}”"
 
-#: rustconn/src/embedded_rdp/connection.rs:2593
+#: rustconn/src/embedded_rdp/connection.rs:2591
 msgid ""
 "H.264 is off — the installed OpenH264 isn't a Cisco build. Open Settings → "
 "Connection → Media Codecs to download it."
@@ -13972,7 +13927,7 @@ msgstr ""
 "H.264 er slået fra — den installerede OpenH264 er ikke en Cisco-build. Åbn "
 "Indstillinger → Forbindelse → Mediekodeks for at hente den."
 
-#: rustconn/src/embedded_rdp/connection.rs:2597
+#: rustconn/src/embedded_rdp/connection.rs:2595
 msgid ""
 "H.264 is off — no OpenH264 codec is installed. Open Settings → Connection → "
 "Media Codecs to download it."
@@ -13980,68 +13935,68 @@ msgstr ""
 "H.264 er slået fra — der er ingen OpenH264-kodek installeret. Åbn "
 "Indstillinger → Forbindelse → Mediekodeks for at hente den."
 
-#: rustconn/src/embedded_rdp/connection.rs:2601
+#: rustconn/src/embedded_rdp/connection.rs:2599
 msgid ""
 "H.264 is off — the OpenH264 codec could not be loaded. Open Settings → "
 "Connection → Media Codecs to re-download it."
 msgstr ""
-"H.264 er slået fra — OpenH264-kodeken kunne ikke indlæses. Åbn Indstillinger"
-" → Forbindelse → Mediekodeks for at hente den igen."
+"H.264 er slået fra — OpenH264-kodeken kunne ikke indlæses. Åbn Indstillinger "
+"→ Forbindelse → Mediekodeks for at hente den igen."
 
-#: rustconn/src/embedded_rdp/connection.rs:2851
+#: rustconn/src/embedded_rdp/connection.rs:2849
 msgid "Connection lost. Reconnecting (attempt {} of {})…"
 msgstr "Forbindelsen blev afbrudt. Genopretter (forsøg {} af {})…"
 
-#: rustconn/src/embedded_rdp/connection.rs:3273
+#: rustconn/src/embedded_rdp/connection.rs:3271
 msgid "Could not prepare the external RDP compatibility client."
 msgstr "Den eksterne RDP-kompatibilitetsklient kunne ikke klargøres."
 
-#: rustconn/src/embedded_rdp/connection.rs:3287
+#: rustconn/src/embedded_rdp/connection.rs:3285
 msgid ""
 "The server offers only legacy RDP security, so the session opened in the "
-"external RDP client. To open it here, turn on TLS on the server, for example"
-" security_layer=tls in xrdp.ini."
+"external RDP client. To open it here, turn on TLS on the server, for example "
+"security_layer=tls in xrdp.ini."
 msgstr ""
 "Serveren tilbyder kun forældet RDP-sikkerhed, så sessionen blev åbnet i den "
 "eksterne RDP-klient. Slå TLS til på serveren for at åbne den her, for "
 "eksempel security_layer=tls i xrdp.ini."
 
-#: rustconn/src/embedded_rdp/connection.rs:3290
+#: rustconn/src/embedded_rdp/connection.rs:3288
 msgid "Using external RDP client (server requires RDS licensing)"
 msgstr "Bruger ekstern RDP-klient (serveren kræver RDS-licensering)"
 
-#: rustconn/src/embedded_rdp/connection.rs:3292
+#: rustconn/src/embedded_rdp/connection.rs:3290
 msgid "Using external RDP client (server incompatible)"
 msgstr "Bruger ekstern RDP-klient (server inkompatibel)"
 
-#: rustconn/src/embedded_rdp/connection.rs:3310
-#: rustconn/src/embedded_rdp/connection.rs:3925
+#: rustconn/src/embedded_rdp/connection.rs:3308
+#: rustconn/src/embedded_rdp/connection.rs:3923
 msgid "The external RDP client could not be started."
 msgstr "Den eksterne RDP-klient kunne ikke startes."
 
-#: rustconn/src/embedded_rdp/connection.rs:3348
+#: rustconn/src/embedded_rdp/connection.rs:3346
 msgid ""
 "Could not start the external RDP client. Install FreeRDP 3 and try again."
 msgstr ""
 "Den eksterne RDP-klient kunne ikke startes. Installér FreeRDP 3, og prøv "
 "igen."
 
-#: rustconn/src/embedded_rdp/connection.rs:3435
+#: rustconn/src/embedded_rdp/connection.rs:3433
 msgid "TLS connection failed. The server may not support this security level."
 msgstr ""
 "TLS-forbindelse mislykkedes. Serveren understøtter muligvis ikke dette "
 "sikkerhedsniveau."
 
-#: rustconn/src/embedded_rdp/connection.rs:3439
+#: rustconn/src/embedded_rdp/connection.rs:3437
 msgid "Connection refused. Check host and port."
 msgstr "Forbindelse afvist. Kontrollér vært og port."
 
-#: rustconn/src/embedded_rdp/connection.rs:3442
+#: rustconn/src/embedded_rdp/connection.rs:3440
 #: rustconn/src/embedded_web/mod.rs:330
 msgid "Connection timed out. Check that the host is reachable."
 msgstr "Forbindelsen fik timeout. Kontrollér at værten er tilgængelig."
 
-#: rustconn/src/embedded_rdp/connection.rs:3469
+#: rustconn/src/embedded_rdp/connection.rs:3467
 msgid ""
 "Account restrictions refused this sign-in. Protected Users members cannot "
 "use NTLM: turn on Kerberos Authentication in the connection's RDP settings."
@@ -14050,11 +14005,11 @@ msgstr ""
 "ikke bruge NTLM: slå Kerberos-godkendelse til i forbindelsens RDP-"
 "indstillinger."
 
-#: rustconn/src/embedded_rdp/connection.rs:3472
+#: rustconn/src/embedded_rdp/connection.rs:3470
 msgid "Authentication failed: account restrictions prevent this login."
 msgstr "Godkendelse mislykkedes: kontobegrænsninger forhindrer dette login."
 
-#: rustconn/src/embedded_rdp/connection.rs:3475
+#: rustconn/src/embedded_rdp/connection.rs:3473
 msgid ""
 "The password must be changed before the first sign-in. Change it or ask the "
 "server administrator to reset it, then connect again."
@@ -14062,12 +14017,12 @@ msgstr ""
 "Adgangskoden skal ændres før første login. Skift den, eller bed serverens "
 "administrator om at nulstille den, og opret så forbindelse igen."
 
-#: rustconn/src/embedded_rdp/connection.rs:3478
+#: rustconn/src/embedded_rdp/connection.rs:3476
 msgid "The account is disabled. Ask the server administrator to enable it."
 msgstr ""
 "Kontoen er deaktiveret. Bed serverens administrator om at aktivere den."
 
-#: rustconn/src/embedded_rdp/connection.rs:3481
+#: rustconn/src/embedded_rdp/connection.rs:3479
 msgid ""
 "The account is locked out after too many failed sign-ins. Wait for the "
 "lockout to end or ask the server administrator to unlock it."
@@ -14075,39 +14030,39 @@ msgstr ""
 "Kontoen er låst efter for mange mislykkede loginforsøg. Vent til låsningen "
 "ophører, eller bed serverens administrator om at låse den op."
 
-#: rustconn/src/embedded_rdp/connection.rs:3484
+#: rustconn/src/embedded_rdp/connection.rs:3482
 msgid ""
-"The password has expired. Change it or ask the server administrator to reset"
-" it, then connect again."
+"The password has expired. Change it or ask the server administrator to reset "
+"it, then connect again."
 msgstr ""
 "Adgangskoden er udløbet. Skift den, eller bed serverens administrator om at "
 "nulstille den, og opret så forbindelse igen."
 
-#: rustconn/src/embedded_rdp/connection.rs:3486
+#: rustconn/src/embedded_rdp/connection.rs:3484
 msgid "Authentication failed: account has expired."
 msgstr "Godkendelse mislykkedes: kontoen er udløbet."
 
-#: rustconn/src/embedded_rdp/connection.rs:3488
+#: rustconn/src/embedded_rdp/connection.rs:3486
 msgid "Authentication failed: account is disabled, locked out or expired."
 msgstr ""
 "Godkendelsen mislykkedes: kontoen er deaktiveret, låst ude eller udløbet."
 
-#: rustconn/src/embedded_rdp/connection.rs:3491
+#: rustconn/src/embedded_rdp/connection.rs:3489
 msgid "Authentication failed: user is not allowed to log on to this computer."
 msgstr ""
 "Godkendelse mislykkedes: brugeren har ikke tilladelse til at logge på denne "
 "computer."
 
-#: rustconn/src/embedded_rdp/connection.rs:3495
+#: rustconn/src/embedded_rdp/connection.rs:3493
 msgid ""
 "No Kerberos KDC was found for the {} realm. Enter a KDC Address in the "
 "connection's RDP settings or add the realm to /etc/krb5.conf."
 msgstr ""
-"Der blev ikke fundet nogen Kerberos-KDC for realmet {}. Angiv en KDC-adresse"
-" i forbindelsens RDP-indstillinger, eller tilføj realmet til /etc/krb5.conf."
+"Der blev ikke fundet nogen Kerberos-KDC for realmet {}. Angiv en KDC-adresse "
+"i forbindelsens RDP-indstillinger, eller tilføj realmet til /etc/krb5.conf."
 
-#: rustconn/src/embedded_rdp/connection.rs:3499
-#: rustconn/src/embedded_rdp/connection.rs:3539
+#: rustconn/src/embedded_rdp/connection.rs:3497
+#: rustconn/src/embedded_rdp/connection.rs:3537
 msgid ""
 "Kerberos needs the DNS domain. Enter it in the Domain field, for example "
 "EXAMPLE.COM."
@@ -14115,7 +14070,7 @@ msgstr ""
 "Kerberos skal bruge DNS-domænet. Angiv det i feltet Domæne, for eksempel "
 "EXAMPLE.COM."
 
-#: rustconn/src/embedded_rdp/connection.rs:3503
+#: rustconn/src/embedded_rdp/connection.rs:3501
 msgid ""
 "Could not reach the Kerberos KDC. Enter a domain controller's name or IP "
 "address as the KDC Address in the connection's RDP settings."
@@ -14123,15 +14078,15 @@ msgstr ""
 "Kerberos-KDC'en kunne ikke nås. Angiv navnet eller IP-adressen på en "
 "domænecontroller som KDC-adresse i forbindelsens RDP-indstillinger."
 
-#: rustconn/src/embedded_rdp/connection.rs:3506
+#: rustconn/src/embedded_rdp/connection.rs:3504
 msgid ""
 "Kerberos sign-in failed: this computer's clock differs from the domain's by "
 "more than five minutes. Synchronize the clock and try again."
 msgstr ""
-"Kerberos-login mislykkedes: denne computers ur afviger fra domænets med mere"
-" end fem minutter. Synkronisér uret, og prøv igen."
+"Kerberos-login mislykkedes: denne computers ur afviger fra domænets med mere "
+"end fem minutter. Synkronisér uret, og prøv igen."
 
-#: rustconn/src/embedded_rdp/connection.rs:3509
+#: rustconn/src/embedded_rdp/connection.rs:3507
 msgid ""
 "The domain does not know this server by the name in Host. Connect by the "
 "server's DNS name, as registered in the domain."
@@ -14139,31 +14094,31 @@ msgstr ""
 "Domænet kender ikke denne server under navnet i Vært. Opret forbindelse via "
 "serverens DNS-navn, som det er registreret i domænet."
 
-#: rustconn/src/embedded_rdp/connection.rs:3511
+#: rustconn/src/embedded_rdp/connection.rs:3509
 msgid "NLA authentication failed. Check username and password."
 msgstr "NLA-godkendelse mislykkedes. Kontrollér brugernavn og adgangskode."
 
-#: rustconn/src/embedded_rdp/connection.rs:3533
+#: rustconn/src/embedded_rdp/connection.rs:3531
 msgid ""
-"Kerberos needs the server's DNS name. Connecting by IP address or through an"
-" SSH tunnel fails."
+"Kerberos needs the server's DNS name. Connecting by IP address or through an "
+"SSH tunnel fails."
 msgstr ""
-"Kerberos skal bruge serverens DNS-navn. Det mislykkes at oprette forbindelse"
-" via IP-adresse eller gennem en SSH-tunnel."
+"Kerberos skal bruge serverens DNS-navn. Det mislykkes at oprette forbindelse "
+"via IP-adresse eller gennem en SSH-tunnel."
 
-#: rustconn/src/embedded_rdp/connection.rs:3536
+#: rustconn/src/embedded_rdp/connection.rs:3534
 msgid ""
-"Kerberos needs the DNS domain, for example EXAMPLE.COM, not the short domain"
-" name."
+"Kerberos needs the DNS domain, for example EXAMPLE.COM, not the short domain "
+"name."
 msgstr ""
 "Kerberos skal bruge DNS-domænet, for eksempel EXAMPLE.COM, ikke det korte "
 "domænenavn."
 
-#: rustconn/src/embedded_rdp/connection.rs:3957
+#: rustconn/src/embedded_rdp/connection.rs:3955
 msgid "RDP session will open in an external window"
 msgstr "RDP-sessionen åbnes i et eksternt vindue"
 
-#: rustconn/src/embedded_rdp/connection.rs:3986
+#: rustconn/src/embedded_rdp/connection.rs:3984
 msgid "Failed to start FreeRDP: {}"
 msgstr "Kunne ikke starte FreeRDP: {}"
 
@@ -14187,9 +14142,9 @@ msgid ""
 "connection's RDP settings or update KRdp to 6.7.90 or newer."
 msgstr ""
 "Brugernavnet eller adgangskoden er forkert. Kontrollér dem, og prøv igen. "
-"Hvis serveren er KDE KRdp, og de er korrekte, skal du sætte Serverens OS til"
-" Linux i forbindelsens RDP-indstillinger eller opdatere KRdp til 6.7.90 "
-"eller nyere."
+"Hvis serveren er KDE KRdp, og de er korrekte, skal du sætte Serverens OS til "
+"Linux i forbindelsens RDP-indstillinger eller opdatere KRdp til 6.7.90 eller "
+"nyere."
 
 #: rustconn/src/embedded_rdp/mod.rs:107
 msgid ""
@@ -14200,8 +14155,8 @@ msgid ""
 msgstr ""
 "Godkendelse mislykkedes: ugyldigt brugernavn eller adgangskode. Hvis "
 "legitimationsoplysningerne er korrekte, og serveren er en Linux-RDP-vært "
-"(KDE KRdp, xrdp), kan det i stedet være serverens NLA-regression med FreeRDP"
-" 3.32 — opdater KRdp til 6.7.90 eller nyere, eller sæt ExtSecurity=0 på "
+"(KDE KRdp, xrdp), kan det i stedet være serverens NLA-regression med FreeRDP "
+"3.32 — opdater KRdp til 6.7.90 eller nyere, eller sæt ExtSecurity=0 på "
 "serveren (FreeRDP issue #13567)."
 
 #: rustconn/src/embedded_rdp/mod.rs:467
@@ -14598,8 +14553,8 @@ msgstr "Ryd sessionsdata?"
 
 #: rustconn/src/embedded_web/navigation.rs:533
 msgid ""
-"Cookies, saved logins and other site data of this connection will be erased,"
-" and you will have to sign in again. This cannot be undone."
+"Cookies, saved logins and other site data of this connection will be erased, "
+"and you will have to sign in again. This cannot be undone."
 msgstr ""
 "Cookies, gemte logins og andre webstedsdata for denne forbindelse slettes, "
 "og du skal logge ind igen. Det kan ikke fortrydes."
@@ -14962,8 +14917,8 @@ msgstr "⚠ Overvågning stoppet — metrikker kan være forældede"
 
 #: rustconn/src/portal_check.rs:84
 msgid ""
-"Desktop portal not found — file dialogs may not open. See Troubleshooting in"
-" the User Guide"
+"Desktop portal not found — file dialogs may not open. See Troubleshooting in "
+"the User Guide"
 msgstr ""
 "Skrivebordsportalen blev ikke fundet — fildialoger åbner muligvis ikke. Se "
 "«Fejlfinding» i brugervejledningen"
@@ -14998,8 +14953,7 @@ msgstr "Slået fra"
 
 #: rustconn/src/secret_popover.rs:122
 msgid ""
-"Could not open the password manager. Check that its application is "
-"installed."
+"Could not open the password manager. Check that its application is installed."
 msgstr ""
 "Adgangskodehåndteringen kunne ikke åbnes. Kontrollér, at programmet er "
 "installeret."
@@ -15038,8 +14992,7 @@ msgstr ""
 "remmina, krdc"
 
 #: rustconn/src/session/vnc.rs:610
-msgid ""
-"Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
+msgid "Install a VNC viewer (RealVNC or TigerVNC), or use macOS Screen Sharing"
 msgstr ""
 "Installér en VNC-fremviser (RealVNC eller TigerVNC), eller brug Skærmdeling "
 "i macOS"
@@ -15436,8 +15389,7 @@ msgstr "Forbind alle"
 msgid "New Connection in Group"
 msgstr "Ny forbindelse i gruppe"
 
-#: rustconn/src/sidebar_ui.rs:669
-#: rustconn/src/window/connection_dialogs.rs:395
+#: rustconn/src/sidebar_ui.rs:669 rustconn/src/window/connection_dialogs.rs:395
 msgid "New Subgroup"
 msgstr "Ny undergruppe"
 
@@ -15783,8 +15735,7 @@ msgstr "Prøv igen"
 
 #: rustconn/src/terminal/link_open.rs:324
 msgid "Link not opened: only plain http and https links can be opened"
-msgstr ""
-"Linket blev ikke åbnet: kun almindelige http- og https-links kan åbnes"
+msgstr "Linket blev ikke åbnet: kun almindelige http- og https-links kan åbnes"
 
 #: rustconn/src/terminal/link_open.rs:340
 msgid "Open link?"
@@ -15823,8 +15774,7 @@ msgstr "Gentag optagelse fra start"
 msgid "Search recordings"
 msgstr "Søg optagelser"
 
-#: rustconn/src/terminal/playback.rs:394
-#: rustconn/src/terminal/recording.rs:312
+#: rustconn/src/terminal/playback.rs:394 rustconn/src/terminal/recording.rs:312
 msgid "Playback: {}"
 msgstr "Afspilning: {}"
 
@@ -15853,8 +15803,8 @@ msgid ""
 "The clipboard holds more than one line. Each line runs as soon as it is "
 "pasted — check it before continuing."
 msgstr ""
-"Udklipsholderen indeholder mere end én linje. Hver linje køres, så snart den"
-" indsættes — kontrollér den, før du fortsætter."
+"Udklipsholderen indeholder mere end én linje. Hver linje køres, så snart den "
+"indsættes — kontrollér den, før du fortsætter."
 
 #: rustconn/src/terminal/session_lifecycle.rs:305
 msgid "Press Enter again to log in"
@@ -15875,11 +15825,11 @@ msgstr "Genforbundet kl. {}"
 
 #: rustconn/src/terminal/session_lifecycle.rs:809
 msgid ""
-"Press R to reconnect, Q or Ctrl+D to close, or Enter twice for the suggested"
-" action"
+"Press R to reconnect, Q or Ctrl+D to close, or Enter twice for the suggested "
+"action"
 msgstr ""
-"Tryk på R for at genoprette forbindelsen, Q eller Ctrl+D for at lukke, eller"
-" Enter to gange for den foreslåede handling"
+"Tryk på R for at genoprette forbindelsen, Q eller Ctrl+D for at lukke, eller "
+"Enter to gange for den foreslåede handling"
 
 #: rustconn/src/terminal/session_lifecycle.rs:831
 #: rustconn/src/terminal/session_lifecycle.rs:988
@@ -15942,8 +15892,7 @@ msgstr "'{}' kører stadig '{}'. Hvis du lukker denne fane, afsluttes den."
 
 #: rustconn/src/terminal/split_close.rs:139
 msgid "'{}' is still running a task. Closing this tab ends it."
-msgstr ""
-"'{}' kører stadig en opgave. Hvis du lukker denne fane, afsluttes den."
+msgstr "'{}' kører stadig en opgave. Hvis du lukker denne fane, afsluttes den."
 
 #: rustconn/src/terminal/split_close.rs:405
 msgid ""
@@ -15982,11 +15931,13 @@ msgstr "Luk faner med delt visning?"
 msgid ""
 "This tab belongs to '{}'. Its split view also shows {}.\n"
 "\n"
-"Remove Split keeps every session open in its own tab. Close All Sessions disconnects all of them."
+"Remove Split keeps every session open in its own tab. Close All Sessions "
+"disconnects all of them."
 msgstr ""
 "Denne fane tilhører '{}'. Dens delte visning viser også {}.\n"
 "\n"
-"“Fjern opdeling” holder hver session åben i sin egen fane. “Luk alle sessioner” afbryder dem alle."
+"“Fjern opdeling” holder hver session åben i sin egen fane. “Luk alle "
+"sessioner” afbryder dem alle."
 
 #. Translators: starts the tab tooltip line listing the sessions shown in a
 #. split view, e.g. "Panes: server_A, server_B". Keep it on one line.
@@ -16022,8 +15973,7 @@ msgstr "Eksisterende grupper:"
 msgid "or enter a new name:"
 msgstr "eller indtast et nyt navn:"
 
-#: rustconn/src/terminal/tab_menu.rs:486
-#: rustconn/src/terminal/tab_menu.rs:1204
+#: rustconn/src/terminal/tab_menu.rs:486 rustconn/src/terminal/tab_menu.rs:1204
 #: rustconn/src/window/batch_edit.rs:212
 msgid "Apply"
 msgstr "Anvend"
@@ -16032,8 +15982,7 @@ msgstr "Anvend"
 msgid "Close all tabs in group “{}”?"
 msgstr "Luk alle faner i gruppen “{}”?"
 
-#: rustconn/src/terminal/tab_menu.rs:803
-#: rustconn/src/terminal/tab_menu.rs:1543
+#: rustconn/src/terminal/tab_menu.rs:803 rustconn/src/terminal/tab_menu.rs:1543
 msgid "Close All in Group"
 msgstr "Luk alle i gruppe"
 
@@ -16189,12 +16138,12 @@ msgstr "En intern fejl afbrød handlingen"
 
 #: rustconn/src/vault_ops/delete.rs:165
 msgid ""
-"SPA keys moved to the secret store. connections.toml.pre-spa-vault.bak still"
-" holds them. It is deleted after the first successful SPA connection"
+"SPA keys moved to the secret store. connections.toml.pre-spa-vault.bak still "
+"holds them. It is deleted after the first successful SPA connection"
 msgstr ""
 "SPA-nøglerne er flyttet til hemmelighedslageret. connections.toml.pre-spa-"
-"vault.bak indeholder dem stadig. Den slettes efter den første vellykkede "
-"SPA-forbindelse"
+"vault.bak indeholder dem stadig. Den slettes efter den første vellykkede SPA-"
+"forbindelse"
 
 #: rustconn/src/vault_ops/delete.rs:173
 msgid ""
@@ -16228,9 +16177,8 @@ msgstr[0] ""
 "Adgangskoden til {} kunne ikke flyttes til gruppens nye backend. Den ligger "
 "stadig i den tidligere backend. Gem den igen i forbindelsens dialog."
 msgstr[1] ""
-"Adgangskoderne til {} kunne ikke flyttes til gruppens nye backend. De ligger"
-" stadig i den tidligere backend. Gem dem igen i dialogen for hver "
-"forbindelse."
+"Adgangskoderne til {} kunne ikke flyttes til gruppens nye backend. De ligger "
+"stadig i den tidligere backend. Gem dem igen i dialogen for hver forbindelse."
 
 #: rustconn/src/vault_ops/migrate.rs:262
 #: rustconn/src/window/edit_dialogs.rs:228
@@ -16244,8 +16192,7 @@ msgid "Copied {} to {}. Removal from {} was not confirmed."
 msgstr "{} blev kopieret til {}. Sletning fra {} blev ikke bekræftet."
 
 #: rustconn/src/vault_ops/migrate.rs:1072
-msgid ""
-"The KeePass database {} is read-only, so the saved password stays in {}"
+msgid "The KeePass database {} is read-only, so the saved password stays in {}"
 msgstr ""
 "KeePass-databasen {} er skrivebeskyttet, så den gemte adgangskode forbliver "
 "i {}"
@@ -16287,8 +16234,8 @@ msgstr "Den portable fil er låst"
 
 #: rustconn/src/vault_ops/notices.rs:57
 msgid ""
-"The password was not saved because the portable credential file has not been"
-" unlocked in this session. Open Settings, then Secrets, and enter its "
+"The password was not saved because the portable credential file has not been "
+"unlocked in this session. Open Settings, then Secrets, and enter its "
 "passphrase."
 msgstr ""
 "Adgangskoden blev ikke gemt, fordi den portable legitimationsfil ikke er "
@@ -16318,8 +16265,8 @@ msgid ""
 "No system keyring is responding. Open Settings, then Secrets, and choose "
 "another backend such as Encrypted file or KeePassXC."
 msgstr ""
-"Ingen systemnøglering svarer. Åbn Indstillinger og derefter Hemmeligheder og"
-" vælg en anden backend som Krypteret fil eller KeePassXC."
+"Ingen systemnøglering svarer. Åbn Indstillinger og derefter Hemmeligheder og "
+"vælg en anden backend som Krypteret fil eller KeePassXC."
 
 #: rustconn/src/vault_ops/notices.rs:292
 msgid ""
@@ -16392,8 +16339,7 @@ msgstr "Kun markerede felter anvendes på valget"
 msgid "Apply group change"
 msgstr "Anvend gruppeændring"
 
-#: rustconn/src/window/batch_edit.rs:234
-#: rustconn/src/window/operations.rs:1287
+#: rustconn/src/window/batch_edit.rs:234 rustconn/src/window/operations.rs:1287
 msgid "(No Group)"
 msgstr "(Ingen gruppe)"
 
@@ -16505,8 +16451,8 @@ msgstr[1] "“{}” åbner {} forbindelser på én gang."
 
 #: rustconn/src/window/clusters.rs:374
 msgid ""
-"Most of them may come from its auto-membership pattern. If that is more than"
-" you expected, cancel and narrow the pattern."
+"Most of them may come from its auto-membership pattern. If that is more than "
+"you expected, cancel and narrow the pattern."
 msgstr ""
 "De fleste af dem kan komme fra dets mønster for automatisk medlemskab. Hvis "
 "det er mere, end du forventede, så annullér og indsnævr mønsteret."
@@ -16517,8 +16463,8 @@ msgstr "Åbn alle forbindelser?"
 
 #: rustconn/src/window/clusters.rs:423
 msgid ""
-"{} cluster member has a jump host that no longer exists or points to itself:"
-" {}."
+"{} cluster member has a jump host that no longer exists or points to itself: "
+"{}."
 msgid_plural ""
 "{} cluster members have a jump host that no longer exists or points to "
 "itself: {}."
@@ -16581,8 +16527,8 @@ msgstr "Synkroniseret '{}': +{} forbindelser, ~{} opdateret, -{} fjernet"
 
 #: rustconn/src/window/connection_actions.rs:326
 msgid ""
-"Sync directory is not configured. In Flatpak, grant filesystem access first:"
-" flatpak override --user --filesystem=/path/to/sync "
+"Sync directory is not configured. In Flatpak, grant filesystem access first: "
+"flatpak override --user --filesystem=/path/to/sync "
 "io.github.totoshko88.RustConn"
 msgstr ""
 "Synkroniseringsmappe er ikke konfigureret. I Flatpak skal du først give "
@@ -16591,8 +16537,8 @@ msgstr ""
 
 #: rustconn/src/window/connection_actions.rs:332
 msgid ""
-"Sync directory is not accessible from Flatpak sandbox. Run: flatpak override"
-" --user --filesystem={} io.github.totoshko88.RustConn"
+"Sync directory is not accessible from Flatpak sandbox. Run: flatpak override "
+"--user --filesystem={} io.github.totoshko88.RustConn"
 msgstr ""
 "Synkroniseringsmappe er ikke tilgængelig fra Flatpak-sandkassen. Kør: "
 "flatpak override --user --filesystem={} io.github.totoshko88.RustConn"
@@ -16625,26 +16571,33 @@ msgid ""
 "way, for example through a jump host in your ssh configuration."
 msgstr ""
 "Nøglen, som {} sender til denne computer ({} {}), er den, der allerede står "
-"i {}, så nøglen er ikke ændret, og intet er fjernet. ssh når måske værten ad"
-" en anden vej, for eksempel via en springvært i din ssh-konfiguration."
+"i {}, så nøglen er ikke ændret, og intet er fjernet. ssh når måske værten ad "
+"en anden vej, for eksempel via en springvært i din ssh-konfiguration."
 
 #: rustconn/src/window/connection_actions.rs:1010
 msgid ""
-"The host key of {} differs from the one on record. Someone may be intercepting the connection, or the server was reinstalled. Check the new fingerprint with the server's administrator before you continue.\n"
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
 "\n"
 "New key: {} {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"Replacing removes the old entry for {} from this file and adds only the key shown here. The refresh then runs again and accepts no other key."
+"Replacing removes the old entry for {} from this file and adds only the key "
+"shown here. The refresh then runs again and accepts no other key."
 msgstr ""
-"Værtsnøglen for {} er forskellig fra den gemte. Nogen opsnapper måske forbindelsen, eller serveren er blevet geninstalleret. Kontrollér det nye fingeraftryk med serverens administrator, før du fortsætter.\n"
+"Værtsnøglen for {} er forskellig fra den gemte. Nogen opsnapper måske "
+"forbindelsen, eller serveren er blevet geninstalleret. Kontrollér det nye "
+"fingeraftryk med serverens administrator, før du fortsætter.\n"
 "\n"
 "Ny nøgle: {} {}\n"
 "Tidligere betroet: {}\n"
 "Fil med kendte værter: {}\n"
 "\n"
-"Udskiftning fjerner den gamle post for {} fra denne fil og tilføjer kun den nøgle, der vises her. Opdateringen køres derefter igen og accepterer ingen anden nøgle."
+"Udskiftning fjerner den gamle post for {} fra denne fil og tilføjer kun den "
+"nøgle, der vises her. Opdateringen køres derefter igen og accepterer ingen "
+"anden nøgle."
 
 #: rustconn/src/window/connection_actions.rs:1027
 msgid "Replace Key and Retry"
@@ -16656,21 +16609,29 @@ msgstr "Kunne ikke udskifte værtsnøglen: {}"
 
 #: rustconn/src/window/connection_actions.rs:1072
 msgid ""
-"The host key of {} differs from the one on record. Someone may be intercepting the connection, or the server was reinstalled. Check the new fingerprint with the server's administrator before you continue.\n"
+"The host key of {} differs from the one on record. Someone may be "
+"intercepting the connection, or the server was reinstalled. Check the new "
+"fingerprint with the server's administrator before you continue.\n"
 "\n"
 "Fingerprint ssh reported: {}\n"
 "Previously trusted: {}\n"
 "Known hosts file: {}\n"
 "\n"
-"The new key could not be fetched to show it here: {}. Removing the old key does not trust the new one: connect to {} once over SSH and accept the new key, then refresh again."
+"The new key could not be fetched to show it here: {}. Removing the old key "
+"does not trust the new one: connect to {} once over SSH and accept the new "
+"key, then refresh again."
 msgstr ""
-"Værtsnøglen for {} er forskellig fra den gemte. Nogen opsnapper måske forbindelsen, eller serveren er blevet geninstalleret. Kontrollér det nye fingeraftryk med serverens administrator, før du fortsætter.\n"
+"Værtsnøglen for {} er forskellig fra den gemte. Nogen opsnapper måske "
+"forbindelsen, eller serveren er blevet geninstalleret. Kontrollér det nye "
+"fingeraftryk med serverens administrator, før du fortsætter.\n"
 "\n"
 "Fingeraftryk rapporteret af ssh: {}\n"
 "Tidligere betroet: {}\n"
 "Fil med kendte værter: {}\n"
 "\n"
-"Den nye nøgle kunne ikke hentes for at blive vist her: {}. At fjerne den gamle nøgle betyder ikke, at den nye er betroet: opret forbindelse til {} én gang via SSH, acceptér den nye nøgle, og opdatér derefter igen."
+"Den nye nøgle kunne ikke hentes for at blive vist her: {}. At fjerne den "
+"gamle nøgle betyder ikke, at den nye er betroet: opret forbindelse til {} én "
+"gang via SSH, acceptér den nye nøgle, og opdatér derefter igen."
 
 #: rustconn/src/window/connection_actions.rs:1087
 msgid "Remove Old Key and Retry"
@@ -17074,8 +17035,8 @@ msgstr ""
 
 #: rustconn/src/window/edit_actions.rs:603
 msgid ""
-"The group “{}” will be removed together with its saved password, if any. Its"
-" connections stay in the trash. This cannot be undone."
+"The group “{}” will be removed together with its saved password, if any. Its "
+"connections stay in the trash. This cannot be undone."
 msgstr ""
 "Gruppen “{}” fjernes sammen med den gemte adgangskode, hvis der er en. Dens "
 "forbindelser bliver i papirkurven. Det kan ikke fortrydes."
@@ -17180,25 +17141,25 @@ msgid ""
 "browser instead. Set a Chromium-based browser or Firefox in Settings to use "
 "an external browser."
 msgstr ""
-"Den tunnelerede browserkommando ‘{}’ kan ikke bruge en proxy; den indlejrede"
-" browser åbnes i stedet. Angiv en Chromium-baseret browser eller Firefox i "
+"Den tunnelerede browserkommando ‘{}’ kan ikke bruge en proxy; den indlejrede "
+"browser åbnes i stedet. Angiv en Chromium-baseret browser eller Firefox i "
 "Indstillinger for at bruge en ekstern browser."
 
 #: rustconn/src/window/edit_actions.rs:1673
 msgid ""
 "The tunnelled browser command ‘{}’ is not a Chromium-based browser. Only "
-"Chromium-family browsers can be proxied through the tunnel; set a "
-"chromium/chrome/brave/vivaldi/edge command in Settings."
+"Chromium-family browsers can be proxied through the tunnel; set a chromium/"
+"chrome/brave/vivaldi/edge command in Settings."
 msgstr ""
 "Kommandoen til den tunnellerede browser ‘{}’ er ikke en Chromium-baseret "
-"browser. Kun browsere i Chromium-familien kan proxyes gennem tunnelen; angiv"
-" en chromium/chrome/brave/vivaldi/edge-kommando i Indstillinger."
+"browser. Kun browsere i Chromium-familien kan proxyes gennem tunnelen; angiv "
+"en chromium/chrome/brave/vivaldi/edge-kommando i Indstillinger."
 
 #: rustconn/src/window/edit_actions.rs:1679
 msgid ""
 "The tunnelled browser command ‘{}’ was not found on PATH; opening the "
-"embedded browser instead. Check the command in Settings, or clear it to "
-"auto-detect a browser."
+"embedded browser instead. Check the command in Settings, or clear it to auto-"
+"detect a browser."
 msgstr ""
 "Kommandoen til den tunnellerede browser ‘{}’ blev ikke fundet i PATH; åbner "
 "den indbyggede browser i stedet. Kontrollér kommandoen i Indstillinger, "
@@ -17210,8 +17171,8 @@ msgid ""
 "in Settings, or clear it to auto-detect a browser."
 msgstr ""
 "Kommandoen til den tunnellerede browser ‘{}’ blev ikke fundet i PATH. "
-"Kontrollér kommandoen i Indstillinger, eller ryd den for automatisk at finde"
-" en browser."
+"Kontrollér kommandoen i Indstillinger, eller ryd den for automatisk at finde "
+"en browser."
 
 #: rustconn/src/window/edit_actions.rs:1689
 msgid ""
@@ -17278,8 +17239,8 @@ msgstr ""
 
 #: rustconn/src/window/edit_actions.rs:2374
 msgid ""
-"No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on"
-" \"SFTP via mc\" in Settings."
+"No app is available to open SFTP. Install FileZilla or Cyberduck, or turn on "
+"\"SFTP via mc\" in Settings."
 msgstr ""
 "Der er ingen app til at åbne SFTP. Installér FileZilla eller Cyberduck, "
 "eller slå \"SFTP via mc\" til i Indstillinger."
@@ -17289,43 +17250,38 @@ msgid "SSH agent not running. Run 'eval $(ssh-agent)' and retry."
 msgstr "SSH-agenten kører ikke. Kør »eval $(ssh-agent)«, og prøv igen."
 
 #: rustconn/src/window/edit_actions.rs:2473
-#: rustconn/src/window/edit_actions.rs:2797
-msgid ""
-"Could not check whether the SSH agent holds the key. Opening mc anyway."
-msgstr ""
-"Kunne ikke kontrollere, om SSH-agenten har nøglen. Åbner mc alligevel."
+#: rustconn/src/window/edit_actions.rs:2796
+msgid "Could not check whether the SSH agent holds the key. Opening mc anyway."
+msgstr "Kunne ikke kontrollere, om SSH-agenten har nøglen. Åbner mc alligevel."
 
 #: rustconn/src/window/edit_actions.rs:2479
 msgid "SSH key not available"
 msgstr "SSH-nøgle ikke tilgængelig"
 
-#: rustconn/src/window/edit_actions.rs:2500
-#: rustconn/src/window/mc_launch.rs:62
+#: rustconn/src/window/edit_actions.rs:2500 rustconn/src/window/mc_launch.rs:62
 msgid "SFTP is only available for SSH connections."
 msgstr "SFTP er kun tilgængeligt for SSH-forbindelser."
 
 #: rustconn/src/window/edit_actions.rs:2529
-#: rustconn/src/window/edit_actions.rs:2842
+#: rustconn/src/window/edit_actions.rs:2841
 msgid ""
-"External file managers cannot access SSH agent in Flatpak."
-"                          Enable \"SFTP via mc\" in Settings for reliable "
-"access."
+"External file managers cannot access SSH agent in Flatpak. Enable \"SFTP via "
+"mc\" in Settings for reliable access."
 msgstr ""
-"Eksterne filhåndteringer kan ikke tilgå SSH-agenten i Flatpak."
-"                          Aktivér \"SFTP via mc\" i Indstillinger for "
-"pålidelig adgang."
+"Eksterne filhåndteringer kan ikke tilgå SSH-agenten i Flatpak. Aktivér "
+"\"SFTP via mc\" i Indstillinger for pålidelig adgang."
 
-#: rustconn/src/window/edit_actions.rs:2545
-#: rustconn/src/window/edit_actions.rs:2860
+#: rustconn/src/window/edit_actions.rs:2544
+#: rustconn/src/window/edit_actions.rs:2858
 msgid "Jump host detected. Opening SFTP via mc instead of the file manager."
 msgstr ""
 "Springvært registreret. SFTP åbnes via mc i stedet for filhåndteringen."
 
-#: rustconn/src/window/edit_actions.rs:2572
+#: rustconn/src/window/edit_actions.rs:2571
 msgid "Opening SFTP…"
 msgstr "Åbner SFTP…"
 
-#: rustconn/src/window/edit_actions.rs:2626
+#: rustconn/src/window/edit_actions.rs:2625
 msgid "SSH agent not running — file manager may not authenticate."
 msgstr "SSH-agenten kører ikke — filhåndteringen kan muligvis ikke godkendes."
 
@@ -17423,8 +17379,7 @@ msgstr ""
 "Deaktivering vil rydde alle SSH-indstillinger for denne gruppe. Dette kan "
 "ikke fortrydes."
 
-#: rustconn/src/window/edit_group.rs:759
-#: rustconn/src/window/edit_group.rs:1376
+#: rustconn/src/window/edit_group.rs:759 rustconn/src/window/edit_group.rs:1376
 msgid "Keep"
 msgstr "Behold"
 
@@ -17469,8 +17424,7 @@ msgstr "Nedarvet fra en overordnet gruppe: tilbydes ikke"
 #: rustconn/src/window/edit_group.rs:1053
 msgid ""
 "Whether SSH connections in this group are listed when choosing a jump host"
-msgstr ""
-"Om SSH-forbindelser i denne gruppe vises, når der vælges en springvært"
+msgstr "Om SSH-forbindelser i denne gruppe vises, når der vælges en springvært"
 
 #: rustconn/src/window/edit_group.rs:1065
 msgid "Not synced"
@@ -17559,8 +17513,8 @@ msgstr "Ryd automatisering?"
 
 #: rustconn/src/window/edit_group.rs:1371
 msgid ""
-"Disabling will clear all expect rules and post-login scripts for this group."
-" This cannot be undone."
+"Disabling will clear all expect rules and post-login scripts for this group. "
+"This cannot be undone."
 msgstr ""
 "Deaktivering rydder alle forventningsregler og post-login-scripts for denne "
 "gruppe. Dette kan ikke fortrydes."
@@ -17603,8 +17557,8 @@ msgstr "Ingen post-login-scripts"
 
 #: rustconn/src/window/edit_group.rs:1697
 msgid ""
-"Script library ids run after a connection in this group starts (inherited by"
-" connections)"
+"Script library ids run after a connection in this group starts (inherited by "
+"connections)"
 msgstr ""
 "Id'er fra scriptbiblioteket, der køres, når en forbindelse i denne gruppe "
 "starter (arves af forbindelser)"
@@ -17689,13 +17643,13 @@ msgid_plural ""
 "Up to {} saved passwords are copied from {} to {} and then removed from {}. "
 "One not found there is skipped; one that cannot be moved stays where it is."
 msgstr[0] ""
-"Højst {} gemt adgangskode kopieres fra {} til {} og fjernes derefter fra {}."
-" Findes adgangskoden ikke der, springes den over. Kan den ikke flyttes, "
+"Højst {} gemt adgangskode kopieres fra {} til {} og fjernes derefter fra {}. "
+"Findes adgangskoden ikke der, springes den over. Kan den ikke flyttes, "
 "bliver den, hvor den er."
 msgstr[1] ""
 "Højst {} gemte adgangskoder kopieres fra {} til {} og fjernes derefter fra "
-"{}. Adgangskoder, som ikke findes der, springes over. Adgangskoder, der ikke"
-" kan flyttes, bliver, hvor de er."
+"{}. Adgangskoder, som ikke findes der, springes over. Adgangskoder, der ikke "
+"kan flyttes, bliver, hvor de er."
 
 #: rustconn/src/window/entry_dialogs.rs:302
 msgid "Successfully exported {} connection(s). {} skipped."
@@ -17868,8 +17822,7 @@ msgid "The SSH agent refused the key, so it was not added."
 msgstr "SSH-agenten afviste nøglen, så den blev ikke tilføjet."
 
 #: rustconn/src/window/key_unlock.rs:238
-msgid ""
-"Too many incorrect passphrases. The key was not added to the SSH agent."
+msgid "Too many incorrect passphrases. The key was not added to the SSH agent."
 msgstr ""
 "For mange forkerte adgangsudtryk. Nøglen blev ikke føjet til SSH-agenten."
 
@@ -17928,8 +17881,8 @@ msgstr "Åbner mc SFTP…"
 
 #: rustconn/src/window/mc_launch.rs:209
 msgid ""
-"mc did not get a password from RustConn. Type it in the mc tab when mc waits"
-" for it."
+"mc did not get a password from RustConn. Type it in the mc tab when mc waits "
+"for it."
 msgstr ""
 "mc fik ingen adgangskode fra RustConn. Skriv den i mc-fanen, når mc venter "
 "på den."
@@ -18000,8 +17953,8 @@ msgid ""
 "Settings could not be read, so defaults are in use. The unreadable file was "
 "kept as {}."
 msgstr ""
-"Indstillingerne kunne ikke læses, så standardværdierne bruges. Den ulæselige"
-" fil blev bevaret som {}."
+"Indstillingerne kunne ikke læses, så standardværdierne bruges. Den ulæselige "
+"fil blev bevaret som {}."
 
 #: rustconn/src/window/mod.rs:662
 msgid ""
@@ -18171,8 +18124,8 @@ msgstr "Del denne session"
 msgid ""
 "The viewer gets the live terminal output read-only. Local and LAN links are "
 "unencrypted. The internet link opens in a browser over WebTransport (QUIC); "
-"RustConn asks before it contacts any server to find your public address. The"
-" tab shows ◉ and its menu has Stop Sharing."
+"RustConn asks before it contacts any server to find your public address. The "
+"tab shows ◉ and its menu has Stop Sharing."
 msgstr ""
 "Seeren får terminalens output live og skrivebeskyttet. Lokale links og LAN-"
 "links er ikke krypteret. Internetlinket åbnes i en browser via WebTransport "
@@ -18195,16 +18148,16 @@ msgid ""
 "on your network can read what is shown. The tab is marked ◉ while it is "
 "shared. {}"
 msgstr ""
-"Alle med dette link kan se sessionen skrivebeskyttet, så mange gange de vil,"
-" indtil du stopper delingen. Linket bruger almindelig HTTP, så andre "
+"Alle med dette link kan se sessionen skrivebeskyttet, så mange gange de vil, "
+"indtil du stopper delingen. Linket bruger almindelig HTTP, så andre "
 "computere på dit netværk kan læse det, der vises. Fanen er markeret med ◉, "
 "mens den deles. {}"
 
 #: rustconn/src/window/network_tools/share.rs:247
 msgid ""
 "Anyone on this computer who has this link can watch the session read-only, "
-"any number of times, until you stop sharing. The tab is marked ◉ while it is"
-" shared. {}"
+"any number of times, until you stop sharing. The tab is marked ◉ while it is "
+"shared. {}"
 msgstr ""
 "Alle på denne computer med dette link kan se sessionen skrivebeskyttet, så "
 "mange gange de vil, indtil du stopper delingen. Fanen er markeret med ◉, "
@@ -18274,8 +18227,8 @@ msgstr "Endepunkt (lokalt netværk)"
 
 #: rustconn/src/window/network_tools/share.rs:486
 msgid ""
-"If the viewer times out, forward TCP and UDP port {} to this computer on the"
-" router. Another RustConn needs only UDP."
+"If the viewer times out, forward TCP and UDP port {} to this computer on the "
+"router. Another RustConn needs only UDP."
 msgstr ""
 "Hvis seeren får timeout, skal du videresende TCP- og UDP-port {} til denne "
 "computer i routeren. En anden RustConn har kun brug for UDP."
@@ -18290,11 +18243,11 @@ msgstr ""
 
 #: rustconn/src/window/network_tools/share.rs:497
 msgid ""
-"Anyone who has this link can watch read-only until you stop sharing. Send it"
-" only over a channel you trust. Another RustConn checks the certificate by "
+"Anyone who has this link can watch read-only until you stop sharing. Send it "
+"only over a channel you trust. Another RustConn checks the certificate by "
 "itself. A browser shows a certificate warning: before you continue, compare "
-"the certificate's SHA-256 fingerprint with the fp= part of the link. The tab"
-" is marked ◉ while it is shared."
+"the certificate's SHA-256 fingerprint with the fp= part of the link. The tab "
+"is marked ◉ while it is shared."
 msgstr ""
 "Alle med dette link kan se sessionen skrivebeskyttet, indtil du stopper "
 "delingen. Send det kun via en kanal, du stoler på. En anden RustConn "
@@ -18307,8 +18260,8 @@ msgid ""
 "This link only reaches viewers on the local network. Anyone who has it can "
 "watch read-only until you stop sharing. Another RustConn checks the "
 "certificate by itself. A browser shows a certificate warning: before you "
-"continue, compare the certificate's SHA-256 fingerprint with the fp= part of"
-" the link. The tab is marked ◉ while it is shared."
+"continue, compare the certificate's SHA-256 fingerprint with the fp= part of "
+"the link. The tab is marked ◉ while it is shared."
 msgstr ""
 "Dette link når kun seere på det lokale netværk. Alle med linket kan se "
 "sessionen skrivebeskyttet, indtil du stopper delingen. En anden RustConn "
@@ -18370,8 +18323,8 @@ msgid ""
 "files you want to share."
 msgstr ""
 "{} er din hjemmemappe eller indeholder dine SSH-nøgler. Alle, der kan nå "
-"serveren, kan læse private filer i den. Vælg en mappe, der kun indeholder de"
-" filer, du vil dele."
+"serveren, kan læse private filer i den. Vælg en mappe, der kun indeholder de "
+"filer, du vil dele."
 
 #: rustconn/src/window/network_tools/tftp.rs:102
 msgid "Share Anyway"
@@ -18429,8 +18382,8 @@ msgid ""
 "permissions."
 msgstr ""
 "RustConn kan bede om administratorrettigheder én gang for at åbne port 69. "
-"Kun porten åbnes med disse rettigheder; filerne leveres stadig med dine egne"
-" rettigheder."
+"Kun porten åbnes med disse rettigheder; filerne leveres stadig med dine egne "
+"rettigheder."
 
 #: rustconn/src/window/network_tools/tftp.rs:280
 msgid "Start with Administrator Rights"
@@ -18506,8 +18459,8 @@ msgid ""
 "Port 69 needs elevated rights. Start RustConn as root/administrator, grant "
 "CAP_NET_BIND_SERVICE on Linux, or choose port 6969."
 msgstr ""
-"Port 69 kræver forhøjede rettigheder. Start RustConn som root/administrator,"
-" giv CAP_NET_BIND_SERVICE på Linux, eller vælg port 6969."
+"Port 69 kræver forhøjede rettigheder. Start RustConn som root/administrator, "
+"giv CAP_NET_BIND_SERVICE på Linux, eller vælg port 6969."
 
 #: rustconn/src/window/operations.rs:80
 msgid "group"
@@ -18537,8 +18490,7 @@ msgstr "Slet gruppen «{}»?"
 msgid "Keep Connections"
 msgstr "Behold forbindelser"
 
-#: rustconn/src/window/operations.rs:121
-#: rustconn/src/window/operations.rs:1015
+#: rustconn/src/window/operations.rs:121 rustconn/src/window/operations.rs:1015
 msgid "Delete All"
 msgstr "Slet alle"
 
@@ -18577,8 +18529,7 @@ msgstr "Gruppe duplikeret"
 
 #: rustconn/src/window/operations.rs:477 rustconn/src/window/operations.rs:800
 msgid "The saved password was not copied to {} of the new connections"
-msgstr ""
-"Den gemte adgangskode blev ikke kopieret til {} af de nye forbindelser"
+msgstr "Den gemte adgangskode blev ikke kopieret til {} af de nye forbindelser"
 
 #: rustconn/src/window/operations.rs:511
 msgid "Use one number range, such as host[02-10]"
@@ -18791,8 +18742,8 @@ msgid ""
 msgstr ""
 "evil-winrm blev ikke fundet på denne computer. Installer det uden for "
 "Flatpak, fra din distribution eller med: gem install evil-winrm. Det skal "
-"ligge i PATH for din login-skal uden for Flatpak (sæt det i ~/.profile, ikke"
-" kun i ~/.bashrc)."
+"ligge i PATH for din login-skal uden for Flatpak (sæt det i ~/.profile, ikke "
+"kun i ~/.bashrc)."
 
 #: rustconn/src/window/protocols.rs:3003
 msgid ""
@@ -18811,9 +18762,9 @@ msgid ""
 "system Ruby."
 msgstr ""
 "evil-winrm er ikke installeret. Installer pakken fra din distribution, hvis "
-"den findes, eller kør: gem install --user-install evil-winrm. Føj bin-mappen"
-" i Rubys brugerlokale gem-mappe (ruby -e 'puts Gem.user_dir') til PATH i din"
-" login-shell. På macOS skal du bruge Ruby fra Homebrew (brew install ruby), "
+"den findes, eller kør: gem install --user-install evil-winrm. Føj bin-mappen "
+"i Rubys brugerlokale gem-mappe (ruby -e 'puts Gem.user_dir') til PATH i din "
+"login-shell. På macOS skal du bruge Ruby fra Homebrew (brew install ruby), "
 "ikke systemets Ruby."
 
 #: rustconn/src/window/protocols.rs:3485
@@ -18854,11 +18805,11 @@ msgstr "Brug ældre RDP-sikkerhed?"
 
 #: rustconn/src/window/rdp_vnc.rs:890
 msgid ""
-"This server only supports Standard RDP Security, which is weaker than TLS or"
-" Network Level Authentication. Continue with the external RDP client?"
+"This server only supports Standard RDP Security, which is weaker than TLS or "
+"Network Level Authentication. Continue with the external RDP client?"
 msgstr ""
-"Denne server understøtter kun standard-RDP-sikkerhed, som er svagere end TLS"
-" eller godkendelse på netværksniveau. Vil du fortsætte med den eksterne RDP-"
+"Denne server understøtter kun standard-RDP-sikkerhed, som er svagere end TLS "
+"eller godkendelse på netværksniveau. Vil du fortsætte med den eksterne RDP-"
 "klient?"
 
 #: rustconn/src/window/rdp_vnc.rs:921 rustconn/src/window/rdp_vnc.rs:1238
@@ -19047,13 +18998,13 @@ msgstr ""
 
 #: rustconn/src/window/remote_script.rs:816
 msgid ""
-"A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash"
-" on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host"
-" you have never connected to is refused until its key is known."
+"A .ps1 file runs in PowerShell on WinRM hosts; any other file runs with bash "
+"on SSH hosts, as the login user. Nothing is saved on the hosts. An SSH host "
+"you have never connected to is refused until its key is known."
 msgstr ""
 "En .ps1-fil køres i PowerShell på WinRM-værter; alle andre filer køres med "
-"bash på SSH-værter som loginbrugeren. Intet gemmes på værterne. En SSH-vært,"
-" du aldrig har forbundet til, afvises, indtil dens nøgle er kendt."
+"bash på SSH-værter som loginbrugeren. Intet gemmes på værterne. En SSH-vært, "
+"du aldrig har forbundet til, afvises, indtil dens nøgle er kendt."
 
 #: rustconn/src/window/remote_script.rs:849
 msgid "Script File"
@@ -19108,8 +19059,7 @@ msgid_plural ""
 "It will run on {} hosts as their login users, and its changes cannot be "
 "undone."
 msgstr[0] ""
-"Det køres på {} vært som dens loginbruger, og ændringerne kan ikke "
-"fortrydes."
+"Det køres på {} vært som dens loginbruger, og ændringerne kan ikke fortrydes."
 msgstr[1] ""
 "Det køres på {} værter som deres loginbrugere, og ændringerne kan ikke "
 "fortrydes."
@@ -19139,8 +19089,7 @@ msgid "[further output dropped]"
 msgstr "[yderligere output kasseret]"
 
 #: rustconn/src/window/remote_script.rs:2013
-msgid ""
-"The output folder could not be created, so host output is not saved: {}"
+msgid "The output folder could not be created, so host output is not saved: {}"
 msgstr "Outputmappen kunne ikke oprettes, så værternes output gemmes ikke: {}"
 
 #: rustconn/src/window/remote_script.rs:2054
@@ -19157,8 +19106,8 @@ msgstr "Stop scriptet?"
 
 #: rustconn/src/window/remote_script.rs:2124
 msgid ""
-"It is stopped on every host still running it, and the window closes. Changes"
-" it has already made stay in place."
+"It is stopped on every host still running it, and the window closes. Changes "
+"it has already made stay in place."
 msgstr ""
 "Scriptet stoppes på alle værter, hvor det stadig kører, og vinduet lukkes. "
 "Ændringer, det allerede har foretaget, bliver stående."
@@ -19250,8 +19199,7 @@ msgstr "Kommando mislykkedes med status {}: {}"
 
 #: rustconn/src/window/session_lifecycle.rs:1430
 msgid ""
-"Sign in again in the browser. The session reconnects when the login "
-"finishes."
+"Sign in again in the browser. The session reconnects when the login finishes."
 msgstr ""
 "Log ind igen i browseren. Sessionen genopretter forbindelsen, når login er "
 "fuldført."
@@ -19311,7 +19259,8 @@ msgid ""
 "Now points to:\n"
 "{}\n"
 "\n"
-"If you did not make this change, cancel — connecting could send saved credentials to a different machine."
+"If you did not make this change, cancel — connecting could send saved "
+"credentials to a different machine."
 msgstr ""
 "Denne forbindelse fører ikke længere hen, hvor den gjorde.\n"
 "\n"
@@ -19321,7 +19270,8 @@ msgstr ""
 "Peger nu på:\n"
 "{}\n"
 "\n"
-"Hvis du ikke foretog denne ændring, så annullér — en forbindelse kan sende gemte legitimationsoplysninger til en anden maskine."
+"Hvis du ikke foretog denne ændring, så annullér — en forbindelse kan sende "
+"gemte legitimationsoplysninger til en anden maskine."
 
 #: rustconn/src/window/session_start.rs:1293
 msgid "Routing changed for “{}”"
@@ -19416,8 +19366,8 @@ msgstr "Adgangsfrasen blev ikke gemt på denne computer"
 #: rustconn/src/window/settings_glue.rs:358
 msgid ""
 "The passphrase could not be encrypted for local storage, so it is kept for "
-"this session only and you will be asked for it again after a restart. Choose"
-" \"System keyring\" instead, or check that RustConn can write to its data "
+"this session only and you will be asked for it again after a restart. Choose "
+"\"System keyring\" instead, or check that RustConn can write to its data "
 "directory."
 msgstr ""
 "Adgangsfrasen kunne ikke krypteres til lokal lagring, så den gemmes kun for "
@@ -19457,8 +19407,8 @@ msgstr "Indstillingerne kunne ikke gemmes: ugyldig værdi"
 msgid ""
 "A setting has a value that is not allowed. Reopen Settings and correct it."
 msgstr ""
-"En indstilling har en værdi, der ikke er tilladt. Åbn Indstillinger igen, og"
-" ret den."
+"En indstilling har en værdi, der ikke er tilladt. Åbn Indstillinger igen, og "
+"ret den."
 
 #: rustconn/src/window/settings_glue.rs:525
 msgid "Settings Could Not Be Saved: Write Error"
@@ -19466,8 +19416,8 @@ msgstr "Indstillingerne kunne ikke gemmes: skrivefejl"
 
 #: rustconn/src/window/settings_glue.rs:527
 msgid ""
-"The configuration file could not be written. Check that the disk is not full"
-" and that no other process locks the folder, then retry."
+"The configuration file could not be written. Check that the disk is not full "
+"and that no other process locks the folder, then retry."
 msgstr ""
 "Konfigurationsfilen kunne ikke skrives. Tjek, at disken ikke er fuld, og at "
 "ingen anden proces låser mappen, og prøv igen."
@@ -19640,8 +19590,7 @@ msgstr "Opstartsforbindelse ikke fundet"
 
 #: rustconn/src/window/startup.rs:201
 msgid ""
-"RustConn cannot open “{}” links. It opens telnet://, vnc:// and rdp:// "
-"links."
+"RustConn cannot open “{}” links. It opens telnet://, vnc:// and rdp:// links."
 msgstr ""
 "RustConn kan ikke åbne links af typen “{}”. Det åbner links af typen "
 "telnet://, vnc:// og rdp://."
@@ -19702,8 +19651,8 @@ msgstr "Er du sikker på, at du vil slette denne skabelon?"
 
 #: rustconn/src/window/terminal_actions.rs:492
 msgid ""
-"Could not start recording for '{}' — the recordings folder is missing or not"
-" writable"
+"Could not start recording for '{}' — the recordings folder is missing or not "
+"writable"
 msgstr ""
 "Optagelse for '{}' kunne ikke startes — optagelsesmappen mangler eller kan "
 "ikke skrives til"
@@ -19821,10 +19770,8 @@ msgid "Connection Manager"
 msgstr "Forbindelsesstyring"
 
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
-msgid ""
-"ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
-msgstr ""
-"ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
+msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 
 #~ msgid "Override terminal colors for this connection"
 #~ msgstr "Tilsidesæt terminalfarver for denne forbindelse"
@@ -19860,8 +19807,8 @@ msgstr ""
 #~ "Otherwise keyboard passthrough sends every shortcut but its own toggle to "
 #~ "the session"
 #~ msgstr ""
-#~ "Ellers sender tastaturets passthrough alle genveje undtagen sin egen kontakt"
-#~ " til sessionen"
+#~ "Ellers sender tastaturets passthrough alle genveje undtagen sin egen "
+#~ "kontakt til sessionen"
 
 #~ msgid "Ctrl+Q and F11 now go to the session"
 #~ msgstr "Ctrl+Q og F11 går nu til sessionen"
@@ -19900,11 +19847,11 @@ msgstr ""
 #~ msgstr "Vis et eksempel og spørg, før tekst med flere linjer indsættes"
 
 #~ msgid ""
-#~ "Ask first when closing a tab with a live session. Connecting, disconnected "
-#~ "and local shell tabs close without asking"
+#~ "Ask first when closing a tab with a live session. Connecting, "
+#~ "disconnected and local shell tabs close without asking"
 #~ msgstr ""
-#~ "Spørg, før en fane med en aktiv session lukkes. Faner, der stadig forbinder,"
-#~ " afbrudte faner og lokale shells lukkes uden spørgsmål"
+#~ "Spørg, før en fane med en aktiv session lukkes. Faner, der stadig "
+#~ "forbinder, afbrudte faner og lokale shells lukkes uden spørgsmål"
 
 #~ msgid "Variable description"
 #~ msgstr "Variabelbeskrivelse"
@@ -19957,11 +19904,11 @@ msgstr ""
 #~ msgstr "Kompakt automatisk på små vinduer"
 
 #~ msgid ""
-#~ "Switch to compact chrome when the window becomes short or narrow, and back "
-#~ "when it grows"
+#~ "Switch to compact chrome when the window becomes short or narrow, and "
+#~ "back when it grows"
 #~ msgstr ""
-#~ "Skift til kompakt udseende når vinduet bliver lille eller smalt, og tilbage "
-#~ "når det vokser"
+#~ "Skift til kompakt udseende når vinduet bliver lille eller smalt, og "
+#~ "tilbage når det vokser"
 
 #~ msgid "Always on while Compact interface is enabled above"
 #~ msgstr "Altid til, mens Kompakt grænseflade er slået til ovenfor"
@@ -19978,8 +19925,8 @@ msgstr ""
 #~ msgid ""
 #~ "Leave empty to use the database of the enclosing group, or the global one."
 #~ msgstr ""
-#~ "Lad feltet stå tomt for at bruge den overordnede gruppes database eller den "
-#~ "globale."
+#~ "Lad feltet stå tomt for at bruge den overordnede gruppes database eller "
+#~ "den globale."
 
 #~ msgid "Containers"
 #~ msgstr "Containere"
@@ -20097,9 +20044,9 @@ msgstr ""
 
 #~ msgid ""
 #~ "Start the session with keyboard and mouse input gated. Applies to the "
-#~ "embedded RDP client only; an external client (xfreerdp) is not affected. The"
-#~ " toolbar's View Only toggle can switch it back mid-session, and the tab "
-#~ "carries the View Only eye while it is on."
+#~ "embedded RDP client only; an external client (xfreerdp) is not affected. "
+#~ "The toolbar's View Only toggle can switch it back mid-session, and the "
+#~ "tab carries the View Only eye while it is on."
 #~ msgstr ""
 #~ "Start sessionen med tastatur- og museinput blokeret. Gælder kun den "
 #~ "indbyggede RDP-klient; en ekstern klient (xfreerdp) påvirkes ikke. "
@@ -20343,8 +20290,8 @@ msgstr ""
 #~ "No host answered among {} addresses. A host whose firewall drops every "
 #~ "scanned port stays invisible."
 #~ msgstr ""
-#~ "Ingen vært svarede blandt {} adresser. En vært, hvis firewall kasserer alle "
-#~ "scannede porte, forbliver usynlig."
+#~ "Ingen vært svarede blandt {} adresser. En vært, hvis firewall kasserer "
+#~ "alle scannede porte, forbliver usynlig."
 
 #~ msgid "{} addresses scanned — {} hosts found."
 #~ msgstr "{} adresser scannet — {} værter fundet."
