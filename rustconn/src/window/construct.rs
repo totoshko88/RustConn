@@ -608,7 +608,8 @@ impl MainWindow {
             let sidebar_for_reconnect = sidebar.clone();
             let monitoring_for_reconnect = monitoring.clone();
             let activity_for_reconnect = activity_coordinator.clone();
-            let reconnect = Rc::new(
+            let state_for_warm = state.clone();
+            let reconnect_now = Rc::new(
                 move |session_id: Uuid, connection_id: Uuid, refresh: bool| {
                     let Some(notebook_for_reconnect) = notebook_for_reconnect.upgrade() else {
                         return;
@@ -751,6 +752,38 @@ impl MainWindow {
                         Some(activity_for_reconnect.clone()),
                         Some(observer),
                     );
+                },
+            );
+            // The in-place paths read the target and jump host passwords from the
+            // session cache, which expires; refill it from the vault on a worker
+            // first so a slow vault never freezes the window (D2-03). A refresh
+            // forgets the cache and takes the close and start path, which
+            // resolves credentials asynchronously itself. A second click while
+            // the vault is being read is ignored.
+            let warming: Rc<RefCell<std::collections::HashSet<Uuid>>> = Rc::default();
+            let reconnect = Rc::new(
+                move |session_id: Uuid, connection_id: Uuid, refresh: bool| {
+                    if refresh {
+                        reconnect_now(session_id, connection_id, refresh);
+                        return;
+                    }
+                    if !warming.borrow_mut().insert(session_id) {
+                        return;
+                    }
+                    let ids: Vec<Uuid> = state_for_warm
+                        .try_borrow()
+                        .map(|s| {
+                            std::iter::once(connection_id)
+                                .chain(s.jump_password_ids(connection_id))
+                                .collect()
+                        })
+                        .unwrap_or_default();
+                    let warming = Rc::clone(&warming);
+                    let reconnect_now = Rc::clone(&reconnect_now);
+                    crate::state::warm_connection_passwords(&state_for_warm, &ids, move || {
+                        warming.borrow_mut().remove(&session_id);
+                        reconnect_now(session_id, connection_id, false);
+                    });
                 },
             );
             let reconnect_plain = Rc::clone(&reconnect);

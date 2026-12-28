@@ -1547,16 +1547,30 @@ fn prepare_hosts(
                 })
                 .collect::<Vec<bool>>()
         },
-        move |declares| build_hosts(view, state, ids, declares, script, options, kind),
+        move |declares| {
+            // Every host's own password and its jump hosts', read from the vault
+            // here on a worker, so `build_hosts` only reads the cache.
+            let wanted: Vec<Uuid> = state
+                .try_borrow()
+                .map(|s| {
+                    ids.iter()
+                        .flat_map(|id| std::iter::once(*id).chain(s.jump_password_ids(*id)))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let warm_state = state.clone();
+            crate::state::warm_connection_passwords(&warm_state, &wanted, move || {
+                build_hosts(view, state, ids, declares, script, options, kind);
+            });
+        },
     );
 }
 
 /// Builds the launch of each host, one per main-loop turn.
 ///
-/// ponytail: `ensure_connection_password` and the bastion lookups read the vault
-/// on the main thread, as a reconnect does; one host per turn keeps the window
-/// painting between reads. Move the lookups off-thread if a slow vault makes the
-/// start of a large run feel stuck.
+/// The vault reads (each host's password and its bastions') are done before this
+/// by `warm_connection_passwords` on a worker; this only reads the cache. One
+/// host per turn keeps the window painting while the launches are built.
 fn build_hosts(
     view: Rc<RunView>,
     state: SharedAppState,
@@ -1603,9 +1617,9 @@ fn build_hosts(
             return glib::ControlFlow::Continue;
         };
         let password = state
-            .try_borrow_mut()
+            .try_borrow()
             .ok()
-            .and_then(|mut s| s.ensure_connection_password(id))
+            .and_then(|s| s.cached_connection_password(id))
             .or_else(|| view.typed_passwords.borrow().get(&id).cloned());
         let transport = if connection.protocol == rustconn_core::models::ProtocolType::WinRm {
             winrm_transport(&state, &connection, password)

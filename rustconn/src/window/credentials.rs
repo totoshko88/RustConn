@@ -1035,11 +1035,57 @@ impl MainWindow {
 
     /// Starts the appropriate connection once interactive variables (if any)
     /// have been answered. See [`Self::handle_resolved_credentials`].
+    ///
+    /// First warms the session cache with the passwords of the jump hosts the
+    /// launch routes through, on a worker thread (D2-03): the launch code reads
+    /// them from the cache only and never asks the vault on the GTK thread. With
+    /// nothing to read (no jump host, or all cached) it runs at once.
     #[expect(
         clippy::too_many_arguments,
         reason = "function parameters mirror upstream API or struct fields 1:1; bundling into a struct only restates the field list"
     )]
     fn handle_resolved_credentials_after_ask(
+        state: SharedAppState,
+        notebook: SharedNotebook,
+        split_view: SharedSplitView,
+        sidebar: SharedSidebar,
+        monitoring: types::SharedMonitoring,
+        connection_id: Uuid,
+        protocol_type: rustconn_core::ProtocolType,
+        resolved_credentials: Option<rustconn_core::Credentials>,
+        cached_credentials: Option<(String, zeroize::Zeroizing<String>, String)>,
+        activity: Option<types::SharedActivityCoordinator>,
+        observer: Option<types::SessionStartObserver>,
+    ) {
+        let ids = state
+            .try_borrow()
+            .map(|s| s.jump_password_ids(connection_id))
+            .unwrap_or_default();
+        let warm_state = state.clone();
+        crate::state::warm_connection_passwords(&warm_state, &ids, move || {
+            Self::launch_with_credentials(
+                state,
+                notebook,
+                split_view,
+                sidebar,
+                monitoring,
+                connection_id,
+                protocol_type,
+                resolved_credentials,
+                cached_credentials,
+                activity,
+                observer,
+            );
+        });
+    }
+
+    /// The launch itself, once the passwords it reads are cached. See
+    /// [`Self::handle_resolved_credentials_after_ask`].
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "function parameters mirror upstream API or struct fields 1:1; bundling into a struct only restates the field list"
+    )]
+    fn launch_with_credentials(
         state: SharedAppState,
         notebook: SharedNotebook,
         split_view: SharedSplitView,

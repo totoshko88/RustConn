@@ -569,36 +569,16 @@ fn build_ssh_command_args(
                                     !c.password.expose_secret().is_empty()
                                 })
                                 .map(|c| c.password.clone());
-                            // Fallback: resolve from vault/variable if not
-                            // cached (issue #191). By this point the vault is
-                            // already unlocked (target credentials were resolved
-                            // first), so this is fast (~100ms). Honor the
-                            // bastion's PasswordSource (Variable/Vault) via the
-                            // shared resolver so a Variable-source bastion
-                            // authenticates with ITS OWN password (Req 2.1).
+                            // Not cached: the launch entry warmed the cache off
+                            // the GTK thread (`warm_connection_passwords`), so a
+                            // miss means the vault had none or could not be
+                            // read, and the bastion takes the prompt-aware
+                            // askpass path. Never read the vault on this thread.
                             if first_hop_password.is_none() {
-                                let jump_conn_owned = jump_conn.clone();
                                 let next_jump_id = jump_config.jump_host_id;
                                 let manual_proxy = jump_config.proxy_jump.clone();
-                                // Must drop state borrow before the blocking
-                                // vault call, then re-borrow briefly to resolve.
+                                // Release the borrow; the chain continues below.
                                 drop(state_ref);
-                                let resolved_pw = state.try_borrow().ok().and_then(|s| {
-                                    s.resolve_connection_password_blocking(&jump_conn_owned)
-                                });
-                                if let Some(pw_secret) = resolved_pw {
-                                    // Cache for future fast-path use.
-                                    if let Ok(mut state_mut) = state.try_borrow_mut() {
-                                        use secrecy::ExposeSecret;
-                                        state_mut.cache_credentials(
-                                            jid,
-                                            jump_conn_owned.username.as_deref().unwrap_or(""),
-                                            pw_secret.expose_secret(),
-                                            "",
-                                        );
-                                    }
-                                    first_hop_password = Some(pw_secret);
-                                }
                                 // The first hop's own ProxyJump (saved before drop).
                                 if let Some(p) = manual_proxy {
                                     push_opaque_jump_hosts(&mut jump_hosts, &mut hop_ids, &p);
@@ -684,26 +664,10 @@ fn build_ssh_command_args(
             if cached.is_some() {
                 return cached;
             }
-            // Fallback: resolve from vault/variable, then warm the cache.
-            let conn_for_hop = state
-                .try_borrow()
-                .ok()
-                .and_then(|s| s.get_connection(hid).cloned());
-            let hop_conn = conn_for_hop?;
-            let resolved_pw = state
-                .try_borrow()
-                .ok()
-                .and_then(|s| s.resolve_connection_password_blocking(&hop_conn))?;
-            if let Ok(mut state_mut) = state.try_borrow_mut() {
-                use secrecy::ExposeSecret;
-                state_mut.cache_credentials(
-                    hid,
-                    hop_conn.username.as_deref().unwrap_or(""),
-                    resolved_pw.expose_secret(),
-                    "",
-                );
-            }
-            Some(resolved_pw)
+            // Not cached: the vault had none, or the warm-up could not read it.
+            // The prompt-aware askpass path takes over; the vault is never read
+            // on the GTK thread.
+            None
         });
 
     // In Flatpak, ~/.ssh is read-only — point known_hosts to a writable path.
@@ -1436,9 +1400,9 @@ fn start_ssh_connection_internal(
     // password-only gate below passes. No other AppState borrow is held across
     // the call.
     let cached_password: Option<SecretString> = state
-        .try_borrow_mut()
+        .try_borrow()
         .ok()
-        .and_then(|mut s| s.ensure_connection_password(connection_id));
+        .and_then(|s| s.cached_connection_password(connection_id));
 
     // Get SSH-specific options
     let (
@@ -1877,12 +1841,12 @@ fn reconnect_ssh_after_unlock(
     // routing and auth flags are scoped consistently with initial connect.
     // Resolve from the vault on a cache miss — the initial connect always
     // re-resolves, but a reconnect after the cache TTL expired used to launch
-    // with no password (issue #330). No other AppState borrow is held across
-    // this blocking call.
+    // with no password (issue #330). The reconnect entry warms the cache off the
+    // GTK thread first; this only reads it.
     let cached_password: Option<SecretString> = state
-        .try_borrow_mut()
+        .try_borrow()
         .ok()
-        .and_then(|mut s| s.ensure_connection_password(connection_id));
+        .and_then(|s| s.cached_connection_password(connection_id));
 
     // Build SSH args (shared with start_ssh_connection).
     let (
