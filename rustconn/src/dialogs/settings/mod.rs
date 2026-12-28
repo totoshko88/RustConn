@@ -1415,7 +1415,6 @@ impl SettingsDialog {
             &self.log_output_check,
             &self.log_timestamps_check,
             &settings.logging,
-            settings.terminal.log_timestamps,
         );
 
         // Load secret settings
@@ -1745,7 +1744,6 @@ impl SettingsDialog {
                 &keep_history_on_reconnect_check_clone,
                 &confirm_multiline_paste_check_clone,
                 &builtin_compose_check_clone,
-                log_timestamps_check_clone.is_active(),
                 settings_clone.borrow().terminal.max_scrollback_on_reconnect,
             );
 
@@ -1757,6 +1755,7 @@ impl SettingsDialog {
                 &log_activity_check_clone,
                 &log_input_check_clone,
                 &log_output_check_clone,
+                &log_timestamps_check_clone,
             );
 
             // Collect secret settings - build temporary struct for collect function

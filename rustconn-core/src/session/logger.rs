@@ -217,13 +217,9 @@ impl LogConfig {
     /// is enabled; otherwise the global settings (Settings → Terminal →
     /// Logging) apply with `log_dir` as the destination. Returns `None` when
     /// logging is switched off in both places.
-    ///
-    /// `global_timestamps` comes from `TerminalSettings::log_timestamps`: the
-    /// global logging settings have no `LogConfig` of their own to carry it.
     #[must_use]
     pub fn resolve(
         global: &crate::config::LoggingSettings,
-        global_timestamps: bool,
         log_dir: &Path,
         per_connection: Option<&Self>,
     ) -> Option<Self> {
@@ -253,7 +249,7 @@ impl LogConfig {
             log_activity: global.log_activity,
             log_input: global.log_input,
             log_output: global.log_output,
-            log_timestamps: global_timestamps,
+            log_timestamps: global.log_timestamps,
             ..Self::default()
         })
     }
@@ -1849,7 +1845,7 @@ mod tests {
     fn resolve_returns_none_when_logging_is_off_everywhere() {
         let dir = TempDir::new().expect("temp dir");
         assert!(
-            LogConfig::resolve(&logging_settings(false), false, dir.path(), None).is_none(),
+            LogConfig::resolve(&logging_settings(false), dir.path(), None).is_none(),
             "no logging configured anywhere must not open a log file"
         );
     }
@@ -1859,13 +1855,8 @@ mod tests {
         let dir = TempDir::new().expect("temp dir");
         let per_connection = LogConfig::new("/tmp/never.log").with_enabled(false);
         assert!(
-            LogConfig::resolve(
-                &logging_settings(false),
-                false,
-                dir.path(),
-                Some(&per_connection)
-            )
-            .is_none()
+            LogConfig::resolve(&logging_settings(false), dir.path(), Some(&per_connection))
+                .is_none()
         );
     }
 
@@ -1875,13 +1866,9 @@ mod tests {
         let per_connection = LogConfig::new("${HOME}/logs/${connection_name}.log")
             .with_log_output(true)
             .with_log_timestamps(true);
-        let resolved = LogConfig::resolve(
-            &logging_settings(false),
-            false,
-            dir.path(),
-            Some(&per_connection),
-        )
-        .expect("connection logging must win over the global switch");
+        let resolved =
+            LogConfig::resolve(&logging_settings(false), dir.path(), Some(&per_connection))
+                .expect("connection logging must win over the global switch");
         assert_eq!(
             resolved.path_template,
             "${HOME}/logs/${connection_name}.log"
@@ -1897,13 +1884,9 @@ mod tests {
     fn resolve_anchors_a_relative_connection_template_to_the_log_directory() {
         let dir = TempDir::new().expect("temp dir");
         let per_connection = LogConfig::new("${connection_name}.log");
-        let resolved = LogConfig::resolve(
-            &logging_settings(false),
-            false,
-            dir.path(),
-            Some(&per_connection),
-        )
-        .expect("enabled connection config resolves");
+        let resolved =
+            LogConfig::resolve(&logging_settings(false), dir.path(), Some(&per_connection))
+                .expect("enabled connection config resolves");
         assert_eq!(
             resolved.path_template,
             dir.path()
@@ -1919,7 +1902,8 @@ mod tests {
         let mut global = logging_settings(true);
         global.log_output = true;
         global.retention_days = 7;
-        let resolved = LogConfig::resolve(&global, true, dir.path(), None)
+        global.log_timestamps = true;
+        let resolved = LogConfig::resolve(&global, dir.path(), None)
             .expect("the global switch alone must arm logging");
         assert!(
             resolved

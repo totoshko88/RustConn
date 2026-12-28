@@ -801,11 +801,6 @@ pub fn collect_terminal_settings(
     keep_history_on_reconnect_row: &adw::SwitchRow,
     confirm_multiline_paste_row: &adw::SwitchRow,
     builtin_compose_row: &adw::SwitchRow,
-    // NOTE: log_timestamps lives in TerminalSettings but is displayed on the
-    // Logging tab. The logging_tab `create_logging_page()` builds the switch,
-    // and the close handler passes its value here. If the setting is ever moved
-    // to LoggingSettings, update the close handler in mod.rs accordingly.
-    log_timestamps: bool,
     existing_max_scrollback_on_reconnect: Option<u32>,
 ) -> TerminalSettings {
     let theme_names = TerminalTheme::theme_names();
@@ -846,7 +841,7 @@ pub fn collect_terminal_settings(
         allow_hyperlinks: allow_hyperlinks_row.is_active(),
         mouse_autohide: mouse_autohide_row.is_active(),
         audible_bell: audible_bell_row.is_active(),
-        log_timestamps,
+        log_timestamps: false,
         sftp_use_mc: sftp_use_mc_row.is_active(),
         copy_on_select: copy_on_select_row.is_active(),
         allow_osc52_clipboard: allow_osc52_clipboard_row.is_active(),

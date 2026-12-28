@@ -136,8 +136,10 @@ pub struct TerminalSettings {
     /// Audible bell
     #[serde(default = "default_audible_bell")]
     pub audible_bell: bool,
-    /// Prepend timestamps to session log lines
-    #[serde(default)]
+    /// Legacy home of the log timestamps switch, now
+    /// [`LoggingSettings::log_timestamps`]. Read only so an older
+    /// `config.toml` migrates on load (`ConfigManager`), never written back.
+    #[serde(default, skip_serializing)]
     pub log_timestamps: bool,
     /// Open SFTP via Midnight Commander in local shell
     ///
@@ -407,6 +409,10 @@ pub struct LoggingSettings {
     /// Log full terminal output (transcript)
     #[serde(default)]
     pub log_output: bool,
+    /// Prepend timestamps to session log lines. Formerly
+    /// `[terminal] log_timestamps`, which an older file still carries.
+    #[serde(default)]
+    pub log_timestamps: bool,
 }
 
 fn default_log_dir() -> PathBuf {
@@ -426,6 +432,7 @@ impl Default for LoggingSettings {
             log_activity: true,
             log_input: false,
             log_output: false,
+            log_timestamps: false,
         }
     }
 }

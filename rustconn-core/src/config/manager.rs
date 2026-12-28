@@ -1633,8 +1633,12 @@ impl ConfigManager {
     /// the next merged save.
     fn read_main_settings(&self) -> ConfigResult<AppSettings> {
         let path = self.config_dir.join(CONFIG_FILE);
-        let settings: AppSettings = self.load_toml_file(&path)?;
+        let mut settings: AppSettings = self.load_toml_file(&path)?;
         self.note_written_by(&path, settings.written_by.as_deref());
+        // `[terminal] log_timestamps` moved to `[logging]`: carry a value an older
+        // file still has over. The legacy field is never written, so the next
+        // save drops it and `[logging]` is then the only source.
+        settings.logging.log_timestamps |= std::mem::take(&mut settings.terminal.log_timestamps);
         Ok(settings)
     }
 
@@ -2947,6 +2951,40 @@ mod tests {
 
         manager.save_settings(&settings).unwrap();
         assert!(backups_in(manager.config_dir()).is_empty());
+    }
+
+    /// `[terminal] log_timestamps` moved to `[logging]`: an older file's value
+    /// survives the load, and the next save writes it only under `[logging]`.
+    #[test]
+    fn legacy_terminal_log_timestamps_migrates_to_logging() {
+        let (manager, _temp) = create_test_manager();
+        let path = manager.config_dir().join(CONFIG_FILE);
+        fs::write(&path, "[terminal]\nlog_timestamps = true\n").unwrap();
+
+        let settings = manager.load_settings().unwrap();
+        assert!(settings.logging.log_timestamps);
+        assert!(!settings.terminal.log_timestamps);
+
+        manager.save_settings(&settings).unwrap();
+        let saved = fs::read_to_string(&path).unwrap();
+        let table: toml::Table = saved.parse().unwrap();
+        assert!(table["terminal"].get("log_timestamps").is_none());
+        assert_eq!(table["logging"]["log_timestamps"].as_bool(), Some(true));
+
+        // Turning it off afterwards sticks: nothing is left to migrate.
+        let mut off = manager.load_settings().unwrap();
+        off.logging.log_timestamps = false;
+        manager.save_settings(&off).unwrap();
+        assert!(!manager.load_settings().unwrap().logging.log_timestamps);
+    }
+
+    /// A file without either key still loads with the switch off.
+    #[test]
+    fn missing_log_timestamps_defaults_off() {
+        let (manager, _temp) = create_test_manager();
+        let path = manager.config_dir().join(CONFIG_FILE);
+        fs::write(&path, "[logging]\nenabled = true\n").unwrap();
+        assert!(!manager.load_settings().unwrap().logging.log_timestamps);
     }
 
     /// A newer version's file is copied byte for byte before the first save, and
