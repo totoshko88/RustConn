@@ -1160,6 +1160,7 @@ impl BitwardenBackend {
 
     /// Sets the server URL for self-hosted instances
     #[must_use]
+    #[doc(hidden)]
     pub fn with_server_url(mut self, url: impl Into<String>) -> Self {
         self.server_url = Some(url.into());
         self
@@ -1167,6 +1168,7 @@ impl BitwardenBackend {
 
     /// Sets the organization ID for org vault access
     #[must_use]
+    #[doc(hidden)]
     pub fn with_organization(mut self, org_id: impl Into<String>) -> Self {
         self.organization_id = Some(org_id.into());
         self

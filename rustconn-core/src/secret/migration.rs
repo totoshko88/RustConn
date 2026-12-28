@@ -169,6 +169,7 @@ pub fn migrate_encrypted_to_portable(
 /// # Errors
 /// Returns [`SecretError::IncorrectPassphrase`] if `passphrase` does not open the
 /// source, or a `SecretError` if either file cannot be read or written.
+#[doc(hidden)]
 pub fn migrate_portable_to_encrypted(
     source_path: &Path,
     dest_path: &Path,

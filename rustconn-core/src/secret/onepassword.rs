@@ -125,6 +125,7 @@ impl OnePasswordBackend {
 
     /// Creates a new 1Password backend with a service account token
     #[must_use]
+    #[doc(hidden)]
     pub fn with_service_account(token: SecretString) -> Self {
         Self {
             service_account_token: Some(token),
@@ -179,6 +180,7 @@ impl OnePasswordBackend {
 
     /// Sets the account shorthand for multi-account setups
     #[must_use]
+    #[doc(hidden)]
     pub fn with_account(mut self, account: impl Into<String>) -> Self {
         self.account = Some(account.into());
         self

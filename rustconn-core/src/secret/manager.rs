@@ -326,6 +326,7 @@ impl SecretManager {
     /// which would make locking look like it had not worked. Taking the cache's
     /// `RwLock` is the only asynchronous part, which is why [`Self::lock_portable`]
     /// exists for callers that cannot await.
+    #[doc(hidden)]
     pub async fn clear_portable_passphrase(&self) {
         self.lock_portable();
         self.clear_cache().await;
@@ -369,6 +370,7 @@ impl SecretManager {
     ///
     /// # Returns
     /// A vector of backend IDs that are currently available
+    #[doc(hidden)]
     pub async fn available_backends(&self) -> Vec<&'static str> {
         let mut available = Vec::new();
         for backend in &self.backends {
@@ -726,6 +728,7 @@ impl CredentialUpdate {
 
     /// Marks the password to be cleared
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_clear_password(mut self) -> Self {
         self.clear_password = true;
         self
@@ -787,6 +790,7 @@ impl SecretManager {
     ///
     /// # Returns
     /// Result with success/failure counts
+    #[doc(hidden)]
     pub async fn update_bulk(
         &self,
         connection_ids: &[Uuid],

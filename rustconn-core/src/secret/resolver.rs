@@ -705,6 +705,7 @@ impl CredentialResolver {
 
     /// Checks if `KeePass` integration is currently active
     #[must_use]
+    #[doc(hidden)]
     pub const fn is_keepass_active(&self) -> bool {
         self.settings.kdbx_enabled && self.settings.kdbx_path.is_some()
     }
@@ -757,6 +758,7 @@ impl CredentialResolver {
     ///
     /// # Errors
     /// Returns `SecretError` if backend operations fail
+    #[doc(hidden)]
     pub async fn needs_keepass_migration(&self, connection: &Connection) -> SecretResult<bool> {
         // Migration only makes sense if KeePass is enabled
         if !self.settings.kdbx_enabled || self.settings.kdbx_path.is_none() {

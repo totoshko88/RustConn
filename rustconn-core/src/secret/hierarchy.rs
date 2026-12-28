@@ -39,6 +39,7 @@ impl GroupCreationResult {
 
     /// Returns true if any groups were created
     #[must_use]
+    #[doc(hidden)]
     pub fn any_created(&self) -> bool {
         !self.created_groups.is_empty()
     }
@@ -219,6 +220,7 @@ impl KeePassHierarchy {
     /// # Returns
     /// A string key for storing/retrieving the group's credentials
     #[must_use]
+    #[doc(hidden)]
     pub fn build_group_lookup_key(
         group: &ConnectionGroup,
         groups: &[ConnectionGroup],
@@ -325,6 +327,7 @@ impl KeePassHierarchy {
     /// # Returns
     /// The entry name (last path component)
     #[must_use]
+    #[doc(hidden)]
     pub fn extract_entry_name(path: &str) -> &str {
         path.rsplit(PATH_SEPARATOR).next().unwrap_or(path)
     }
@@ -337,6 +340,7 @@ impl KeePassHierarchy {
     /// # Returns
     /// The parent group path, or None if the path has no parent
     #[must_use]
+    #[doc(hidden)]
     pub fn extract_parent_path(path: &str) -> Option<String> {
         let last_sep = path.rfind(PATH_SEPARATOR)?;
         if last_sep == 0 {
@@ -401,6 +405,7 @@ impl KeePassHierarchy {
     /// # Returns
     /// `true` if all required parent groups exist, `false` otherwise
     #[must_use]
+    #[doc(hidden)]
     pub fn all_groups_exist(entry_path: &str, existing_groups: &HashSet<String>) -> bool {
         let required_paths = Self::extract_group_paths(entry_path);
         required_paths
@@ -419,6 +424,7 @@ impl KeePassHierarchy {
     /// # Returns
     /// A vector of group paths to create, ordered from root to leaf
     #[must_use]
+    #[doc(hidden)]
     pub fn groups_to_create_ordered(
         entry_path: &str,
         existing_groups: &HashSet<String>,
