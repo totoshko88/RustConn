@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Brazilian Portuguese (pt_BR) added** - a full catalogue of this release's strings, translated from English. A system set to `pt_BR` used to fall back to the European Portuguese catalogue and now gets its own; `pt_PT` still uses `pt`. It can also be chosen in Settings → Interface → Language, where the existing entry now reads "Português (Portugal)". A language already saved as `pt` is kept. (`po/pt_BR.po`, `po/LINGUAS`, `rustconn/src/i18n.rs`, `rustconn/src/app.rs`, `README.md`, `docs/INSTALL.md`) Contributed by @jhenrique09.
+
 ## [0.30.2] - 2026-12-27
 
 ### Added
