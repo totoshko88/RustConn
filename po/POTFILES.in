@@ -194,7 +194,11 @@ rustconn/src/terminal/tab_menu.rs
 rustconn/src/terminal/tab_menu_hosted.rs
 rustconn/src/utils.rs
 rustconn/src/validation.rs
-rustconn/src/vault_ops.rs
+rustconn/src/vault_ops/delete.rs
+rustconn/src/vault_ops/entries.rs
+rustconn/src/vault_ops/migrate.rs
+rustconn/src/vault_ops/notices.rs
+rustconn/src/vault_ops/profile_copy.rs
 rustconn/src/detached_window.rs
 rustconn/src/session_group_window.rs
 rustconn/src/automation.rs
