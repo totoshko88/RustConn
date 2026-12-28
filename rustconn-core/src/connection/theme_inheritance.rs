@@ -77,7 +77,7 @@ mod tests {
             "c".into(),
             "h".into(),
             22,
-            ProtocolConfig::Ssh(Default::default()),
+            ProtocolConfig::Ssh(crate::models::SshConfig::default()),
         );
         c.group_id = group;
         c
