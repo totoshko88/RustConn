@@ -368,14 +368,7 @@ impl OnePasswordBackend {
     /// with blanks dropped. Empty `aliases` yields `[id]`, so the fallback is
     /// byte-identical to the id-only form it replaced.
     fn bare_candidates<'c>(connection_id: &'c str, aliases: &[&'c str]) -> Vec<&'c str> {
-        let mut candidates: Vec<&str> = Vec::with_capacity(1 + aliases.len());
-        for cand in std::iter::once(connection_id).chain(aliases.iter().copied()) {
-            let cand = cand.trim();
-            if !cand.is_empty() && !candidates.iter().any(|c| c.eq_ignore_ascii_case(cand)) {
-                candidates.push(cand);
-            }
-        }
-        candidates
+        super::backend::dedup_candidates(connection_id, aliases)
     }
 
     /// The root-search match predicate: does an item titled `item_title` match

@@ -1718,15 +1718,9 @@ impl BitwardenBackend {
     /// fallback behaves byte-identically to the id-only form it replaced.
     fn bare_candidates<'c>(connection_id: &'c str, aliases: &[&'c str]) -> Vec<&'c str> {
         let mut candidates: Vec<&str> = Vec::with_capacity(2 + aliases.len());
-        let mut push = |cand: &'c str| {
-            let cand = cand.trim();
-            if !cand.is_empty() && !candidates.iter().any(|c| c.eq_ignore_ascii_case(cand)) {
-                candidates.push(cand);
-            }
-        };
-        push(connection_id);
+        super::backend::push_candidate(&mut candidates, connection_id);
         for alias in aliases {
-            push(alias);
+            super::backend::push_candidate(&mut candidates, alias);
             // A host given as a URL (`https://sso.example.com/start/#/`, a Web
             // or Zero Trust connection) is not what anyone titles a vault entry,
             // and `bw --search` with the whole URL finds nothing. Its host is
@@ -1734,7 +1728,7 @@ impl BitwardenBackend {
             if alias.contains("://")
                 && let Some(host) = Self::uri_host(alias)
             {
-                push(host);
+                super::backend::push_candidate(&mut candidates, host);
             }
         }
         candidates

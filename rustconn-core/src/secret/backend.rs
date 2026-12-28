@@ -81,6 +81,28 @@ impl<'a> LookupIdentity<'a> {
     }
 }
 
+/// Appends `cand` to `out` when it is non-blank (after trimming) and not yet
+/// present under case-insensitive comparison. Shared by the root-search
+/// candidate lists of the CLI-based backends (issue #353).
+pub(crate) fn push_candidate<'c>(out: &mut Vec<&'c str>, cand: &'c str) {
+    let cand = cand.trim();
+    if !cand.is_empty() && !out.iter().any(|c| c.eq_ignore_ascii_case(cand)) {
+        out.push(cand);
+    }
+}
+
+/// Root-search candidate titles in priority order: `first` (the connection id
+/// or key, for back-compat), then `aliases`. Blanks are dropped and duplicates
+/// removed case-insensitively; empty `aliases` yields just `[first]`.
+#[must_use]
+pub(crate) fn dedup_candidates<'c>(first: &'c str, aliases: &[&'c str]) -> Vec<&'c str> {
+    let mut out: Vec<&str> = Vec::with_capacity(1 + aliases.len());
+    for cand in std::iter::once(first).chain(aliases.iter().copied()) {
+        push_candidate(&mut out, cand);
+    }
+    out
+}
+
 /// Case-insensitive, whitespace-trimmed exact-token equality used by the
 /// root-search fallback to decide whether a vault entry's title matches a
 /// candidate (the UUID, the connection name, or the host).
@@ -474,5 +496,12 @@ mod capability_tests {
             host: None,
         };
         assert!(bare.aliases().is_empty());
+    }
+
+    #[test]
+    fn dedup_candidates_trims_drops_blanks_and_dedups_case_insensitively() {
+        let got = dedup_candidates(" id-1 ", &["Host", "", "  ", "host", "ID-1", "name"]);
+        assert_eq!(got, vec!["id-1", "Host", "name"]);
+        assert_eq!(dedup_candidates("only", &[]), vec!["only"]);
     }
 }
