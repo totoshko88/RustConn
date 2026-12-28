@@ -2081,11 +2081,12 @@ pub fn show_edit_group_dialog(
                 };
 
                 // Update Cloud Sync mode (only meaningful for root groups)
-                updated.sync_mode = match sync_mode_row_clone.selected() {
+                let new_sync_mode = match sync_mode_row_clone.selected() {
                     1 => SyncMode::Master,
                     2 => SyncMode::Import,
                     _ => SyncMode::None,
                 };
+                forget_sync_file_when_unsynced(&mut updated, new_sync_mode);
 
                 // Generate sync_file when switching to Master for the first time
                 if updated.sync_mode == SyncMode::Master && updated.sync_file.is_none() {
@@ -3161,4 +3162,53 @@ fn show_move_passwords_dialog(
         });
     });
     dialog.present(Some(parent));
+}
+
+/// Sets the sync mode. Switching to "Not synced" also forgets the sync file
+/// and the last sync time, so Settings > Cloud Sync offers the file again.
+fn forget_sync_file_when_unsynced(
+    group: &mut rustconn_core::models::ConnectionGroup,
+    mode: SyncMode,
+) {
+    let was_synced = group.sync_mode != SyncMode::None;
+    group.sync_mode = mode;
+    if was_synced && mode == SyncMode::None {
+        group.sync_file = None;
+        group.last_synced_at = None;
+    }
+}
+
+#[cfg(test)]
+mod sync_tests {
+    use super::*;
+
+    fn synced_group() -> rustconn_core::models::ConnectionGroup {
+        let mut g = rustconn_core::models::ConnectionGroup::new("G".into());
+        g.sync_mode = SyncMode::Master;
+        g.sync_file = Some("g.rcn".into());
+        g.last_synced_at = Some(chrono::Utc::now());
+        g
+    }
+
+    #[test]
+    fn switching_to_none_clears_sync_file_and_time() {
+        let mut g = synced_group();
+        forget_sync_file_when_unsynced(&mut g, SyncMode::None);
+        assert_eq!((g.sync_file, g.last_synced_at), (None, None));
+    }
+
+    #[test]
+    fn other_changes_keep_sync_file() {
+        let mut g = synced_group();
+        forget_sync_file_when_unsynced(&mut g, SyncMode::Import);
+        assert!(g.sync_file.is_some() && g.last_synced_at.is_some());
+    }
+
+    #[test]
+    fn unsynced_group_stays_untouched() {
+        let mut g = synced_group();
+        g.sync_mode = SyncMode::None;
+        forget_sync_file_when_unsynced(&mut g, SyncMode::None);
+        assert!(g.sync_file.is_some());
+    }
 }
