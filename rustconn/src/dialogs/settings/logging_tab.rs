@@ -9,7 +9,7 @@ use crate::i18n::i18n;
 
 /// Creates the logging settings widgets (not added to any page).
 ///
-/// Returns the individual widgets for embedding into a collapsible expander
+/// Returns the individual widgets for embedding into a group
 /// on the Terminal page.
 pub fn create_logging_page() -> (
     adw::PreferencesPage,
@@ -22,7 +22,7 @@ pub fn create_logging_page() -> (
     adw::SwitchRow, // log_timestamps
 ) {
     // We still create a dummy page for API compatibility, but the widgets
-    // are NOT added to it — they will be placed into an ExpanderRow by mod.rs.
+    // are NOT added to it — mod.rs places them into a group.
     let page = adw::PreferencesPage::builder()
         .title(i18n("Logging"))
         .icon_name("document-open-recent-symbolic")

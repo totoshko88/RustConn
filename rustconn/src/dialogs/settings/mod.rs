@@ -372,28 +372,26 @@ impl SettingsDialog {
 
         // === GNOME HIG: 5 combined pages ===
         //
-        // 1. Terminal    = Terminal + Logging (collapsible)
+        // 1. Terminal    = Terminal + Logging
         // 2. Interface   = UI + Keybindings
         // 3. Secrets     = Secrets + SSH Agent
         // 4. Connection  = Clients
         // 5. Monitoring  = Monitoring + Activity Monitor
 
-        // 1. Terminal page already has terminal groups; add logging as collapsible
-        let logging_group = adw::PreferencesGroup::builder().build();
-
-        let logging_expander = adw::ExpanderRow::builder()
+        // 1. Terminal page already has terminal groups; add logging. D6-08: the
+        // "Persist logs" switch is a visible row of the group, not hidden inside
+        // an expander; the rows below it are insensitive while it is off.
+        let logging_group = adw::PreferencesGroup::builder()
             .title(i18n("Session Logging"))
-            .subtitle(i18n("Configure session log persistence and content"))
-            .show_enable_switch(false)
+            .description(i18n("Configure session log persistence and content"))
             .build();
 
-        // Wrap logging controls as rows inside the expander
-        logging_expander.add_row(&logging_enabled_row);
+        logging_group.add(&logging_enabled_row);
 
         let log_dir_action_row = adw::ActionRow::builder().title(i18n("Directory")).build();
         log_dir_action_row.add_suffix(&log_dir_entry);
         log_dir_action_row.set_activatable_widget(Some(&log_dir_entry));
-        logging_expander.add_row(&log_dir_action_row);
+        logging_group.add(&log_dir_action_row);
 
         let retention_action_row = adw::ActionRow::builder()
             .title(i18n("Retention"))
@@ -401,14 +399,13 @@ impl SettingsDialog {
             .build();
         retention_action_row.add_suffix(&retention_spin);
         retention_action_row.set_activatable_widget(Some(&retention_spin));
-        logging_expander.add_row(&retention_action_row);
+        logging_group.add(&retention_action_row);
 
-        logging_expander.add_row(&log_activity_check);
-        logging_expander.add_row(&log_input_check);
-        logging_expander.add_row(&log_output_check);
-        logging_expander.add_row(&log_timestamps_check);
+        logging_group.add(&log_activity_check);
+        logging_group.add(&log_input_check);
+        logging_group.add(&log_output_check);
+        logging_group.add(&log_timestamps_check);
 
-        logging_group.add(&logging_expander);
         terminal_page.add(&logging_group);
 
         // Add global highlight rules group to terminal page. One ExpanderRow
