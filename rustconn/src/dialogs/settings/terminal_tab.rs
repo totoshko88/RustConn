@@ -61,7 +61,10 @@ pub fn create_terminal_page() -> (
         .valign(gtk4::Align::Center)
         .build();
     set_font_family(&font_family_button, "Monospace");
-    let font_family_row = adw::ActionRow::builder().title(i18n("Family")).build();
+    let font_family_row = adw::ActionRow::builder()
+        .title(i18n("Family"))
+        .subtitle(super::search_hints::font_family_subtitle())
+        .build();
     font_family_row.add_suffix(&font_family_button);
     font_family_row.set_activatable_widget(Some(&font_family_button));
     font_group.add(&font_family_row);
@@ -70,6 +73,7 @@ pub fn create_terminal_page() -> (
     let size_adj = gtk4::Adjustment::new(12.0, 6.0, 72.0, 1.0, 2.0, 0.0);
     let font_size_row = adw::SpinRow::builder()
         .title(i18n("Size"))
+        .subtitle(super::search_hints::font_size_subtitle())
         .adjustment(&size_adj)
         .climb_rate(1.0)
         .digits(0)
@@ -232,7 +236,10 @@ pub fn create_terminal_page() -> (
         wrapper.set_widget_name("cursor-shape-toggle-group");
         wrapper.append(&toggle_group);
 
-        let cursor_shape_row = adw::ActionRow::builder().title(i18n("Shape")).build();
+        let cursor_shape_row = adw::ActionRow::builder()
+            .title(i18n("Shape"))
+            .subtitle(super::search_hints::cursor_shape_subtitle())
+            .build();
         cursor_shape_row.add_suffix(&wrapper);
         cursor_group.add(&cursor_shape_row);
 
@@ -269,7 +276,10 @@ pub fn create_terminal_page() -> (
         buttons_box.append(&shape_ibeam_btn);
         buttons_box.append(&shape_underline_btn);
 
-        let cursor_shape_row = adw::ActionRow::builder().title(i18n("Shape")).build();
+        let cursor_shape_row = adw::ActionRow::builder()
+            .title(i18n("Shape"))
+            .subtitle(super::search_hints::cursor_shape_subtitle())
+            .build();
         cursor_shape_row.add_suffix(&buttons_box);
         cursor_group.add(&cursor_shape_row);
 
@@ -291,7 +301,10 @@ pub fn create_terminal_page() -> (
         wrapper.set_widget_name("cursor-blink-toggle-group");
         wrapper.append(&toggle_group);
 
-        let cursor_blink_row = adw::ActionRow::builder().title(i18n("Blink")).build();
+        let cursor_blink_row = adw::ActionRow::builder()
+            .title(i18n("Blink"))
+            .subtitle(super::search_hints::cursor_blink_subtitle())
+            .build();
         cursor_blink_row.add_suffix(&wrapper);
         cursor_group.add(&cursor_blink_row);
 
@@ -328,7 +341,10 @@ pub fn create_terminal_page() -> (
         buttons_box.append(&blink_off_btn);
         buttons_box.append(&blink_system_btn);
 
-        let cursor_blink_row = adw::ActionRow::builder().title(i18n("Blink")).build();
+        let cursor_blink_row = adw::ActionRow::builder()
+            .title(i18n("Blink"))
+            .subtitle(super::search_hints::cursor_blink_subtitle())
+            .build();
         cursor_blink_row.add_suffix(&buttons_box);
         cursor_group.add(&cursor_blink_row);
 

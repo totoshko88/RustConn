@@ -31,7 +31,7 @@ pub fn create_logging_page() -> (
     // Enable logging switch
     let logging_enabled_row = adw::SwitchRow::builder()
         .title(i18n("Persist logs"))
-        .subtitle(i18n("Save session logs to disk"))
+        .subtitle(super::search_hints::persist_logs_subtitle())
         .build();
 
     // Log directory
