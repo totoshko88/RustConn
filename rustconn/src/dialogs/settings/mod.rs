@@ -374,8 +374,8 @@ impl SettingsDialog {
         //
         // 1. Terminal    = Terminal + Logging
         // 2. Interface   = UI + Keybindings
-        // 3. Secrets     = Secrets + SSH Agent
-        // 4. Connection  = Clients
+        // 3. Secrets     = Secrets + App Lock
+        // 4. Connection  = Network + SSH Agent + Clients
         // 5. Monitoring  = Monitoring + Activity Monitor
 
         // 1. Terminal page already has terminal groups; add logging. D6-08: the
@@ -499,12 +499,12 @@ impl SettingsDialog {
         // 2. UI page already has UI groups; add keybinding groups
         move_groups(&keybindings_page, &ui_page);
 
-        // 3. Secrets page already has secrets groups; add App Lock and SSH agent
-        // groups. App Lock saves itself, so it has no part in the save below.
+        // 3. Secrets page already has secrets groups; add App Lock. App Lock
+        // saves itself, so it has no part in the save below. The SSH Agent
+        // groups live on the Connection page (D6-11).
         secrets_widgets
             .page
             .add(&crate::dialogs::app_lock::settings_group());
-        move_groups(&ssh_agent_page, &secrets_widgets.page);
 
         // 4. Connection page — network defaults, then clients
         let connection_page = adw::PreferencesPage::builder()
@@ -527,6 +527,10 @@ impl SettingsDialog {
         tunnelled_browser_group.add(&tunnel_start_url_row);
         tunnelled_browser_group.add(&tunnel_browser_command_row);
         connection_page.add(&tunnelled_browser_group);
+        // D6-11: the SSH agent socket and keys serve SSH connections (terminal,
+        // SFTP, tunnels, CLI) and follow the same connection -> group -> global
+        // chain as Network, so they sit here and not with the password stores.
+        move_groups(&ssh_agent_page, &connection_page);
         move_groups(&clients_page, &connection_page);
 
         // 5. Monitoring as its own page
