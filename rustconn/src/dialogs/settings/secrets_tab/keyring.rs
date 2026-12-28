@@ -88,7 +88,7 @@ pub(super) fn save_bw_password_to_keyring(scope: Option<&str>, password: &str) -
     let secret = secrecy::SecretString::from(password.to_owned());
     save_to_keyring(
         "Bitwarden master password",
-        rustconn_core::secret::store_master_password_in_keyring_in(scope, &secret),
+        rustconn_core::secret::store_master_password_in_keyring_scoped(scope, &secret),
     )
 }
 
@@ -96,7 +96,7 @@ pub(super) fn save_bw_password_to_keyring(scope: Option<&str>, password: &str) -
 pub(super) fn get_bw_password_from_keyring(scope: Option<&str>) -> Option<secrecy::SecretString> {
     lookup_in_keyring(
         "bitwarden-master-password",
-        rustconn_core::secret::get_master_password_from_keyring_in(scope),
+        rustconn_core::secret::get_master_password_from_keyring_scoped(scope),
     )
 }
 
@@ -193,7 +193,7 @@ pub(super) fn save_bw_api_credentials_to_keyring(
     let client_secret = client_secret.clone();
     save_to_keyring(
         "Bitwarden API credentials",
-        rustconn_core::secret::store_api_credentials_in_keyring_in(
+        rustconn_core::secret::store_api_credentials_in_keyring_scoped(
             scope,
             &client_id,
             &client_secret,
@@ -245,7 +245,7 @@ pub(super) fn delete_kdbx_password_from_keyring(scope: Option<&str>) -> bool {
 pub(super) fn delete_bw_password_from_keyring(scope: Option<&str>) -> bool {
     delete_from_keyring(
         "bitwarden-master-password",
-        rustconn_core::secret::delete_master_password_from_keyring_in(scope),
+        rustconn_core::secret::delete_master_password_from_keyring_scoped(scope),
     )
 }
 
@@ -253,7 +253,7 @@ pub(super) fn delete_bw_password_from_keyring(scope: Option<&str>) -> bool {
 pub(super) fn delete_bw_api_credentials_from_keyring(scope: Option<&str>) -> bool {
     delete_from_keyring(
         "bitwarden-api-credentials",
-        rustconn_core::secret::delete_api_credentials_from_keyring_in(scope),
+        rustconn_core::secret::delete_api_credentials_from_keyring_scoped(scope),
     )
 }
 

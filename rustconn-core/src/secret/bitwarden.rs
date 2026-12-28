@@ -3098,14 +3098,14 @@ pub fn instance_keyring_key(base: &str, scope: Option<&str>) -> String {
 /// # Errors
 /// Returns `SecretError` if storage fails
 pub async fn store_master_password_in_keyring(password: &SecretString) -> SecretResult<()> {
-    store_master_password_in_keyring_in(None, password).await
+    store_master_password_in_keyring_scoped(None, password).await
 }
 
 /// [`store_master_password_in_keyring`] for the backend whose keyring scope is `scope`.
 ///
 /// # Errors
 /// As [`store_master_password_in_keyring`].
-pub async fn store_master_password_in_keyring_in(
+pub async fn store_master_password_in_keyring_scoped(
     scope: Option<&str>,
     password: &SecretString,
 ) -> SecretResult<()> {
@@ -3122,14 +3122,14 @@ pub async fn store_master_password_in_keyring_in(
 /// # Errors
 /// Returns `SecretError` if retrieval fails
 pub async fn get_master_password_from_keyring() -> SecretResult<Option<SecretString>> {
-    get_master_password_from_keyring_in(None).await
+    get_master_password_from_keyring_scoped(None).await
 }
 
 /// [`get_master_password_from_keyring`] for the backend whose keyring scope is `scope`.
 ///
 /// # Errors
 /// As [`get_master_password_from_keyring`].
-pub async fn get_master_password_from_keyring_in(
+pub async fn get_master_password_from_keyring_scoped(
     scope: Option<&str>,
 ) -> SecretResult<Option<SecretString>> {
     super::keyring::lookup(&instance_keyring_key(KEY_BW_MASTER, scope))
@@ -3142,14 +3142,14 @@ pub async fn get_master_password_from_keyring_in(
 /// # Errors
 /// Returns `SecretError` if deletion fails
 pub async fn delete_master_password_from_keyring() -> SecretResult<()> {
-    delete_master_password_from_keyring_in(None).await
+    delete_master_password_from_keyring_scoped(None).await
 }
 
 /// [`delete_master_password_from_keyring`] for the backend whose keyring scope is `scope`.
 ///
 /// # Errors
 /// As [`delete_master_password_from_keyring`].
-pub async fn delete_master_password_from_keyring_in(scope: Option<&str>) -> SecretResult<()> {
+pub async fn delete_master_password_from_keyring_scoped(scope: Option<&str>) -> SecretResult<()> {
     super::keyring::clear(&instance_keyring_key(KEY_BW_MASTER, scope)).await
 }
 
@@ -3161,7 +3161,7 @@ pub async fn store_api_credentials_in_keyring(
     client_id: &SecretString,
     client_secret: &SecretString,
 ) -> SecretResult<()> {
-    store_api_credentials_in_keyring_in(None, client_id, client_secret).await
+    store_api_credentials_in_keyring_scoped(None, client_id, client_secret).await
 }
 
 /// [`store_api_credentials_in_keyring`] for the backend whose keyring scope is `scope`
@@ -3169,7 +3169,7 @@ pub async fn store_api_credentials_in_keyring(
 ///
 /// # Errors
 /// As [`store_api_credentials_in_keyring`].
-pub async fn store_api_credentials_in_keyring_in(
+pub async fn store_api_credentials_in_keyring_scoped(
     scope: Option<&str>,
     client_id: &SecretString,
     client_secret: &SecretString,
@@ -3198,7 +3198,7 @@ pub async fn store_api_credentials_in_keyring_in(
 /// Returns `SecretError` if retrieval fails
 pub async fn get_api_credentials_from_keyring() -> SecretResult<Option<(SecretString, SecretString)>>
 {
-    get_api_credentials_from_keyring_in(None).await
+    get_api_credentials_from_keyring_scoped(None).await
 }
 
 /// [`get_api_credentials_from_keyring`] for the backend whose keyring scope is `scope`
@@ -3206,7 +3206,7 @@ pub async fn get_api_credentials_from_keyring() -> SecretResult<Option<(SecretSt
 ///
 /// # Errors
 /// As [`get_api_credentials_from_keyring`].
-pub async fn get_api_credentials_from_keyring_in(
+pub async fn get_api_credentials_from_keyring_scoped(
     scope: Option<&str>,
 ) -> SecretResult<Option<(SecretString, SecretString)>> {
     // Wrapped on the line it is read, so the plain `String` does not stay alive
@@ -3229,7 +3229,7 @@ pub async fn get_api_credentials_from_keyring_in(
 /// # Errors
 /// Returns `SecretError` if deletion fails
 pub async fn delete_api_credentials_from_keyring() -> SecretResult<()> {
-    delete_api_credentials_from_keyring_in(None).await
+    delete_api_credentials_from_keyring_scoped(None).await
 }
 
 /// [`delete_api_credentials_from_keyring`] for the backend whose keyring scope is `scope`
@@ -3237,7 +3237,7 @@ pub async fn delete_api_credentials_from_keyring() -> SecretResult<()> {
 ///
 /// # Errors
 /// As [`delete_api_credentials_from_keyring`].
-pub async fn delete_api_credentials_from_keyring_in(scope: Option<&str>) -> SecretResult<()> {
+pub async fn delete_api_credentials_from_keyring_scoped(scope: Option<&str>) -> SecretResult<()> {
     let _ = super::keyring::clear(&instance_keyring_key(KEY_BW_CLIENT_ID, scope)).await;
     let _ = super::keyring::clear(&instance_keyring_key(KEY_BW_CLIENT_SECRET, scope)).await;
     Ok(())
@@ -3503,7 +3503,7 @@ async fn unlock_with_saved_credentials(
     // 3. Try master password from system keyring
     if settings.bitwarden_save_to_keyring
         && let Ok(Some(password)) =
-            get_master_password_from_keyring_in(settings.keyring_scope.as_deref()).await
+            get_master_password_from_keyring_scoped(settings.keyring_scope.as_deref()).await
     {
         tracing::debug!("Bitwarden: attempting unlock with keyring password");
         match unlock_vault_in(dir, &password).await {

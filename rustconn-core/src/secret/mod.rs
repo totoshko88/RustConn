@@ -73,12 +73,12 @@ pub use bitwarden::{
 /// with its own `bw` data directory (`None` is the default account).
 pub use bitwarden::{
     ServerUrlError, check_server_url, clear_session_key_in, configure_server_in,
-    delete_api_credentials_from_keyring_in, delete_master_password_from_keyring_in,
-    get_api_credentials_from_keyring_in, get_master_password_from_keyring_in, get_session_key_in,
-    has_session_key_in, instance_keyring_key, lock_vault_in, login_with_api_key_in, logout_in,
-    refresh_due_in, set_session_key_in, store_api_credentials_in_keyring_in,
-    store_master_password_in_keyring_in, sync_on_next_unlock_in, unlock_vault_blocking_in,
-    unlock_vault_in,
+    delete_api_credentials_from_keyring_scoped, delete_master_password_from_keyring_scoped,
+    get_api_credentials_from_keyring_scoped, get_master_password_from_keyring_scoped,
+    get_session_key_in, has_session_key_in, instance_keyring_key, lock_vault_in,
+    login_with_api_key_in, logout_in, refresh_due_in, set_session_key_in,
+    store_api_credentials_in_keyring_scoped, store_master_password_in_keyring_scoped,
+    sync_on_next_unlock_in, unlock_vault_blocking_in, unlock_vault_in,
 };
 pub use cancellation::CancellationToken;
 pub use detection::{
