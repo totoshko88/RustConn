@@ -54,8 +54,7 @@ pub fn create_serial_options() -> SerialOptionsWidgets {
     let device_group = adw::PreferencesGroup::builder()
         .title(i18n("Device"))
         .description(i18n(
-            "Serial uses picocom as the terminal client. \
-             Ensure your user is in the 'dialout' group for device access.",
+            "Serial uses picocom as the terminal client. Ensure your user is in the 'dialout' group for device access.",
         ))
         .build();
 

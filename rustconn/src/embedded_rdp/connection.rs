@@ -318,8 +318,7 @@ fn classify_client_output(joined: &str, status_str: &str) -> FreerdpFailure {
         // the HYBRID_EX regression. Say so plainly instead of surfacing the raw
         // `exit status: 161`, which told the user nothing actionable.
         FreerdpFailure::Error(i18n(
-            "This server requires Network Level Authentication. \
-             The username or password is likely incorrect — check your credentials and try again.",
+            "This server requires Network Level Authentication. The username or password is likely incorrect — check your credentials and try again.",
         ))
     } else if joined.contains("ERRCONNECT_CONNECT_TRANSPORT_FAILED")
         || joined.contains("connect_failed")
@@ -1052,8 +1051,7 @@ impl super::EmbeddedRdpWidget {
                         "Custom FreeRDP arguments ignored — the embedded client takes no command line"
                     );
                     crate::toast::show_warning_toast_on_active_window(&i18n(
-                        "Custom FreeRDP arguments are ignored by the embedded client. \
-                         Set the RDP client mode to External to apply them.",
+                        "Custom FreeRDP arguments are ignored by the embedded client. Set the RDP client mode to External to apply them.",
                     ));
                 }
 

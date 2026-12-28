@@ -165,8 +165,7 @@ impl VariablesDialog {
         let group = adw::PreferencesGroup::builder()
             .title(i18n("Variables"))
             .description(i18n(
-                "Define variables that can be used in connections \
-                 with ${variable_name} syntax",
+                "Define variables that can be used in connections with ${variable_name} syntax",
             ))
             .build();
 
@@ -261,8 +260,7 @@ impl VariablesDialog {
         let kdbx_path_entry = adw::EntryRow::builder()
             .title(i18n("KeePass entry"))
             .tooltip_text(i18n(
-                "Custom KeePass entry path. If set, the password is read from this \
-                 existing entry instead of the default RustConn/rustconn/var/ path.",
+                "Custom KeePass entry path. If set, the password is read from this existing entry instead of the default RustConn/rustconn/var/ path.",
             ))
             .visible(false)
             .build();
@@ -272,9 +270,7 @@ impl VariablesDialog {
         let vault_name_entry = adw::EntryRow::builder()
             .title(i18n("Vault entry"))
             .tooltip_text(i18n(
-                "Existing vault entry name. If set, the password is fetched from this \
-                 entry at connection time — no need to enter a password above. \
-                 Nothing is written back to the vault.",
+                "Existing vault entry name. If set, the password is fetched from this entry at connection time — no need to enter a password above. Nothing is written back to the vault.",
             ))
             .visible(false)
             .build();
