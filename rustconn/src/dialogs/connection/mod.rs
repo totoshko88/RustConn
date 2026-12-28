@@ -16,13 +16,13 @@
 //! and Window instead of Dialog.
 
 mod advanced_tab;
+pub(crate) use advanced_tab::GroupThemeSection;
 pub(crate) mod automation_tab;
 mod builders;
 mod data_tab;
 mod dialog;
 pub(crate) mod expect_rule_row;
 mod general_tab;
-pub(crate) mod group_theme;
 pub mod kubernetes;
 mod logging_tab;
 pub(crate) mod protocol_layout;

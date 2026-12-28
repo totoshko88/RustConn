@@ -1787,9 +1787,8 @@ pub fn show_edit_group_dialog(
     identity_content.append(&description_group);
 
     // Terminal theme inherited by connections (issue #649)
-    let theme_section = crate::dialogs::connection::group_theme::GroupThemeSection::new(
-        group.theme_override.as_ref(),
-    );
+    let theme_section =
+        crate::dialogs::connection::GroupThemeSection::new(group.theme_override.as_ref());
     identity_content.append(&theme_section.group);
 
     // Register Identity page in ViewStack (first tab)
