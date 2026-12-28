@@ -41,6 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A long error or warning toast wraps its title** - a custom toast title no longer runs past the window edge.
 - **A lost VNC resize request is sent again** - the requested desktop size was remembered even when the command queue was full, so the resize logic believed the request was already made. The record is cleared when the send fails.
 - **Simple Sync publishes a variable added or edited in the Variables dialog** - the dialog saved the variables without marking Simple Sync as changed, so a new or edited variable reached the shared file only with the next export that something else started. It is marked as changed once the variables are saved to disk. (`rustconn/src/window/history_actions.rs`) Reported by @roms2000 ([#645](https://github.com/totoshko88/RustConn/issues/645)).
+- **Nine long hints and messages are translated** - the Serial and Keyboard hints, the Flatpak protocol clients note, the Variables dialog hints, the RDP authentication and custom arguments messages and the Flatpak file manager warning stayed English in every language, because the template text did not match the string shown.
 
 ## [0.30.2] - 2026-12-27
 
