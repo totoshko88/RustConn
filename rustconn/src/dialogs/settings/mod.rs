@@ -516,6 +516,12 @@ impl SettingsDialog {
             .build();
         let network_widgets = network_tab::create_network_group();
         connection_page.add(&network_widgets.group);
+        // D6-06: "SFTP via mc" belongs with connections, not terminal behaviour.
+        let file_transfer_group = adw::PreferencesGroup::builder()
+            .title(i18n("File transfer"))
+            .build();
+        file_transfer_group.add(&sftp_use_mc_check);
+        connection_page.add(&file_transfer_group);
         move_groups(&clients_page, &connection_page);
 
         // 5. Monitoring as its own page

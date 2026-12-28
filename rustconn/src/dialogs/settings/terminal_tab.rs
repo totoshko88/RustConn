@@ -390,6 +390,14 @@ pub fn create_terminal_page() -> (
     let behavior_group = adw::PreferencesGroup::builder()
         .title(i18n("Behavior"))
         .build();
+    // D6-06: mouse, clipboard and keyboard rows get their own groups (same
+    // widgets and load/save, only the container differs).
+    let mouse_clipboard_group = adw::PreferencesGroup::builder()
+        .title(i18n("Mouse & Clipboard"))
+        .build();
+    let keyboard_group = adw::PreferencesGroup::builder()
+        .title(i18n("Keyboard"))
+        .build();
 
     // Allow hyperlinks
     let allow_hyperlinks_row = adw::SwitchRow::builder()
@@ -435,14 +443,14 @@ pub fn create_terminal_page() -> (
         });
     }
 
-    behavior_group.add(&sftp_use_mc_row);
+    // Added to the Connection page ("File transfer" group) by the dialog.
 
     // Copy on select (X11-style)
     let copy_on_select_row = adw::SwitchRow::builder()
         .title(i18n("Copy on select"))
         .subtitle(i18n("Automatically copy selected text to clipboard"))
         .build();
-    behavior_group.add(&copy_on_select_row);
+    mouse_clipboard_group.add(&copy_on_select_row);
 
     // OSC 52 clipboard offers from the remote side. Off by default: the remote
     // host can then write the local clipboard, which is what a pastejacking
@@ -451,7 +459,7 @@ pub fn create_terminal_page() -> (
         .title(i18n("Remote clipboard (OSC 52)"))
         .subtitle(i18n("Let a remote program put text on the local clipboard"))
         .build();
-    behavior_group.add(&allow_osc52_clipboard_row);
+    mouse_clipboard_group.add(&allow_osc52_clipboard_row);
 
     // Right-click pastes (xterm-style, opt-in; issue #349)
     let right_click_pastes_row = adw::SwitchRow::builder()
@@ -460,7 +468,7 @@ pub fn create_terminal_page() -> (
             "Paste the clipboard on right-click instead of showing the menu",
         ))
         .build();
-    behavior_group.add(&right_click_pastes_row);
+    mouse_clipboard_group.add(&right_click_pastes_row);
 
     // Plain right-click opens the menu even while the program captures mouse
     // events (tmux with mouse on, clickable TUIs). Opt-in: the program then
@@ -479,7 +487,7 @@ pub fn create_terminal_page() -> (
         .invert_boolean()
         .sync_create()
         .build();
-    behavior_group.add(&right_click_menu_when_captured_row);
+    mouse_clipboard_group.add(&right_click_menu_when_captured_row);
 
     // Strip the DECSETs with which a program would capture the mouse, so
     // selection, right-click and the wheel stay with the terminal. Opt-in:
@@ -490,7 +498,7 @@ pub fn create_terminal_page() -> (
             "Keep drag selection, right-click and scrolling with the terminal instead of the program",
         ))
         .build();
-    behavior_group.add(&disable_app_mouse_capture_row);
+    mouse_clipboard_group.add(&disable_app_mouse_capture_row);
 
     // Wheel → PageUp/PageDown on full-screen programs (agent TUIs whose
     // interface scrolls on those keys). Off by default: a page per wheel step
@@ -502,14 +510,14 @@ pub fn create_terminal_page() -> (
             "On full-screen programs, send page keys instead of arrow keys",
         ))
         .build();
-    behavior_group.add(&wheel_pages_on_alt_screen_row);
+    mouse_clipboard_group.add(&wheel_pages_on_alt_screen_row);
 
     // Confirm multi-line paste (pastejacking guard; issue #399)
     let confirm_multiline_paste_row = adw::SwitchRow::builder()
         .title(i18n("Confirm multi-line paste"))
         .subtitle(super::search_hints::multiline_paste_subtitle())
         .build();
-    behavior_group.add(&confirm_multiline_paste_row);
+    mouse_clipboard_group.add(&confirm_multiline_paste_row);
 
     // Close tab on clean exit
     let close_on_clean_exit_row = adw::SwitchRow::builder()
@@ -530,7 +538,7 @@ pub fn create_terminal_page() -> (
     // Only show this setting on macOS — on Linux Alt always sends ESC
     #[cfg(not(target_os = "macos"))]
     option_is_meta_row.set_visible(false);
-    behavior_group.add(&option_is_meta_row);
+    keyboard_group.add(&option_is_meta_row);
 
     // Linux: GTK composes dead keys itself (issue #486). Opt-in: it turns off
     // IBus and Fcitx for the whole application. Hidden elsewhere: macOS composes
@@ -542,9 +550,11 @@ pub fn create_terminal_page() -> (
         ))
         .build();
     builtin_compose_row.set_visible(cfg!(target_os = "linux"));
-    behavior_group.add(&builtin_compose_row);
+    keyboard_group.add(&builtin_compose_row);
 
     page.add(&behavior_group);
+    page.add(&mouse_clipboard_group);
+    page.add(&keyboard_group);
 
     // === Local Shell Group ===
     let local_shell_group = adw::PreferencesGroup::builder()

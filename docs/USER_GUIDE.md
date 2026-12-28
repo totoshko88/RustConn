@@ -2123,7 +2123,7 @@ On macOS there is no `xdg-open`, `dolphin` or `nautilus`; RustConn opens locatio
 
 **SFTP via Midnight Commander:**
 
-Settings → Terminal page → Behavior → enable "SFTP via mc". When enabled, "Open SFTP" opens a local shell tab with Midnight Commander connected to the remote server via `sh://user@host:port` FISH VFS panel.
+Settings → Connection page → File transfer → enable "SFTP via mc". When enabled, "Open SFTP" opens a local shell tab with Midnight Commander connected to the remote server via `sh://user@host:port` FISH VFS panel.
 
 Requirements for mc mode:
 - Midnight Commander must be installed (`mc` in PATH). RustConn checks availability before launch. On macOS it is also found in `/opt/homebrew/bin` and `/usr/local/bin` when RustConn is started from the Dock or Finder, whose `PATH` has neither.
@@ -4453,13 +4453,13 @@ The settings dialog uses `adw::PreferencesDialog` with built-in search, which ma
 | Terminal | `utilities-terminal-symbolic` | Terminal, Local Shell, Session Logging, Highlight Rules |
 | Interface | `applications-graphics-symbolic` | Appearance, Sidebar, Remote viewer toolbar, Window, Connections, Startup, System Tray, Session Restore, Maintenance (Backup, Restore, Debug Logging), Keyboard Shortcuts |
 | Secrets | `channel-secure-symbolic` | Secret backends + App Lock + SSH Agent |
-| Connection | `network-server-symbolic` | Network (global jump host) + Clients |
+| Connection | `network-server-symbolic` | Network (global jump host) + File transfer (SFTP via mc) + Clients |
 | Monitoring | `power-profile-performance-symbolic` | Remote host metrics (General + Visible Metrics) + Terminal Activity Monitor defaults |
 | Cloud Sync | `emblem-synchronizing-symbolic` | Sync directory, synced groups, simple sync |
 
 ### Terminal page
 
-**Terminal groups:** Font (family and size), Colors (theme: Dark, Light, Solarized, Monokai, Dracula, plus user-created custom themes), Cursor (shape and blink mode), Scrolling (history buffer lines, keep on reconnect, scroll on output, scroll on keystroke, show scrollbar), Behavior (hyperlinks (see **Opening links** below), hide pointer while typing, bell, SFTP via mc, copy on select, remote clipboard (OSC 52), right-click pastes, right-click always shows the menu, confirm multi-line paste, close tab on clean exit, Option as Meta key (macOS only)).
+**Terminal groups:** Font (family and size), Colors (theme: Dark, Light, Solarized, Monokai, Dracula, plus user-created custom themes), Cursor (shape and blink mode), Scrolling (history buffer lines, keep on reconnect, scroll on output, scroll on keystroke, show scrollbar), Behavior (hyperlinks (see **Opening links** below), hide pointer while typing, bell, close tab on clean exit), Mouse & Clipboard (copy on select, remote clipboard (OSC 52), right-click pastes, right-click always shows the menu, apps cannot capture the mouse, wheel sends PageUp/PageDown, confirm multi-line paste), Keyboard (Option as Meta key (macOS only), compose dead keys (Linux only)). "SFTP via mc" is on the Connection page, in the File transfer group.
 
 **Right-click always shows the menu:** Off by default. A program that captures the mouse (tmux with `mouse on`, mc, clickable TUIs) normally receives the right button itself; with this on, a right-click opens RustConn's terminal menu instead, and the program never sees that button. The switch is greyed out while **Right-click pastes** is on, which replaces the menu.
 
@@ -5669,7 +5669,7 @@ On KDE Plasma with **Plasma Keyboard** as the Virtual Keyboard (the default on F
 
 Any of these works:
 
-- **Settings → Terminal → Compose dead keys in RustConn** (Linux only). GTK then composes the keys itself, in RustConn only. It applies when you save Settings, and turning it off puts the previous input method back.
+- **Settings → Terminal → Keyboard → Compose dead keys in RustConn** (Linux only). GTK then composes the keys itself, in RustConn only. It applies when you save Settings, and turning it off puts the previous input method back.
 - System Settings → Keyboard → Virtual Keyboard → **IBus Wayland**.
 - Flatpak: `flatpak override --user --env=GTK_IM_MODULE=simple io.github.totoshko88.RustConn`. Undo it with `flatpak override --user --reset io.github.totoshko88.RustConn`.
 - Native package: start RustConn with `GTK_IM_MODULE=simple`, for example `Exec=env GTK_IM_MODULE=simple rustconn` in a copy of the desktop file under `~/.local/share/applications/`.
