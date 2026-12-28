@@ -372,28 +372,26 @@ impl SettingsDialog {
 
         // === GNOME HIG: 5 combined pages ===
         //
-        // 1. Terminal    = Terminal + Logging (collapsible)
+        // 1. Terminal    = Terminal + Logging
         // 2. Interface   = UI + Keybindings
-        // 3. Secrets     = Secrets + SSH Agent
-        // 4. Connection  = Clients
+        // 3. Secrets     = Secrets + App Lock
+        // 4. Connection  = Network + SSH Agent + Clients
         // 5. Monitoring  = Monitoring + Activity Monitor
 
-        // 1. Terminal page already has terminal groups; add logging as collapsible
-        let logging_group = adw::PreferencesGroup::builder().build();
-
-        let logging_expander = adw::ExpanderRow::builder()
+        // 1. Terminal page already has terminal groups; add logging. D6-08: the
+        // "Persist logs" switch is a visible row of the group, not hidden inside
+        // an expander; the rows below it are insensitive while it is off.
+        let logging_group = adw::PreferencesGroup::builder()
             .title(i18n("Session Logging"))
-            .subtitle(i18n("Configure session log persistence and content"))
-            .show_enable_switch(false)
+            .description(i18n("Configure session log persistence and content"))
             .build();
 
-        // Wrap logging controls as rows inside the expander
-        logging_expander.add_row(&logging_enabled_row);
+        logging_group.add(&logging_enabled_row);
 
         let log_dir_action_row = adw::ActionRow::builder().title(i18n("Directory")).build();
         log_dir_action_row.add_suffix(&log_dir_entry);
         log_dir_action_row.set_activatable_widget(Some(&log_dir_entry));
-        logging_expander.add_row(&log_dir_action_row);
+        logging_group.add(&log_dir_action_row);
 
         let retention_action_row = adw::ActionRow::builder()
             .title(i18n("Retention"))
@@ -401,33 +399,14 @@ impl SettingsDialog {
             .build();
         retention_action_row.add_suffix(&retention_spin);
         retention_action_row.set_activatable_widget(Some(&retention_spin));
-        logging_expander.add_row(&retention_action_row);
+        logging_group.add(&retention_action_row);
 
-        logging_expander.add_row(&log_activity_check);
-        logging_expander.add_row(&log_input_check);
-        logging_expander.add_row(&log_output_check);
-        logging_expander.add_row(&log_timestamps_check);
+        logging_group.add(&log_activity_check);
+        logging_group.add(&log_input_check);
+        logging_group.add(&log_output_check);
+        logging_group.add(&log_timestamps_check);
 
-        logging_group.add(&logging_expander);
         terminal_page.add(&logging_group);
-
-        // Diagnostics: not a setting, so it stays out of the logging tuples.
-        // The row only activates `app.debug-log`, which shows the command that
-        // starts RustConn with a debug log (it cannot switch logging on live).
-        let diagnostics_group = adw::PreferencesGroup::builder()
-            .title(i18n("Diagnostics"))
-            .build();
-        let debug_log_row = adw::ActionRow::builder()
-            .title(i18n("Debug Logging"))
-            .subtitle(i18n(
-                "Shows a command that enables debug logging after a restart",
-            ))
-            .activatable(true)
-            .action_name("app.debug-log")
-            .build();
-        debug_log_row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
-        diagnostics_group.add(&debug_log_row);
-        terminal_page.add(&diagnostics_group);
 
         // Add global highlight rules group to terminal page. One ExpanderRow
         // per rule directly in the group's boxed list — no nested
@@ -481,15 +460,51 @@ impl SettingsDialog {
             });
         }
 
+        // Maintenance: backup, restore and the debug-log shortcut. Every entry
+        // is an `AdwActionRow`, because `AdwPreferencesDialog` search matches
+        // only row titles and subtitles (not group titles or loose widgets).
+        // Placed above the Keyboard Shortcuts groups, not after ~60 rows of them.
+        let maintenance_group = adw::PreferencesGroup::builder()
+            .title(i18n("Maintenance"))
+            .build();
+        let make_maintenance_row = |title: String, subtitle: String| {
+            let row = adw::ActionRow::builder()
+                .title(title)
+                .subtitle(subtitle)
+                .activatable(true)
+                .build();
+            row.add_suffix(&gtk4::Image::from_icon_name("go-next-symbolic"));
+            row
+        };
+        let backup_row = make_maintenance_row(
+            i18n("Backup Settings…"),
+            i18n("Save all configuration files to a ZIP archive"),
+        );
+        let restore_row = make_maintenance_row(
+            i18n("Restore Settings…"),
+            i18n("Load configuration from a ZIP archive (restart required)"),
+        );
+        // Not a setting: only activates `app.debug-log`, which shows the command
+        // that starts RustConn with a debug log (it cannot switch logging on live).
+        let debug_log_row = make_maintenance_row(
+            i18n("Debug Logging"),
+            i18n("Shows a command that enables debug logging after a restart"),
+        );
+        debug_log_row.set_action_name(Some("app.debug-log"));
+        maintenance_group.add(&backup_row);
+        maintenance_group.add(&restore_row);
+        maintenance_group.add(&debug_log_row);
+        ui_page.add(&maintenance_group);
+
         // 2. UI page already has UI groups; add keybinding groups
         move_groups(&keybindings_page, &ui_page);
 
-        // 3. Secrets page already has secrets groups; add App Lock and SSH agent
-        // groups. App Lock saves itself, so it has no part in the save below.
+        // 3. Secrets page already has secrets groups; add App Lock. App Lock
+        // saves itself, so it has no part in the save below. The SSH Agent
+        // groups live on the Connection page (D6-11).
         secrets_widgets
             .page
             .add(&crate::dialogs::app_lock::settings_group());
-        move_groups(&ssh_agent_page, &secrets_widgets.page);
 
         // 4. Connection page — network defaults, then clients
         let connection_page = adw::PreferencesPage::builder()
@@ -498,6 +513,24 @@ impl SettingsDialog {
             .build();
         let network_widgets = network_tab::create_network_group();
         connection_page.add(&network_widgets.group);
+        // D6-06: "SFTP via mc" belongs with connections, not terminal behaviour.
+        let file_transfer_group = adw::PreferencesGroup::builder()
+            .title(i18n("File transfer"))
+            .build();
+        file_transfer_group.add(&sftp_use_mc_check);
+        connection_page.add(&file_transfer_group);
+        // D6-07: tunnelled-browser rows concern SSH tunnels, not the sidebar.
+        let tunnelled_browser_group = adw::PreferencesGroup::builder()
+            .title(i18n("Tunnelled browser"))
+            .build();
+        tunnelled_browser_group.add(&open_tunnelled_browser_in_embedded);
+        tunnelled_browser_group.add(&tunnel_start_url_row);
+        tunnelled_browser_group.add(&tunnel_browser_command_row);
+        connection_page.add(&tunnelled_browser_group);
+        // D6-11: the SSH agent socket and keys serve SSH connections (terminal,
+        // SFTP, tunnels, CLI) and follow the same connection -> group -> global
+        // chain as Network, so they sit here and not with the password stores.
+        move_groups(&ssh_agent_page, &connection_page);
         move_groups(&clients_page, &connection_page);
 
         // 5. Monitoring as its own page
@@ -521,39 +554,9 @@ impl SettingsDialog {
         // Initialize SSH Agent manager from environment
         let ssh_agent_manager = Rc::new(RefCell::new(SshAgentManager::from_env()));
 
-        // === Backup / Restore group on the UI page ===
-        let backup_group = adw::PreferencesGroup::builder()
-            .title(gtk4::glib::markup_escape_text(&i18n("Backup & Restore")))
-            .description(i18n("Export or import all settings as a ZIP archive"))
-            .build();
-
-        let backup_btn = Button::builder()
-            .label(i18n("Backup Settings…"))
-            .tooltip_text(i18n("Save all configuration files to a ZIP archive"))
-            .build();
-        let restore_btn = Button::builder()
-            .label(i18n("Restore Settings…"))
-            .tooltip_text(i18n(
-                "Load configuration from a ZIP archive (restart required)",
-            ))
-            .css_classes(["destructive-action"])
-            .build();
-
-        let btn_box = GtkBox::builder()
-            .orientation(gtk4::Orientation::Horizontal)
-            .spacing(12)
-            .halign(gtk4::Align::Center)
-            .margin_top(6)
-            .margin_bottom(6)
-            .build();
-        btn_box.append(&backup_btn);
-        btn_box.append(&restore_btn);
-        backup_group.add(&btn_box);
-        ui_page.add(&backup_group);
-
         // Backup handler
         let dialog_weak = dialog.downgrade();
-        backup_btn.connect_clicked(move |_| {
+        backup_row.connect_activated(move |_| {
             let Some(dlg) = dialog_weak.upgrade() else {
                 return;
             };
@@ -618,7 +621,7 @@ impl SettingsDialog {
         let settings_for_restore = settings.clone();
         let was_restored: Rc<Cell<bool>> = Rc::new(Cell::new(false));
         let was_restored_for_restore = was_restored.clone();
-        restore_btn.connect_clicked(move |_| {
+        restore_row.connect_activated(move |_| {
             let Some(dlg) = dialog_weak.upgrade() else {
                 return;
             };
@@ -1416,7 +1419,6 @@ impl SettingsDialog {
             &self.log_output_check,
             &self.log_timestamps_check,
             &settings.logging,
-            settings.terminal.log_timestamps,
         );
 
         // Load secret settings
@@ -1746,7 +1748,6 @@ impl SettingsDialog {
                 &keep_history_on_reconnect_check_clone,
                 &confirm_multiline_paste_check_clone,
                 &builtin_compose_check_clone,
-                log_timestamps_check_clone.is_active(),
                 settings_clone.borrow().terminal.max_scrollback_on_reconnect,
             );
 
@@ -1758,6 +1759,7 @@ impl SettingsDialog {
                 &log_activity_check_clone,
                 &log_input_check_clone,
                 &log_output_check_clone,
+                &log_timestamps_check_clone,
             );
 
             // Collect secret settings - build temporary struct for collect function

@@ -349,9 +349,9 @@ Set the auth method (or the key source) to **SSH Agent** and pick one of the key
 If the agent is not running when the session starts, or no longer holds the selected key, the connection still goes ahead with every agent key offered, and the reason is written to the log. A tunnel that an RDP, VNC or SPICE connection opens through an SSH jump host uses the jump host's key in the same way, including a key picked from the agent.
 
 **Keys RustConn adds to the agent itself:**
-Some steps need a key in the agent that you have not loaded: a multi-hop jump-host chain (`ProxyJump`, `-J`), where OpenSSH does not hand `-i` to the per-hop processes, and SFTP or Midnight Commander, which cannot take a key file. If the agent does not hold the key yet, RustConn adds it with a 12-hour lifetime (`ssh-add -t 43200`) and, once the agent shows it, remembers the key by the public key stored in the key file itself. An OpenSSH key file carries its public key even when encrypted; a legacy PEM or PKCS#8 key does not, so RustConn adds such a key only into an agent that holds no keys at all, does not remember it, and only its 12-hour lifetime removes it. If a certificate (`<key>-cert.pub`) sits beside the key, `ssh-add` loads it too, and RustConn remembers and removes it together with the key. For SFTP and mc this is the agent those tools use: the one RustConn started, if it had to start one, otherwise your session's agent. The automatic add asks for no passphrase and keeps none. It gives up after 30 seconds, and an encrypted key that needs a passphrase is not loaded this way: add it in **Settings → Secrets → SSH Agent** or with `ssh-add`. RustConn removes exactly the keys it remembered when you quit and, on Linux and macOS, when the screen locks or the system suspends or sleeps (the Flatpak and the Snap differ, see below); the next connection that needs a key adds it again.
+Some steps need a key in the agent that you have not loaded: a multi-hop jump-host chain (`ProxyJump`, `-J`), where OpenSSH does not hand `-i` to the per-hop processes, and SFTP or Midnight Commander, which cannot take a key file. If the agent does not hold the key yet, RustConn adds it with a 12-hour lifetime (`ssh-add -t 43200`) and, once the agent shows it, remembers the key by the public key stored in the key file itself. An OpenSSH key file carries its public key even when encrypted; a legacy PEM or PKCS#8 key does not, so RustConn adds such a key only into an agent that holds no keys at all, does not remember it, and only its 12-hour lifetime removes it. If a certificate (`<key>-cert.pub`) sits beside the key, `ssh-add` loads it too, and RustConn remembers and removes it together with the key. For SFTP and mc this is the agent those tools use: the one RustConn started, if it had to start one, otherwise your session's agent. The automatic add asks for no passphrase and keeps none. It gives up after 30 seconds, and an encrypted key that needs a passphrase is not loaded this way: add it in **Settings → Connection → SSH Agent** or with `ssh-add`. RustConn removes exactly the keys it remembered when you quit and, on Linux and macOS, when the screen locks or the system suspends or sleeps (the Flatpak and the Snap differ, see below); the next connection that needs a key adds it again.
 
-Keys you loaded before RustConn's add are left alone. A key the agent already holds is not added again, and neither is a key whose certificate (`<key>-cert.pub`) the agent holds without the key itself: `ssh-add` would load the certificate again and give it RustConn's 12-hour lifetime in place of the one you chose. When RustConn cannot tell whether the agent holds it (the agent does not answer, or the key is a legacy PEM or PKCS#8 file and the agent already holds any key; a `.pub` beside it may be stale, so RustConn does not trust it), it does not add the key and shows or logs why; add such a key yourself. Midnight Commander then shows a warning and opens anyway, since the agent may hold the key. A key you add in **Settings → Secrets → SSH Agent** comes off RustConn's list even if RustConn had added it earlier, so RustConn does not remove it later (for a key file without its own public key, RustConn stops removing any key it added to that agent), and RustConn never removes all keys from the agent. A removal RustConn had already sent to the agent just before your add (on exit, lock or suspend) can still take the key out; add it again then. The agent does not report who added a key, so a key RustConn added stays RustConn's until you add it through **Settings → Secrets → SSH Agent**; a key you load with `ssh-add` in a terminal after RustConn added it is still removed on lock, suspend or exit. The 12-hour lifetime is the limit when RustConn cannot clean up: after a crash, and for a key `rustconn-cli sftp` added for the file manager it starts (it exits right after). After `rustconn-cli sftp --cli` or `--mc`, the CLI removes the key it added when `sftp` or mc exits normally. Ctrl+C in the terminal also stops `rustconn-cli`, so after it the key stays in the agent until its 12-hour lifetime ends.
+Keys you loaded before RustConn's add are left alone. A key the agent already holds is not added again, and neither is a key whose certificate (`<key>-cert.pub`) the agent holds without the key itself: `ssh-add` would load the certificate again and give it RustConn's 12-hour lifetime in place of the one you chose. When RustConn cannot tell whether the agent holds it (the agent does not answer, or the key is a legacy PEM or PKCS#8 file and the agent already holds any key; a `.pub` beside it may be stale, so RustConn does not trust it), it does not add the key and shows or logs why; add such a key yourself. Midnight Commander then shows a warning and opens anyway, since the agent may hold the key. A key you add in **Settings → Connection → SSH Agent** comes off RustConn's list even if RustConn had added it earlier, so RustConn does not remove it later (for a key file without its own public key, RustConn stops removing any key it added to that agent), and RustConn never removes all keys from the agent. A removal RustConn had already sent to the agent just before your add (on exit, lock or suspend) can still take the key out; add it again then. The agent does not report who added a key, so a key RustConn added stays RustConn's until you add it through **Settings → Connection → SSH Agent**; a key you load with `ssh-add` in a terminal after RustConn added it is still removed on lock, suspend or exit. The 12-hour lifetime is the limit when RustConn cannot clean up: after a crash, and for a key `rustconn-cli sftp` added for the file manager it starts (it exits right after). After `rustconn-cli sftp --cli` or `--mc`, the CLI removes the key it added when `sftp` or mc exits normally. Ctrl+C in the terminal also stops `rustconn-cli`, so after it the key stays in the agent until its 12-hour lifetime ends.
 
 Lock and suspend are detected over D-Bus: the screensaver's `ActiveChanged` signal (under the freedesktop or the GNOME `ScreenSaver` name) and login1 `PrepareForSleep`. RustConn holds a login1 delay lock so the keys are removed before the machine sleeps. A desktop that provides neither signal still gets the removal on exit. The Flatpak does not have access to these services by default, so there the keys are removed on exit and expire after 12 hours, but are not removed on screen lock or suspend; you can opt in with a `flatpak override`, see [Flatpak: removing RustConn's SSH keys on screen lock and suspend](INSTALL.md#optional-remove-rustconns-ssh-keys-on-screen-lock-and-suspend). In the Snap the screen lock is detected through the `desktop` interface, which is connected automatically, so the keys are removed on lock and exit; suspend is not detected there, and the Snap offers no interface you could connect for it. macOS has neither service; there RustConn watches the system's own notifications instead: the screen-lock notification (`com.apple.screenIsLocked`, also delivered while RustConn is in the background) and the will-sleep notification (`NSWorkspaceWillSleepNotification`). RustConn does not hold the sleep back for the removal, so it runs as the system goes to sleep; if it has not finished by then, it finishes when the system wakes. Turning the display off without locking the screen does not remove the keys.
 
@@ -411,7 +411,7 @@ It covers a connect, a reconnect, the key of the first jump host, and an SFTP or
 The passphrase is used for that one `ssh-add` and then forgotten. It is not saved, not put in any password vault and never read from one, so logging in with a key never depends on a vault. It reaches `ssh-add` through a file only your account can read, which is wiped and removed as soon as the add is done.
 
 - **Wrong passphrase:** the dialog stays open and says so. After three wrong attempts it closes, and the connect goes on without the key in the agent: `ssh` asks for the passphrase in the terminal, as it did before.
-- **Cancel:** the connect goes on exactly as before, with `ssh` asking in the terminal. RustConn remembers the Cancel for that key and agent until you quit, so later connects with the key do not open the dialog again and `ssh` asks in the terminal each time. To put the key in the agent after all, add it in **Settings → Secrets → SSH Agent**.
+- **Cancel:** the connect goes on exactly as before, with `ssh` asking in the terminal. RustConn remembers the Cancel for that key and agent until you quit, so later connects with the key do not open the dialog again and `ssh` asks in the terminal each time. To put the key in the agent after all, add it in **Settings → Connection → SSH Agent**.
 - **An agent that does not accept added keys** (the 1Password agent, for one): RustConn shows a short notice, `ssh` asks in the terminal, and RustConn does not open the dialog for that agent again in this session.
 - **Legacy key formats** (`BEGIN RSA PRIVATE KEY`, PKCS#8): no dialog; nothing changes for them. The same holds when the agent does not answer.
 
@@ -2123,7 +2123,7 @@ On macOS there is no `xdg-open`, `dolphin` or `nautilus`; RustConn opens locatio
 
 **SFTP via Midnight Commander:**
 
-Settings → Terminal page → Behavior → enable "SFTP via mc". When enabled, "Open SFTP" opens a local shell tab with Midnight Commander connected to the remote server via `sh://user@host:port` FISH VFS panel.
+Settings → Connection page → File transfer → enable "SFTP via mc". When enabled, "Open SFTP" opens a local shell tab with Midnight Commander connected to the remote server via `sh://user@host:port` FISH VFS panel.
 
 Requirements for mc mode:
 - Midnight Commander must be installed (`mc` in PATH). RustConn checks availability before launch. On macOS it is also found in `/opt/homebrew/bin` and `/usr/local/bin` when RustConn is started from the Dock or Finder, whose `PATH` has neither.
@@ -2161,7 +2161,7 @@ are not used. If your Tailscale SSH policy asks for a check in the browser, open
 normal session first and pass the check, because the tunnel does not show the check
 URL. Other Zero Trust providers are not supported yet.
 
-Where it opens is a global setting — Settings → Interface → Connections → **Open
+Where it opens is a global setting — Settings → Connection → Tunnelled browser → **Open
 tunnelled browser in the embedded browser**:
 
 - **On** (default) — the in-app WebKit browser opens in a tab, and the tunnel
@@ -4450,16 +4450,16 @@ The settings dialog uses `adw::PreferencesDialog` with built-in search, which ma
 
 | Page | Icon | Contents |
 |------|------|----------|
-| Terminal | `utilities-terminal-symbolic` | Terminal, Local Shell, Session Logging, Diagnostics, Highlight Rules |
-| Interface | `applications-graphics-symbolic` | Appearance, Window, Connections, Startup, System Tray, Session Restore, Keyboard Shortcuts + Backup & Restore |
-| Secrets | `channel-secure-symbolic` | Secret backends + App Lock + SSH Agent |
-| Connection | `network-server-symbolic` | Network (global jump host) + Clients |
+| Terminal | `utilities-terminal-symbolic` | Terminal, Local Shell, Session Logging, Highlight Rules |
+| Interface | `applications-graphics-symbolic` | Appearance, Sidebar, Remote viewer toolbar, Window, Connections, Startup, System Tray, Session Restore, Maintenance (Backup, Restore, Debug Logging), Keyboard Shortcuts |
+| Secrets | `channel-secure-symbolic` | Secret backends + App Lock |
+| Connection | `network-server-symbolic` | Network (global jump host) + File transfer (SFTP via mc) + Tunnelled browser + SSH Agent + Clients |
 | Monitoring | `power-profile-performance-symbolic` | Remote host metrics (General + Visible Metrics) + Terminal Activity Monitor defaults |
 | Cloud Sync | `emblem-synchronizing-symbolic` | Sync directory, synced groups, simple sync |
 
 ### Terminal page
 
-**Terminal groups:** Font (family and size), Colors (theme: Dark, Light, Solarized, Monokai, Dracula, plus user-created custom themes), Cursor (shape and blink mode), Scrolling (history buffer lines, keep on reconnect, scroll on output, scroll on keystroke, show scrollbar), Behavior (hyperlinks (see **Opening links** below), hide pointer while typing, bell, SFTP via mc, copy on select, remote clipboard (OSC 52), right-click pastes, right-click always shows the menu, confirm multi-line paste, close tab on clean exit, Option as Meta key (macOS only)).
+**Terminal groups:** Font (family and size), Colors (theme: Dark, Light, Solarized, Monokai, Dracula, plus user-created custom themes), Cursor (shape and blink mode), Scrolling (history buffer lines, keep on reconnect, scroll on output, scroll on keystroke, show scrollbar), Behavior (hyperlinks (see **Opening links** below), hide pointer while typing, bell, close tab on clean exit), Mouse & Clipboard (copy on select, remote clipboard (OSC 52), right-click pastes, right-click always shows the menu, apps cannot capture the mouse, wheel sends PageUp/PageDown, confirm multi-line paste), Keyboard (Option as Meta key (macOS only), compose dead keys (Linux only)). "SFTP via mc" is on the Connection page, in the File transfer group.
 
 **Right-click always shows the menu:** Off by default. A program that captures the mouse (tmux with `mouse on`, mc, clickable TUIs) normally receives the right button itself; with this on, a right-click opens RustConn's terminal menu instead, and the program never sees that button. The switch is greyed out while **Right-click pastes** is on, which replaces the menu.
 
@@ -4488,7 +4488,7 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 **Session Logging group:** Persist logs (global toggle), Directory, Retention (days), and what to record: Activity, User Input, Terminal Output, Timestamps. User Input records keystrokes, so a password typed at a prompt can end up in the log.
 
-**Diagnostics group:** Debug Logging opens a dialog with the command that starts RustConn with a debug log, and copies it. It is a shortcut, not a setting: logging is fixed at startup, so quit and start RustConn with that command.
+**Maintenance group (Settings → Interface):** Debug Logging opens a dialog with the command that starts RustConn with a debug log, and copies it. It is a shortcut, not a setting: logging is fixed at startup, so quit and start RustConn with that command.
 
 ### Interface page
 
@@ -4508,7 +4508,7 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 **Connections group:** Open a new session on every double-click — off by default, so a double-click on a connection that is already running focuses that session instead of duplicating it (hold Shift or Ctrl, or use right-click → Open New Session, to force a second one). Turn it on if you routinely keep several concurrent sessions on the same host: every double-click then starts another session, and the modifier is no longer needed. On a running connection the first item of the sidebar context menu reads **Show Session** instead of **Connect**: it brings up the newest live session (or shows the "Already running in an external window" hint), whatever this setting says, and **Open New Session** in the same menu starts another one.
 
-Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled browser in the embedded browser** with a start page and, when the embedded browser is off, an external browser command.
+**Auto-hide the sidebar on connect** is in the Sidebar group. **Open tunnelled browser in the embedded browser**, its start page and, when the embedded browser is off, the external browser command are in Settings → Connection → Tunnelled browser.
 
 **Startup group:** On startup — Do Nothing, Local Shell, or connect to a specific saved connection (the list is type-to-search). **Show Welcome tab** (on by default) shows the Welcome tab when no session opens at startup.
 
@@ -4542,13 +4542,13 @@ Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled b
 - **System Keyring Requirements:** a running Secret Service (GNOME Keyring, KDE Wallet), which RustConn reaches itself over D-Bus, so the `secret-tool` program is not needed; on macOS, the Keychain. A **System keyring** choice in a backend's save setting is refused while no keyring answers
 - **Installed Password Managers** — Auto-detected managers with versions
 
-**SSH Agent group:** Status (running/stopped with socket path), Loaded Keys (with remove option), Available Keys (keys in `~/.ssh/` with add option). A key added here has no lifetime and stays off RustConn's list of keys to remove, so RustConn does not remove it on exit, lock or suspend.
-
-**Custom Socket:** set a path to use that ssh-agent socket for every SSH launch (terminal, SFTP, Midnight Commander, tunnels, monitoring, remote file edit, `ssh-add`, and `rustconn-cli`). The order is: the connection's own agent socket, then its group's, then this setting, then the agent RustConn started, then `SSH_AUTH_SOCK`. Leave it empty to use `SSH_AUTH_SOCK`. A leading `~/` is expanded; a relative path is refused. The row turns red and says why when the path does not exist, is not a socket, or belongs to another user. A launch that still uses such a path prints a warning in the terminal tab. In the Flatpak, only a path the app can see works, for example under `$XDG_RUNTIME_DIR` (see Flatpak Sandbox Overrides).
-
 ### Connection page
 
 **Network group:** *Global Jump Host* (a saved SSH connection) and *Global ProxyJump* (free text, OpenSSH syntax). The outermost of the three bastion tiers — it applies to every connection that inherits, including ungrouped ones, which no group can reach. Set both and they chain: the Jump Host is contacted first and the ProxyJump value is reached through it. A connection set to *Direct* ignores both. See [Network Mode and Where a Jump Host Comes From](#network-mode-and-where-a-jump-host-comes-from).
+
+**SSH Agent group:** Status (running/stopped with socket path), Loaded Keys (with remove option), Available Keys (keys in `~/.ssh/` with add option). A key added here has no lifetime and stays off RustConn's list of keys to remove, so RustConn does not remove it on exit, lock or suspend.
+
+**Custom Socket:** set a path to use that ssh-agent socket for every SSH launch (terminal, SFTP, Midnight Commander, tunnels, monitoring, remote file edit, `ssh-add`, and `rustconn-cli`). The order is: the connection's own agent socket, then its group's, then this setting, then the agent RustConn started, then `SSH_AUTH_SOCK`. Leave it empty to use `SSH_AUTH_SOCK`. A leading `~/` is expanded; a relative path is refused. The row turns red and says why when the path does not exist, is not a socket, or belongs to another user. A launch that still uses such a path prints a warning in the terminal tab. In the Flatpak, only a path the app can see works, for example under `$XDG_RUNTIME_DIR` (see Flatpak Sandbox Overrides).
 
 **Clients group:** List of the detected external programs, with path and version. The groups are Core Clients (SSH, RDP, VNC, SPICE, Waypipe, WinRM), Zero Trust Clients (AWS CLI, AWS SSM Plugin, Google Cloud CLI, Azure CLI, OCI CLI, Cloudflare, Teleport, Tailscale, Boundary, Hoop.dev), Container Orchestration (kubectl) and, where the codec can be downloaded, Media Codecs (OpenH264). Searches the bundled and managed directories, PATH, and `~/bin`, `~/.local/bin` and `~/.cargo/bin`; **Refresh** runs the detection again. On native Linux each installed row says whether the copy in use is the **System** one or a **RustConn** managed install. A missing client with no embedded fallback has an **Install…** button: it opens Components where RustConn can download the program, and otherwise the install dialog described in [Missing Client Programs](#missing-client-programs). The password manager CLIs (Bitwarden, 1Password, KeePassXC and the others) are listed in **Settings → Secrets**, not here.
 
@@ -4639,9 +4639,9 @@ Configure which session opens automatically when RustConn starts.
 
 Back up your entire RustConn configuration as a single ZIP archive.
 
-**Create a Backup:** Settings → Interface → Backup & Restore → **Backup Settings…** → choose save location.
+**Create a Backup:** Settings → Interface → Maintenance → **Backup Settings…** → choose save location.
 
-**Restore from Backup:** Settings → Interface → Backup & Restore → **Restore Settings…** → select ZIP → confirm → restart RustConn.
+**Restore from Backup:** Settings → Interface → Maintenance → **Restore Settings…** → select ZIP → confirm → restart RustConn.
 
 > **Note:** After restoring, any changes made in the Settings dialog before closing it will be discarded. Close the dialog and restart RustConn to apply the restored configuration. Until you restart, RustConn does not save its settings (window state, expanded groups, history), so the restored file is not overwritten by the old in-memory values.
 
@@ -5621,7 +5621,7 @@ RUST_LOG=rustconn_core::secret=debug rustconn
 
 **Before attaching a log to a bug report, skim it.** RustConn does not log passwords, and the one dependency that did — `sspi`, which printed the encoded CredSSP request containing the RDP password in clear — is filtered out and cannot be re-enabled through `RUST_LOG`. A debug log still describes your setup in detail, though: hostnames and ports, usernames, key file paths, vault entry names, and share paths. Prefer the narrowest filter that shows the problem, which is what the module-specific forms above are for.
 
-**Settings shortcut.** **Settings → Terminal → Diagnostics → Debug Logging** shows the command below for your install (native or Flatpak) and copies it to the clipboard. Logging is configured once at startup, so quit RustConn first and start it from a terminal with that command.
+**Settings shortcut.** **Settings → Interface → Maintenance → Debug Logging** shows the command below for your install (native or Flatpak) and copies it to the clipboard. Logging is configured once at startup, so quit RustConn first and start it from a terminal with that command.
 
 #### RDP troubleshooting log
 
@@ -5669,7 +5669,7 @@ On KDE Plasma with **Plasma Keyboard** as the Virtual Keyboard (the default on F
 
 Any of these works:
 
-- **Settings → Terminal → Compose dead keys in RustConn** (Linux only). GTK then composes the keys itself, in RustConn only. It applies when you save Settings, and turning it off puts the previous input method back.
+- **Settings → Terminal → Keyboard → Compose dead keys in RustConn** (Linux only). GTK then composes the keys itself, in RustConn only. It applies when you save Settings, and turning it off puts the previous input method back.
 - System Settings → Keyboard → Virtual Keyboard → **IBus Wayland**.
 - Flatpak: `flatpak override --user --env=GTK_IM_MODULE=simple io.github.totoshko88.RustConn`. Undo it with `flatpak override --user --reset io.github.totoshko88.RustConn`.
 - Native package: start RustConn with `GTK_IM_MODULE=simple`, for example `Exec=env GTK_IM_MODULE=simple rustconn` in a copy of the desktop file under `~/.local/share/applications/`.

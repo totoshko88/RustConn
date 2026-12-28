@@ -9,7 +9,7 @@ use crate::i18n::i18n;
 
 /// Creates the logging settings widgets (not added to any page).
 ///
-/// Returns the individual widgets for embedding into a collapsible expander
+/// Returns the individual widgets for embedding into a group
 /// on the Terminal page.
 pub fn create_logging_page() -> (
     adw::PreferencesPage,
@@ -22,7 +22,7 @@ pub fn create_logging_page() -> (
     adw::SwitchRow, // log_timestamps
 ) {
     // We still create a dummy page for API compatibility, but the widgets
-    // are NOT added to it — they will be placed into an ExpanderRow by mod.rs.
+    // are NOT added to it — mod.rs places them into a group.
     let page = adw::PreferencesPage::builder()
         .title(i18n("Logging"))
         .icon_name("document-open-recent-symbolic")
@@ -31,7 +31,7 @@ pub fn create_logging_page() -> (
     // Enable logging switch
     let logging_enabled_row = adw::SwitchRow::builder()
         .title(i18n("Persist logs"))
-        .subtitle(i18n("Save session logs to disk"))
+        .subtitle(super::search_hints::persist_logs_subtitle())
         .build();
 
     // Log directory
@@ -78,9 +78,6 @@ pub fn create_logging_page() -> (
         .build();
 
     // Timestamps
-    // NOTE: This switch's value is persisted in TerminalSettings.log_timestamps
-    // (not LoggingSettings). The close handler passes it to collect_terminal_settings().
-    // See terminal_tab.rs for the corresponding comment.
     let log_timestamps_row = adw::SwitchRow::builder()
         .title(i18n("Timestamps"))
         .subtitle(i18n("Prepend [HH:MM:SS] to each line in session logs"))
@@ -129,7 +126,6 @@ pub fn load_logging_settings(
     log_output_row: &adw::SwitchRow,
     log_timestamps_row: &adw::SwitchRow,
     settings: &LoggingSettings,
-    log_timestamps: bool,
 ) {
     logging_enabled_row.set_active(settings.enabled);
     log_dir_entry.set_text(&settings.log_directory.display().to_string());
@@ -137,7 +133,7 @@ pub fn load_logging_settings(
     log_activity_row.set_active(settings.log_activity);
     log_input_row.set_active(settings.log_input);
     log_output_row.set_active(settings.log_output);
-    log_timestamps_row.set_active(log_timestamps);
+    log_timestamps_row.set_active(settings.log_timestamps);
 
     // Update sensitivity based on enabled state
     let enabled = settings.enabled;
@@ -162,6 +158,7 @@ pub fn collect_logging_settings(
     log_activity_row: &adw::SwitchRow,
     log_input_row: &adw::SwitchRow,
     log_output_row: &adw::SwitchRow,
+    log_timestamps_row: &adw::SwitchRow,
 ) -> LoggingSettings {
     LoggingSettings {
         enabled: logging_enabled_row.is_active(),
@@ -170,5 +167,6 @@ pub fn collect_logging_settings(
         log_activity: log_activity_row.is_active(),
         log_input: log_input_row.is_active(),
         log_output: log_output_row.is_active(),
+        log_timestamps: log_timestamps_row.is_active(),
     }
 }
