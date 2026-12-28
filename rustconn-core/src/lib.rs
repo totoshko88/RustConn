@@ -115,6 +115,7 @@ pub mod tab_title;
 pub mod template;
 pub mod terminal_themes;
 pub mod testing;
+#[doc(hidden)]
 pub mod tmux_control;
 pub mod tracing;
 pub mod transfer;
