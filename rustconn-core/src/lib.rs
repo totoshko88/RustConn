@@ -298,8 +298,8 @@ pub use search::{
 pub use secret::LibSecretBackend;
 pub use secret::{
     CACHE_TTL_SECONDS, CancellationToken, CredentialResolver, GroupCreationResult,
-    KEEPASS_ROOT_GROUP, KeePassHierarchy, KeePassStatus, PassBackend, SecretBackend,
-    SecretManager, parse_keepassxc_version,
+    KEEPASS_ROOT_GROUP, KeePassHierarchy, KeePassStatus, PassBackend, SecretBackend, SecretManager,
+    parse_keepassxc_version,
 };
 // shortcut: no GUI or CLI consumer; hidden from the docs until the owner decides on removal.
 #[doc(hidden)]
