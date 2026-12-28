@@ -162,7 +162,7 @@ impl LoggingTab {
             .build();
 
         let log_activity_switch = adw::SwitchRow::builder()
-            .title(i18n("Log Activity"))
+            .title(i18n("Log Connection Events"))
             .subtitle(i18n("Record connection and disconnection events"))
             .active(true)
             .sensitive(false)

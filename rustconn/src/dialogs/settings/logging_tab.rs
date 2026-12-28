@@ -57,7 +57,7 @@ pub fn create_logging_page() -> (
 
     // Activity logging
     let log_activity_row = adw::SwitchRow::builder()
-        .title(i18n("Activity"))
+        .title(i18n("Connection events"))
         .subtitle(i18n("Connection events and change counts"))
         .active(true)
         .sensitive(false)

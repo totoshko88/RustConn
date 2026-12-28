@@ -2671,7 +2671,7 @@ both are set:
   retention.
 
 Three logging modes:
-- **Activity** — Track session activity changes
+- **Connection events** — Track session activity changes
 - **User Input** — Capture typed commands
 - **Terminal Output** — Full transcript
 
@@ -2679,7 +2679,7 @@ Optional timestamps:
 - Enable "Timestamps" to prepend a bracketed timestamp to each line in log files. The default format is `[YYYY-MM-DD HH:MM:SS]`; the per-connection **Timestamp Format** dropdown offers other presets (time-only, milliseconds, `DD/MM/YYYY`, and a plain form without brackets).
 
 Per-connection logging options (Connection dialog → Logging tab → Content Options):
-- **Log Activity** — Record connection and disconnection events
+- **Log Connection Events** — Record connection and disconnection events
 - **Log Input** — Record keyboard input sent to remote
 - **Log Output** — Record terminal output from remote
 - **Add Timestamps** — Prepend timestamp to each log line
@@ -4492,7 +4492,7 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 ### Interface page
 
-**Appearance group:** Theme (System, Light, Dark), Language (UI language selector, restart required), Rendering (see below, restart required), Sidebar width (180–500 pixels, default 320; the **Fit to Content** button at the end of the row puts in the width the longest visible connection or group name needs, counting every row that is not inside a collapsed group, and it is saved with Settings like a typed width), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows; a double click on the edge fits the width to the names and keeps it, and a second double click restores the width from before), Compact interface, Open session toolbar on hover, Session toolbar position, Sidebar row spacing and Sidebar text size. The keyboard passthrough switches described below are in the Keyboard Passthrough group of the same page.
+**Appearance group:** Color scheme (System, Light, Dark), Language (UI language selector, restart required), Rendering (see below, restart required), Sidebar width (180–500 pixels, default 320; the **Fit to Content** button at the end of the row puts in the width the longest visible connection or group name needs, counting every row that is not inside a collapsed group, and it is saved with Settings like a typed width), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows; a double click on the edge fits the width to the names and keeps it, and a second double click restores the width from before), Compact interface, Open session toolbar on hover, Session toolbar position, Sidebar row spacing and Sidebar text size. The keyboard passthrough switches described below are in the Keyboard Passthrough group of the same page.
 
 **Session toolbar position** chooses where the handle of the floating RDP, VNC and embedded-browser toolbar sits while the toolbar is hidden: Top centre (the default), Top left, Top right, Bottom centre, Bottom left or Bottom right. Move it off the top centre when the remote window's own title bar or the page's tab row lives there. It applies to sessions opened afterwards.
 

@@ -23,7 +23,7 @@ pub fn log_output_subtitle() -> String {
     i18n("Full session transcript, a recording of the terminal")
 }
 
-/// "Theme" row: found by dark, light and appearance.
+/// "Color scheme" row: found by dark, light and appearance.
 pub fn color_scheme_subtitle() -> String {
     i18n("Light, dark or follow the system appearance")
 }

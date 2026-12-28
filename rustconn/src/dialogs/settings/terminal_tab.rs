@@ -92,7 +92,7 @@ pub fn create_terminal_page() -> (
     let theme_labels = theme_labels(&theme_names);
     let theme_list = StringList::new(&theme_labels.iter().map(String::as_str).collect::<Vec<_>>());
     let color_theme_row = adw::ComboRow::builder()
-        .title(i18n("Theme"))
+        .title(i18n("Terminal Theme"))
         .model(&theme_list)
         .selected(0)
         .build();
