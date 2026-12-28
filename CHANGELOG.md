@@ -5,6 +5,12 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **Simple Sync carries deletions and edits of global variables** - a variable deleted or renamed in the Variables dialog came back from the other devices, and a new value never reached them. A deletion now travels like that of a connection, a variable made secret loses its plain copy on the other devices, and of two values the newer one wins. A message at the start says how many variables another device deleted. Variables get an edit date when they are changed; one without a date, from before this version, loses to a deletion and keeps its value on each device until it is edited there. Secret variables are never synced, changed or deleted by a sync. A device with an older version still puts a deleted variable back in the shared file, where the others ignore it. **API change:** `Variable` gains the public field `updated_at`; `LocalState::variables` holds the edit date of each name, and `non_secret_variable_names` is now `non_secret_variables`. (`rustconn-core/src/sync/variable_merge.rs`, `rustconn-core/src/sync/full_merge.rs`, `rustconn-core/src/variables/mod.rs`, `rustconn/src/state/sync.rs`, `rustconn/src/window/history_actions.rs`, `rustconn-cli/src/commands/variable.rs`) Contributed by @roms2000 ([#645](https://github.com/totoshko88/RustConn/issues/645), [PR #650](https://github.com/totoshko88/RustConn/pull/650)).
+
 ## [0.30.2] - 2026-12-27
 
 ### Added

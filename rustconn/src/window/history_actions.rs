@@ -126,6 +126,10 @@ impl MainWindow {
                                 var.value.clear();
                             }
                         }
+                        rustconn_core::sync::stamp_edited_variables(
+                            &current_vars,
+                            &mut vars_to_save,
+                        );
 
                         // Save variables to settings
                         let mut state_ref = state_for_save.borrow_mut();
@@ -150,6 +154,11 @@ impl MainWindow {
                                 Some(e.to_string())
                             }
                         };
+                        // Against the list the dialog showed: a variable that a
+                        // sync added since is not one the user deleted.
+                        if save_error.is_none() {
+                            state_ref.record_variable_tombstones(&current_vars, &vars_to_save);
+                        }
                         // Release the borrow before presenting anything: the
                         // dialog's response runs as a GTK callback and must not
                         // find this still held (window-guide.md).

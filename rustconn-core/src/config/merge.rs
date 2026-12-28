@@ -106,14 +106,14 @@ impl Mergeable for Cluster {
 }
 
 /// A global variable is told apart by its name: a name-based id, so the model
-/// keeps no id of its own. It has no edit time either, so on a conflict that both
-/// sides changed, `mine` wins.
+/// keeps no id of its own. One without an edit time counts as the oldest, so on a
+/// conflict between two of them `mine` wins.
 impl Mergeable for Variable {
     fn merge_id(&self) -> Uuid {
         Uuid::new_v5(&Uuid::NAMESPACE_OID, self.name.as_bytes())
     }
     fn merge_stamp(&self) -> DateTime<Utc> {
-        DateTime::<Utc>::UNIX_EPOCH
+        self.updated_at.unwrap_or(DateTime::<Utc>::UNIX_EPOCH)
     }
 }
 

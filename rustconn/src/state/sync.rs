@@ -5,7 +5,8 @@
 use rustconn_core::import::ImportResult;
 use rustconn_core::models::{Connection, ConnectionGroup, ProtocolConfig};
 use rustconn_core::sync::{
-    FullMergeResult, FullSyncExport, LocalState, SyncEntityType, SyncManager, SyncReport, Tombstone,
+    FullMergeResult, FullSyncExport, LocalState, SyncEntityType, SyncManager, SyncReport,
+    Tombstone, VariableChanges,
 };
 use rustconn_core::variables::Variable;
 use uuid::Uuid;
@@ -21,6 +22,8 @@ pub struct SimpleSyncReport {
     pub updated: usize,
     /// Entities deleted via remote tombstones.
     pub deleted: usize,
+    /// How many of `deleted` are global variables, which no list shows.
+    pub deleted_variables: usize,
     /// Remote changes that could not be applied locally (a create, update or
     /// delete that errored). They stay out of the other counters and are
     /// retried by the next sync.
@@ -344,6 +347,13 @@ impl AppState {
         }
     }
 
+    /// Records the global variables that an edit from `before` to `after` takes away
+    /// from the other devices: deleted, renamed or made secret.
+    pub fn record_variable_tombstones(&mut self, before: &[Variable], after: &[Variable]) {
+        let ids = rustconn_core::sync::unshared_variable_ids(before, after);
+        self.record_tombstones(ids.into_iter().map(|id| (SyncEntityType::Variable, id)));
+    }
+
     /// Persists tombstones to disk (best-effort; logs on failure).
     fn persist_tombstones(&self) {
         if let Err(e) = self.config_manager.save_tombstones(&self.tombstones) {
@@ -457,9 +467,7 @@ impl AppState {
             templates,
             snippets,
             clusters: std::collections::HashMap::new(), // excluded
-            variables: rustconn_core::sync::non_secret_variable_names(
-                &self.settings.global_variables,
-            ),
+            variables: rustconn_core::sync::non_secret_variables(&self.settings.global_variables),
             tombstones: self.tombstones.clone(),
             retention_days: self.settings.sync.tombstone_retention_days,
         }
@@ -727,12 +735,16 @@ impl AppState {
             }
         }
 
-        // Variables: name-keyed union. Variables carry no UUID or timestamp, so
-        // the UUID merge engine cannot resolve them; instead we additively adopt
-        // any non-secret remote variable we do not already have by name. Edits
-        // and deletions of variables do not propagate (no per-variable clock).
+        // Variables: matched by name, and some have no date, so they have rules of
+        // their own. The tombstones of this device count too: the shared file may
+        // still hold a variable that was deleted here.
         match self.merge_remote_variables(remote) {
-            Ok(added) => report.created += added,
+            Ok(changes) => {
+                report.created += changes.created;
+                report.updated += changes.updated;
+                report.deleted += changes.deleted;
+                report.deleted_variables = changes.deleted;
+            }
             Err((not_applied, e)) => {
                 tracing::warn!(error = %e, not_applied, "Simple Sync: variables not saved, rolled back");
                 report.failed += not_applied;
@@ -742,23 +754,23 @@ impl AppState {
         report
     }
 
-    /// Adds non-secret remote variables not already present locally (by name).
+    /// Merges the variables of the shared file into the local ones; see
+    /// [`rustconn_core::sync::merge_shared_variables`].
     ///
-    /// Returns the number of variables added; persists settings when it changed.
-    /// Existing local variables, including a secret sharing a name, are never
-    /// overwritten, as there is no per-variable timestamp to resolve conflicts.
+    /// Returns what changed, and persists the settings when something did.
     ///
     /// # Errors
     ///
-    /// When the settings cannot be saved the added variables are taken back out
-    /// of memory, so memory and disk agree, and the error comes back with the
+    /// When the settings cannot be saved the variables in memory are put back as
+    /// they were, so memory and disk agree, and the error comes back with the
     /// number of variables that could not be applied. The next sync retries.
     fn merge_remote_variables(
         &mut self,
         remote: &FullSyncExport,
-    ) -> Result<usize, (usize, String)> {
+    ) -> Result<VariableChanges, (usize, String)> {
         let mut vars = std::mem::take(&mut self.settings.global_variables);
-        let result = adopt_remote_variables(&mut vars, &remote.variables, |merged| {
+        let tombstones = [&self.tombstones[..], &remote.tombstones].concat();
+        let result = adopt_remote_variables(&mut vars, &remote.variables, &tombstones, |merged| {
             // `save_settings` reads `self.settings`, so show it the merged list.
             self.settings.global_variables = merged.to_vec();
             self.save_settings()
@@ -1098,7 +1110,7 @@ fn merge_remote_connection(remote: &Connection, local: Option<&Connection>) -> C
     merged
 }
 
-/// Adds the non-secret `remote` variables whose name is not in `local` yet.
+/// Merges the `remote` variables into `local`, without those `tombstones` delete.
 ///
 /// `persist` stores the merged list. If it fails, `local` is put back as it was
 /// and the number of variables that could not be applied comes back with the
@@ -1107,27 +1119,16 @@ fn merge_remote_connection(remote: &Connection, local: Option<&Connection>) -> C
 fn adopt_remote_variables<E>(
     local: &mut Vec<Variable>,
     remote: &[Variable],
+    tombstones: &[Tombstone],
     persist: impl FnOnce(&[Variable]) -> Result<(), E>,
-) -> Result<usize, (usize, E)> {
-    let before = local.len();
-    for rv in remote {
-        // Never adopt secret values from the shared file (defensive: the
-        // exporter already strips them).
-        if !rv.is_secret && !local.iter().any(|v| v.name == rv.name) {
-            local.push(rv.clone());
-        }
+) -> Result<VariableChanges, (usize, E)> {
+    let (merged, changes) = rustconn_core::sync::merge_shared_variables(local, remote, tombstones);
+    if changes.total() == 0 {
+        return Ok(changes);
     }
-    let added = local.len() - before;
-    if added == 0 {
-        return Ok(0);
-    }
-    match persist(local) {
-        Ok(()) => Ok(added),
-        Err(e) => {
-            local.truncate(before);
-            Err((added, e))
-        }
-    }
+    persist(&merged).map_err(|e| (changes.total(), e))?;
+    *local = merged;
+    Ok(changes)
 }
 
 #[cfg(test)]
@@ -1190,7 +1191,13 @@ mod tests {
 
     /// A device with Simple Sync on, and the path of the file it shares in `dir`.
     fn simple_sync_device(dir: &Path) -> (AppState, PathBuf) {
-        let config = ConfigManager::with_config_dir(dir.join("config"));
+        named_device(dir, "config")
+    }
+
+    /// Like [`simple_sync_device`], with its configuration in `name`, so that several
+    /// devices can share `dir`.
+    fn named_device(dir: &Path, name: &str) -> (AppState, PathBuf) {
+        let config = ConfigManager::with_config_dir(dir.join(name));
         let mut state = AppState::with_config_manager(config).unwrap();
         state.settings.sync.simple_sync_enabled = true;
         state.settings.sync.sync_dir = Some(dir.to_path_buf());
@@ -1301,7 +1308,9 @@ mod tests {
         let mut theirs = var("shared", false);
         theirs.value = "theirs".into();
         let remote = vec![theirs, var("b", false), var("s", true)];
-        let added = adopt_remote_variables(&mut local, &remote, |_| Ok::<(), String>(())).unwrap();
+        let added = adopt_remote_variables(&mut local, &remote, &[], |_| Ok::<(), String>(()))
+            .unwrap()
+            .created;
         assert_eq!(added, 1, "only b: shared exists, s is secret");
         let names: Vec<_> = local.iter().map(|v| v.name.as_str()).collect();
         assert_eq!(names, ["a", "shared", "b"]);
@@ -1316,9 +1325,229 @@ mod tests {
         struct Locked;
         let mut local = vec![var("a", false)];
         let remote = vec![var("b", false), var("c", false)];
-        let err = adopt_remote_variables(&mut local, &remote, |_| Err(Locked)).unwrap_err();
+        let err = adopt_remote_variables(&mut local, &remote, &[], |_| Err(Locked)).unwrap_err();
         assert_eq!(err, (2, Locked));
         assert_eq!(local, vec![var("a", false)]);
+    }
+
+    /// Also when a variable was deleted or replaced: every one is back as it was.
+    #[test]
+    fn a_failed_save_brings_deleted_and_replaced_variables_back() {
+        use rustconn_core::config::merge::Mergeable;
+        let dated = |name: &str, value: &str, day| {
+            let mut v = Variable::new(name, value);
+            v.updated_at = Some(chrono::DateTime::UNIX_EPOCH + chrono::Duration::days(day));
+            v
+        };
+        let before = vec![var("gone", false), dated("edited", "old", 1)];
+        let tombstones = [Tombstone::new(
+            SyncEntityType::Variable,
+            before[0].merge_id(),
+        )];
+        let remote = vec![dated("edited", "new", 2), var("added", false)];
+        let mut local = before.clone();
+        let result = adopt_remote_variables(&mut local, &remote, &tombstones, |_| Err("disk"));
+        assert_eq!(result, Err((3, "disk")));
+        assert_eq!(local, before);
+    }
+
+    /// What the application does with the shared file at its start.
+    fn start(state: &mut AppState) -> SimpleSyncReport {
+        let device = state.settings.sync.device_id;
+        if state.sync_manager().should_import_simple_sync(device) {
+            state.simple_sync_import_and_apply().unwrap()
+        } else {
+            SimpleSyncReport::default()
+        }
+    }
+
+    /// What Save in the Variables dialog does, then the export that follows.
+    fn edit(state: &mut AppState, change: impl FnOnce(&mut Vec<Variable>)) {
+        let before = state.settings.global_variables.clone();
+        let mut after = before.clone();
+        change(&mut after);
+        rustconn_core::sync::stamp_edited_variables(&before, &mut after);
+        state.settings.global_variables = after.clone();
+        state.config_manager.save_variables(&after).unwrap();
+        state.record_variable_tombstones(&before, &after);
+        state.simple_sync_export().unwrap();
+    }
+
+    fn values(variables: &[Variable]) -> Vec<(&str, &str)> {
+        let mut values: Vec<_> = variables
+            .iter()
+            .map(|v| (v.name.as_str(), v.value.as_str()))
+            .collect();
+        values.sort_unstable();
+        values
+    }
+
+    /// The life of a variable on two devices: deleted, created again, edited,
+    /// renamed, made secret.
+    #[test]
+    fn changes_of_a_variable_reach_the_other_device() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut a, file) = named_device(temp.path(), "a");
+        let (mut b, _) = named_device(temp.path(), "b");
+        // From before variables had dates, on both devices.
+        for device in [&mut a, &mut b] {
+            let old = [Variable::new("x", "1"), Variable::new("y", "1")];
+            device.settings.global_variables = old.to_vec();
+            device.config_manager.save_variables(&old).unwrap();
+        }
+
+        edit(&mut a, |vars| vars.retain(|v| v.name != "x"));
+        let report = start(&mut b);
+        assert_eq!((report.deleted, report.deleted_variables), (1, 1));
+        assert_eq!(values(&b.settings.global_variables), [("y", "1")]);
+        // B has written the file; A keeps the deletion and has nothing to add.
+        assert!(start(&mut a).is_empty());
+        assert_eq!(values(&a.settings.global_variables), [("y", "1")]);
+
+        edit(&mut a, |vars| vars.push(Variable::new("x", "2")));
+        assert_eq!(start(&mut b).created, 1);
+        assert_eq!(
+            values(&b.settings.global_variables),
+            [("x", "2"), ("y", "1")]
+        );
+        edit(&mut b, |vars| vars.last_mut().unwrap().value = "3".into());
+        assert_eq!(start(&mut a).updated, 1);
+        assert_eq!(
+            values(&a.settings.global_variables),
+            [("x", "3"), ("y", "1")]
+        );
+        assert_eq!(a.settings.global_variables, b.settings.global_variables);
+
+        edit(&mut a, |vars| vars.last_mut().unwrap().name = "z".into());
+        let report = start(&mut b);
+        assert_eq!((report.created, report.deleted), (1, 1));
+        assert_eq!(
+            values(&b.settings.global_variables),
+            [("y", "1"), ("z", "3")]
+        );
+
+        // B still has the plain value: it goes, and A keeps its secret one.
+        edit(&mut a, |vars| {
+            let z = vars.last_mut().unwrap();
+            z.is_secret = true;
+            z.value.clear();
+        });
+        assert_eq!(start(&mut b).deleted_variables, 1);
+        assert_eq!(values(&b.settings.global_variables), [("y", "1")]);
+        start(&mut a);
+        assert_eq!(
+            values(&a.settings.global_variables),
+            [("y", "1"), ("z", "")]
+        );
+        let shared = FullSyncExport::from_file(&file).unwrap();
+        assert_eq!(values(&shared.variables), [("y", "1")]);
+
+        // Deleting the secret one is nobody else's business.
+        let tombstones = a.tombstones.len();
+        edit(&mut a, |vars| vars.retain(|v| !v.is_secret));
+        assert_eq!(a.tombstones.len(), tombstones);
+
+        // What a device holds after a sync is also what it has saved.
+        for device in [&a, &b] {
+            let saved = device.config_manager.load_variables().unwrap();
+            assert_eq!(saved, device.settings.global_variables);
+        }
+    }
+
+    /// An edit made after the deletion on another device is not lost, whichever
+    /// device starts first.
+    #[test]
+    fn a_later_edit_outlives_a_deletion() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut a, _) = named_device(temp.path(), "a");
+        let (mut b, _) = named_device(temp.path(), "b");
+        for device in [&mut a, &mut b] {
+            device.settings.global_variables = vec![Variable::new("x", "1")];
+        }
+        edit(&mut a, |vars| vars.clear());
+        edit(&mut b, |vars| vars[0].value = "2".into());
+        // B wrote the file without having seen the deletion.
+        assert_eq!(start(&mut a).created, 1);
+        assert!(start(&mut b).is_empty());
+        for device in [&a, &b] {
+            assert_eq!(values(&device.settings.global_variables), [("x", "2")]);
+        }
+    }
+
+    /// A device with RustConn 0.30.2 knows neither dates nor deletions of variables:
+    /// it drops the dates and publishes a variable missing from the file again.
+    /// Both devices would write the file at every start if that counted as a change.
+    #[test]
+    fn a_device_with_an_older_version_does_not_start_an_export_loop() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut new, file) = simple_sync_device(temp.path());
+        let device = Uuid::new_v4();
+        let mut old = old_list();
+        let mut old_tombstones = Vec::new();
+        let mut start_old = || {
+            let shared = FullSyncExport::from_file(&file).unwrap();
+            if shared.device_id == device {
+                return;
+            }
+            for v in &shared.variables {
+                if !old.iter().any(|own| own.name == v.name) {
+                    old.push(Variable::new(&v.name, &v.value));
+                }
+            }
+            rustconn_core::sync::adopt_remote_tombstones(
+                &mut old_tombstones,
+                &shared.tombstones,
+                30,
+            );
+            if old
+                .iter()
+                .any(|own| !shared.variables.iter().any(|v| v.name == own.name))
+            {
+                FullSyncExport::build(
+                    "0.30.2".into(),
+                    device,
+                    "old".into(),
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    &old,
+                    old_tombstones.clone(),
+                )
+                .to_file(&file)
+                .unwrap();
+            }
+        };
+        new.settings.global_variables = old_list();
+        edit(&mut new, |vars| {
+            vars.retain(|v| v.name != "x");
+            vars[0].value = "2".into();
+        });
+
+        start_old();
+        let written = std::fs::read(&file).unwrap();
+        let shared = FullSyncExport::from_file(&file).unwrap();
+        assert_eq!(values(&shared.variables), [("x", "1"), ("y", "1")]);
+        for _ in 0..3 {
+            assert!(start(&mut new).is_empty());
+            start_old();
+            assert!(
+                std::fs::read(&file).unwrap() == written,
+                "the shared file was written again"
+            );
+        }
+        assert_eq!(values(&new.settings.global_variables), [("y", "2")]);
+    }
+
+    fn old_list() -> Vec<Variable> {
+        vec![Variable::new("x", "1"), Variable::new("y", "1")]
     }
 
     /// A sync that failed once succeeds on the retry, and a repeat sync is a
@@ -1327,16 +1556,17 @@ mod tests {
     fn a_repeat_sync_is_idempotent_by_name_and_a_retry_succeeds() {
         let mut local = Vec::new();
         let remote = vec![var("b", false)];
-        assert!(adopt_remote_variables(&mut local, &remote, |_| Err("disk")).is_err());
+        assert!(adopt_remote_variables(&mut local, &remote, &[], |_| Err("disk")).is_err());
         assert!(local.is_empty());
         assert_eq!(
-            adopt_remote_variables(&mut local, &remote, |_| Ok::<(), &str>(())),
+            adopt_remote_variables(&mut local, &remote, &[], |_| Ok::<(), &str>(()))
+                .map(|changes| changes.created),
             Ok(1)
         );
-        let again = adopt_remote_variables(&mut local, &remote, |_| -> Result<(), &str> {
+        let again = adopt_remote_variables(&mut local, &remote, &[], |_| -> Result<(), &str> {
             panic!("nothing changed, nothing to save")
         });
-        assert_eq!(again, Ok(0));
+        assert_eq!(again, Ok(VariableChanges::default()));
         assert_eq!(local.len(), 1);
     }
 
