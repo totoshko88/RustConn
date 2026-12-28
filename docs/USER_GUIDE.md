@@ -2996,6 +2996,14 @@ RustConn/
         └── Local/
 ```
 
+#### Terminal Theme per Group
+
+A group can set terminal colors that every connection inside it (and its subgroups) inherits, so a whole folder looks the same without theming each connection. Right-click a group → **Edit Group** → **Identity** → **Terminal Theme**, turn the switch on and pick a preset (DEV, QA, STAGE, PROD, DEMO or one of your custom themes) or choose the **Background**, **Foreground** and **Cursor Color** yourself. Turning the switch off removes the group's colors.
+
+The three colors are resolved one by one: the connection's own theme (Edit connection → **Advanced** → **Terminal Theme**) wins, otherwise the nearest group above it that sets that color, otherwise the global theme from Settings → Terminal. A color left at the editor default (black background, white foreground and cursor) is stored as "not set" and so is inherited, as in the connection editor.
+
+A change applies to terminals opened afterwards. Tabs that are already open keep their colors until they are reopened or the terminal theme is changed in Settings. The group theme is kept in the group's entry in `groups.toml`, travels with Simple Sync and native export, and is not part of Group Sync Master files.
+
 #### Group Automation (Expect Rules & Post-login Scripts)
 
 Groups can define Expect Rules and Post-login Scripts that are automatically inherited by all connections in the group (and subgroups). This lets you configure automation once for hundreds of connections.

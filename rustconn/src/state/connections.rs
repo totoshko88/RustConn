@@ -355,6 +355,19 @@ impl AppState {
         self.connection_manager.get_connection(id)
     }
 
+    /// Effective terminal colour override of a connection: its own colours,
+    /// then the nearest group's up the chain (issue #649).
+    pub fn effective_theme_override(
+        &self,
+        id: Uuid,
+    ) -> Option<rustconn_core::models::ConnectionThemeOverride> {
+        let connection = self.get_connection(id)?;
+        rustconn_core::connection::theme_inheritance::resolve_theme_override(
+            connection,
+            &self.list_groups_owned(),
+        )
+    }
+
     /// Finds a connection by name (case-insensitive)
     ///
     /// Returns the first match. Used by CLI `--connect <name>` resolution.

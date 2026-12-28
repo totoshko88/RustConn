@@ -51,6 +51,17 @@ pub(crate) fn resolve_automation_for_connection(
     resolved
 }
 
+/// Effective terminal colour override (own, then group chain) for a tab.
+pub(crate) fn state_theme_override(
+    state: &SharedAppState,
+    connection_id: uuid::Uuid,
+) -> Option<rustconn_core::models::ConnectionThemeOverride> {
+    state
+        .try_borrow()
+        .ok()?
+        .effective_theme_override(connection_id)
+}
+
 /// Appends the generated sudo/su/doas rules to a resolved automation config.
 ///
 /// The rules answer with the `${password}` placeholder, so they resolve through
@@ -3281,7 +3292,7 @@ fn start_telnet_connection_internal(
         conn.protocol_config.protocol_type().as_str(),
         Some(&resolved_automation),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,
@@ -3564,7 +3575,7 @@ pub fn start_zerotrust_connection(
         &tab_protocol,
         Some(&automation_config),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,
@@ -3710,7 +3721,7 @@ pub fn start_serial_connection(
         "serial",
         Some(&resolved_automation),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,
@@ -3902,7 +3913,7 @@ pub fn start_kubernetes_connection(
         "kubernetes",
         Some(&resolved_automation),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,
@@ -4158,7 +4169,7 @@ fn start_mosh_connection_internal(
         "mosh",
         Some(&resolved_automation),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,

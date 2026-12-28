@@ -16,6 +16,7 @@
 //! and Window instead of Dialog.
 
 mod advanced_tab;
+pub(crate) use advanced_tab::GroupThemeSection;
 pub(crate) mod automation_tab;
 mod builders;
 mod data_tab;

@@ -1786,6 +1786,11 @@ pub fn show_edit_group_dialog(
     description_group.add(&description_scroll);
     identity_content.append(&description_group);
 
+    // Terminal theme inherited by connections (issue #649)
+    let theme_section =
+        crate::dialogs::connection::GroupThemeSection::new(group.theme_override.as_ref());
+    identity_content.append(&theme_section.group);
+
     // Register Identity page in ViewStack (first tab)
     let identity_scrolled = wrap_in_scrolled(&identity_content);
     view_stack.add_titled_with_icon(
@@ -1870,6 +1875,7 @@ pub fn show_edit_group_dialog(
     let ssh_jump_host_dropdown_clone = ssh_jump_host_dropdown;
     let jump_offer_row_clone = jump_offer_row;
     let environment_rows_clone = environment_rows;
+    let theme_section_clone = theme_section;
     let variable_dropdown_clone = variable_dropdown;
     let dynamic_expander_clone = dynamic_expander;
     let dynamic_source_row_clone = dynamic_source_row;
@@ -2072,6 +2078,7 @@ pub fn show_edit_group_dialog(
                 }
 
                 updated.environment = environment_rows_clone.get();
+                updated.theme_override = theme_section_clone.value();
 
                 // Independent of the SSH expander, like the row itself.
                 updated.offer_as_jump_host = match jump_offer_row_clone.selected() {
