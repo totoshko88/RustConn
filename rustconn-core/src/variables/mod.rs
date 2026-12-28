@@ -107,6 +107,7 @@ impl Variable {
 
     /// Sets whether this variable is secret
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_secret(mut self, is_secret: bool) -> Self {
         self.is_secret = is_secret;
         self

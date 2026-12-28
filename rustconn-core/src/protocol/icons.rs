@@ -438,6 +438,7 @@ impl ProviderIconCache {
 
     /// Create a provider icon cache with a custom cache directory
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_cache_dir(cache_dir: PathBuf) -> Self {
         Self { cache_dir }
     }

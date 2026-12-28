@@ -224,6 +224,7 @@ impl FreeRdpConfig {
 
     /// Sets how the client window is sized
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_display_mode(mut self, mode: RdpDisplayMode) -> Self {
         self.display_mode = mode;
         self
@@ -317,6 +318,7 @@ impl FreeRdpConfig {
 
     /// Enables or disables framebuffer scaling to the window (`/smart-sizing`)
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_smart_sizing(mut self, enabled: bool) -> Self {
         self.smart_sizing = enabled;
         self

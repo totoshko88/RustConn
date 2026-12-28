@@ -128,6 +128,7 @@ impl LogConfig {
 
     /// Sets how many log files are kept per connection (`None` = all)
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_max_files(mut self, max_files: Option<u32>) -> Self {
         self.max_files = max_files;
         self
@@ -142,6 +143,7 @@ impl LogConfig {
 
     /// Sets the timestamp format
     #[must_use]
+    #[doc(hidden)]
     pub fn with_timestamp_format(mut self, format: impl Into<String>) -> Self {
         self.timestamp_format = format.into();
         self
@@ -149,6 +151,7 @@ impl LogConfig {
 
     /// Sets the maximum log file size in megabytes
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_max_size_mb(mut self, max_size_mb: u32) -> Self {
         self.max_size_mb = max_size_mb;
         self
@@ -156,6 +159,7 @@ impl LogConfig {
 
     /// Sets the retention period in days
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_retention_days(mut self, retention_days: u32) -> Self {
         self.retention_days = retention_days;
         self
@@ -163,6 +167,7 @@ impl LogConfig {
 
     /// Sets whether to log terminal activity (change counts)
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_log_activity(mut self, enabled: bool) -> Self {
         self.log_activity = enabled;
         self
@@ -170,6 +175,7 @@ impl LogConfig {
 
     /// Sets whether to log user input (commands)
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_log_input(mut self, enabled: bool) -> Self {
         self.log_input = enabled;
         self
@@ -177,6 +183,7 @@ impl LogConfig {
 
     /// Sets whether to log full terminal output (transcript)
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_log_output(mut self, enabled: bool) -> Self {
         self.log_output = enabled;
         self
@@ -184,6 +191,7 @@ impl LogConfig {
 
     /// Sets whether to prepend timestamps to each log line
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_log_timestamps(mut self, enabled: bool) -> Self {
         self.log_timestamps = enabled;
         self
@@ -483,6 +491,7 @@ impl LogContext {
 
     /// Adds a custom variable to the context
     #[must_use]
+    #[doc(hidden)]
     pub fn with_var(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
         self.custom_vars.insert(name.into(), value.into());
         self
@@ -608,6 +617,7 @@ impl SessionLogger {
 
     /// Replaces the redaction rules applied to written data.
     #[must_use]
+    #[doc(hidden)]
     pub fn with_sanitize(mut self, sanitize: SanitizeConfig) -> Self {
         self.sanitize = sanitize;
         self
@@ -1200,6 +1210,7 @@ impl SanitizeConfig {
 
     /// Sets the replacement text
     #[must_use]
+    #[doc(hidden)]
     pub fn with_replacement(mut self, replacement: impl Into<String>) -> Self {
         self.replacement = replacement.into();
         self
@@ -1212,6 +1223,7 @@ impl SanitizeConfig {
     /// Returns [`LogError::InvalidPattern`] if `pattern` is not a valid regex.
     /// It used to be dropped silently, so a pattern the user believed was
     /// redacting secrets redacted nothing.
+    #[doc(hidden)]
     pub fn with_custom_pattern(mut self, pattern: impl Into<String>) -> LogResult<Self> {
         let p = pattern.into();
         let re = regex::Regex::new(&p).map_err(|e| LogError::InvalidPattern {

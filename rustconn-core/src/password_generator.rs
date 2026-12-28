@@ -214,6 +214,7 @@ impl PasswordGeneratorConfig {
 
     /// Sets custom characters to exclude
     #[must_use]
+    #[doc(hidden)]
     pub fn with_exclude_chars(mut self, chars: &str) -> Self {
         self.exclude_chars = chars.to_string();
         self
@@ -221,6 +222,7 @@ impl PasswordGeneratorConfig {
 
     /// Enables or disables requiring all selected character sets
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_require_all_sets(mut self, enabled: bool) -> Self {
         self.require_all_sets = enabled;
         self

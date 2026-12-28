@@ -59,6 +59,7 @@ impl StandaloneTunnel {
 
     /// Adds a port forwarding rule to this tunnel
     #[must_use]
+    #[doc(hidden)]
     pub fn with_forward(mut self, forward: PortForward) -> Self {
         self.forwards.push(forward);
         self
