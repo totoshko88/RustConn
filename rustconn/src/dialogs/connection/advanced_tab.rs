@@ -68,7 +68,9 @@ pub(super) fn create_advanced_tab() -> (
     let theme_group = adw::PreferencesGroup::builder().build();
     let theme_expander = adw::ExpanderRow::builder()
         .title(i18n("Terminal Theme"))
-        .subtitle(i18n("Override terminal colors for this connection"))
+        .subtitle(i18n(
+            "Override terminal colors for this connection. Without an override, the group's terminal theme applies",
+        ))
         .show_enable_switch(false)
         .build();
 
@@ -135,11 +137,7 @@ pub(super) fn create_advanced_tab() -> (
         theme_preset_dropdown.connect_selected_notify(move |dropdown| {
             let selected = dropdown.selected();
             let (bg_hex, fg_hex, cur_hex) = match selected {
-                1 => ("#1a2b1a", "#d0e8d0", "#50c050"), // DEV — green
-                2 => ("#1a1a2b", "#d0d0e8", "#5080e0"), // QA — blue
-                3 => ("#2b2b1a", "#e8e8d0", "#e0c050"), // STAGE — yellow
-                4 => ("#2b1a1a", "#e8d0d0", "#e05050"), // PROD — red
-                5 => ("#2b1a2b", "#e8d0e8", "#c050c0"), // DEMO — purple
+                1..=5 => env_preset_colors(selected).unwrap_or(("#000000", "#ffffff", "#ffffff")),
                 idx if idx >= 6 => {
                     // Custom theme from Settings → Terminal → Colors
                     let theme_idx = (idx - 6) as usize;
@@ -846,6 +844,20 @@ pub(super) fn hex_to_rgba(hex: &str) -> Option<gtk4::gdk::RGBA> {
         f32::from(b) / 255.0,
         f32::from(a) / 255.0,
     ))
+}
+
+/// Colours (background, foreground, cursor) of a built-in environment preset.
+///
+/// `1..=5` is DEV, QA, STAGE, PROD, DEMO; index 0 is "Custom" and has none.
+pub(super) fn env_preset_colors(index: u32) -> Option<(&'static str, &'static str, &'static str)> {
+    match index {
+        1 => Some(("#1a2b1a", "#d0e8d0", "#50c050")), // DEV: green
+        2 => Some(("#1a1a2b", "#d0d0e8", "#5080e0")), // QA: blue
+        3 => Some(("#2b2b1a", "#e8e8d0", "#e0c050")), // STAGE: yellow
+        4 => Some(("#2b1a1a", "#e8d0d0", "#e05050")), // PROD: red
+        5 => Some(("#2b1a2b", "#e8d0e8", "#c050c0")), // DEMO: purple
+        _ => None,
+    }
 }
 
 /// Converts a GDK RGBA value to a hex color string (`#RRGGBB`).

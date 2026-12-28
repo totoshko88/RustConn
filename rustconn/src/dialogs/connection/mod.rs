@@ -22,6 +22,7 @@ mod data_tab;
 mod dialog;
 pub(crate) mod expect_rule_row;
 mod general_tab;
+pub(crate) mod group_theme;
 pub mod kubernetes;
 mod logging_tab;
 pub(crate) mod protocol_layout;
