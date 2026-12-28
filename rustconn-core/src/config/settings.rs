@@ -1707,12 +1707,16 @@ pub struct UiSettings {
     pub session_toolbar_handle_position: SessionToolbarHandlePosition,
     /// Retired in 0.23 and ignored: was "colour tab indicators by protocol".
     ///
+    /// Unused (audit D3-12). shortcut: kept for old `config.toml` files, revisit in 0.32.
+    ///
     /// Tabs already show the protocol's symbolic icon, so the indicator only
     /// repeated it. Kept so configs written by older builds still load and so
     /// a downgrade finds the value it wrote.
     #[serde(default)]
     pub color_tabs_by_protocol: bool,
     /// Retired in 0.23 and ignored: was "show the protocol filter bar".
+    ///
+    /// Unused (audit D3-12). shortcut: kept for old `config.toml` files, revisit in 0.32.
     ///
     /// The filters now live in a popover behind the sidebar's Filter button,
     /// which has no persistent visible state to remember. Kept for the same
@@ -1735,6 +1739,8 @@ pub struct UiSettings {
     pub compact_ui: bool,
     /// Retired in 0.29.3 and ignored: was "compact automatically on small
     /// windows".
+    ///
+    /// Unused (audit D3-12). shortcut: kept for old `config.toml` files, revisit in 0.32.
     ///
     /// Compact is an explicit choice ([`Self::compact_ui`]), and a narrow
     /// window already returns to the full layout, so the automatic switch was
@@ -2027,6 +2033,10 @@ impl Default for UiSettings {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConnectionSettings {
     /// Enable TCP port check before connecting (faster failure detection)
+    ///
+    /// Read, but has no Settings row: it is changed in `config.toml` only (owner
+    /// decision for 0.31, audit D6-13/D3-12). shortcut: no UI and the key stays;
+    /// revisit in 0.32.
     #[serde(default = "default_true")]
     pub pre_connect_port_check: bool,
     /// Timeout in seconds for port check (default: 3)
