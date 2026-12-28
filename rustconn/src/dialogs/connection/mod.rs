@@ -20,6 +20,7 @@ pub(crate) mod automation_tab;
 mod builders;
 mod data_tab;
 mod dialog;
+pub(crate) mod expect_rule_row;
 mod general_tab;
 pub mod kubernetes;
 mod logging_tab;
