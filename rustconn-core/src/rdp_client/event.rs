@@ -51,8 +51,10 @@ impl AudioFormatInfo {
     /// PCM format tag
     pub const FORMAT_PCM: u16 = 1;
     /// A-Law format tag
+    #[doc(hidden)]
     pub const FORMAT_ALAW: u16 = 6;
     /// μ-Law format tag
+    #[doc(hidden)]
     pub const FORMAT_MULAW: u16 = 7;
 
     /// Creates a new audio format info
@@ -77,12 +79,14 @@ impl AudioFormatInfo {
 
     /// Creates a standard CD-quality PCM format (44100 Hz, 16-bit, stereo)
     #[must_use]
+    #[doc(hidden)]
     pub const fn cd_quality() -> Self {
         Self::new(Self::FORMAT_PCM, 2, 44100, 16)
     }
 
     /// Creates a DVD-quality PCM format (48000 Hz, 16-bit, stereo)
     #[must_use]
+    #[doc(hidden)]
     pub const fn dvd_quality() -> Self {
         Self::new(Self::FORMAT_PCM, 2, 48000, 16)
     }
@@ -143,6 +147,7 @@ impl ClipboardFileInfo {
 
     /// Returns true if this file is read-only
     #[must_use]
+    #[doc(hidden)]
     pub const fn is_readonly(&self) -> bool {
         self.attributes & Self::FILE_ATTRIBUTE_READONLY != 0
     }
@@ -176,6 +181,7 @@ impl ClipboardFormatInfo {
     /// `FileContents`, the registered format the peer uses to stream file data
     /// via File Contents Request/Response. Must be advertised alongside
     /// `FileGroupDescriptorW` or the peer never asks for the bytes.
+    #[doc(hidden)]
     pub const FILE_CONTENTS: u32 = 0xC0C5;
 
     /// Creates a new clipboard format info
@@ -195,6 +201,7 @@ impl ClipboardFormatInfo {
 
     /// Returns true if this is a text format
     #[must_use]
+    #[doc(hidden)]
     pub const fn is_text(&self) -> bool {
         matches!(self.id, Self::TEXT | Self::UNICODE_TEXT)
     }
@@ -227,6 +234,7 @@ impl RdpRect {
 
     /// Creates a rectangle covering the full screen
     #[must_use]
+    #[doc(hidden)]
     pub const fn full_screen(width: u16, height: u16) -> Self {
         Self {
             x: 0,
@@ -250,6 +258,7 @@ impl RdpRect {
 
     /// Returns true if this rectangle is within the given bounds
     #[must_use]
+    #[doc(hidden)]
     pub const fn is_within_bounds(&self, max_width: u16, max_height: u16) -> bool {
         let end_x = self.x as u32 + self.width as u32;
         let end_y = self.y as u32 + self.height as u32;

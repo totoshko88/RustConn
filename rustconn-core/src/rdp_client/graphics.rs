@@ -79,6 +79,7 @@ impl GraphicsMode {
 
     /// Returns whether this mode requires H.264 decoding
     #[must_use]
+    #[doc(hidden)]
     pub const fn requires_h264(&self) -> bool {
         matches!(self, Self::GfxH264 | Self::GfxAvc444)
     }
@@ -122,6 +123,7 @@ pub struct ServerGraphicsCapabilities {
 impl ServerGraphicsCapabilities {
     /// Creates capabilities for a basic server (legacy only)
     #[must_use]
+    #[doc(hidden)]
     pub const fn legacy_only() -> Self {
         Self {
             supports_remotefx: false,
@@ -136,6 +138,7 @@ impl ServerGraphicsCapabilities {
 
     /// Creates capabilities for a modern Windows server
     #[must_use]
+    #[doc(hidden)]
     pub const fn modern_windows() -> Self {
         Self {
             supports_remotefx: true,
@@ -150,6 +153,7 @@ impl ServerGraphicsCapabilities {
 
     /// Selects the best available graphics mode
     #[must_use]
+    #[doc(hidden)]
     pub fn select_best_mode(&self, requested: GraphicsMode) -> GraphicsMode {
         match requested {
             GraphicsMode::Auto => self.auto_select(),
@@ -274,6 +278,7 @@ impl Default for GraphicsQuality {
 impl GraphicsQuality {
     /// Creates quality settings optimized for best visual quality
     #[must_use]
+    #[doc(hidden)]
     pub const fn high_quality() -> Self {
         Self {
             color_depth: 32,
@@ -410,6 +415,7 @@ impl FrameStatistics {
     ///
     /// When the frame drop rate exceeds 5% over 100+ frames, logs a
     /// structured warning with performance metrics.
+    #[doc(hidden)]
     pub fn record_dropped(&mut self) {
         self.frames_received += 1;
         self.frames_dropped += 1;

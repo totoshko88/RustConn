@@ -202,6 +202,7 @@ impl CoordinateTransform {
     ///
     /// A tuple `(rdp_x, rdp_y)` as u16 values clamped to valid RDP bounds.
     #[must_use]
+    #[doc(hidden)]
     pub fn transform_to_u16(&self, widget_x: f64, widget_y: f64) -> (u16, u16) {
         let (rdp_x, rdp_y) = self.transform_clamped(widget_x, widget_y);
 
@@ -227,6 +228,7 @@ impl CoordinateTransform {
     /// A tuple `(x, y, width, height)` representing the framebuffer's
     /// position and size within the widget.
     #[must_use]
+    #[doc(hidden)]
     pub fn framebuffer_bounds(&self) -> (f64, f64, f64, f64) {
         let width = f64::from(self.rdp_width) * self.scale;
         let height = f64::from(self.rdp_height) * self.scale;
