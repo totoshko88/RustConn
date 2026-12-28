@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.30.2
+Version:        0.31.0
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,25 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Mon Dec 28 2026 Anton Isaiev <totoshko88@gmail.com> - 0.31.0-0
+- Added: update mode in the import review, the dialog side of rustconn-cli import --update (PR #625, @roms2000)
+- Added: Batch Edit can include the connections of selected groups (issue #627, requested by mac-linux-free)
+- Added: Settings search finds the terminal font, cursor and Persist logs rows
+- Changed: Settings pages are regrouped (Appearance, Sidebar, Remote viewer toolbar, Maintenance, Mouse and Clipboard, Keyboard, Connection)
+- Changed: the theme row is Color scheme and the logging switch Activity is Connection events
+- Changed: log_timestamps moved from [terminal] to [logging] with a migration on load
+- Changed: Simple Sync and Master group exports and the startup import no longer block the window
+- Changed: importing or syncing many connections saves one snapshot per batch
+- Changed: vault reads for reconnect, jump hosts and remote scripts run off the main thread
+- Changed: idle VNC sessions wake the client about four times less often
+- Fixed: the snippet, template, cluster, tunnel and group dialogs ask before discarding unsaved edits
+- Fixed: a KeePass password follows the connection to its new database
+- Fixed: a group switched to Not synced forgets its sync file
+- Fixed: the command palette scrolls to the row picked with Up and Down
+- Fixed: Settings pages fit narrow windows
+- Fixed: a long error toast wraps its title
+- Fixed: a lost VNC resize request is sent again
+- Fixed: Simple Sync publishes a variable saved in the Variables dialog (issue #645, reported by roms2000)
 * Sun Dec 27 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.2-0
 - Version bump to 0.30.2
 - Added: Batch Edit changes the SSH flags (X11 and agent forwarding, compression), the username and the port (Discussion #627, requested by mac-linux-free)

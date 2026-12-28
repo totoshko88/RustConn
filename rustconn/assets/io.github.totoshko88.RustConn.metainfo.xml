@@ -60,40 +60,40 @@
     <!-- Light style -->
     <screenshot type="default">
       <caption>RDP, WinRM and a local shell side by side in split view</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.30.2/rustconn/assets/screenshots/split_view_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/split_view_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Welcome page with features, shortcuts and import formats</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.30.2/rustconn/assets/screenshots/welcome_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/welcome_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tab Overview of twenty open sessions</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.30.2/rustconn/assets/screenshots/tab_overview_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/tab_overview_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection Wizard listing every supported protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.30.2/rustconn/assets/screenshots/connection_wizard_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/connection_wizard_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection editor with network mode and fallback jump hosts</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.30.2/rustconn/assets/screenshots/connection_editor_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/connection_editor_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Sidebar search filtered by protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.30.2/rustconn/assets/screenshots/filters_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/filters_light.png</image>
     </screenshot>
     <!-- Dark style -->
     <screenshot environment="gnome:dark">
       <caption>Split view in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.30.2/rustconn/assets/screenshots/split_view_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/split_view_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Tab Overview in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.30.2/rustconn/assets/screenshots/tab_overview_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/tab_overview_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Interface preferences in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.30.2/rustconn/assets/screenshots/settings_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/settings_dark.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/totoshko88/RustConn</url>
@@ -117,6 +117,31 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.31.0" date="2026-12-28">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.31.0</url>
+      <description>
+        <p>Version 0.31.0 - regrouped Settings, update mode in the import review, off-thread sync and vault reads, and fixes:</p>
+        <ul>
+          <li>Batch Edit can include the connections of selected groups (issue #627, requested by mac-linux-free).</li>
+          <li>Settings search finds the terminal font, cursor and Persist logs rows.</li>
+          <li>Settings pages are regrouped (Appearance, Sidebar, Remote viewer toolbar, Maintenance, Mouse and Clipboard, Keyboard, Connection).</li>
+          <li>The theme row is Color scheme and the logging switch Activity is Connection events.</li>
+          <li>Log_timestamps moved from [terminal] to [logging] with a migration on load.</li>
+          <li>Simple Sync and Master group exports and the startup import no longer block the window.</li>
+          <li>Importing or syncing many connections saves one snapshot per batch.</li>
+          <li>Vault reads for reconnect, jump hosts and remote scripts run off the main thread.</li>
+          <li>Idle VNC sessions wake the client about four times less often.</li>
+          <li>The snippet, template, cluster, tunnel and group dialogs ask before discarding unsaved edits.</li>
+          <li>A KeePass password follows the connection to its new database.</li>
+          <li>A group switched to Not synced forgets its sync file.</li>
+          <li>The command palette scrolls to the row picked with Up and Down.</li>
+          <li>Settings pages fit narrow windows.</li>
+          <li>A long error toast wraps its title.</li>
+          <li>A lost VNC resize request is sent again.</li>
+          <li>Simple Sync publishes a variable saved in the Variables dialog (issue #645, reported by roms2000).</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.30.2" date="2026-12-27">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.30.2</url>
       <description>
