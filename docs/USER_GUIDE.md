@@ -2161,7 +2161,7 @@ are not used. If your Tailscale SSH policy asks for a check in the browser, open
 normal session first and pass the check, because the tunnel does not show the check
 URL. Other Zero Trust providers are not supported yet.
 
-Where it opens is a global setting — Settings → Interface → Connections → **Open
+Where it opens is a global setting — Settings → Connection → Tunnelled browser → **Open
 tunnelled browser in the embedded browser**:
 
 - **On** (default) — the in-app WebKit browser opens in a tab, and the tunnel
@@ -4453,7 +4453,7 @@ The settings dialog uses `adw::PreferencesDialog` with built-in search, which ma
 | Terminal | `utilities-terminal-symbolic` | Terminal, Local Shell, Session Logging, Highlight Rules |
 | Interface | `applications-graphics-symbolic` | Appearance, Sidebar, Remote viewer toolbar, Window, Connections, Startup, System Tray, Session Restore, Maintenance (Backup, Restore, Debug Logging), Keyboard Shortcuts |
 | Secrets | `channel-secure-symbolic` | Secret backends + App Lock + SSH Agent |
-| Connection | `network-server-symbolic` | Network (global jump host) + File transfer (SFTP via mc) + Clients |
+| Connection | `network-server-symbolic` | Network (global jump host) + File transfer (SFTP via mc) + Tunnelled browser + Clients |
 | Monitoring | `power-profile-performance-symbolic` | Remote host metrics (General + Visible Metrics) + Terminal Activity Monitor defaults |
 | Cloud Sync | `emblem-synchronizing-symbolic` | Sync directory, synced groups, simple sync |
 
@@ -4508,7 +4508,7 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 **Connections group:** Open a new session on every double-click — off by default, so a double-click on a connection that is already running focuses that session instead of duplicating it (hold Shift or Ctrl, or use right-click → Open New Session, to force a second one). Turn it on if you routinely keep several concurrent sessions on the same host: every double-click then starts another session, and the modifier is no longer needed. On a running connection the first item of the sidebar context menu reads **Show Session** instead of **Connect**: it brings up the newest live session (or shows the "Already running in an external window" hint), whatever this setting says, and **Open New Session** in the same menu starts another one.
 
-Also in this group: **Auto-hide the sidebar on connect**, and **Open tunnelled browser in the embedded browser** with a start page and, when the embedded browser is off, an external browser command.
+**Auto-hide the sidebar on connect** is in the Sidebar group. **Open tunnelled browser in the embedded browser**, its start page and, when the embedded browser is off, the external browser command are in Settings → Connection → Tunnelled browser.
 
 **Startup group:** On startup — Do Nothing, Local Shell, or connect to a specific saved connection (the list is type-to-search). **Show Welcome tab** (on by default) shows the Welcome tab when no session opens at startup.
 

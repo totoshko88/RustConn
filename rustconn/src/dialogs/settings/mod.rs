@@ -522,6 +522,14 @@ impl SettingsDialog {
             .build();
         file_transfer_group.add(&sftp_use_mc_check);
         connection_page.add(&file_transfer_group);
+        // D6-07: tunnelled-browser rows concern SSH tunnels, not the sidebar.
+        let tunnelled_browser_group = adw::PreferencesGroup::builder()
+            .title(i18n("Tunnelled browser"))
+            .build();
+        tunnelled_browser_group.add(&open_tunnelled_browser_in_embedded);
+        tunnelled_browser_group.add(&tunnel_start_url_row);
+        tunnelled_browser_group.add(&tunnel_browser_command_row);
+        connection_page.add(&tunnelled_browser_group);
         move_groups(&clients_page, &connection_page);
 
         // 5. Monitoring as its own page

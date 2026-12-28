@@ -584,14 +584,15 @@ pub fn create_ui_page() -> (
         .build();
     sidebar_group.add(&auto_hide_sidebar_on_connect);
 
-    // "Open Browser via Tunnel" (SSH context menu) target browser.
+    // "Open Browser via Tunnel" (SSH context menu) target browser. The three
+    // tunnelled-browser rows are added to the Connection page's "Tunnelled
+    // browser" group by the dialog (D6-07).
     let open_tunnelled_browser_in_embedded = adw::SwitchRow::builder()
         .title(i18n("Open tunnelled browser in the embedded browser"))
         .subtitle(i18n(
             "‘Open Browser via Tunnel’ uses the in-app browser; turn off to launch an external Chromium browser in incognito mode instead",
         ))
         .build();
-    connections_group.add(&open_tunnelled_browser_in_embedded);
 
     // Start page for the tunnelled browser. The EntryRow holds the actual value
     // (what gets saved); a presets dropdown beside it just fills the entry with
@@ -629,7 +630,6 @@ pub fn create_ui_page() -> (
         });
     }
     tunnel_start_url_row.add_suffix(&tunnel_start_preset);
-    connections_group.add(&tunnel_start_url_row);
 
     // External browser command for the tunnelled browser — the counterpart to a
     // Web connection's "Custom Browser" command. Empty means auto-detect. Only
@@ -641,7 +641,6 @@ pub fn create_ui_page() -> (
     tunnel_browser_command_row.set_tooltip_text(Some(&i18n(
         "Command or path to a Chromium-based browser for the external tunnelled browser (e.g. chromium, brave-browser). Leave empty to auto-detect.",
     )));
-    connections_group.add(&tunnel_browser_command_row);
     // The command only matters while the embedded browser is not used.
     {
         let command_row = tunnel_browser_command_row.clone();
