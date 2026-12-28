@@ -163,6 +163,13 @@ pub struct ConnectionGroup {
     /// before 0.23, which load with `None` and are linked on the next sync.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sync_origin_id: Option<Uuid>,
+    /// Terminal colour override for every connection in this group (issue #649).
+    ///
+    /// A connection's own `theme_override` wins field by field; see
+    /// [`crate::connection::theme_inheritance::resolve_theme_override`]. `None`
+    /// means "inherit from the parent group or use the global theme".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub theme_override: Option<super::ConnectionThemeOverride>,
 }
 
 /// Default `updated_at` for groups written before edit-tracking existed.
@@ -215,6 +222,7 @@ impl ConnectionGroup {
             password_prompt: None,
             login_timeout_secs: None,
             sync_origin_id: None,
+            theme_override: None,
         }
     }
 
@@ -257,6 +265,7 @@ impl ConnectionGroup {
             password_prompt: None,
             login_timeout_secs: None,
             sync_origin_id: None,
+            theme_override: None,
         }
     }
 
