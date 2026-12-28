@@ -80,11 +80,96 @@ fn apply_ssh_flags(conn: &mut Connection, changes: SshFlagChanges) -> bool {
     true
 }
 
+/// How far a selected group expands into the connections below it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum GroupDepth {
+    /// Only the connections directly inside the group.
+    OneLevel,
+    /// The connections of the group and of every sub-group below it.
+    AllLevels,
+}
+
+/// Resolves the sidebar selection to the connections to edit.
+///
+/// `connections` and `groups` hold `(id, parent group)` pairs. Selected
+/// connections always count. Selected groups add their connections only when
+/// `expand` is set, so with `None` the result is the connections alone.
+/// The result has no duplicates and never holds a connection that is neither
+/// selected nor inside a selected group.
+fn resolve_targets(
+    selected: &[Uuid],
+    connections: &[(Uuid, Option<Uuid>)],
+    groups: &[(Uuid, Option<Uuid>)],
+    expand: Option<GroupDepth>,
+) -> Vec<Uuid> {
+    let mut out: Vec<Uuid> = Vec::new();
+    let mut push = |id: Uuid| {
+        if !out.contains(&id) {
+            out.push(id);
+        }
+    };
+    for (id, _) in connections {
+        if selected.contains(id) {
+            push(*id);
+        }
+    }
+    let Some(depth) = expand else {
+        return out;
+    };
+    let mut scope: Vec<Uuid> = groups
+        .iter()
+        .map(|(id, _)| *id)
+        .filter(|id| selected.contains(id))
+        .collect();
+    if depth == GroupDepth::AllLevels {
+        let mut i = 0;
+        while i < scope.len() {
+            let parent = scope[i];
+            for (id, p) in groups {
+                if *p == Some(parent) && !scope.contains(id) {
+                    scope.push(*id);
+                }
+            }
+            i += 1;
+        }
+    }
+    for (id, group) in connections {
+        if group.is_some_and(|g| scope.contains(&g)) {
+            push(*id);
+        }
+    }
+    out
+}
+
+/// Reads the connections and groups from the state and resolves the selection.
+fn resolve_selection(
+    state: &SharedAppState,
+    selected: &[Uuid],
+    expand: Option<GroupDepth>,
+) -> Vec<Uuid> {
+    let Ok(state_ref) = state.try_borrow() else {
+        return Vec::new();
+    };
+    let connections: Vec<_> = state_ref
+        .list_connections()
+        .iter()
+        .map(|c| (c.id, c.group_id))
+        .collect();
+    let groups: Vec<_> = state_ref
+        .list_groups()
+        .iter()
+        .map(|g| (g.id, g.parent_id))
+        .collect();
+    resolve_targets(selected, &connections, &groups, expand)
+}
+
 /// Shows the batch edit dialog for the current sidebar selection.
 ///
-/// Only connection items are edited; selected groups are ignored. With
-/// fewer than two connections selected an informational alert is shown
-/// instead (single items are edited via the regular connection dialog).
+/// Selected connections are edited. A selected group is ignored unless the
+/// user turns on **Include connections in selected groups**, which adds its
+/// connections (one level or all sub-levels). With fewer than two connections
+/// in reach an informational alert is shown instead (single items are edited
+/// via the regular connection dialog).
 pub fn show_batch_edit_dialog(
     window: &gtk4::Window,
     state: &SharedAppState,
@@ -93,18 +178,20 @@ pub fn show_batch_edit_dialog(
 ) {
     let selected_ids = sidebar.get_selected_ids();
 
-    // Keep only connections (selection may include groups)
-    let connection_ids: Vec<Uuid> = if let Ok(state_ref) = state.try_borrow() {
+    let has_group = if let Ok(state_ref) = state.try_borrow() {
         selected_ids
             .iter()
-            .filter(|id| state_ref.get_connection(**id).is_some())
-            .copied()
-            .collect()
+            .any(|id| state_ref.get_group(*id).is_some())
     } else {
         return;
     };
-
-    if connection_ids.len() < 2 {
+    // The most the selection can reach: groups expanded to all sub-levels
+    let reachable = resolve_selection(
+        state,
+        &selected_ids,
+        has_group.then_some(GroupDepth::AllLevels),
+    );
+    if reachable.len() < 2 {
         alert::show_alert(
             window,
             &i18n("Batch Edit"),
@@ -112,12 +199,10 @@ pub fn show_batch_edit_dialog(
         );
         return;
     }
+    let initial_count = resolve_selection(state, &selected_ids, None).len();
 
     let dialog = adw::Dialog::builder()
-        .title(i18n_f(
-            "Edit {} Connections",
-            &[&connection_ids.len().to_string()],
-        ))
+        .title(i18n_f("Edit {} Connections", &[&initial_count.to_string()]))
         .content_width(480)
         .build();
 
@@ -256,8 +341,52 @@ pub fn show_batch_edit_dialog(
     port_row.add_prefix(&port_check);
     prefs_group.add(&port_row);
 
+    // --- Selected groups (only when the selection holds a group) -----------
+    let include_row = adw::SwitchRow::builder()
+        .title(i18n("Include connections in selected groups"))
+        .subtitle(i18n("Off: selected groups are ignored"))
+        .build();
+    let depth_model = gtk4::StringList::new(&[&i18n("1 level"), &i18n("All sub-levels")]);
+    let depth_row = adw::ComboRow::builder()
+        .title(i18n("Depth"))
+        .model(&depth_model)
+        .sensitive(false)
+        .build();
+    let count_label = gtk4::Label::builder()
+        .halign(gtk4::Align::Start)
+        .css_classes(["dim-label"])
+        .visible(has_group)
+        .build();
+    let groups_group = adw::PreferencesGroup::builder()
+        .title(i18n("Selected groups"))
+        .visible(has_group)
+        .build();
+    groups_group.add(&include_row);
+    groups_group.add(&depth_row);
+
+    // The connections that Apply will change, from the current switch state
+    let targets = {
+        let state = state.clone();
+        let selected_ids = selected_ids.clone();
+        let include_row = include_row.clone();
+        let depth_row = depth_row.clone();
+        move || {
+            let expand = include_row.is_active().then(|| {
+                if depth_row.selected() == 1 {
+                    GroupDepth::AllLevels
+                } else {
+                    GroupDepth::OneLevel
+                }
+            });
+            resolve_selection(&state, &selected_ids, expand)
+        }
+    };
+
     // Apply is enabled only when at least one field is checked
     let update_apply_sensitivity = {
+        let dialog = dialog.clone();
+        let count_label = count_label.clone();
+        let targets = targets.clone();
         let apply_btn = apply_btn.clone();
         let group_check = group_check.clone();
         let tags_check = tags_check.clone();
@@ -266,13 +395,17 @@ pub fn show_batch_edit_dialog(
         let port_check = port_check.clone();
         let ssh_checks = [&x11_check, &agent_check, &compression_check].map(Clone::clone);
         move || {
+            let count = targets().len();
+            dialog.set_title(&i18n_f("Edit {} Connections", &[&count.to_string()]));
+            count_label.set_label(&i18n_f("Will change {} connections", &[&count.to_string()]));
             apply_btn.set_sensitive(
-                group_check.is_active()
-                    || tags_check.is_active()
-                    || icon_check.is_active()
-                    || username_check.is_active()
-                    || port_check.is_active()
-                    || ssh_checks.iter().any(gtk4::CheckButton::is_active),
+                count > 0
+                    && (group_check.is_active()
+                        || tags_check.is_active()
+                        || icon_check.is_active()
+                        || username_check.is_active()
+                        || port_check.is_active()
+                        || ssh_checks.iter().any(gtk4::CheckButton::is_active)),
             );
         }
     };
@@ -289,12 +422,25 @@ pub fn show_batch_edit_dialog(
         let update = update_apply_sensitivity.clone();
         check.connect_toggled(move |_| update());
     }
+    {
+        let update = update_apply_sensitivity.clone();
+        let depth_sens = depth_row.clone();
+        include_row.connect_active_notify(move |row| {
+            depth_sens.set_sensitive(row.is_active());
+            update();
+        });
+        let update = update_apply_sensitivity.clone();
+        depth_row.connect_selected_notify(move |_| update());
+    }
+    update_apply_sensitivity();
 
     let content = gtk4::Box::new(gtk4::Orientation::Vertical, 12);
     content.set_margin_top(12);
     content.set_margin_bottom(12);
     content.set_margin_start(12);
     content.set_margin_end(12);
+    content.append(&groups_group);
+    content.append(&count_label);
     content.append(&prefs_group);
     content.append(&ssh_group);
 
@@ -322,6 +468,7 @@ pub fn show_batch_edit_dialog(
     let parent_window = window.clone();
     let toast_overlay = toast_overlay.clone();
     apply_btn.connect_clicked(move |_| {
+        let connection_ids = targets();
         // Validate icon before touching any connection
         let icon_text = icon_row.text().trim().to_string();
         if icon_check.is_active()
@@ -554,5 +701,79 @@ mod tests {
         assert_eq!(validated_port(0.0), None);
         assert_eq!(validated_port(65536.0), None);
         assert_eq!(validated_port(22.5), None);
+    }
+
+    fn id() -> Uuid {
+        Uuid::new_v4()
+    }
+
+    /// root(g1) > sub(g2) > deep(g3); connections: a in root, b in sub, c in deep, d elsewhere.
+    struct Tree {
+        groups: Vec<(Uuid, Option<Uuid>)>,
+        conns: Vec<(Uuid, Option<Uuid>)>,
+        g: [Uuid; 3],
+        c: [Uuid; 4],
+    }
+
+    fn tree() -> Tree {
+        let g = [id(), id(), id()];
+        let other = id();
+        let c = [id(), id(), id(), id()];
+        Tree {
+            groups: vec![
+                (g[0], None),
+                (g[1], Some(g[0])),
+                (g[2], Some(g[1])),
+                (other, None),
+            ],
+            conns: vec![
+                (c[0], Some(g[0])),
+                (c[1], Some(g[1])),
+                (c[2], Some(g[2])),
+                (c[3], Some(other)),
+            ],
+            g,
+            c,
+        }
+    }
+
+    #[test]
+    fn groups_are_ignored_without_expansion() {
+        let t = tree();
+        let sel = [t.g[0], t.c[3]];
+        assert_eq!(
+            resolve_targets(&sel, &t.conns, &t.groups, None),
+            vec![t.c[3]]
+        );
+    }
+
+    #[test]
+    fn one_level_takes_direct_children_only() {
+        let t = tree();
+        let out = resolve_targets(&[t.g[0]], &t.conns, &t.groups, Some(GroupDepth::OneLevel));
+        assert_eq!(out, vec![t.c[0]]);
+    }
+
+    #[test]
+    fn all_levels_takes_every_descendant_and_nothing_else() {
+        let t = tree();
+        let mut out = resolve_targets(&[t.g[0]], &t.conns, &t.groups, Some(GroupDepth::AllLevels));
+        out.sort();
+        let mut want = vec![t.c[0], t.c[1], t.c[2]];
+        want.sort();
+        assert_eq!(out, want);
+        assert!(!out.contains(&t.c[3]));
+    }
+
+    #[test]
+    fn selected_connection_inside_selected_group_counts_once() {
+        let t = tree();
+        let out = resolve_targets(
+            &[t.g[1], t.c[2], t.c[1]],
+            &t.conns,
+            &t.groups,
+            Some(GroupDepth::AllLevels),
+        );
+        assert_eq!(out.len(), 2);
     }
 }
