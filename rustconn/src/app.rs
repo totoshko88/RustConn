@@ -2764,6 +2764,7 @@ Serial, Kubernetes, and Zero Trust connections from a single application.",
              dinhkarate (Vietnamese) https://github.com/dinhkarate\n\
              Ekaterine Papava (Georgian) · papava.e@gtu.ge https://github.com/EkaterinePapava\n\
              GaaChun (Simplified Chinese) https://github.com/GaaChun\n\
+             jhenrique09 (Brazilian Portuguese) https://github.com/jhenrique09\n\
              Jürgen Hörmann (German) https://github.com/jhit\n\
              Mykola Zubkov (Ukrainian) <zubkov139@ukr.net>\n\
              Naim Shafiev (Azerbaijani) · shafiev@gmail.com https://github.com/shafiev\n\
