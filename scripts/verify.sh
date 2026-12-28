@@ -163,7 +163,7 @@ fi
 #
 # `check-feature-ladders` compares the GNOME version ladders across the packaging
 # channels; grep and sed over text, as CI's i18n job runs it.
-for s in check-potfiles check-i18n-escapes check-po-complete check-ai-docs \
+for s in check-potfiles check-i18n-escapes check-pot-space-runs check-po-complete check-ai-docs \
     check-jump-host-wiring check-doc-anchors check-dup-deps check-feature-ladders \
     test-hooks; do
     if [ -x "scripts/$s.sh" ]; then

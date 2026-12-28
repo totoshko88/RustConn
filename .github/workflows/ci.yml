@@ -250,6 +250,9 @@ jobs:
       - name: Check i18n string escapes
         run: ./scripts/check-i18n-escapes.sh
 
+      - name: Check msgids for space runs
+        run: ./scripts/check-pot-space-runs.sh
+
       # Both directions of POTFILES.in rot silently. A stale entry breaks
       # po/update-pot.sh; a missing one means the file's strings are never
       # extracted, so they render untranslated in every locale while every
