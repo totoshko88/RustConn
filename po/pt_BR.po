@@ -3471,7 +3471,7 @@ msgstr "O que incluir nos arquivos de registro"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:165
 msgid "Log Connection Events"
-msgstr ""
+msgstr "Registrar eventos de conexão"
 
 #: rustconn/src/dialogs/connection/logging_tab.rs:166
 msgid "Record connection and disconnection events"
@@ -7532,41 +7532,45 @@ msgstr ""
 
 #: rustconn/src/dialogs/import/preview.rs:194
 msgid "{}: changed, value hidden"
-msgstr ""
+msgstr "{}: alterado, valor oculto"
 
 #: rustconn/src/dialogs/import/preview.rs:202
 msgid "… and {} more"
-msgstr ""
+msgstr "… e mais {}"
 
 #: rustconn/src/dialogs/import/preview.rs:211
 msgid "Already up to date"
-msgstr ""
+msgstr "Já está atualizado"
 
 #: rustconn/src/dialogs/import/preview.rs:212
 msgid "Managed by a dynamic folder or Group Sync, not updated"
 msgstr ""
+"Gerenciada por uma pasta dinâmica ou pela sincronização de grupos, não "
+"atualizada"
 
 #: rustconn/src/dialogs/import/preview.rs:214
 msgid "The saved connection uses another protocol, not updated"
-msgstr ""
+msgstr "A conexão salva usa outro protocolo, não atualizada"
 
 #: rustconn/src/dialogs/import/preview.rs:216
 msgid "Only the name or the address matches, not updated"
-msgstr ""
+msgstr "Apenas o nome ou o endereço coincide, não atualizada"
 
 #: rustconn/src/dialogs/import/preview.rs:217
 msgid "No saved connection matches, not updated"
-msgstr ""
+msgstr "Nenhuma conexão salva corresponde, não atualizada"
 
 #: rustconn/src/dialogs/import/preview.rs:218
 msgid "The settings cannot be combined, not updated"
-msgstr ""
+msgstr "As configurações não podem ser combinadas, não atualizada"
 
 #: rustconn/src/dialogs/import/preview.rs:284
 msgid ""
 "{} of {} connection(s) selected, {} saved connection(s) to update. The new "
 "ones are added to the '{} Import' group."
 msgstr ""
+"{} de {} conexão(ões) selecionada(s), {} conexão(ões) salva(s) a atualizar. "
+"As novas são adicionadas ao grupo '{} Import'."
 
 #: rustconn/src/dialogs/import/preview.rs:294
 msgid ""
@@ -7577,7 +7581,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/import/preview.rs:320
 msgid "Update saved connections"
-msgstr ""
+msgstr "Atualizar conexões salvas"
 
 #: rustconn/src/dialogs/import/preview.rs:322
 msgid ""
@@ -7585,6 +7589,9 @@ msgid ""
 "settings of the import. Logins and passwords stay as they are. A copy of the "
 "connections file is made first."
 msgstr ""
+"Em vez de ignorar duplicatas exatas, altere a conexão salva para as "
+"configurações da importação. Logins e senhas permanecem como estão. Primeiro "
+"é feita uma cópia do arquivo de conexões."
 
 #: rustconn/src/dialogs/import/preview.rs:377
 msgid "Select None"
@@ -7592,13 +7599,15 @@ msgstr "Desmarcar tudo"
 
 #: rustconn/src/dialogs/import/preview.rs:506
 msgid "Update saved connection ({})"
-msgstr ""
+msgstr "Atualizar conexão salva ({})"
 
 #: rustconn/src/dialogs/import/preview.rs:511
 msgid ""
 "Ticked entries change the saved connection to the settings listed under "
 "them. Nothing else of the saved one changes."
 msgstr ""
+"As entradas marcadas alteram a conexão salva para as configurações listadas "
+"abaixo delas. Nada mais na conexão salva é alterado."
 
 #: rustconn/src/dialogs/import/preview.rs:617
 msgid "Matches saved connection '{}'"
@@ -9728,7 +9737,7 @@ msgstr "Relativo à pasta de configuração ou um caminho absoluto"
 
 #: rustconn/src/dialogs/settings/logging_tab.rs:60
 msgid "Connection events"
-msgstr ""
+msgstr "Eventos de conexão"
 
 #: rustconn/src/dialogs/settings/logging_tab.rs:61
 msgid "Connection events and change counts"
@@ -9788,7 +9797,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/mod.rs:468
 msgid "Maintenance"
-msgstr ""
+msgstr "Manutenção"
 
 #: rustconn/src/dialogs/settings/mod.rs:480
 msgid "Backup Settings…"
@@ -9812,7 +9821,7 @@ msgstr "Mostra um comando que ativa o registro de depuração após reiniciar"
 
 #: rustconn/src/dialogs/settings/mod.rs:524
 msgid "Tunnelled browser"
-msgstr ""
+msgstr "Navegador em túnel"
 
 #: rustconn/src/dialogs/settings/mod.rs:568
 msgid "Save Backup"
@@ -10137,23 +10146,23 @@ msgstr ""
 
 #: rustconn/src/dialogs/settings/search_hints.rs:38
 msgid "Terminal font family"
-msgstr ""
+msgstr "Família da fonte do terminal"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:43
 msgid "Terminal font size in points"
-msgstr ""
+msgstr "Tamanho da fonte do terminal em pontos"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:48
 msgid "Cursor shape in the terminal"
-msgstr ""
+msgstr "Formato do cursor no terminal"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:53
 msgid "Cursor blink mode in the terminal"
-msgstr ""
+msgstr "Modo de piscar do cursor no terminal"
 
 #: rustconn/src/dialogs/settings/search_hints.rs:58
 msgid "Enable logging: save session logs to disk"
-msgstr ""
+msgstr "Ativar registro: salvar os registros das sessões no disco"
 
 #: rustconn/src/dialogs/settings/secrets_tab/detection.rs:99
 #: rustconn/src/secret_popover.rs:101
@@ -11428,7 +11437,7 @@ msgstr "Comportamento"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:412
 msgid "Mouse & Clipboard"
-msgstr ""
+msgstr "Mouse e área de transferência"
 
 #: rustconn/src/dialogs/settings/terminal_tab.rs:420
 msgid "Hyperlinks"
@@ -11672,11 +11681,11 @@ msgstr "Interface"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:141
 msgid "Sidebar"
-msgstr ""
+msgstr "Barra lateral"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:144
 msgid "Remote viewer toolbar"
-msgstr ""
+msgstr "Barra de ferramentas do visualizador remoto"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:152
 #: rustconn/src/dialogs/settings/ui_tab.rs:200
@@ -11691,7 +11700,7 @@ msgstr "Escuro"
 #: rustconn/src/dialogs/settings/ui_tab.rs:176
 #: rustconn/src/dialogs/settings/ui_tab.rs:234
 msgid "Color scheme"
-msgstr ""
+msgstr "Esquema de cores"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:248
 msgid "Language"
@@ -13490,7 +13499,7 @@ msgstr "Mostrar entradas de"
 
 #: rustconn/src/dialogs/widgets.rs:216
 msgid "Your unsaved changes will be lost."
-msgstr ""
+msgstr "Suas alterações não salvas serão perdidas."
 
 #: rustconn/src/dialogs/widgets.rs:444
 msgid "Fallback Jump Hosts"
@@ -13660,7 +13669,8 @@ msgstr "Conectando…"
 msgid "Disconnect"
 msgstr "Desconectar"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the
+#. connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Área de trabalho remota {}"
@@ -13688,12 +13698,14 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Ctrl direito libera a captura do teclado e do mouse"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "Sessão {} - {} (incorporada)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "Sessão {} - {} (janela externa)"
@@ -16258,20 +16270,24 @@ msgstr "Credencial de {} copiada para {}. A remoção de {} não foi confirmada.
 #: rustconn/src/vault_ops/migrate.rs:1072
 msgid "The KeePass database {} is read-only, so the saved password stays in {}"
 msgstr ""
+"O banco de dados KeePass {} é somente leitura, por isso a senha salva "
+"permanece em {}"
 
 #: rustconn/src/vault_ops/migrate.rs:1076
 msgid ""
 "{} already holds a different password for this entry; the old one was kept "
 "in {}"
 msgstr ""
+"{} já contém uma senha diferente para esta entrada; a antiga foi mantida em "
+"{}"
 
 #: rustconn/src/vault_ops/migrate.rs:1082
 msgid "The password was copied to {} but could not be removed from {}"
-msgstr ""
+msgstr "A senha foi copiada para {}, mas não foi possível removê-la de {}"
 
 #: rustconn/src/vault_ops/migrate.rs:1089
 msgid "The saved password could not be moved to {} and stays in {}"
-msgstr ""
+msgstr "Não foi possível mover a senha salva para {}; ela permanece em {}"
 
 #: rustconn/src/vault_ops/notices.rs:48
 #: rustconn/src/window/settings_glue.rs:255
@@ -16453,31 +16469,31 @@ msgstr "Aplicar alteração da porta"
 
 #: rustconn/src/window/batch_edit.rs:346
 msgid "Include connections in selected groups"
-msgstr ""
+msgstr "Incluir conexões dos grupos selecionados"
 
 #: rustconn/src/window/batch_edit.rs:347
 msgid "Off: selected groups are ignored"
-msgstr ""
+msgstr "Desativado: os grupos selecionados são ignorados"
 
 #: rustconn/src/window/batch_edit.rs:349
 msgid "1 level"
-msgstr ""
+msgstr "1 nível"
 
 #: rustconn/src/window/batch_edit.rs:349
 msgid "All sub-levels"
-msgstr ""
+msgstr "Todos os subníveis"
 
 #: rustconn/src/window/batch_edit.rs:351
 msgid "Depth"
-msgstr ""
+msgstr "Profundidade"
 
 #: rustconn/src/window/batch_edit.rs:361
 msgid "Selected groups"
-msgstr ""
+msgstr "Grupos selecionados"
 
 #: rustconn/src/window/batch_edit.rs:400
 msgid "Will change {} connections"
-msgstr ""
+msgstr "Vai alterar {} conexões"
 
 #: rustconn/src/window/batch_edit.rs:495
 msgid "Port must be between 1 and 65535"
@@ -16848,11 +16864,12 @@ msgstr "Grupo “{}” criado"
 
 #: rustconn/src/window/connection_dialogs.rs:1037
 msgid "Updated {} saved connections"
-msgstr ""
+msgstr "{} conexões salvas atualizadas"
 
 #: rustconn/src/window/connection_dialogs.rs:1079
 msgid "Imported {} connections to '{}' group, updated {} saved connections"
 msgstr ""
+"{} conexões importadas para o grupo '{}', {} conexões salvas atualizadas"
 
 #: rustconn/src/window/connection_dialogs.rs:1084
 msgid "Imported {} connections and {} snippets to '{}' group"
