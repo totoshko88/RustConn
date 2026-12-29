@@ -204,7 +204,7 @@ pub(crate) fn setup_wheel_paging(terminal: &Terminal) {
         // must not also turn it into arrow keys.
         gtk4::glib::Propagation::Stop
     });
-    terminal.add_controller(scroll);
+    super::config::add_controller_once(terminal, "rc-wheel-paging", scroll);
 }
 
 /// The PageUp/PageDown keys for one wheel step, given the scroll delta and

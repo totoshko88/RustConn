@@ -298,6 +298,26 @@ fn insert_clipboard_shortcut(key: gdk::Key, state: gdk::ModifierType) -> Option<
     (held == gdk::ModifierType::SHIFT_MASK).then_some(ClipboardShortcut::Paste)
 }
 
+/// Adds `controller` to `terminal` unless a controller named `name` is already
+/// there. `configure_terminal_with_settings` runs on every Settings save and
+/// these handlers read their state per event, so a second copy is pure waste.
+/// Only `rc-*` names are matched; VTE's own controllers are unnamed.
+pub(super) fn add_controller_once(
+    terminal: &Terminal,
+    name: &str,
+    controller: impl IsA<gtk4::EventController>,
+) {
+    let present = terminal.observe_controllers().into_iter().any(|item| {
+        item.ok()
+            .and_then(|o| o.downcast::<gtk4::EventController>().ok())
+            .is_some_and(|c| c.name().as_deref() == Some(name))
+    });
+    if !present {
+        controller.set_name(Some(name));
+        terminal.add_controller(controller);
+    }
+}
+
 /// Sets up keyboard shortcuts for copy/paste (see [`clipboard_shortcut`] and
 /// [`insert_clipboard_shortcut`]).
 ///
@@ -343,7 +363,7 @@ fn setup_keyboard_shortcuts(terminal: &Terminal) {
         }
         glib::Propagation::Stop
     });
-    terminal.add_controller(controller);
+    add_controller_once(terminal, "rc-clipboard-keys", controller);
 }
 
 thread_local! {
@@ -925,7 +945,7 @@ fn setup_font_zoom(terminal: &Terminal) {
         term_scroll.set_font_scale(new_scale);
         glib::Propagation::Stop
     });
-    terminal.add_controller(scroll_controller);
+    add_controller_once(terminal, "rc-zoom-scroll", scroll_controller);
 
     // Ctrl+Plus / Ctrl+Minus / Ctrl+0 (or Ctrl+*) keyboard zoom
     let key_controller = gtk4::EventControllerKey::new();
@@ -946,7 +966,7 @@ fn setup_font_zoom(terminal: &Terminal) {
         term_key.set_font_scale(scale);
         glib::Propagation::Stop
     });
-    terminal.add_controller(key_controller);
+    add_controller_once(terminal, "rc-zoom-keys", key_controller);
 }
 
 /// Sets up terminal font with settings
@@ -1090,7 +1110,7 @@ fn setup_macos_option_key_handler(terminal: &Terminal) {
 
         glib::Propagation::Proceed
     });
-    terminal.add_controller(controller);
+    add_controller_once(terminal, "rc-macos-option", controller);
 }
 
 #[cfg(test)]
