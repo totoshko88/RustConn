@@ -1213,7 +1213,7 @@ Global variables can be referenced in snippets and connection templates. Secret 
 | `var list` | List all variables (`--format`) |
 | `var show <name>` | Show variable value |
 | `var set <name> <value>` | Set a variable (`--secret`, `--description`). The value is a command-line argument, so a password set here is visible to other local processes and kept in your shell history; set secret values in the GUI (Menu → Tools → Variables) instead |
-| `var delete <name>` | Delete a variable |
+| `var delete <name>` | Delete a variable (leaves a Simple Sync tombstone when Simple Sync is on, as does `var set --secret` for the plain copy) |
 
 ```bash
 rustconn-cli var list

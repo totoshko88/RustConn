@@ -5078,7 +5078,7 @@ Deletions are tracked via tombstones (auto-cleaned after 30 days). The `device_i
 **Global Variables** are synced too, matched by name:
 
 - **Secret variables** never leave the device, and a sync never changes or deletes one. Marking a variable as secret removes its plain copy from the other devices.
-- **Deleting or renaming** a variable in **Menu → Tools → Variables** deletes the old one on the other devices, unless it was edited there later. RustConn tells you at the start when another device deleted variables. `rustconn-cli var delete` and `rustconn-cli var set --secret` do not do this: the other devices keep the variable, or its plain copy, and a sync can bring a deleted one back.
+- **Deleting or renaming** a variable in **Menu → Tools → Variables** deletes the old one on the other devices, unless it was edited there later. RustConn tells you at the start when another device deleted variables. `rustconn-cli var delete` and `rustconn-cli var set --secret` do it too, when Simple Sync is on: they leave the same tombstone. With Simple Sync off they leave none.
 - **Edits:** the newer value wins, but only between two copies that each have an edit date. Variables from before RustConn 0.31 get one the first time you change them, so change such a variable once on each device, and from then on its edits are synced. Until then each device keeps its own value.
 - **Update every device to 0.31 or later.** An older version does not know these deletions: it keeps a deleted variable and puts it back in the shared file. The updated devices ignore it as long as the tombstone is kept.
 
