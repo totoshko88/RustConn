@@ -125,7 +125,12 @@ pub fn form_signature<T: serde::Serialize>(value: &T, skip: &[&str]) -> Option<S
 pub fn widget_tree_signature(root: &impl IsA<gtk4::Widget>) -> Option<String> {
     fn walk(widget: &gtk4::Widget, out: &mut String) {
         use std::fmt::Write;
-        if widget.is::<gtk4::Popover>() || widget.is::<gtk4::SearchEntry>() {
+        // A scroller's scrollbars hold a `Range` on the scroller's own
+        // adjustment: scrolling is not an edit.
+        if widget.is::<gtk4::Popover>()
+            || widget.is::<gtk4::SearchEntry>()
+            || widget.is::<gtk4::Scrollbar>()
+        {
             return;
         }
         if let Some(view) = widget.downcast_ref::<gtk4::TextView>() {
@@ -1325,6 +1330,41 @@ fn _i18n_markers() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Scrolling a page moves the scrollbar `Range` on the scroller's own
+    /// adjustment; that must not look like an edit (D1-07 discard prompt).
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn scrolling_alone_does_not_change_the_tree_signature() {
+        if gtk4::init().is_err() {
+            return;
+        }
+        let tall = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        for _ in 0..40 {
+            tall.append(&gtk4::Entry::new());
+        }
+        let scroller = gtk4::ScrolledWindow::builder().child(&tall).build();
+        let window = gtk4::Window::new();
+        window.set_default_size(300, 200);
+        window.set_child(Some(&scroller));
+        window.present();
+        for _ in 0..50 {
+            gtk4::glib::MainContext::default().iteration(false);
+        }
+        let adjustment = scroller.vadjustment();
+        assert!(
+            adjustment.upper() > adjustment.page_size(),
+            "nothing to scroll"
+        );
+        let before = widget_tree_signature(&scroller);
+        adjustment.set_value(adjustment.upper() - adjustment.page_size());
+        assert!(adjustment.value() > 0.0, "the page did not scroll");
+        assert_eq!(widget_tree_signature(&scroller), before);
+        // A real edit is still seen.
+        let first = tall.first_child().and_downcast::<gtk4::Entry>().unwrap();
+        first.set_text("edited");
+        assert_ne!(widget_tree_signature(&scroller), before);
+    }
 
     #[test]
     #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
