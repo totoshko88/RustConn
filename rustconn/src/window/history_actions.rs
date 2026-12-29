@@ -126,9 +126,17 @@ impl MainWindow {
                                 var.value.clear();
                             }
                         }
+                        rustconn_core::sync::stamp_edited_variables(
+                            &current_vars,
+                            &mut vars_to_save,
+                        );
 
                         // Save variables to settings
                         let mut state_ref = state_for_save.borrow_mut();
+                        // This path bypasses `update_settings`, which is where a
+                        // change to the variables marks Simple Sync dirty (#645).
+                        let variables_changed =
+                            state_ref.settings().global_variables != vars_to_save;
                         state_ref.settings_mut().global_variables = vars_to_save.clone();
 
                         // A saved secret may differ from a cached copy, so drop
@@ -143,6 +151,10 @@ impl MainWindow {
                         {
                             Ok(()) => {
                                 tracing::info!("Saved {} global variables", vars_to_save.len());
+                                // Publish only what reached the disk.
+                                if variables_changed {
+                                    state_ref.mark_simple_sync_dirty();
+                                }
                                 None
                             }
                             Err(e) => {
@@ -150,6 +162,11 @@ impl MainWindow {
                                 Some(e.to_string())
                             }
                         };
+                        // Against the list the dialog showed: a variable that a
+                        // sync added since is not one the user deleted.
+                        if save_error.is_none() {
+                            state_ref.record_variable_tombstones(&current_vars, &vars_to_save);
+                        }
                         // Release the borrow before presenting anything: the
                         // dialog's response runs as a GTK callback and must not
                         // find this still held (window-guide.md).

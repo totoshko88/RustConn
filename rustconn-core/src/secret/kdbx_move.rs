@@ -112,6 +112,146 @@ pub fn copy_then_delete(
     })
 }
 
+/// [`EntryStore`] over the real `.kdbx` databases, with the unlock factors of
+/// the settings it was built from.
+///
+/// Shared by the GUI and the CLI so both move a KeePass entry the same way.
+pub struct KdbxEntryStore<'a> {
+    settings: &'a crate::config::SecretSettings,
+    username: &'a str,
+    url: Option<String>,
+}
+
+impl<'a> KdbxEntryStore<'a> {
+    /// A store whose `save` writes `username` and `url` into the new entry.
+    #[must_use]
+    pub const fn new(
+        settings: &'a crate::config::SecretSettings,
+        username: &'a str,
+        url: Option<String>,
+    ) -> Self {
+        Self {
+            settings,
+            username,
+            url,
+        }
+    }
+}
+
+impl EntryStore for KdbxEntryStore<'_> {
+    /// Exact path only: the fallback reader also matches legacy names, which
+    /// may belong to another connection.
+    fn read(&self, db: &Path, name: &str) -> Result<Option<SecretString>, String> {
+        let s = self.settings;
+        super::KeePassStatus::get_password_from_kdbx_exact(
+            db,
+            s.kdbx_password.as_ref(),
+            s.kdbx_key_file.as_deref().map(Path::new),
+            &format!("RustConn/{name}"),
+            s.kdbx_yubikey_slot.as_deref(),
+        )
+        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
+    }
+
+    fn save(&self, db: &Path, name: &str, password: &SecretString) -> Result<(), String> {
+        let s = self.settings;
+        super::KeePassStatus::save_password_to_kdbx(
+            db,
+            s.kdbx_password.as_ref(),
+            s.kdbx_key_file.as_deref().map(Path::new),
+            name,
+            self.username,
+            password,
+            self.url.as_deref(),
+            s.kdbx_yubikey_slot.as_deref(),
+            s.kdbx_read_only,
+        )
+        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
+    }
+
+    fn delete(&self, db: &Path, name: &str) -> Result<(), String> {
+        let s = self.settings;
+        super::KeePassStatus::delete_entry_from_kdbx(
+            db,
+            s.kdbx_password.as_ref(),
+            s.kdbx_key_file.as_deref().map(Path::new),
+            &format!("RustConn/{name}"),
+            s.kdbx_yubikey_slot.as_deref(),
+            s.kdbx_read_only,
+        )
+        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
+    }
+
+    fn rename(&self, db: &Path, old_name: &str, new_name: &str) -> Result<(), String> {
+        let s = self.settings;
+        super::KeePassStatus::rename_entry_in_kdbx(
+            db,
+            s.kdbx_password.as_ref(),
+            s.kdbx_key_file.as_deref().map(Path::new),
+            &format!("RustConn/{old_name}"),
+            &format!("RustConn/{new_name}"),
+            s.kdbx_yubikey_slot.as_deref(),
+            s.kdbx_read_only,
+        )
+        .map_err(|e| format!("KeePass error in '{}': {e}", db.display()))
+    }
+}
+
+/// What [`apply_kdbx_move`] did with one entry.
+#[derive(Debug, PartialEq, Eq)]
+pub enum KdbxMoveReport {
+    /// Renamed inside its database.
+    Renamed,
+    /// Copied to the new database and removed from the old one.
+    Moved,
+    /// There was no password stored: nothing to move.
+    NothingToMove,
+    /// The new database is read-only: the entry stays in the old one.
+    ReadOnlyKept,
+    /// The new database already held a different password: both stay.
+    DifferentKept,
+    /// Copied, but the old entry could not be removed.
+    CopiedOldKept(String),
+}
+
+/// Moves one KeePass entry as the plan in [`kdbx_move_plan`] says, never
+/// deleting the old entry before the new one is known to exist.
+///
+/// `old_name` and `new_name` have no `RustConn/` prefix. A rename first looks
+/// for the old entry and does nothing when there is none: a connection without
+/// a stored password is normal, and `keepassxc-cli mv` of a missing entry fails.
+///
+/// # Errors
+///
+/// The message of the first step that failed; the old entry is untouched.
+pub fn apply_kdbx_move(
+    store: &dyn EntryStore,
+    from: &Path,
+    to: &Path,
+    old_name: &str,
+    new_name: &str,
+    read_only: bool,
+) -> Result<KdbxMoveReport, String> {
+    match kdbx_move_plan(from, to, read_only) {
+        KdbxMovePlan::Rename => {
+            if store.read(from, old_name)?.is_none() {
+                return Ok(KdbxMoveReport::NothingToMove);
+            }
+            store.rename(from, old_name, new_name)?;
+            Ok(KdbxMoveReport::Renamed)
+        }
+        KdbxMovePlan::KeepOld => Ok(KdbxMoveReport::ReadOnlyKept),
+        KdbxMovePlan::Copy => {
+            copy_then_delete(store, from, to, old_name, new_name).map(|o| match o {
+                CopyOutcome::Moved => KdbxMoveReport::Moved,
+                CopyOutcome::NothingToMove => KdbxMoveReport::NothingToMove,
+                CopyOutcome::CopiedOldKept(e) => KdbxMoveReport::CopiedOldKept(e),
+                CopyOutcome::DifferentKept => KdbxMoveReport::DifferentKept,
+            })
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::RefCell;
@@ -188,8 +328,11 @@ mod tests {
             Ok(())
         }
 
-        fn rename(&self, _db: &Path, _old: &str, _new: &str) -> Result<(), String> {
-            Err("not used by these tests".into())
+        fn rename(&self, db: &Path, _old: &str, _new: &str) -> Result<(), String> {
+            self.calls
+                .borrow_mut()
+                .push(format!("rename {}", db.to_string_lossy()));
+            Ok(())
         }
     }
 
@@ -305,5 +448,54 @@ mod tests {
         assert_eq!(run(&fake), Ok(CopyOutcome::CopiedOldKept("locked".into())));
         assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
         assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
+    }
+
+    fn apply(fake: &Fake, to: &str, read_only: bool) -> Result<KdbxMoveReport, String> {
+        apply_kdbx_move(
+            fake,
+            Path::new(OLD),
+            Path::new(to),
+            "A/db (ssh)",
+            "B/db (ssh)",
+            read_only,
+        )
+    }
+
+    #[test]
+    fn apply_copies_across_databases_and_deletes_only_after_the_save() {
+        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        assert_eq!(apply(&fake, NEW, false), Ok(KdbxMoveReport::Moved));
+        assert_eq!(fake.has(NEW, "B/db (ssh)").as_deref(), Some("pw"));
+        assert_eq!(fake.has(OLD, "A/db (ssh)"), None);
+    }
+
+    #[test]
+    fn apply_with_a_failed_save_keeps_the_old_entry() {
+        let mut fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        fake.fail_save = true;
+        assert!(apply(&fake, NEW, false).is_err());
+        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
+        assert!(!fake.calls.borrow().iter().any(|c| c.starts_with("delete")));
+    }
+
+    #[test]
+    fn apply_to_a_read_only_database_touches_nothing() {
+        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        assert_eq!(apply(&fake, NEW, true), Ok(KdbxMoveReport::ReadOnlyKept));
+        assert!(fake.calls.borrow().is_empty());
+        assert_eq!(fake.has(OLD, "A/db (ssh)").as_deref(), Some("pw"));
+    }
+
+    #[test]
+    fn apply_renames_in_place_only_an_entry_that_exists() {
+        let fake = Fake::with(OLD, "A/db (ssh)", "pw");
+        assert_eq!(apply(&fake, OLD, false), Ok(KdbxMoveReport::Renamed));
+        assert_eq!(
+            *fake.calls.borrow(),
+            [format!("read {OLD}"), format!("rename {OLD}")]
+        );
+        let empty = Fake::default();
+        assert_eq!(apply(&empty, OLD, false), Ok(KdbxMoveReport::NothingToMove));
+        assert!(!empty.calls.borrow().iter().any(|c| c.starts_with("rename")));
     }
 }

@@ -7,6 +7,7 @@ mod connections;
 mod sessions;
 pub mod startup_secrets;
 mod sync;
+pub use sync::{IMPORT_UPDATE_BACKUP_FILE, ImportBackup, ImportUpdateReport};
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -263,7 +264,10 @@ pub struct AppState {
     tombstones: Vec<rustconn_core::sync::Tombstone>,
     /// Set when local data changed and Simple Sync should re-export (debounced
     /// by the poll loop in `app.rs`). Ignored when Simple Sync is disabled.
-    simple_sync_dirty: std::cell::Cell<bool>,
+    simple_sync_dirty: std::rc::Rc<std::cell::Cell<bool>>,
+    /// A background Simple Sync export is running; the poll loop starts no
+    /// second one and leaves `simple_sync_dirty` alone until it ends.
+    simple_sync_in_flight: std::rc::Rc<std::cell::Cell<bool>>,
     /// Workspace profile manager for named session sets
     workspace_manager: WorkspaceProfileManager,
     /// Shared folder connection tracker for conditional task execution
@@ -637,7 +641,8 @@ impl AppState {
             persistence_failures: Vec::new(),
             sync_manager,
             tombstones,
-            simple_sync_dirty: std::cell::Cell::new(false),
+            simple_sync_dirty: std::rc::Rc::new(std::cell::Cell::new(false)),
+            simple_sync_in_flight: std::rc::Rc::new(std::cell::Cell::new(false)),
             workspace_manager,
             folder_tracker: Arc::new(std::sync::Mutex::new(FolderConnectionTracker::new())),
             kdbx_keyring_failed: false,
@@ -1108,9 +1113,8 @@ impl AppState {
                 // of these per connection, and each `keepassxc-cli` run pays the
                 // database's full KDF cost (memory and CPU). Run side by side
                 // they overrun the 10 s read budget, and every connection then
-                // reports the backend as unreadable. Taken here and not in
-                // `resolve_credentials_blocking`, which the GTK thread also
-                // calls and must never wait on a queue.
+                // reports the backend as unreadable. Taken here and in
+                // `resolve_password_blocking`, not inside the resolver.
                 // ponytail: one lock for all backends; a fast backend queues
                 // behind a slow one. Key it by backend if that is ever felt.
                 let _one_at_a_time = CREDENTIAL_RESOLVE_LOCK
@@ -1132,25 +1136,8 @@ impl AppState {
         );
     }
 
-    /// Resolves a connection's password synchronously, returning only the
-    /// secret (or `None` when unset/empty).
-    ///
-    /// Shares the exact resolution logic of
-    /// [`Self::resolve_credentials_blocking`] — every `PasswordSource` (Vault,
-    /// Variable, Inherit, Script) and every backend (KeePassXC/KDBX included) —
-    /// so out-of-band consumers such as the SSH jump-host bastion resolver stay
-    /// in lockstep with normal connection login and never diverge on lookup key
-    /// or backend (issue #191).
-    ///
-    /// Performs a blocking vault call; GTK-thread callers MUST NOT hold any
-    /// other `AppState` borrow across it. An empty password resolves to `None`.
-    pub(crate) fn resolve_connection_password_blocking(
-        &self,
-        connection: &Connection,
-    ) -> Option<SecretString> {
-        use rustconn_core::sync::CredentialResolutionResult;
-        use secrecy::ExposeSecret;
-
+    /// The inputs of a single-attempt password resolution for `connection`.
+    fn password_resolution_context(&self, connection: &Connection) -> CredentialResolutionContext {
         let groups: Vec<ConnectionGroup> = self
             .connection_manager
             .list_groups()
@@ -1159,7 +1146,7 @@ impl AppState {
             .cloned()
             .collect();
 
-        let ctx = CredentialResolutionContext {
+        CredentialResolutionContext {
             connection: connection.clone(),
             groups,
             kdbx_enabled: self.settings.secrets.kdbx_enabled,
@@ -1168,17 +1155,34 @@ impl AppState {
             secret_settings: self.settings.secrets.clone(),
             secret_manager: self.secret_manager.clone(),
             global_variables: self.settings.global_variables.clone(),
-            // This runs on the GTK thread, which must not wait for the reads
-            // (their result is applied on it). Before they finish it sees no
-            // keyring-held secret and takes the prompt path, as after a failed read.
-            keyring_gate: None,
-        };
+            // The worker waits for the startup keyring reads (bounded), like a
+            // connect does, so a warm-up right after start sees the same secrets.
+            keyring_gate: self
+                .keyring_gate
+                .get()
+                .is_none()
+                .then(|| Arc::clone(&self.keyring_gate)),
+        }
+    }
 
-        // The single-attempt resolver, deliberately not the retrying wrapper:
-        // this runs synchronously on the GTK thread during SSH launch, so a
-        // backoff sleep here would freeze the window. A cold-backend miss for a
-        // bastion password degrades gracefully to the prompt-aware askpass path,
-        // where the retrying connect resolution has already warmed the backend.
+    /// Resolves a password from `ctx`, returning only the secret (or `None`
+    /// when unset or empty). BLOCKS on the vault: call it from a worker thread
+    /// only, see [`warm_connection_passwords`].
+    ///
+    /// Shares the exact resolution logic of
+    /// [`Self::resolve_credentials_blocking`] (every `PasswordSource` and every
+    /// backend), so the jump-host and reconnect consumers stay in lockstep with
+    /// a normal connect (issue #191). It is the single-attempt resolver, not the
+    /// retrying wrapper: a cold-backend miss degrades to the prompt-aware path.
+    fn resolve_password_blocking(ctx: CredentialResolutionContext) -> Option<SecretString> {
+        use rustconn_core::sync::CredentialResolutionResult;
+        use secrecy::ExposeSecret;
+
+        let ctx = ctx.after_startup_keyring();
+        // One vault read at a time, as in `spawn_credential_resolution_for`.
+        let _one_at_a_time = CREDENTIAL_RESOLVE_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         match Self::resolve_credentials_blocking_once(ctx) {
             Ok(CredentialResolutionResult::Resolved(creds)) => {
                 creds.password.filter(|p| !p.expose_secret().is_empty())
@@ -1187,61 +1191,66 @@ impl AppState {
         }
     }
 
-    /// Returns the connection's target password for a launch, resolving it from
-    /// the vault when the session cache has none — and caching the result.
+    /// Returns the connection's target password from the session cache, never
+    /// from the vault. `None` when the cache has none (or it is empty).
     ///
-    /// The reconnect paths used to read this password from the session cache
-    /// alone. That cache expires after [`DEFAULT_CREDENTIAL_TTL_SECONDS`], so a
-    /// reconnect more than five minutes after the last connect silently launched
-    /// with no password and the user had to type it (issue #330). The initial
-    /// connect never hit this because it always re-resolves through
-    /// `resolve_credentials_gtk` first.
-    ///
-    /// This is the same cache-first, vault-fallback, cache-again shape the
-    /// bastion-hop resolver already uses in `build_ssh_command_args`, so the
-    /// target credential and the jump-host credentials are acquired the same
-    /// way. Sources that need no vault lookup ([`PasswordSource::None`],
-    /// [`PasswordSource::Prompt`]) are skipped before any blocking call, so an
-    /// SSH-key or agent connection pays nothing.
-    ///
-    /// Performs a blocking vault call on a cache miss; GTK-thread callers MUST
-    /// NOT hold any other `AppState` borrow across it. An empty password
-    /// resolves to `None`.
-    pub(crate) fn ensure_connection_password(
-        &mut self,
-        connection_id: Uuid,
-    ) -> Option<SecretString> {
+    /// The reconnect paths used to read this password from the cache alone, and
+    /// that cache expires after [`DEFAULT_CREDENTIAL_TTL_SECONDS`], so a
+    /// reconnect more than five minutes after the last connect launched with no
+    /// password (issue #330). They now call [`warm_connection_passwords`] first,
+    /// which refills the cache from the vault on a worker thread, and read it
+    /// here. This function therefore never blocks the GTK thread: a vault read
+    /// that failed leaves the cache empty and the launch takes the prompt path.
+    pub(crate) fn cached_connection_password(&self, connection_id: Uuid) -> Option<SecretString> {
         use secrecy::ExposeSecret;
 
-        // Fast path: a warm cache entry with a non-empty password.
-        if let Some(cached) = self
-            .get_cached_credentials(connection_id)
+        self.get_cached_credentials(connection_id)
             .map(|c| c.password.clone())
             .filter(|p| !p.expose_secret().is_empty())
-        {
-            return Some(cached);
+    }
+
+    /// The vault read a warm-up of `connection_id` needs, or `None` when the
+    /// cache already holds the password, the connection is gone, or its
+    /// password source never carries a vault lookup (key or agent logins pay
+    /// nothing).
+    fn password_warmup_job(&self, connection_id: Uuid) -> Option<PasswordWarmupJob> {
+        if self.cached_connection_password(connection_id).is_some() {
+            return None;
         }
-
-        let connection = self.get_connection(connection_id)?.clone();
-
-        // Skip the blocking vault call for sources that never carry one, so a
-        // key/agent reconnect adds no latency (the SHALL-CONTINUE-TO path).
+        let connection = self.get_connection(connection_id)?;
         if !password_source_needs_resolution(&connection.password_source) {
             return None;
         }
+        Some(PasswordWarmupJob {
+            id: connection_id,
+            username: connection.username.clone().unwrap_or_default(),
+            ctx: self.password_resolution_context(connection),
+        })
+    }
 
-        let resolved = self.resolve_connection_password_blocking(&connection)?;
-
-        // Warm the cache so a subsequent reconnect within the TTL takes the fast
-        // path above, matching what the initial connect leaves behind.
-        self.cache_credentials(
-            connection_id,
-            connection.username.as_deref().unwrap_or_default(),
-            resolved.expose_secret(),
-            "",
-        );
-
-        Some(resolved)
+    /// The jump hosts a launch of `connection_id` reads passwords for: the
+    /// first hop as `resolve_first_hop_id` picks it, then the rest of the
+    /// chain by their own `jump_host_id`. The target itself is not included.
+    pub(crate) fn jump_password_ids(&self, connection_id: Uuid) -> Vec<Uuid> {
+        let mut ids: Vec<Uuid> = Vec::new();
+        let Some(conn) = self.get_connection(connection_id) else {
+            return ids;
+        };
+        let mut next = crate::window::protocols::resolve_first_hop_id(self, conn);
+        while let Some(id) = next
+            && id != connection_id
+            && !ids.contains(&id)
+            && ids.len() < 10
+        {
+            ids.push(id);
+            next = self
+                .get_connection(id)
+                .and_then(|c| match &c.protocol_config {
+                    rustconn_core::ProtocolConfig::Ssh(ssh) => ssh.jump_host_id,
+                    _ => None,
+                });
+        }
+        ids
     }
 
     /// Reports that the portable store must be unlocked before resolving.
@@ -2861,6 +2870,70 @@ where
     });
 }
 
+/// One vault read of a [`warm_connection_passwords`] run.
+struct PasswordWarmupJob {
+    id: Uuid,
+    username: String,
+    ctx: CredentialResolutionContext,
+}
+
+/// Fills the session credential cache for `ids` from the vault, off the GTK
+/// thread, then runs `then` on it.
+///
+/// Ids whose password is cached, whose source needs no lookup, or that no
+/// longer exist are skipped; when nothing is left (the common case: a warm
+/// cache, or key and agent logins) `then` runs at once, before this returns.
+/// Otherwise the window keeps painting while the vault is read and `then` runs
+/// when the worker finishes. A failed read leaves the cache empty; the launch
+/// then takes the prompt path, as it did when the vault read failed on the GTK
+/// thread. Read the result with [`AppState::cached_connection_password`].
+///
+/// No `AppState` borrow is held while the worker runs. When the state is busy
+/// the warm-up is skipped and `then` runs at once.
+pub fn warm_connection_passwords<F>(state: &SharedAppState, ids: &[Uuid], then: F)
+where
+    F: FnOnce() + 'static,
+{
+    use secrecy::ExposeSecret;
+
+    let jobs: Vec<PasswordWarmupJob> = state
+        .try_borrow()
+        .map(|s| {
+            ids.iter()
+                .filter_map(|id| s.password_warmup_job(*id))
+                .collect()
+        })
+        .unwrap_or_default();
+    if jobs.is_empty() {
+        then();
+        return;
+    }
+    let state = Rc::downgrade(state);
+    crate::utils::spawn_blocking_with_callback(
+        move || {
+            jobs.into_iter()
+                .filter_map(|job| {
+                    let password = AppState::resolve_password_blocking(job.ctx)?;
+                    Some((job.id, job.username, password))
+                })
+                .collect::<Vec<_>>()
+        },
+        move |resolved| {
+            if let Some(state) = state.upgrade()
+                && let Ok(mut state) = state.try_borrow_mut()
+            {
+                for (id, username, password) in &resolved {
+                    // An entry cached meanwhile (a connect finished first) wins.
+                    if state.cached_connection_password(*id).is_none() {
+                        state.cache_credentials(*id, username, password.expose_secret(), "");
+                    }
+                }
+            }
+            then();
+        },
+    );
+}
+
 /// The decision behind [`AppState::connect_waits_for_startup_keyring`]: the
 /// keyring reads are `pending` and the launch reaches a jump host saved as a
 /// connection (only those carry a vault password; free-text hops do not).
@@ -3594,5 +3667,92 @@ mod bitwarden_unlock_request_tests {
         );
         assert!(request(&s).is_none());
         rustconn_core::secret::clear_session_key_in(s.bitwarden_data_dir.as_deref());
+    }
+}
+
+#[cfg(test)]
+mod warm_password_tests {
+    use super::AppState;
+    use rustconn_core::config::ConfigManager;
+    use rustconn_core::models::{Connection, PasswordSource, ProtocolConfig};
+    use secrecy::ExposeSecret;
+    use uuid::Uuid;
+
+    fn state(name: &str) -> (AppState, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("rustconn-warm-{name}-{}", Uuid::new_v4()));
+        let config = ConfigManager::with_config_dir(dir.join("config"));
+        (AppState::with_config_manager(config).unwrap(), dir)
+    }
+
+    fn ssh(state: &mut AppState, name: &str, source: PasswordSource, jump: Option<Uuid>) -> Uuid {
+        let mut conn = Connection::new_ssh(name.to_string(), format!("{name}.example"), 22);
+        conn.password_source = source;
+        if let ProtocolConfig::Ssh(ssh) = &mut conn.protocol_config {
+            ssh.jump_host_id = jump;
+        }
+        state.create_connection(conn).unwrap()
+    }
+
+    /// A cache miss on a vault-backed connection is a job for the worker; the
+    /// GTK-thread read of the same miss is `None` and never asks the vault.
+    #[test]
+    fn a_cache_miss_is_a_worker_job_and_a_cache_read_is_empty() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let (mut state, dir) = state("miss");
+        let vault = ssh(&mut state, "vault", PasswordSource::Vault, None);
+
+        assert!(state.password_warmup_job(vault).is_some());
+        assert!(state.cached_connection_password(vault).is_none());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn a_warm_cache_or_a_source_without_lookup_needs_no_job() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let (mut state, dir) = state("skip");
+        let vault = ssh(&mut state, "vault", PasswordSource::Vault, None);
+        let none = ssh(&mut state, "none", PasswordSource::None, None);
+        let prompt = ssh(&mut state, "prompt", PasswordSource::Prompt, None);
+
+        assert!(state.password_warmup_job(none).is_none());
+        assert!(state.password_warmup_job(prompt).is_none());
+        assert!(state.password_warmup_job(Uuid::new_v4()).is_none());
+
+        state.cache_credentials(vault, "u", "secret", "");
+        assert!(state.password_warmup_job(vault).is_none());
+        let hit = state.cached_connection_password(vault).unwrap();
+        assert_eq!(hit.expose_secret(), "secret");
+
+        // An empty cached password is a miss, as it was for the old fallback.
+        state.cache_credentials(vault, "u", "", "");
+        assert!(state.cached_connection_password(vault).is_none());
+        assert!(state.password_warmup_job(vault).is_some());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    /// The warm-up reads the target's whole jump chain, outermost last, and
+    /// stops on a loop.
+    #[test]
+    fn the_jump_chain_is_followed_and_a_loop_ends_it() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let (mut state, dir) = state("chain");
+        let outer = ssh(&mut state, "outer", PasswordSource::Vault, None);
+        let inner = ssh(&mut state, "inner", PasswordSource::Vault, Some(outer));
+        let target = ssh(&mut state, "target", PasswordSource::Vault, Some(inner));
+
+        assert_eq!(state.jump_password_ids(target), vec![inner, outer]);
+        assert!(state.jump_password_ids(outer).is_empty());
+
+        // outer -> inner closes a loop between the hops: each id appears once.
+        let mut looped = state.get_connection(outer).unwrap().clone();
+        if let ProtocolConfig::Ssh(ssh) = &mut looped.protocol_config {
+            ssh.jump_host_id = Some(inner);
+        }
+        state.update_connection(outer, looped).unwrap();
+        assert_eq!(state.jump_password_ids(target), vec![inner, outer]);
+        let _ = std::fs::remove_dir_all(dir);
     }
 }

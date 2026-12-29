@@ -15,9 +15,9 @@ use uuid::Uuid;
 use super::MainWindow;
 use crate::alert;
 use crate::dialogs::{ConnectionDialog, ImportDialog};
-use crate::i18n::{i18n, i18n_f};
+use crate::i18n::{i18n, i18n_f, ni18n_f};
 use crate::sidebar::ConnectionSidebar;
-use crate::state::SharedAppState;
+use crate::state::{IMPORT_UPDATE_BACKUP_FILE, ImportBackup, ImportUpdateReport, SharedAppState};
 
 /// Type alias for shared sidebar reference
 pub type SharedSidebar = Rc<ConnectionSidebar>;
@@ -971,14 +971,21 @@ pub fn show_import_dialog(window: &gtk4::Window, state: SharedAppState, sidebar:
     }
 
     let window_clone = window.clone();
-    dialog.run_with_source(move |result, source_name| {
+    dialog.run_with_source(move |result, source_name, updates| {
         let Some(import_result) = result else {
             return;
         };
 
         // The dialog's review step already let the user pick which entries
         // to add, duplicates included, so the result is applied as it is.
-        apply_import_result(&window_clone, &state, &sidebar, import_result, &source_name);
+        apply_import_result(
+            &window_clone,
+            &state,
+            &sidebar,
+            import_result,
+            &source_name,
+            updates,
+        );
     });
 }
 
@@ -989,6 +996,7 @@ fn apply_import_result(
     sidebar: &SharedSidebar,
     mut import_result: rustconn_core::import::ImportResult,
     source_name: &str,
+    updates: Vec<crate::dialogs::ImportUpdate>,
 ) {
     let Ok(mut state_mut) = state.try_borrow_mut() else {
         // The user already confirmed the review; do not drop it silently.
@@ -1003,6 +1011,32 @@ fn apply_import_result(
         );
         return;
     };
+    // Saved connections the user ticked in the review's update mode.
+    let updates_report = match state_mut.apply_import_updates(updates) {
+        Ok(report) => report,
+        Err(e) => {
+            drop(state_mut);
+            alert::show_error(window, &i18n("Import Failed"), &e);
+            return;
+        }
+    };
+    if import_result.connections.is_empty()
+        && import_result.groups.is_empty()
+        && import_result.snippets.is_empty()
+        && import_result.smart_folders.is_empty()
+    {
+        // Only updates: no empty "<source> Import" group is made for them.
+        drop(state_mut);
+        let state_clone = state.clone();
+        let sidebar_clone = sidebar.clone();
+        let window = window.clone();
+        glib::idle_add_local_once(move || {
+            MainWindow::reload_sidebar_preserving_state(&state_clone, &sidebar_clone);
+            let (msg, kind) = import_toast(None, updates_report);
+            crate::toast::show_toast_on_window(&window, &msg, kind);
+        });
+        return;
+    }
     let connection_count = import_result.connections.len();
     tracing::info!(count = connection_count, "Importing connections");
 
@@ -1037,7 +1071,7 @@ fn apply_import_result(
             let source = source_name.to_string();
             glib::idle_add_local_once(move || {
                 MainWindow::reload_sidebar_preserving_state(&state_clone, &sidebar_clone);
-                let msg = if snippet_count > 0 {
+                let base = if snippet_count > 0 {
                     i18n_f(
                         "Imported {} connections and {} snippets to '{}' group",
                         &[&count.to_string(), &snippet_count.to_string(), &source],
@@ -1048,14 +1082,72 @@ fn apply_import_result(
                         &[&count.to_string(), &source],
                     )
                 };
-                // Non-blocking success feedback (GNOME HIG: toast, not dialog).
-                crate::toast::show_toast_on_window(&window, &msg, crate::toast::ToastType::Success);
+                // Non-blocking feedback (GNOME HIG: toast, not dialog).
+                let (msg, kind) = import_toast(Some(base), updates_report);
+                crate::toast::show_toast_on_window(&window, &msg, kind);
             });
         }
         Err(e) => {
+            // The updates were written before the import failed; say so.
+            let e = if updates_report.applied > 0 {
+                format!("{e}\n\n{}", updated_text(updates_report.applied))
+            } else {
+                e
+            };
             alert::show_error(window, &i18n("Import Failed"), &e);
         }
     }
+}
+
+/// "Updated N saved connection(s)".
+fn updated_text(applied: usize) -> String {
+    ni18n_f(
+        "Updated {} saved connection",
+        "Updated {} saved connections",
+        u32::try_from(applied).unwrap_or(u32::MAX),
+        &[&applied.to_string()],
+    )
+}
+
+/// The result toast: the import part (if any), the updates that were written
+/// and the ones that were skipped. A skipped update makes it a warning.
+fn import_toast(
+    base: Option<String>,
+    report: ImportUpdateReport,
+) -> (String, crate::toast::ToastType) {
+    let has_base = base.is_some();
+    let mut parts: Vec<String> = base.into_iter().collect();
+    if report.applied > 0 || (!has_base && report.skipped == 0) {
+        parts.push(updated_text(report.applied));
+    }
+    if report.skipped > 0 {
+        parts.push(ni18n_f(
+            "{} update skipped because the saved connection changed",
+            "{} updates skipped because the saved connection changed",
+            u32::try_from(report.skipped).unwrap_or(u32::MAX),
+            &[&report.skipped.to_string()],
+        ));
+    }
+    // Where to go back to: the CLI prints this, the window said nothing.
+    if report.applied > 0 {
+        match report.backup {
+            ImportBackup::Created => parts.push(i18n_f(
+                "The connections from before the update are in {}",
+                &[IMPORT_UPDATE_BACKUP_FILE],
+            )),
+            ImportBackup::KeptOlder => parts.push(i18n_f(
+                "{} still holds the connections from before an earlier update",
+                &[IMPORT_UPDATE_BACKUP_FILE],
+            )),
+            ImportBackup::None => {}
+        }
+    }
+    let kind = if report.skipped > 0 {
+        crate::toast::ToastType::Warning
+    } else {
+        crate::toast::ToastType::Success
+    };
+    (parts.join(". "), kind)
 }
 
 /// Stores imported credentials in the chosen secret backend off the main thread.
@@ -1121,4 +1213,78 @@ fn store_imported_credentials_in_background(
             }
         },
     );
+}
+
+#[cfg(test)]
+mod import_toast_tests {
+    use super::{ImportBackup, ImportUpdateReport, import_toast};
+    use crate::toast::ToastType;
+
+    fn r(applied: usize, skipped: usize) -> ImportUpdateReport {
+        ImportUpdateReport {
+            applied,
+            skipped,
+            backup: ImportBackup::None,
+        }
+    }
+
+    #[test]
+    fn the_toast_names_the_copy_taken_before_the_update() {
+        let made = ImportUpdateReport {
+            backup: ImportBackup::Created,
+            ..r(1, 0)
+        };
+        let (msg, _) = import_toast(None, made);
+        assert_eq!(
+            msg,
+            "Updated 1 saved connection. The connections from before the update are in connections.toml.pre-import-update.bak"
+        );
+        let kept = ImportUpdateReport {
+            backup: ImportBackup::KeptOlder,
+            ..r(2, 0)
+        };
+        let (msg, _) = import_toast(None, kept);
+        assert!(msg.ends_with(
+            "connections.toml.pre-import-update.bak still holds the connections from before an earlier update"
+        ));
+        // Nothing written, nothing to point at.
+        let none_written = ImportUpdateReport {
+            backup: ImportBackup::Created,
+            ..r(0, 1)
+        };
+        let (msg, _) = import_toast(None, none_written);
+        assert!(!msg.contains("pre-import-update"));
+    }
+
+    #[test]
+    fn counts_in_the_toast_equal_what_was_written_and_skipped() {
+        let (msg, kind) = import_toast(None, r(2, 0));
+        assert_eq!(msg, "Updated 2 saved connections");
+        assert_eq!(kind, ToastType::Success);
+        let (msg, _) = import_toast(None, r(1, 0));
+        assert_eq!(msg, "Updated 1 saved connection");
+    }
+
+    #[test]
+    fn a_skipped_update_is_a_warning_and_is_counted() {
+        let (msg, kind) = import_toast(None, r(0, 3));
+        assert_eq!(
+            msg,
+            "3 updates skipped because the saved connection changed"
+        );
+        assert_eq!(kind, ToastType::Warning);
+        let (msg, kind) = import_toast(Some("Imported 4 connections".into()), r(1, 1));
+        assert_eq!(
+            msg,
+            "Imported 4 connections. Updated 1 saved connection. 1 update skipped because the saved connection changed"
+        );
+        assert_eq!(kind, ToastType::Warning);
+    }
+
+    #[test]
+    fn an_import_without_updates_keeps_its_own_message() {
+        let (msg, kind) = import_toast(Some("Imported 4 connections".into()), r(0, 0));
+        assert_eq!(msg, "Imported 4 connections");
+        assert_eq!(kind, ToastType::Success);
+    }
 }

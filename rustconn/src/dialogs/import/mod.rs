@@ -186,6 +186,7 @@ impl ImportDialog {
                 headline: result_label_for_review,
                 import_button: import_button.clone(),
                 cell: Rc::new(RefCell::new(None)),
+                updates: Rc::new(RefCell::new(preview::UpdateState::default())),
             },
             cancel_button,
             existing: Rc::new(RefCell::new(Vec::new())),
@@ -626,17 +627,22 @@ impl ImportDialog {
         *self.existing.borrow_mut() = connections;
     }
 
-    /// Takes the pending result, keeping only what the review left ticked.
+    /// Takes the pending result, keeping only what the review left ticked, and the
+    /// saved connections the review left ticked for an update.
     fn confirmed_result(
         result_cell: &Rc<RefCell<Option<ImportResult>>>,
         review: &preview::ReviewParts,
-    ) -> Option<ImportResult> {
+    ) -> Option<(ImportResult, Vec<super::ImportUpdate>)> {
         let result = result_cell.borrow_mut().take()?;
+        let updates = preview::planned_updates(review);
         let preview = review.cell.borrow_mut().take();
-        Some(match preview {
-            Some(p) => p.confirmed_result(result),
-            None => result,
-        })
+        Some((
+            match preview {
+                Some(p) => p.confirmed_result(result),
+                None => result,
+            },
+            updates,
+        ))
     }
 
     /// Fills the result page: the review list when the import found
@@ -803,7 +809,12 @@ impl ImportDialog {
         clippy::too_many_lines,
         reason = "long match/dispatch over many enum variants; splitting per variant only relocates the boilerplate"
     )]
-    pub fn run_with_source<F: Fn(Option<ImportResult>, String) + 'static>(&self, cb: F) {
+    pub fn run_with_source<
+        F: Fn(Option<ImportResult>, String, Vec<super::ImportUpdate>) + 'static,
+    >(
+        &self,
+        cb: F,
+    ) {
         // Store callback
         *self.on_complete_with_source.borrow_mut() = Some(Box::new(cb));
 
@@ -893,14 +904,17 @@ impl ImportDialog {
                 if let Some(ref cb) = *on_complete_with_source.borrow() {
                     let source = source_name_cell.borrow().clone();
                     // An import that found nothing only closes.
-                    let result = Self::confirmed_result(&result_cell, &review).filter(|r| {
-                        !(r.connections.is_empty()
+                    let (result, updates) = Self::confirmed_result(&result_cell, &review)
+                        .map_or((None, Vec::new()), |(r, u)| (Some(r), u));
+                    let result = result.filter(|r| {
+                        !(updates.is_empty()
+                            && r.connections.is_empty()
                             && r.groups.is_empty()
                             && r.snippets.is_empty()
                             && r.smart_folders.is_empty())
                     });
                     if result.is_some() {
-                        cb(result, source);
+                        cb(result, source, updates);
                     }
                 }
                 dialog.close();

@@ -243,13 +243,7 @@ impl PassBackend {
             // Candidate order: id first (back-compat), then aliases;
             // de-duplicated case-insensitively, blanks dropped. Empty aliases
             // reduces to the single-id root fallback that was here before.
-            let mut candidates: Vec<&str> = Vec::with_capacity(1 + aliases.len());
-            for cand in std::iter::once(connection_id).chain(aliases.iter().copied()) {
-                let cand = cand.trim();
-                if !cand.is_empty() && !candidates.iter().any(|c| c.eq_ignore_ascii_case(cand)) {
-                    candidates.push(cand);
-                }
-            }
+            let candidates = super::backend::dedup_candidates(connection_id, aliases);
             for cand in candidates {
                 if let Some(value) = self.show_path(&self.build_root_path(cand, field)).await? {
                     return Ok(Some(value));

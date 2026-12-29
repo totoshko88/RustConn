@@ -881,11 +881,24 @@ impl SyncManager {
 
         let file_path = sync_dir.join("full-sync.rcn");
         let remote = super::full_export::FullSyncExport::from_file(&file_path)?;
+        Ok(Self::merge_simple_sync(local_state, remote))
+    }
 
+    /// The merge half of [`Self::import_simple_sync`], for a `remote` that was read
+    /// elsewhere (for instance on a worker thread, since the sync directory is
+    /// often a network mount). The merge itself is in memory.
+    #[must_use]
+    pub fn merge_simple_sync(
+        local_state: &super::full_merge::LocalState,
+        remote: super::full_export::FullSyncExport,
+    ) -> (
+        super::full_merge::FullMergeResult,
+        super::full_export::FullSyncExport,
+    ) {
         // Device ID check — prevent self-sync
         if remote.device_id == local_state.device_id {
             tracing::debug!("Skipping Simple Sync import: same device_id");
-            return Ok((super::full_merge::FullMergeResult::default(), remote));
+            return (super::full_merge::FullMergeResult::default(), remote);
         }
 
         let result = super::full_merge::FullMergeEngine::merge(local_state, &remote);
@@ -898,7 +911,29 @@ impl SyncManager {
             "Simple Sync import completed"
         );
 
-        Ok((result, remote))
+        (result, remote)
+    }
+
+    /// Returns a job that reads `full-sync.rcn` from the sync directory; it can
+    /// run on any thread. `Ok(None)` when no directory is set or the file does
+    /// not exist, `Ok(Some(..))` only for a file written by another device.
+    pub fn simple_sync_reader(
+        &self,
+    ) -> impl FnOnce() -> Result<Option<super::full_export::FullSyncExport>, SyncError> + Send + 'static
+    {
+        let sync_dir = self.settings.sync_dir.clone();
+        let device_id = self.settings.device_id;
+        move || {
+            let Some(dir) = sync_dir else {
+                return Ok(None);
+            };
+            let path = dir.join("full-sync.rcn");
+            if !path.exists() {
+                return Ok(None);
+            }
+            let remote = super::full_export::FullSyncExport::from_file(&path)?;
+            Ok((remote.device_id != device_id).then_some(remote))
+        }
     }
 
     /// Disables sync on a group, restoring it to a regular editable group.
@@ -1044,6 +1079,32 @@ mod tests {
         assert_eq!(loaded.device_id, device_id);
         assert_eq!(loaded.connections.len(), 1);
         assert_eq!(loaded.connections[0].id, conn_id);
+    }
+
+    #[test]
+    fn simple_sync_reader_reads_only_a_file_from_another_device() {
+        let dir = TempDir::new().unwrap();
+        let writer = SyncManager::new(test_settings(Some(dir.path().to_owned())));
+        // No file yet.
+        assert!(writer.simple_sync_reader()().unwrap().is_none());
+
+        writer
+            .export_simple_sync(
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                Vec::new(),
+                &[],
+                Vec::new(),
+                "0.31.0",
+            )
+            .unwrap();
+        // Own file: nothing to import.
+        assert!(writer.simple_sync_reader()().unwrap().is_none());
+        // Another device's file.
+        let other = SyncManager::new(test_settings(Some(dir.path().to_owned())));
+        assert!(other.simple_sync_reader()().unwrap().is_some());
     }
 
     #[test]

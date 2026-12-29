@@ -83,6 +83,7 @@ impl ImportNormalizer {
 
     /// Creates a normalizer with all options enabled
     #[must_use]
+    #[doc(hidden)]
     pub fn with_all_options(source_id: impl Into<String>) -> Self {
         Self::new(source_id, NormalizeOptions::all())
     }

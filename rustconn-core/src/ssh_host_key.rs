@@ -88,6 +88,7 @@ impl ChangedHostKey {
     /// run without jump hosts, or the jump host the chain starts from. Only
     /// such a host can be scanned with `ssh-keyscan`.
     #[must_use]
+    #[doc(hidden)]
     pub fn reachable_directly(&self) -> bool {
         self.direct
     }
@@ -345,6 +346,7 @@ fn stored_fingerprints(change: &ChangedHostKey) -> Vec<(String, String)> {
 ///
 /// Blocking. Reads the file only.
 #[must_use]
+#[doc(hidden)]
 pub fn stored_fingerprint(change: &ChangedHostKey) -> Option<String> {
     pick_stored(&stored_fingerprints(change), change.key_type())
 }
@@ -623,6 +625,7 @@ fn scan_keys(change: &ChangedHostKey) -> Result<Vec<ScannedKey>, HostKeyScanErro
 /// Returns [`HostKeyScanError`] when the host is not reached directly, the
 /// scan cannot run or times out, the host sends no key, or the key differs
 /// from the one `ssh` reported.
+#[doc(hidden)]
 pub fn scan_host_key(change: &ChangedHostKey) -> Result<ScannedKey, HostKeyScanError> {
     let key = choose_scanned(scan_keys(change)?, change)?;
     tracing::debug!(

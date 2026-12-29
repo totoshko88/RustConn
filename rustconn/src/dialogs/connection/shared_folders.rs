@@ -100,3 +100,63 @@ pub fn connect_remove_folder_button(
         }
     });
 }
+
+/// Builds the "Shared Folders" preferences group (list, Add/Remove buttons and
+/// their wiring), appends it to `content` and returns the list widget together
+/// with the backing folder store.
+pub fn build_shared_folders_group(
+    content: &GtkBox,
+) -> (gtk4::ListBox, Rc<RefCell<Vec<SharedFolder>>>) {
+    use adw::prelude::*;
+    use libadwaita as adw;
+
+    let folders_group = adw::PreferencesGroup::builder()
+        .title(i18n("Shared Folders"))
+        .description(i18n("Local folders accessible from remote session"))
+        .build();
+
+    let folders_list = gtk4::ListBox::builder()
+        .selection_mode(gtk4::SelectionMode::Single)
+        .css_classes(["boxed-list"])
+        .build();
+    folders_list.set_placeholder(Some(&crate::utils::empty_list_placeholder(&i18n(
+        "No shared folders",
+    ))));
+
+    let folders_scrolled = gtk4::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk4::PolicyType::Never)
+        .vscrollbar_policy(gtk4::PolicyType::Automatic)
+        .min_content_height(80)
+        .max_content_height(120)
+        .child(&folders_list)
+        .build();
+    folders_group.add(&folders_scrolled);
+
+    let folders_buttons = GtkBox::new(Orientation::Horizontal, 8);
+    folders_buttons.set_halign(gtk4::Align::End);
+    folders_buttons.set_margin_top(12);
+    let add_folder_btn = Button::builder()
+        .label(i18n("Add"))
+        .css_classes(["suggested-action"])
+        .build();
+    let remove_folder_btn = Button::builder()
+        .label(i18n("Remove"))
+        .sensitive(false)
+        .build();
+    folders_buttons.append(&add_folder_btn);
+    folders_buttons.append(&remove_folder_btn);
+    folders_group.add(&folders_buttons);
+
+    content.append(&folders_group);
+
+    let shared_folders: Rc<RefCell<Vec<SharedFolder>>> = Rc::new(RefCell::new(Vec::new()));
+    connect_add_folder_button(&add_folder_btn, &folders_list, &shared_folders);
+    connect_remove_folder_button(&remove_folder_btn, &folders_list, &shared_folders);
+
+    // Enable/disable remove button based on selection
+    folders_list.connect_row_selected(move |_, row| {
+        remove_folder_btn.set_sensitive(row.is_some());
+    });
+
+    (folders_list, shared_folders)
+}

@@ -225,99 +225,25 @@ impl SecretManager {
         let mut backends: Vec<Arc<dyn SecretBackend>> = Vec::new();
         let mut portable: Option<Arc<super::PortableEncryptedFileBackend>> = None;
 
-        match settings.preferred_backend {
-            SecretBackendType::Bitwarden => {
-                backends.push(Arc::new(
-                    super::BitwardenBackend::new().with_settings_toggles(settings),
-                ));
-            }
-            SecretBackendType::OnePassword => {
-                backends.push(Arc::new(super::OnePasswordBackend::from_secret_settings(
-                    settings,
-                )));
-            }
-            SecretBackendType::Passbolt => {
-                backends.push(Arc::new(super::PassboltBackend::from_secret_settings(
-                    settings,
-                )));
-            }
-            SecretBackendType::LibSecret => {
-                // macOS never constructs LibSecretBackend (oo7 is not compiled
-                // there) — it routes to the system Keychain instead (R10.1,
-                // R10.2). Non-macOS keeps the oo7-backed libsecret client.
-                #[cfg(all(feature = "system-keyring", target_os = "macos"))]
-                backends.push(Arc::new(super::MacOsKeychainBackend::new()));
-                #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
-                backends.push(Arc::new(super::LibSecretBackend::default_app()));
-                #[cfg(not(feature = "system-keyring"))]
-                tracing::warn!(
-                    "System keyring backend selected but rustconn-core/system-keyring is disabled; \
-                     credentials requiring keyring will not resolve"
-                );
-            }
-            SecretBackendType::Pass => {
-                backends.push(Arc::new(super::PassBackend::from_secret_settings(settings)));
-            }
-            SecretBackendType::ProtonPass => {
-                backends.push(Arc::new(super::ProtonPassBackend::from_secret_settings(
-                    settings,
-                )));
-            }
-            SecretBackendType::KeePassXc | SecretBackendType::KdbxFile => {
-                // KeePass is handled via direct KDBX access in
-                // resolve_credentials_blocking, not through SecretManager.
-                // Add the system keyring as the operational backend for
-                // non-KeePass lookups (e.g. variable resolution). macOS uses
-                // the Keychain (LibSecretBackend is not compiled there).
-                #[cfg(all(feature = "system-keyring", target_os = "macos"))]
-                backends.push(Arc::new(super::MacOsKeychainBackend::new()));
-                #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
-                backends.push(Arc::new(super::LibSecretBackend::default_app()));
-                #[cfg(not(feature = "system-keyring"))]
-                tracing::warn!(
-                    "KDBX backend selected without system-keyring; only direct KDBX \
-                     and app-managed fallback backends are available"
-                );
-            }
-            #[cfg(all(feature = "system-keyring", target_os = "macos"))]
-            SecretBackendType::MacOsKeychain => {
-                backends.push(Arc::new(super::MacOsKeychainBackend::new()));
-            }
-            #[cfg(all(feature = "system-keyring", not(target_os = "macos")))]
-            SecretBackendType::MacOsKeychain => {
-                // Fallback to libsecret on non-macOS platforms
-                backends.push(Arc::new(super::LibSecretBackend::default_app()));
-            }
-            #[cfg(not(feature = "system-keyring"))]
-            SecretBackendType::MacOsKeychain => {
-                tracing::warn!(
-                    "macOS Keychain backend selected but rustconn-core/system-keyring is disabled; \
-                     credentials requiring keyring will not resolve"
-                );
-            }
-            SecretBackendType::EncryptedFile => {
-                // Application-managed encrypted file: addressed by the flat
-                // `generate_store_key` value, same key scheme as the other
-                // app-managed (flat-key) backends.
-                backends.push(Arc::new(super::EncryptedFileBackend::new()));
-            }
-            SecretBackendType::PortableEncryptedFile => {
-                // Passphrase-based portable encrypted file: same flat-key scheme
-                // as EncryptedFile, but keyed from a user passphrase.
-                let path =
-                    super::resolve_portable_store_path(settings.portable_file_path.as_deref());
-                let backend = Arc::new(super::PortableEncryptedFileBackend::with_path(path));
-                // Seed from settings when the passphrase is already known —
-                // restored from the keyring or the local encrypted copy at
-                // startup, or carried across a settings save. When it is not,
-                // the backend stays locked and reports `PassphraseRequired`
-                // until `set_portable_passphrase` supplies it.
-                if let Some(ref passphrase) = settings.portable_passphrase {
-                    backend.set_passphrase(passphrase.clone());
-                }
-                portable = Some(Arc::clone(&backend));
-                backends.push(backend);
-            }
+        if matches!(
+            settings.preferred_backend,
+            SecretBackendType::PortableEncryptedFile
+        ) {
+            // Passphrase-based portable encrypted file: same flat-key scheme as
+            // EncryptedFile, but keyed from a user passphrase. Seeded from
+            // settings when the passphrase is already known (restored from the
+            // keyring or the local encrypted copy, or carried across a settings
+            // save); otherwise it stays locked and reports `PassphraseRequired`
+            // until `set_portable_passphrase` supplies it. The manager keeps the
+            // concrete handle for that.
+            let backend = Arc::new(super::portable_backend_from_settings(settings));
+            portable = Some(Arc::clone(&backend));
+            backends.push(backend);
+        } else if let Some(backend) = super::build_backend(settings, settings.preferred_backend) {
+            // KeePass types are read through direct KDBX access in
+            // resolve_credentials_blocking, not through SecretManager; the
+            // factory hands back the keyring as their operational backend.
+            backends.push(backend);
         }
 
         // Register the application-managed encrypted file as the terminal
@@ -400,6 +326,7 @@ impl SecretManager {
     /// which would make locking look like it had not worked. Taking the cache's
     /// `RwLock` is the only asynchronous part, which is why [`Self::lock_portable`]
     /// exists for callers that cannot await.
+    #[doc(hidden)]
     pub async fn clear_portable_passphrase(&self) {
         self.lock_portable();
         self.clear_cache().await;
@@ -443,6 +370,7 @@ impl SecretManager {
     ///
     /// # Returns
     /// A vector of backend IDs that are currently available
+    #[doc(hidden)]
     pub async fn available_backends(&self) -> Vec<&'static str> {
         let mut available = Vec::new();
         for backend in &self.backends {
@@ -800,6 +728,7 @@ impl CredentialUpdate {
 
     /// Marks the password to be cleared
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_clear_password(mut self) -> Self {
         self.clear_password = true;
         self
@@ -861,6 +790,7 @@ impl SecretManager {
     ///
     /// # Returns
     /// Result with success/failure counts
+    #[doc(hidden)]
     pub async fn update_bulk(
         &self,
         connection_ids: &[Uuid],

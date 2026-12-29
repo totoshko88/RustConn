@@ -136,8 +136,8 @@ fn session_current_theme(
     let state = state.try_borrow().ok()?;
     let has_override = notebook
         .get_session_info(session)
-        .and_then(|info| state.get_connection(info.connection_id))
-        .is_some_and(|connection| connection.theme_override.is_some());
+        .and_then(|info| state.effective_theme_override(info.connection_id))
+        .is_some();
     current_theme(None, &state.settings().terminal.color_theme, has_override)
 }
 

@@ -5,7 +5,8 @@
 use rustconn_core::import::ImportResult;
 use rustconn_core::models::{Connection, ConnectionGroup, ProtocolConfig};
 use rustconn_core::sync::{
-    FullMergeResult, FullSyncExport, LocalState, SyncEntityType, SyncManager, SyncReport, Tombstone,
+    FullMergeResult, FullSyncExport, LocalState, SyncEntityType, SyncManager, SyncReport,
+    Tombstone, VariableChanges,
 };
 use rustconn_core::variables::Variable;
 use uuid::Uuid;
@@ -21,6 +22,8 @@ pub struct SimpleSyncReport {
     pub updated: usize,
     /// Entities deleted via remote tombstones.
     pub deleted: usize,
+    /// How many of `deleted` are global variables, which no list shows.
+    pub deleted_variables: usize,
     /// Remote changes that could not be applied locally (a create, update or
     /// delete that errored). They stay out of the other counters and are
     /// retried by the next sync.
@@ -56,10 +59,136 @@ pub struct ImportOutcome {
     pub credential_entries: Vec<(String, rustconn_core::models::Credentials)>,
 }
 
+/// Bookkeeping of one background Simple Sync export.
+///
+/// Holds the "export running" flag while it lives. Unless [`Self::finish`] says
+/// the export succeeded, dropping it sets the dirty flag again, so a failed
+/// export, or a worker that panicked and never reported, loses no change.
+struct ExportGuard {
+    dirty: std::rc::Rc<std::cell::Cell<bool>>,
+    in_flight: std::rc::Rc<std::cell::Cell<bool>>,
+    succeeded: bool,
+}
+
+impl ExportGuard {
+    /// Takes the dirty flag and marks an export as running. `None` when nothing
+    /// is due or an export is already running; the flag is then left as it is.
+    fn begin(
+        dirty: &std::rc::Rc<std::cell::Cell<bool>>,
+        in_flight: &std::rc::Rc<std::cell::Cell<bool>>,
+    ) -> Option<Self> {
+        if in_flight.get() || !dirty.replace(false) {
+            return None;
+        }
+        in_flight.set(true);
+        Some(Self {
+            dirty: dirty.clone(),
+            in_flight: in_flight.clone(),
+            succeeded: false,
+        })
+    }
+
+    fn finish(mut self, succeeded: bool) {
+        self.succeeded = succeeded;
+    }
+}
+
+impl Drop for ExportGuard {
+    fn drop(&mut self) {
+        self.in_flight.set(false);
+        if !self.succeeded {
+            self.dirty.set(true);
+        }
+    }
+}
+
+/// What `apply_import_updates` did with the ticked updates.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ImportUpdateReport {
+    /// Updates written.
+    pub applied: usize,
+    /// Updates left out because the saved connection changed after the review
+    /// or could not be saved.
+    pub skipped: usize,
+    /// What happened to the copy of `connections.toml` made before updating.
+    pub backup: ImportBackup,
+}
+
+/// The copy of `connections.toml` taken before an import updates saved
+/// connections ([`IMPORT_UPDATE_BACKUP_FILE`] in the configuration directory).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum ImportBackup {
+    /// No copy: nothing was updated, or there was no file yet.
+    #[default]
+    None,
+    /// This update made the copy.
+    Created,
+    /// A copy from an earlier update exists and was kept: it is the oldest
+    /// state, as `rustconn-cli import --update` keeps it too.
+    KeptOlder,
+}
+
+/// File name of the copy taken before the first import update.
+pub const IMPORT_UPDATE_BACKUP_FILE: &str = "connections.toml.pre-import-update.bak";
+
 impl AppState {
     /// Gets the sync manager
     pub fn sync_manager(&self) -> &SyncManager {
         &self.sync_manager
+    }
+
+    /// Applies the saved-connection updates the user ticked in the import review.
+    ///
+    /// Keeps a copy of `connections.toml` first (as the CLI's `--update` does) and
+    /// writes nothing if that fails. An update is skipped when the saved connection
+    /// changed after the review looked at it, so a change made meanwhile (a sync)
+    /// is not overwritten by a preview that no longer matches. Returns how many
+    /// were applied and how many were skipped.
+    ///
+    /// # Errors
+    ///
+    /// Returns the error text when the copy cannot be made.
+    pub fn apply_import_updates(
+        &mut self,
+        updates: Vec<crate::dialogs::ImportUpdate>,
+    ) -> Result<ImportUpdateReport, String> {
+        if updates.is_empty() {
+            return Ok(ImportUpdateReport::default());
+        }
+        let (_, status) = self
+            .config_manager
+            .backup_connections_file_status("pre-import-update")
+            .map_err(|e| format!("Failed to back up the connections: {e}"))?;
+        let mut report = ImportUpdateReport {
+            backup: match status {
+                rustconn_core::config::BackupStatus::Created => ImportBackup::Created,
+                rustconn_core::config::BackupStatus::KeptOlder => ImportBackup::KeptOlder,
+                rustconn_core::config::BackupStatus::NothingToBackUp => ImportBackup::None,
+            },
+            ..ImportUpdateReport::default()
+        };
+        self.connection_manager.begin_persist_batch();
+        for update in updates {
+            let id = update.connection.id;
+            let unchanged = self
+                .connection_manager
+                .get_connection(id)
+                .is_some_and(|saved| saved.updated_at == update.base_updated_at);
+            if !unchanged {
+                tracing::warn!(%id, "Import update skipped: the saved connection changed");
+                report.skipped += 1;
+                continue;
+            }
+            match self.update_connection(id, update.connection) {
+                Ok(()) => report.applied += 1,
+                Err(e) => {
+                    tracing::warn!(%id, %e, "Import update failed");
+                    report.skipped += 1;
+                }
+            }
+        }
+        self.connection_manager.end_persist_batch();
+        Ok(report)
     }
 
     /// Gets mutable reference to the sync manager
@@ -162,6 +291,70 @@ impl AppState {
         }
     }
 
+    /// [`Self::sync_now_group`] for the periodic export: a Master group is
+    /// written on a worker thread (the sync directory is often a cloud or
+    /// network mount), then recorded on the main thread. `on_done` gets the
+    /// result on the main thread; the group's `last_synced_at` is only updated
+    /// when the write succeeded.
+    ///
+    /// Any other group mode takes the synchronous path.
+    ///
+    /// `shared` is this state, for the callback to borrow once the write ends.
+    pub fn start_group_export(
+        &mut self,
+        shared: super::SharedAppState,
+        group_id: Uuid,
+        on_done: impl FnOnce(Result<SyncReport, String>) + 'static,
+    ) {
+        use rustconn_core::sync::settings::SyncMode;
+
+        let Some(group) = self.connection_manager.get_group(group_id).cloned() else {
+            on_done(Err("Group not found".to_string()));
+            return;
+        };
+        if group.sync_mode != SyncMode::Master {
+            on_done(self.sync_now_group(group_id));
+            return;
+        }
+        let groups = self.connection_manager.list_groups_owned();
+        let connections = self.connection_manager.list_connections_owned();
+        let variables = self.settings.global_variables.clone();
+        let mut sync_manager = SyncManager::new(self.sync_manager.settings().clone());
+        let sync_file = rustconn_core::sync::group_export::group_name_to_filename(&group.name);
+        crate::utils::spawn_blocking_with_callback(
+            move || {
+                sync_manager
+                    .export_group(
+                        group_id,
+                        &groups,
+                        &connections,
+                        &variables,
+                        env!("CARGO_PKG_VERSION"),
+                    )
+                    .map_err(|e| format!("{e}"))
+            },
+            move |result| {
+                if let Ok(report) = &result {
+                    if let Ok(mut state) = shared.try_borrow_mut() {
+                        if let Err(e) = state.connection_manager.record_group_sync(
+                            group_id,
+                            chrono::Utc::now(),
+                            Some(sync_file),
+                        ) {
+                            tracing::warn!(?e, "Failed to update group after export");
+                        }
+                        let sync = state.sync_manager.state_mut(group_id);
+                        sync.last_synced_at = Some(report.timestamp);
+                        sync.last_error = None;
+                    } else {
+                        tracing::warn!("State busy: group export not recorded");
+                    }
+                }
+                on_done(result);
+            },
+        );
+    }
+
     /// Applies a `GroupMergeResult` to the local connection manager.
     ///
     /// The changes come from [`rustconn_core::sync::GroupSyncPlan`], the same plan the CLI applies,
@@ -185,6 +378,7 @@ impl AppState {
             return;
         }
 
+        self.connection_manager.begin_persist_batch();
         for group in &plan.groups_to_create {
             if let Err(e) = self.connection_manager.create_group_from(group.clone()) {
                 tracing::warn!(name = %group.name, ?e, "Failed to create synced group");
@@ -221,6 +415,7 @@ impl AppState {
                 tracing::warn!(id = %group_id, ?e, "Failed to delete synced group");
             }
         }
+        self.connection_manager.end_persist_batch();
 
         // A rename or move on the Master changes the vault key of the
         // connection, and of every connection below a renamed or moved group
@@ -344,10 +539,58 @@ impl AppState {
         }
     }
 
+    /// Records the global variables that an edit from `before` to `after` takes away
+    /// from the other devices: deleted, renamed or made secret.
+    pub fn record_variable_tombstones(&mut self, before: &[Variable], after: &[Variable]) {
+        let ids = rustconn_core::sync::unshared_variable_ids(before, after);
+        self.record_tombstones(ids.into_iter().map(|id| (SyncEntityType::Variable, id)));
+    }
+
+    /// The in-memory tombstones united with those on disk, minus expired ones.
+    ///
+    /// The command line writes `tombstones.toml` without the running GUI knowing,
+    /// so the file can hold entries this process never saw. They are united by
+    /// [`rustconn_core::sync::adopt_remote_tombstones`], the rule that is used for
+    /// the tombstones of other devices. When the file cannot be read, a warning is
+    /// logged and the tombstones in memory are returned alone.
+    ///
+    /// Invariant: every `tombstones.toml` write and every Simple Sync export or
+    /// merge snapshot of the GUI holds all tombstones that are on disk at that
+    /// moment, except those that are expired under the retention.
+    ///
+    /// shortcut: only the tombstones are united. The global variables of the GUI
+    /// stay as they are in memory, so the GUI still wins over a CLI edit of them
+    /// until the settings are loaded again; upgrade when the GUI watches the files.
+    fn tombstones_with_disk(&self) -> Vec<Tombstone> {
+        let mut merged = self.tombstones.clone();
+        match self.config_manager.load_tombstones() {
+            Ok(disk) => {
+                rustconn_core::sync::adopt_remote_tombstones(
+                    &mut merged,
+                    &disk,
+                    self.retention_days_for_sync(),
+                );
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "Cannot read tombstones from disk, using memory only");
+            }
+        }
+        merged
+    }
+
     /// Persists tombstones to disk (best-effort; logs on failure).
-    fn persist_tombstones(&self) {
-        if let Err(e) = self.config_manager.save_tombstones(&self.tombstones) {
-            tracing::warn!(error = %e, "Failed to save Simple Sync tombstones");
+    ///
+    /// Reads, unites and writes under one lock
+    /// ([`rustconn_core::config::ConfigManager::merge_tombstones`]), so an entry
+    /// the CLI writes meanwhile is not lost. On failure the tombstones stay in
+    /// memory and the next persist tries again.
+    fn persist_tombstones(&mut self) {
+        match self
+            .config_manager
+            .merge_tombstones(&self.tombstones, self.retention_days_for_sync())
+        {
+            Ok(merged) => self.tombstones = merged,
+            Err(e) => tracing::warn!(error = %e, "Failed to save Simple Sync tombstones"),
         }
     }
 
@@ -365,9 +608,27 @@ impl AppState {
         }
     }
 
-    /// Returns whether a Simple Sync export is pending, clearing the flag.
-    pub fn take_simple_sync_dirty(&self) -> bool {
-        self.simple_sync_dirty.replace(false)
+    /// Starts a Simple Sync export on a worker thread when one is due.
+    ///
+    /// The data is copied here, on the main thread; serializing and the
+    /// fsynced write into the sync directory (often a cloud or network mount,
+    /// where a write can take seconds) happen on the worker, and `on_done`
+    /// gets the result back on the main thread.
+    ///
+    /// Does nothing when no export is due or one is already running: the dirty
+    /// flag stays set, so a change made meanwhile is exported by the next call.
+    /// A failed export, or a worker that dies without a result, sets the flag
+    /// again: the change is retried instead of being lost.
+    pub fn start_simple_sync_export(&self, on_done: impl FnOnce(Result<(), String>) + 'static) {
+        let Some(guard) = ExportGuard::begin(&self.simple_sync_dirty, &self.simple_sync_in_flight)
+        else {
+            return;
+        };
+        let job = self.simple_sync_export_job();
+        crate::utils::spawn_blocking_with_callback(job, move |result| {
+            guard.finish(result.is_ok());
+            on_done(result);
+        });
     }
 
     /// Writes the full Simple Sync export (`full-sync.rcn`) from current state.
@@ -377,23 +638,22 @@ impl AppState {
     /// conflicts reliably. Connections, groups, templates, snippets, and
     /// non-secret variables are synced.
     ///
+    /// Blocks on the write; the periodic export uses
+    /// [`Self::start_simple_sync_export`] instead.
+    ///
     /// # Errors
     ///
     /// Returns an error string if the export fails (sync directory missing or
     /// not writable).
     pub fn simple_sync_export(&self) -> Result<(), String> {
-        let connections: Vec<Connection> = self
-            .connection_manager
-            .list_connections()
-            .into_iter()
-            .cloned()
-            .collect();
-        let groups: Vec<ConnectionGroup> = self
-            .connection_manager
-            .list_groups()
-            .into_iter()
-            .cloned()
-            .collect();
+        self.simple_sync_export_job()()
+    }
+
+    /// Copies what a Simple Sync export needs and returns the write as a job
+    /// that can run on any thread.
+    fn simple_sync_export_job(&self) -> impl FnOnce() -> Result<(), String> + Send + 'static {
+        let connections: Vec<Connection> = self.connection_manager.list_connections_owned();
+        let groups: Vec<ConnectionGroup> = self.connection_manager.list_groups_owned();
         let templates: Vec<_> = self
             .template_manager
             .list_templates()
@@ -407,20 +667,24 @@ impl AppState {
             .cloned()
             .collect();
         let variables = self.settings.global_variables.clone();
-        let app_version = env!("CARGO_PKG_VERSION");
+        let tombstones = self.tombstones_with_disk();
+        // The export only reads the settings (directory, device identity).
+        let sync_manager = SyncManager::new(self.sync_manager.settings().clone());
 
-        self.sync_manager
-            .export_simple_sync(
-                connections,
-                groups,
-                templates,
-                snippets,
-                Vec::new(), // clusters excluded (no updated_at)
-                &variables,
-                self.tombstones.clone(),
-                app_version,
-            )
-            .map_err(|e| format!("Simple Sync export failed: {e}"))
+        move || {
+            sync_manager
+                .export_simple_sync(
+                    connections,
+                    groups,
+                    templates,
+                    snippets,
+                    Vec::new(), // clusters excluded (no updated_at)
+                    &variables,
+                    tombstones,
+                    env!("CARGO_PKG_VERSION"),
+                )
+                .map_err(|e| format!("Simple Sync export failed: {e}"))
+        }
     }
 
     /// Builds the [`LocalState`] snapshot used as merge input.
@@ -457,10 +721,8 @@ impl AppState {
             templates,
             snippets,
             clusters: std::collections::HashMap::new(), // excluded
-            variables: rustconn_core::sync::non_secret_variable_names(
-                &self.settings.global_variables,
-            ),
-            tombstones: self.tombstones.clone(),
+            variables: rustconn_core::sync::non_secret_variables(&self.settings.global_variables),
+            tombstones: self.tombstones_with_disk(),
             retention_days: self.settings.sync.tombstone_retention_days,
         }
     }
@@ -483,7 +745,56 @@ impl AppState {
             .import_simple_sync(&local_state)
             .map_err(|e| format!("Simple Sync import failed: {e}"))?;
 
-        let report = self.apply_simple_sync_result(&result, &remote);
+        let (report, publish) = self.apply_simple_sync_import(&result, &remote);
+        if publish && let Err(e) = self.simple_sync_export() {
+            tracing::warn!(error = %e, "Simple Sync re-export after import failed");
+        }
+        Ok(report)
+    }
+
+    /// Reads `full-sync.rcn` on a worker thread and, if another device wrote it,
+    /// merges and applies it on the main thread (the merge runs against the state
+    /// as it is then, so an edit made while the file was read is not overwritten).
+    /// `on_done` gets `None` when there was nothing to import.
+    pub fn start_simple_sync_import(
+        &self,
+        shared: super::SharedAppState,
+        on_done: impl FnOnce(Option<Result<SimpleSyncReport, String>>) + 'static,
+    ) {
+        let read = self.sync_manager.simple_sync_reader();
+        crate::utils::spawn_blocking_with_callback(read, move |read| {
+            let outcome = match read {
+                Ok(None) => None,
+                Ok(Some(remote)) => Some(match shared.try_borrow_mut() {
+                    Ok(mut state) => {
+                        let local_state = state.build_simple_sync_local_state();
+                        let (result, remote) = rustconn_core::sync::SyncManager::merge_simple_sync(
+                            &local_state,
+                            remote,
+                        );
+                        let (report, publish) = state.apply_simple_sync_import(&result, &remote);
+                        if publish {
+                            // The poll loop writes it off the main thread.
+                            state.mark_simple_sync_dirty();
+                        }
+                        Ok(report)
+                    }
+                    Err(_) => Err("State busy".to_string()),
+                }),
+                Err(e) => Some(Err(format!("Simple Sync import failed: {e}"))),
+            };
+            on_done(outcome);
+        });
+    }
+
+    /// Applies a merged import. The flag says the merged state should be
+    /// published back to the shared file.
+    fn apply_simple_sync_import(
+        &mut self,
+        result: &FullMergeResult,
+        remote: &FullSyncExport,
+    ) -> (SimpleSyncReport, bool) {
+        let report = self.apply_simple_sync_result(result, remote);
 
         // Adopt the remote tombstones into our own set. The Simple Sync file is
         // a single shared `full-sync.rcn` (last-writer-wins): if we re-exported
@@ -509,16 +820,12 @@ impl AppState {
         // lose it for good. The next sync retries from the unchanged file.
         let unpublished = rustconn_core::sync::has_unpublished_changes(
             &self.build_simple_sync_local_state(),
-            &remote,
+            remote,
         );
-        if (!report.is_empty() || tombstones_changed || unpublished)
-            && !report.has_failures()
-            && let Err(e) = self.simple_sync_export()
-        {
-            tracing::warn!(error = %e, "Simple Sync re-export after import failed");
-        }
+        let publish =
+            (!report.is_empty() || tombstones_changed || unpublished) && !report.has_failures();
 
-        Ok(report)
+        (report, publish)
     }
 
     /// Tombstone retention window (days) from sync settings.
@@ -535,6 +842,10 @@ impl AppState {
         remote: &FullSyncExport,
     ) -> SimpleSyncReport {
         let mut report = SimpleSyncReport::default();
+
+        // One connection snapshot for the whole apply, not one list clone per
+        // entry (D2-01).
+        self.connection_manager.begin_persist_batch();
 
         // Creates: groups first (so connections have their parent present),
         // then connections, templates, snippets.
@@ -727,12 +1038,18 @@ impl AppState {
             }
         }
 
-        // Variables: name-keyed union. Variables carry no UUID or timestamp, so
-        // the UUID merge engine cannot resolve them; instead we additively adopt
-        // any non-secret remote variable we do not already have by name. Edits
-        // and deletions of variables do not propagate (no per-variable clock).
+        self.connection_manager.end_persist_batch();
+
+        // Variables: matched by name, and some have no date, so they have rules of
+        // their own. The tombstones of this device count too: the shared file may
+        // still hold a variable that was deleted here.
         match self.merge_remote_variables(remote) {
-            Ok(added) => report.created += added,
+            Ok(changes) => {
+                report.created += changes.created;
+                report.updated += changes.updated;
+                report.deleted += changes.deleted;
+                report.deleted_variables = changes.deleted;
+            }
             Err((not_applied, e)) => {
                 tracing::warn!(error = %e, not_applied, "Simple Sync: variables not saved, rolled back");
                 report.failed += not_applied;
@@ -742,23 +1059,23 @@ impl AppState {
         report
     }
 
-    /// Adds non-secret remote variables not already present locally (by name).
+    /// Merges the variables of the shared file into the local ones; see
+    /// [`rustconn_core::sync::merge_shared_variables`].
     ///
-    /// Returns the number of variables added; persists settings when it changed.
-    /// Existing local variables, including a secret sharing a name, are never
-    /// overwritten, as there is no per-variable timestamp to resolve conflicts.
+    /// Returns what changed, and persists the settings when something did.
     ///
     /// # Errors
     ///
-    /// When the settings cannot be saved the added variables are taken back out
-    /// of memory, so memory and disk agree, and the error comes back with the
+    /// When the settings cannot be saved the variables in memory are put back as
+    /// they were, so memory and disk agree, and the error comes back with the
     /// number of variables that could not be applied. The next sync retries.
     fn merge_remote_variables(
         &mut self,
         remote: &FullSyncExport,
-    ) -> Result<usize, (usize, String)> {
+    ) -> Result<VariableChanges, (usize, String)> {
         let mut vars = std::mem::take(&mut self.settings.global_variables);
-        let result = adopt_remote_variables(&mut vars, &remote.variables, |merged| {
+        let tombstones = [&self.tombstones_with_disk()[..], &remote.tombstones].concat();
+        let result = adopt_remote_variables(&mut vars, &remote.variables, &tombstones, |merged| {
             // `save_settings` reads `self.settings`, so show it the merged list.
             self.settings.global_variables = merged.to_vec();
             self.save_settings()
@@ -919,7 +1236,9 @@ impl AppState {
             }
         }
 
-        // Import connections with automatic conflict resolution
+        // Import connections with automatic conflict resolution. One snapshot
+        // for the whole batch instead of one list clone per entry (D2-01).
+        self.connection_manager.begin_persist_batch();
         for conn in &result.connections {
             let mut connection = conn.clone();
 
@@ -980,6 +1299,7 @@ impl AppState {
                 Err(e) => tracing::warn!(name = %conn.name, %e, "Failed to import connection"),
             }
         }
+        self.connection_manager.end_persist_batch();
 
         // Collect imported credentials keyed the way the resolver retrieves
         // them, for the caller to store into the backend the user actually chose.
@@ -1098,7 +1418,7 @@ fn merge_remote_connection(remote: &Connection, local: Option<&Connection>) -> C
     merged
 }
 
-/// Adds the non-secret `remote` variables whose name is not in `local` yet.
+/// Merges the `remote` variables into `local`, without those `tombstones` delete.
 ///
 /// `persist` stores the merged list. If it fails, `local` is put back as it was
 /// and the number of variables that could not be applied comes back with the
@@ -1107,31 +1427,62 @@ fn merge_remote_connection(remote: &Connection, local: Option<&Connection>) -> C
 fn adopt_remote_variables<E>(
     local: &mut Vec<Variable>,
     remote: &[Variable],
+    tombstones: &[Tombstone],
     persist: impl FnOnce(&[Variable]) -> Result<(), E>,
-) -> Result<usize, (usize, E)> {
-    let before = local.len();
-    for rv in remote {
-        // Never adopt secret values from the shared file (defensive: the
-        // exporter already strips them).
-        if !rv.is_secret && !local.iter().any(|v| v.name == rv.name) {
-            local.push(rv.clone());
-        }
+) -> Result<VariableChanges, (usize, E)> {
+    let (merged, changes) = rustconn_core::sync::merge_shared_variables(local, remote, tombstones);
+    if changes.total() == 0 {
+        return Ok(changes);
     }
-    let added = local.len() - before;
-    if added == 0 {
-        return Ok(0);
-    }
-    match persist(local) {
-        Ok(()) => Ok(added),
-        Err(e) => {
-            local.truncate(before);
-            Err((added, e))
-        }
-    }
+    persist(&merged).map_err(|e| (changes.total(), e))?;
+    *local = merged;
+    Ok(changes)
 }
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    fn flags(dirty: bool) -> (Rc<Cell<bool>>, Rc<Cell<bool>>) {
+        (Rc::new(Cell::new(dirty)), Rc::new(Cell::new(false)))
+    }
+
+    #[test]
+    fn export_guard_does_nothing_when_not_dirty() {
+        let (dirty, in_flight) = flags(false);
+        assert!(ExportGuard::begin(&dirty, &in_flight).is_none());
+        assert!(!in_flight.get());
+    }
+
+    #[test]
+    fn export_guard_keeps_a_change_made_during_a_running_export() {
+        let (dirty, in_flight) = flags(true);
+        let guard = ExportGuard::begin(&dirty, &in_flight).expect("export due");
+        assert!(!dirty.get() && in_flight.get());
+        // An edit while the worker writes: no second export starts, the flag stays.
+        dirty.set(true);
+        assert!(ExportGuard::begin(&dirty, &in_flight).is_none());
+        assert!(dirty.get());
+        guard.finish(true);
+        assert!(!in_flight.get());
+        // The next tick exports the newer change.
+        assert!(ExportGuard::begin(&dirty, &in_flight).is_some());
+    }
+
+    #[test]
+    fn export_guard_restores_dirty_after_failure_or_a_lost_worker() {
+        let (dirty, in_flight) = flags(true);
+        ExportGuard::begin(&dirty, &in_flight)
+            .expect("export due")
+            .finish(false);
+        assert!(dirty.get() && !in_flight.get());
+
+        // The callback was dropped without running (worker panicked).
+        drop(ExportGuard::begin(&dirty, &in_flight).expect("export due"));
+        assert!(dirty.get() && !in_flight.get());
+    }
+
     use super::*;
     use rustconn_core::config::ConfigManager;
     use std::path::{Path, PathBuf};
@@ -1190,7 +1541,13 @@ mod tests {
 
     /// A device with Simple Sync on, and the path of the file it shares in `dir`.
     fn simple_sync_device(dir: &Path) -> (AppState, PathBuf) {
-        let config = ConfigManager::with_config_dir(dir.join("config"));
+        named_device(dir, "config")
+    }
+
+    /// Like [`simple_sync_device`], with its configuration in `name`, so that several
+    /// devices can share `dir`.
+    fn named_device(dir: &Path, name: &str) -> (AppState, PathBuf) {
+        let config = ConfigManager::with_config_dir(dir.join(name));
         let mut state = AppState::with_config_manager(config).unwrap();
         state.settings.sync.simple_sync_enabled = true;
         state.settings.sync.sync_dir = Some(dir.to_path_buf());
@@ -1214,6 +1571,130 @@ mod tests {
         )
         .to_file(file)
         .unwrap();
+    }
+
+    /// An update the user ticked in the import review is applied; one whose saved
+    /// connection changed after the review is left alone.
+    #[test]
+    fn import_updates_skip_a_saved_connection_that_changed_since_the_review() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut state, _) = simple_sync_device(temp.path());
+        let a = state
+            .connection_manager
+            .create_connection_from(Connection::new_ssh("a".into(), "10.0.0.1".into(), 22))
+            .unwrap();
+        let b = state
+            .connection_manager
+            .create_connection_from(Connection::new_ssh("b".into(), "10.0.0.2".into(), 22))
+            .unwrap();
+        let update = |id: Uuid, at| {
+            let mut connection = state.connection_manager.get_connection(id).unwrap().clone();
+            connection.description = Some("from import".into());
+            crate::dialogs::ImportUpdate {
+                connection,
+                base_updated_at: at,
+            }
+        };
+        let a_at = state
+            .connection_manager
+            .get_connection(a)
+            .unwrap()
+            .updated_at;
+        let ok = update(a, a_at);
+        let outdated = update(b, chrono::Utc::now() - chrono::Duration::days(1));
+
+        let report = state.apply_import_updates(vec![ok, outdated]).unwrap();
+        assert_eq!((report.applied, report.skipped), (1, 1));
+        assert_eq!(
+            state
+                .connection_manager
+                .get_connection(a)
+                .unwrap()
+                .description
+                .as_deref(),
+            Some("from import")
+        );
+        assert_eq!(
+            state
+                .connection_manager
+                .get_connection(b)
+                .unwrap()
+                .description,
+            None
+        );
+        assert_eq!(
+            state.apply_import_updates(Vec::new()).unwrap(),
+            ImportUpdateReport::default()
+        );
+    }
+
+    /// Batch Edit applies every update inside one persist batch; each edit lands
+    /// in memory and the closure's result is handed back.
+    #[test]
+    fn a_persist_batch_applies_every_update_and_returns_the_result() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut state, _) = simple_sync_device(temp.path());
+        let ids: Vec<Uuid> = (0..3)
+            .map(|i| {
+                state
+                    .connection_manager
+                    .create_connection_from(Connection::new_ssh(
+                        format!("c{i}"),
+                        "10.0.0.1".into(),
+                        22,
+                    ))
+                    .unwrap()
+            })
+            .collect();
+        let done = state.with_persist_batch(|state| {
+            ids.iter()
+                .filter(|id| {
+                    let mut c = state.get_connection(**id).unwrap().clone();
+                    c.port = 2222;
+                    state.update_connection(**id, c).is_ok()
+                })
+                .count()
+        });
+        assert_eq!(done, 3);
+        assert!(
+            ids.iter()
+                .all(|id| state.get_connection(*id).unwrap().port == 2222)
+        );
+    }
+
+    /// A panic inside the batch must not leave persistence deferred: the drop
+    /// guard ends the batch, so the next update reaches `connections.toml`.
+    #[test]
+    fn a_panic_in_a_persist_batch_does_not_leave_persistence_deferred() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut state, _) = simple_sync_device(temp.path());
+        let id = state
+            .connection_manager
+            .create_connection_from(Connection::new_ssh("c".into(), "10.0.0.1".into(), 22))
+            .unwrap();
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            state.with_persist_batch(|_| panic!("closure failed"))
+        }));
+        assert!(panicked.is_err());
+        let mut c = state.get_connection(id).unwrap().clone();
+        c.port = 3333;
+        state.update_connection(id, c).unwrap();
+        // The test's own runtime, not `AppState::flush_persistence`: its 5 s
+        // timeout fails on a loaded machine running the whole suite.
+        rt.block_on(state.connection_manager.flush_persistence())
+            .unwrap();
+        let saved =
+            std::fs::read_to_string(temp.path().join("config").join("connections.toml")).unwrap();
+        assert!(
+            saved.contains("3333"),
+            "update after the panic was not saved: {saved}"
+        );
     }
 
     /// Published with one change missing, the file would lose that change on the
@@ -1301,7 +1782,9 @@ mod tests {
         let mut theirs = var("shared", false);
         theirs.value = "theirs".into();
         let remote = vec![theirs, var("b", false), var("s", true)];
-        let added = adopt_remote_variables(&mut local, &remote, |_| Ok::<(), String>(())).unwrap();
+        let added = adopt_remote_variables(&mut local, &remote, &[], |_| Ok::<(), String>(()))
+            .unwrap()
+            .created;
         assert_eq!(added, 1, "only b: shared exists, s is secret");
         let names: Vec<_> = local.iter().map(|v| v.name.as_str()).collect();
         assert_eq!(names, ["a", "shared", "b"]);
@@ -1316,9 +1799,307 @@ mod tests {
         struct Locked;
         let mut local = vec![var("a", false)];
         let remote = vec![var("b", false), var("c", false)];
-        let err = adopt_remote_variables(&mut local, &remote, |_| Err(Locked)).unwrap_err();
+        let err = adopt_remote_variables(&mut local, &remote, &[], |_| Err(Locked)).unwrap_err();
         assert_eq!(err, (2, Locked));
         assert_eq!(local, vec![var("a", false)]);
+    }
+
+    /// Also when a variable was deleted or replaced: every one is back as it was.
+    #[test]
+    fn a_failed_save_brings_deleted_and_replaced_variables_back() {
+        use rustconn_core::config::merge::Mergeable;
+        let dated = |name: &str, value: &str, day| {
+            let mut v = Variable::new(name, value);
+            v.updated_at = Some(chrono::DateTime::UNIX_EPOCH + chrono::Duration::days(day));
+            v
+        };
+        let before = vec![var("gone", false), dated("edited", "old", 1)];
+        let tombstones = [Tombstone::new(
+            SyncEntityType::Variable,
+            before[0].merge_id(),
+        )];
+        let remote = vec![dated("edited", "new", 2), var("added", false)];
+        let mut local = before.clone();
+        let result = adopt_remote_variables(&mut local, &remote, &tombstones, |_| Err("disk"));
+        assert_eq!(result, Err((3, "disk")));
+        assert_eq!(local, before);
+    }
+
+    /// What the application does with the shared file at its start.
+    fn start(state: &mut AppState) -> SimpleSyncReport {
+        let device = state.settings.sync.device_id;
+        if state.sync_manager().should_import_simple_sync(device) {
+            state.simple_sync_import_and_apply().unwrap()
+        } else {
+            SimpleSyncReport::default()
+        }
+    }
+
+    /// What Save in the Variables dialog does, then the export that follows.
+    fn edit(state: &mut AppState, change: impl FnOnce(&mut Vec<Variable>)) {
+        let before = state.settings.global_variables.clone();
+        let mut after = before.clone();
+        change(&mut after);
+        rustconn_core::sync::stamp_edited_variables(&before, &mut after);
+        state.settings.global_variables = after.clone();
+        state.config_manager.save_variables(&after).unwrap();
+        state.record_variable_tombstones(&before, &after);
+        state.simple_sync_export().unwrap();
+    }
+
+    fn values(variables: &[Variable]) -> Vec<(&str, &str)> {
+        let mut values: Vec<_> = variables
+            .iter()
+            .map(|v| (v.name.as_str(), v.value.as_str()))
+            .collect();
+        values.sort_unstable();
+        values
+    }
+
+    /// The command line, as a second `ConfigManager` on the directory of `state`.
+    fn cli_saves(state: &AppState, tombstones: &[Tombstone]) {
+        let cli = ConfigManager::with_config_dir(state.config_manager.config_dir().to_path_buf());
+        cli.save_tombstones(tombstones).unwrap();
+    }
+
+    fn has(tombstones: &[Tombstone], id: Uuid) -> bool {
+        tombstones.iter().any(|t| t.id == id)
+    }
+
+    /// T1: a GUI write of tombstones keeps one the command line saved meanwhile.
+    #[test]
+    fn a_gui_write_keeps_a_tombstone_of_the_command_line() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut gui, _) = simple_sync_device(temp.path());
+        let (cli_id, gui_id) = (Uuid::new_v4(), Uuid::new_v4());
+        cli_saves(&gui, &[Tombstone::new(SyncEntityType::Variable, cli_id)]);
+
+        gui.record_tombstone(SyncEntityType::Connection, gui_id);
+
+        let disk = gui.config_manager.load_tombstones().unwrap();
+        assert!(has(&disk, cli_id) && has(&disk, gui_id));
+        assert!(has(&gui.tombstones, cli_id));
+    }
+
+    /// T2: the export of the GUI carries a tombstone the command line saved.
+    #[test]
+    fn the_export_carries_a_tombstone_of_the_command_line() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (gui, file) = simple_sync_device(temp.path());
+        let cli_id = Uuid::new_v4();
+        cli_saves(&gui, &[Tombstone::new(SyncEntityType::Variable, cli_id)]);
+
+        gui.simple_sync_export().unwrap();
+
+        let shared = FullSyncExport::from_file(&file).unwrap();
+        assert!(has(&shared.tombstones, cli_id));
+        assert!(has(&gui.build_simple_sync_local_state().tombstones, cli_id));
+    }
+
+    /// T3: an expired tombstone on disk does not come back, and one that is read
+    /// fine does not hide a failure to read: memory stays when the file is broken.
+    #[test]
+    fn an_expired_tombstone_on_disk_is_not_resurrected() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut gui, file) = simple_sync_device(temp.path());
+        let (old_id, fresh_id, gui_id) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        let retention = gui.settings.sync.tombstone_retention_days;
+        let mut old = Tombstone::new(SyncEntityType::Variable, old_id);
+        old.deleted_at -= chrono::Duration::days(i64::from(retention) + 1);
+        let fresh = Tombstone::new(SyncEntityType::Variable, fresh_id);
+        cli_saves(&gui, &[old, fresh]);
+
+        gui.record_tombstone(SyncEntityType::Connection, gui_id);
+        let disk = gui.config_manager.load_tombstones().unwrap();
+        assert!(!has(&disk, old_id) && !has(&gui.tombstones, old_id));
+        assert!(has(&disk, fresh_id) && has(&disk, gui_id));
+        gui.simple_sync_export().unwrap();
+        assert!(!has(
+            &FullSyncExport::from_file(&file).unwrap().tombstones,
+            old_id
+        ));
+
+        // An unreadable file leaves the memory alone.
+        std::fs::write(
+            gui.config_manager.config_dir().join("tombstones.toml"),
+            "{{ not toml",
+        )
+        .unwrap();
+        assert!(has(&gui.tombstones_with_disk(), gui_id));
+    }
+
+    /// The life of a variable on two devices: deleted, created again, edited,
+    /// renamed, made secret.
+    #[test]
+    fn changes_of_a_variable_reach_the_other_device() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut a, file) = named_device(temp.path(), "a");
+        let (mut b, _) = named_device(temp.path(), "b");
+        // From before variables had dates, on both devices.
+        for device in [&mut a, &mut b] {
+            let old = [Variable::new("x", "1"), Variable::new("y", "1")];
+            device.settings.global_variables = old.to_vec();
+            device.config_manager.save_variables(&old).unwrap();
+        }
+
+        edit(&mut a, |vars| vars.retain(|v| v.name != "x"));
+        let report = start(&mut b);
+        assert_eq!((report.deleted, report.deleted_variables), (1, 1));
+        assert_eq!(values(&b.settings.global_variables), [("y", "1")]);
+        // B has written the file; A keeps the deletion and has nothing to add.
+        assert!(start(&mut a).is_empty());
+        assert_eq!(values(&a.settings.global_variables), [("y", "1")]);
+
+        edit(&mut a, |vars| vars.push(Variable::new("x", "2")));
+        assert_eq!(start(&mut b).created, 1);
+        assert_eq!(
+            values(&b.settings.global_variables),
+            [("x", "2"), ("y", "1")]
+        );
+        edit(&mut b, |vars| vars.last_mut().unwrap().value = "3".into());
+        assert_eq!(start(&mut a).updated, 1);
+        assert_eq!(
+            values(&a.settings.global_variables),
+            [("x", "3"), ("y", "1")]
+        );
+        assert_eq!(a.settings.global_variables, b.settings.global_variables);
+
+        edit(&mut a, |vars| vars.last_mut().unwrap().name = "z".into());
+        let report = start(&mut b);
+        assert_eq!((report.created, report.deleted), (1, 1));
+        assert_eq!(
+            values(&b.settings.global_variables),
+            [("y", "1"), ("z", "3")]
+        );
+
+        // B still has the plain value: it goes, and A keeps its secret one.
+        edit(&mut a, |vars| {
+            let z = vars.last_mut().unwrap();
+            z.is_secret = true;
+            z.value.clear();
+        });
+        assert_eq!(start(&mut b).deleted_variables, 1);
+        assert_eq!(values(&b.settings.global_variables), [("y", "1")]);
+        start(&mut a);
+        assert_eq!(
+            values(&a.settings.global_variables),
+            [("y", "1"), ("z", "")]
+        );
+        let shared = FullSyncExport::from_file(&file).unwrap();
+        assert_eq!(values(&shared.variables), [("y", "1")]);
+
+        // Deleting the secret one is nobody else's business.
+        let tombstones = a.tombstones.len();
+        edit(&mut a, |vars| vars.retain(|v| !v.is_secret));
+        assert_eq!(a.tombstones.len(), tombstones);
+
+        // What a device holds after a sync is also what it has saved.
+        for device in [&a, &b] {
+            let saved = device.config_manager.load_variables().unwrap();
+            assert_eq!(saved, device.settings.global_variables);
+        }
+    }
+
+    /// An edit made after the deletion on another device is not lost, whichever
+    /// device starts first.
+    #[test]
+    fn a_later_edit_outlives_a_deletion() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut a, _) = named_device(temp.path(), "a");
+        let (mut b, _) = named_device(temp.path(), "b");
+        for device in [&mut a, &mut b] {
+            device.settings.global_variables = vec![Variable::new("x", "1")];
+        }
+        edit(&mut a, |vars| vars.clear());
+        edit(&mut b, |vars| vars[0].value = "2".into());
+        // B wrote the file without having seen the deletion.
+        assert_eq!(start(&mut a).created, 1);
+        assert!(start(&mut b).is_empty());
+        for device in [&a, &b] {
+            assert_eq!(values(&device.settings.global_variables), [("x", "2")]);
+        }
+    }
+
+    /// A device with RustConn 0.30.2 knows neither dates nor deletions of variables:
+    /// it drops the dates and publishes a variable missing from the file again.
+    /// Both devices would write the file at every start if that counted as a change.
+    #[test]
+    fn a_device_with_an_older_version_does_not_start_an_export_loop() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut new, file) = simple_sync_device(temp.path());
+        let device = Uuid::new_v4();
+        let mut old = old_list();
+        let mut old_tombstones = Vec::new();
+        let mut start_old = || {
+            let shared = FullSyncExport::from_file(&file).unwrap();
+            if shared.device_id == device {
+                return;
+            }
+            for v in &shared.variables {
+                if !old.iter().any(|own| own.name == v.name) {
+                    old.push(Variable::new(&v.name, &v.value));
+                }
+            }
+            rustconn_core::sync::adopt_remote_tombstones(
+                &mut old_tombstones,
+                &shared.tombstones,
+                30,
+            );
+            if old
+                .iter()
+                .any(|own| !shared.variables.iter().any(|v| v.name == own.name))
+            {
+                FullSyncExport::build(
+                    "0.30.2".into(),
+                    device,
+                    "old".into(),
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    Vec::new(),
+                    &old,
+                    old_tombstones.clone(),
+                )
+                .to_file(&file)
+                .unwrap();
+            }
+        };
+        new.settings.global_variables = old_list();
+        edit(&mut new, |vars| {
+            vars.retain(|v| v.name != "x");
+            vars[0].value = "2".into();
+        });
+
+        start_old();
+        let written = std::fs::read(&file).unwrap();
+        let shared = FullSyncExport::from_file(&file).unwrap();
+        assert_eq!(values(&shared.variables), [("x", "1"), ("y", "1")]);
+        for _ in 0..3 {
+            assert!(start(&mut new).is_empty());
+            start_old();
+            assert!(
+                std::fs::read(&file).unwrap() == written,
+                "the shared file was written again"
+            );
+        }
+        assert_eq!(values(&new.settings.global_variables), [("y", "2")]);
+    }
+
+    fn old_list() -> Vec<Variable> {
+        vec![Variable::new("x", "1"), Variable::new("y", "1")]
     }
 
     /// A sync that failed once succeeds on the retry, and a repeat sync is a
@@ -1327,16 +2108,17 @@ mod tests {
     fn a_repeat_sync_is_idempotent_by_name_and_a_retry_succeeds() {
         let mut local = Vec::new();
         let remote = vec![var("b", false)];
-        assert!(adopt_remote_variables(&mut local, &remote, |_| Err("disk")).is_err());
+        assert!(adopt_remote_variables(&mut local, &remote, &[], |_| Err("disk")).is_err());
         assert!(local.is_empty());
         assert_eq!(
-            adopt_remote_variables(&mut local, &remote, |_| Ok::<(), &str>(())),
+            adopt_remote_variables(&mut local, &remote, &[], |_| Ok::<(), &str>(()))
+                .map(|changes| changes.created),
             Ok(1)
         );
-        let again = adopt_remote_variables(&mut local, &remote, |_| -> Result<(), &str> {
+        let again = adopt_remote_variables(&mut local, &remote, &[], |_| -> Result<(), &str> {
             panic!("nothing changed, nothing to save")
         });
-        assert_eq!(again, Ok(0));
+        assert_eq!(again, Ok(VariableChanges::default()));
         assert_eq!(local.len(), 1);
     }
 

@@ -10,6 +10,7 @@ mod ask;
 mod manager;
 
 pub use ask::{AskSpec, is_ask_directive};
+use chrono::{DateTime, Utc};
 pub(crate) use manager::builtin_temporal;
 pub use manager::{TerminalSubstitution, VARIABLE_REGEX, VariableManager};
 use serde::{Deserialize, Serialize};
@@ -61,6 +62,12 @@ pub struct Variable {
     /// Example: `"AD Credentials"` (matches Bitwarden item named exactly that)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vault_entry_name: Option<String>,
+    /// When the user last created or changed this variable, for Simple Sync.
+    ///
+    /// `None` for one not edited since this field exists (0.31), and for one that
+    /// an older version wrote.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<DateTime<Utc>>,
 }
 
 impl Drop for Variable {
@@ -82,6 +89,7 @@ impl Variable {
             description: None,
             kdbx_entry_path: None,
             vault_entry_name: None,
+            updated_at: None,
         }
     }
 
@@ -95,6 +103,7 @@ impl Variable {
             description: None,
             kdbx_entry_path: None,
             vault_entry_name: None,
+            updated_at: None,
         }
     }
 
@@ -107,6 +116,7 @@ impl Variable {
 
     /// Sets whether this variable is secret
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_secret(mut self, is_secret: bool) -> Self {
         self.is_secret = is_secret;
         self

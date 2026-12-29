@@ -128,6 +128,7 @@ impl LogConfig {
 
     /// Sets how many log files are kept per connection (`None` = all)
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_max_files(mut self, max_files: Option<u32>) -> Self {
         self.max_files = max_files;
         self
@@ -142,6 +143,7 @@ impl LogConfig {
 
     /// Sets the timestamp format
     #[must_use]
+    #[doc(hidden)]
     pub fn with_timestamp_format(mut self, format: impl Into<String>) -> Self {
         self.timestamp_format = format.into();
         self
@@ -149,6 +151,7 @@ impl LogConfig {
 
     /// Sets the maximum log file size in megabytes
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_max_size_mb(mut self, max_size_mb: u32) -> Self {
         self.max_size_mb = max_size_mb;
         self
@@ -156,6 +159,7 @@ impl LogConfig {
 
     /// Sets the retention period in days
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_retention_days(mut self, retention_days: u32) -> Self {
         self.retention_days = retention_days;
         self
@@ -163,6 +167,7 @@ impl LogConfig {
 
     /// Sets whether to log terminal activity (change counts)
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_log_activity(mut self, enabled: bool) -> Self {
         self.log_activity = enabled;
         self
@@ -170,6 +175,7 @@ impl LogConfig {
 
     /// Sets whether to log user input (commands)
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_log_input(mut self, enabled: bool) -> Self {
         self.log_input = enabled;
         self
@@ -177,6 +183,7 @@ impl LogConfig {
 
     /// Sets whether to log full terminal output (transcript)
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_log_output(mut self, enabled: bool) -> Self {
         self.log_output = enabled;
         self
@@ -184,6 +191,7 @@ impl LogConfig {
 
     /// Sets whether to prepend timestamps to each log line
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_log_timestamps(mut self, enabled: bool) -> Self {
         self.log_timestamps = enabled;
         self
@@ -209,13 +217,9 @@ impl LogConfig {
     /// is enabled; otherwise the global settings (Settings → Terminal →
     /// Logging) apply with `log_dir` as the destination. Returns `None` when
     /// logging is switched off in both places.
-    ///
-    /// `global_timestamps` comes from `TerminalSettings::log_timestamps`: the
-    /// global logging settings have no `LogConfig` of their own to carry it.
     #[must_use]
     pub fn resolve(
         global: &crate::config::LoggingSettings,
-        global_timestamps: bool,
         log_dir: &Path,
         per_connection: Option<&Self>,
     ) -> Option<Self> {
@@ -245,7 +249,7 @@ impl LogConfig {
             log_activity: global.log_activity,
             log_input: global.log_input,
             log_output: global.log_output,
-            log_timestamps: global_timestamps,
+            log_timestamps: global.log_timestamps,
             ..Self::default()
         })
     }
@@ -483,6 +487,7 @@ impl LogContext {
 
     /// Adds a custom variable to the context
     #[must_use]
+    #[doc(hidden)]
     pub fn with_var(mut self, name: impl Into<String>, value: impl Into<String>) -> Self {
         self.custom_vars.insert(name.into(), value.into());
         self
@@ -608,6 +613,7 @@ impl SessionLogger {
 
     /// Replaces the redaction rules applied to written data.
     #[must_use]
+    #[doc(hidden)]
     pub fn with_sanitize(mut self, sanitize: SanitizeConfig) -> Self {
         self.sanitize = sanitize;
         self
@@ -1200,6 +1206,7 @@ impl SanitizeConfig {
 
     /// Sets the replacement text
     #[must_use]
+    #[doc(hidden)]
     pub fn with_replacement(mut self, replacement: impl Into<String>) -> Self {
         self.replacement = replacement.into();
         self
@@ -1212,6 +1219,7 @@ impl SanitizeConfig {
     /// Returns [`LogError::InvalidPattern`] if `pattern` is not a valid regex.
     /// It used to be dropped silently, so a pattern the user believed was
     /// redacting secrets redacted nothing.
+    #[doc(hidden)]
     pub fn with_custom_pattern(mut self, pattern: impl Into<String>) -> LogResult<Self> {
         let p = pattern.into();
         let re = regex::Regex::new(&p).map_err(|e| LogError::InvalidPattern {
@@ -1837,7 +1845,7 @@ mod tests {
     fn resolve_returns_none_when_logging_is_off_everywhere() {
         let dir = TempDir::new().expect("temp dir");
         assert!(
-            LogConfig::resolve(&logging_settings(false), false, dir.path(), None).is_none(),
+            LogConfig::resolve(&logging_settings(false), dir.path(), None).is_none(),
             "no logging configured anywhere must not open a log file"
         );
     }
@@ -1847,13 +1855,8 @@ mod tests {
         let dir = TempDir::new().expect("temp dir");
         let per_connection = LogConfig::new("/tmp/never.log").with_enabled(false);
         assert!(
-            LogConfig::resolve(
-                &logging_settings(false),
-                false,
-                dir.path(),
-                Some(&per_connection)
-            )
-            .is_none()
+            LogConfig::resolve(&logging_settings(false), dir.path(), Some(&per_connection))
+                .is_none()
         );
     }
 
@@ -1863,13 +1866,9 @@ mod tests {
         let per_connection = LogConfig::new("${HOME}/logs/${connection_name}.log")
             .with_log_output(true)
             .with_log_timestamps(true);
-        let resolved = LogConfig::resolve(
-            &logging_settings(false),
-            false,
-            dir.path(),
-            Some(&per_connection),
-        )
-        .expect("connection logging must win over the global switch");
+        let resolved =
+            LogConfig::resolve(&logging_settings(false), dir.path(), Some(&per_connection))
+                .expect("connection logging must win over the global switch");
         assert_eq!(
             resolved.path_template,
             "${HOME}/logs/${connection_name}.log"
@@ -1885,13 +1884,9 @@ mod tests {
     fn resolve_anchors_a_relative_connection_template_to_the_log_directory() {
         let dir = TempDir::new().expect("temp dir");
         let per_connection = LogConfig::new("${connection_name}.log");
-        let resolved = LogConfig::resolve(
-            &logging_settings(false),
-            false,
-            dir.path(),
-            Some(&per_connection),
-        )
-        .expect("enabled connection config resolves");
+        let resolved =
+            LogConfig::resolve(&logging_settings(false), dir.path(), Some(&per_connection))
+                .expect("enabled connection config resolves");
         assert_eq!(
             resolved.path_template,
             dir.path()
@@ -1907,7 +1902,8 @@ mod tests {
         let mut global = logging_settings(true);
         global.log_output = true;
         global.retention_days = 7;
-        let resolved = LogConfig::resolve(&global, true, dir.path(), None)
+        global.log_timestamps = true;
+        let resolved = LogConfig::resolve(&global, dir.path(), None)
             .expect("the global switch alone must arm logging");
         assert!(
             resolved

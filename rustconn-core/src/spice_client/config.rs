@@ -236,6 +236,7 @@ impl SpiceClientConfig {
 
     /// Sets the image compression
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_image_compression(mut self, compression: SpiceImageCompression) -> Self {
         self.image_compression = compression;
         self
@@ -243,6 +244,7 @@ impl SpiceClientConfig {
 
     /// Enables or disables audio playback
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_audio_playback(mut self, enabled: bool) -> Self {
         self.audio_playback = enabled;
         self
@@ -250,6 +252,7 @@ impl SpiceClientConfig {
 
     /// Enables or disables audio recording
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_audio_record(mut self, enabled: bool) -> Self {
         self.audio_record = enabled;
         self
@@ -264,6 +267,7 @@ impl SpiceClientConfig {
 
     /// Sets the security protocol
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_security_protocol(mut self, protocol: SpiceSecurityProtocol) -> Self {
         self.security_protocol = protocol;
         self

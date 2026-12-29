@@ -208,6 +208,7 @@ impl CommandPaletteDialog {
         // Escape closes; Up and Down move the selection in the list.
         {
             let list_box_clone = list_box.clone();
+            let scrolled_clone = scrolled.clone();
             let dialog_clone = dialog.clone();
             let key_controller = EventControllerKey::new();
             key_controller.connect_key_pressed(move |_, keyval, _, _| {
@@ -222,6 +223,7 @@ impl CommandPaletteDialog {
                             let idx = row.index();
                             if let Some(next) = list_box_clone.row_at_index(idx + 1) {
                                 list_box_clone.select_row(Some(&next));
+                                Self::scroll_row_into_view(&scrolled_clone, &next);
                             }
                         }
                         gtk4::glib::Propagation::Stop
@@ -234,6 +236,7 @@ impl CommandPaletteDialog {
                                 && let Some(prev) = list_box_clone.row_at_index(idx - 1)
                             {
                                 list_box_clone.select_row(Some(&prev));
+                                Self::scroll_row_into_view(&scrolled_clone, &prev);
                             }
                         }
                         gtk4::glib::Propagation::Stop
@@ -268,6 +271,33 @@ impl CommandPaletteDialog {
         }
 
         palette
+    }
+
+    /// Scrolls `scrolled` just far enough to show `row`. The focus stays in the
+    /// search field, so GTK does not scroll to the selected row by itself.
+    fn scroll_row_into_view(scrolled: &ScrolledWindow, row: &ListBoxRow) {
+        // The viewport's child moves with the scroll value, so measure against
+        // it: the bounds are then in the adjustment's own coordinates.
+        let Some(child) = scrolled
+            .child()
+            .and_then(|viewport| viewport.downcast::<gtk4::Viewport>().ok())
+            .and_then(|viewport| viewport.child())
+        else {
+            return;
+        };
+        let Some(bounds) = row.compute_bounds(&child) else {
+            return;
+        };
+        let adj = scrolled.vadjustment();
+        let (top, bottom) = (
+            f64::from(bounds.y()),
+            f64::from(bounds.y() + bounds.height()),
+        );
+        if top < adj.value() {
+            adj.set_value(top);
+        } else if bottom > adj.value() + adj.page_size() {
+            adj.set_value(bottom - adj.page_size());
+        }
     }
 
     /// Sets the connections available for searching

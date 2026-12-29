@@ -306,6 +306,25 @@ impl AppState {
         }
     }
 
+    /// Runs `f` with connection persistence batched: the many updates it makes
+    /// send ONE snapshot of the connection list at the end instead of one clone
+    /// of the whole list per update. In-memory state is unchanged meanwhile.
+    ///
+    /// The batch ends from a drop guard, so a panic in `f` cannot leave
+    /// persistence deferred. `f` must not call this again (batches do not
+    /// nest) and must not run GTK callbacks while `AppState` is borrowed.
+    pub fn with_persist_batch<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
+        struct EndBatch<'a>(&'a mut AppState);
+        impl Drop for EndBatch<'_> {
+            fn drop(&mut self) {
+                self.0.connection_manager.end_persist_batch();
+            }
+        }
+        self.connection_manager.begin_persist_batch();
+        let guard = EndBatch(self);
+        f(guard.0)
+    }
+
     /// Updates an existing connection
     pub fn update_connection(&mut self, id: Uuid, connection: Connection) -> Result<(), String> {
         self.connection_manager
@@ -353,6 +372,42 @@ impl AppState {
     /// Gets a connection by ID
     pub fn get_connection(&self, id: Uuid) -> Option<&Connection> {
         self.connection_manager.get_connection(id)
+    }
+
+    /// Effective terminal colour override of a connection: its own colours,
+    /// then the nearest group's up the chain (issue #649).
+    pub fn effective_theme_override(
+        &self,
+        id: Uuid,
+    ) -> Option<rustconn_core::models::ConnectionThemeOverride> {
+        let connection = self.get_connection(id)?;
+        rustconn_core::connection::theme_inheritance::resolve_theme_override_with(
+            connection,
+            |group_id| self.get_group(group_id),
+        )
+    }
+
+    /// Whether `group_id` lies in a Group Sync Import subtree.
+    ///
+    /// Such folders and everything under them are recreated from the Master
+    /// file on the next sync, so a local edit, move or move-in there is
+    /// overwritten or dropped. A cycle of parents ends the walk.
+    pub fn is_in_sync_import_subtree(&self, group_id: Uuid) -> bool {
+        let mut seen = std::collections::HashSet::new();
+        let mut current = Some(group_id);
+        while let Some(id) = current {
+            if !seen.insert(id) {
+                return false;
+            }
+            let Some(group) = self.get_group(id) else {
+                return false;
+            };
+            if group.sync_mode == rustconn_core::sync::SyncMode::Import {
+                return true;
+            }
+            current = group.parent_id;
+        }
+        false
     }
 
     /// Finds a connection by name (case-insensitive)
@@ -688,6 +743,12 @@ impl AppState {
                     |result| {
                         if let Err(e) = result {
                             tracing::error!(error = %e, "Failed to migrate vault credential after group move");
+                            // A KeePass entry the move could not carry to the
+                            // connection's new database must not vanish silently.
+                            crate::toast::show_error_toast_on_active_window(&crate::i18n::i18n_f(
+                                "Failed to update vault entry: {}",
+                                &[&e],
+                            ));
                         }
                     },
                 );

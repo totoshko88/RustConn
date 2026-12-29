@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.30.2** | Command-line interface for RustConn connection management
+**Version 0.31.0** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -1213,7 +1213,7 @@ Global variables can be referenced in snippets and connection templates. Secret 
 | `var list` | List all variables (`--format`) |
 | `var show <name>` | Show variable value |
 | `var set <name> <value>` | Set a variable (`--secret`, `--description`). The value is a command-line argument, so a password set here is visible to other local processes and kept in your shell history; set secret values in the GUI (Menu → Tools → Variables) instead |
-| `var delete <name>` | Delete a variable |
+| `var delete <name>` | Delete a variable (leaves a Simple Sync tombstone when Simple Sync is on, as does `var set --secret` for the plain copy) |
 
 ```bash
 rustconn-cli var list

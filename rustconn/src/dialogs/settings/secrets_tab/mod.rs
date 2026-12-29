@@ -181,7 +181,7 @@ fn sign_in_with_api_key(dir: Option<&std::path::Path>, sign_in: ApiSignIn) -> Re
         rt.block_on(async {
             let (id, secret) = match sign_in.typed {
                 Some(pair) => pair,
-                None => rustconn_core::secret::get_api_credentials_from_keyring_in(
+                None => rustconn_core::secret::get_api_credentials_from_keyring_scoped(
                     sign_in.scope.as_deref(),
                 )
                 .await

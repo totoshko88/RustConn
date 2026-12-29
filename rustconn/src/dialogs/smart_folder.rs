@@ -352,9 +352,16 @@ impl SmartFolderDialog {
             if let Some(ref cb) = *on_save.borrow() {
                 cb(Some(folder));
             }
-            dialog.close();
+            // Past the discard guard below: the folder is saved.
+            dialog.force_close();
         });
 
+        let guarded = self.dialog.downgrade();
+        super::widgets::guard_unsaved_changes(&self.dialog, move || {
+            guarded
+                .upgrade()
+                .and_then(|d| super::widgets::widget_tree_signature(&d))
+        });
         self.dialog.present(self.parent.as_ref());
     }
 

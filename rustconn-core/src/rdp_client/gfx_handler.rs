@@ -673,6 +673,7 @@ pub fn openh264_unavailable_reason() -> Option<super::graphics::H264UnavailableR
 
 /// Errors specific to the GFX/H.264 pipeline.
 #[derive(Debug, thiserror::Error)]
+#[doc(hidden)]
 pub enum GfxError {
     /// OpenH264 library not available at runtime.
     #[error("OpenH264 library not available: {0}")]

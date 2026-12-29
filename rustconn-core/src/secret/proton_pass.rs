@@ -398,14 +398,7 @@ impl ProtonPassBackend {
     /// key, then the connection's host/name aliases (issue #353). Blanks are
     /// dropped and duplicates removed case-insensitively.
     fn candidates<'c>(key: &'c str, aliases: &[&'c str]) -> Vec<&'c str> {
-        let mut out: Vec<&str> = Vec::with_capacity(1 + aliases.len());
-        for cand in std::iter::once(key).chain(aliases.iter().copied()) {
-            let cand = cand.trim();
-            if !cand.is_empty() && !out.iter().any(|c| c.eq_ignore_ascii_case(cand)) {
-                out.push(cand);
-            }
-        }
-        out
+        super::backend::dedup_candidates(key, aliases)
     }
 
     /// The first item in `items` matching a candidate. Candidate order wins

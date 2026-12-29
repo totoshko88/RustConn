@@ -51,6 +51,17 @@ pub(crate) fn resolve_automation_for_connection(
     resolved
 }
 
+/// Effective terminal colour override (own, then group chain) for a tab.
+pub(crate) fn state_theme_override(
+    state: &SharedAppState,
+    connection_id: uuid::Uuid,
+) -> Option<rustconn_core::models::ConnectionThemeOverride> {
+    state
+        .try_borrow()
+        .ok()?
+        .effective_theme_override(connection_id)
+}
+
 /// Appends the generated sudo/su/doas rules to a resolved automation config.
 ///
 /// The rules answer with the `${password}` placeholder, so they resolve through
@@ -509,9 +520,10 @@ pub(super) fn automation_variables(
 /// with `@ask:` answers, [`automation_variables`]), so connection-local
 /// variables and `${username}`/`${host}`/`${port}`/`${password}` resolve the
 /// same way. Call it immediately before the spawn: after any key unlock (a rule
-/// timeout runs from arming) and after the credential is re-resolved. A session
-/// older than the cache TTL has no cached password, and a `${password}` rule
-/// would otherwise be dropped silently.
+/// timeout runs from arming) and after the credential is re-resolved. The
+/// reconnect entry warms the credential cache before this runs, because a
+/// session older than the cache TTL has no cached password and a `${password}`
+/// rule would otherwise be dropped silently.
 pub(super) fn rearm_automation(
     state: &SharedAppState,
     notebook: &SharedNotebook,
@@ -520,17 +532,6 @@ pub(super) fn rearm_automation(
     conn: &rustconn_core::Connection,
 ) {
     let automation = resolve_automation_for_connection(state, conn);
-    if automation
-        .expect_rules
-        .iter()
-        .any(|r| r.enabled && r.response.contains("${password}"))
-    {
-        // Vault lookup on a cache miss only; no AppState borrow is held across it.
-        let _ = state
-            .try_borrow_mut()
-            .ok()
-            .and_then(|mut s| s.ensure_connection_password(connection_id));
-    }
     let global_variables = resolve_globals_with_ask(state, connection_id);
     let variables =
         automation_variables(state, connection_id, conn, &automation, &global_variables);
@@ -2691,14 +2692,14 @@ pub fn reconnect_generic_vte_in_place(
     match &conn.protocol_config {
         rustconn_core::ProtocolConfig::ZeroTrust(zt_config) => {
             let global_variables = resolve_globals_with_ask(state, connection_id);
-            // Resolve from the vault on a cache miss, like the SSH reconnect
-            // path: a Custom Command referencing `${password}` reconnected after
-            // the cache TTL expired used to expand to an empty password (issue
-            // #330). No other AppState borrow is held across this blocking call.
+            // The reconnect entry warmed the cache from the vault off the GTK
+            // thread, like the SSH reconnect path: a Custom Command referencing
+            // `${password}` reconnected after the cache TTL expired used to
+            // expand to an empty password (issue #330).
             let password = state
-                .try_borrow_mut()
+                .try_borrow()
                 .ok()
-                .and_then(|mut s| s.ensure_connection_password(connection_id));
+                .and_then(|s| s.cached_connection_password(connection_id));
             let launch = match build_zerotrust_launch(
                 &conn,
                 zt_config,
@@ -3155,11 +3156,12 @@ pub(super) fn try_ssh_tunnel_params_via_jump(
         return Ok(None);
     };
     // Before the route: the hops past the jump host are routed differently
-    // when the tunnel sends its password.
+    // when the tunnel sends its password. Cache only: the launch warmed it off
+    // the GTK thread (`warm_connection_passwords`).
     let password = state
-        .try_borrow_mut()
+        .try_borrow()
         .ok()
-        .and_then(|mut s| s.ensure_connection_password(jump_id));
+        .and_then(|s| s.cached_connection_password(jump_id));
     let state_ref = state.try_borrow().map_err(|_| BUSY)?;
     let jump_conn = state_ref
         .get_connection(jump_id)
@@ -3290,7 +3292,7 @@ fn start_telnet_connection_internal(
         conn.protocol_config.protocol_type().as_str(),
         Some(&resolved_automation),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,
@@ -3573,7 +3575,7 @@ pub fn start_zerotrust_connection(
         &tab_protocol,
         Some(&automation_config),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,
@@ -3719,7 +3721,7 @@ pub fn start_serial_connection(
         "serial",
         Some(&resolved_automation),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,
@@ -3911,7 +3913,7 @@ pub fn start_kubernetes_connection(
         "kubernetes",
         Some(&resolved_automation),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,
@@ -4167,7 +4169,7 @@ fn start_mosh_connection_internal(
         "mosh",
         Some(&resolved_automation),
         &terminal_settings,
-        conn.theme_override.as_ref(),
+        state_theme_override(state, connection_id).as_ref(),
         &automation_variables(
             state,
             connection_id,

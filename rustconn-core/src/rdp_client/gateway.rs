@@ -124,6 +124,7 @@ impl GatewayConfig {
 
     /// Adds a hostname to the bypass list
     #[must_use]
+    #[doc(hidden)]
     pub fn with_bypass(mut self, hostname: impl Into<String>) -> Self {
         self.bypass_list.push(hostname.into());
         self
@@ -214,6 +215,7 @@ impl GatewayAuthMethod {
 
     /// Returns whether this method requires a password
     #[must_use]
+    #[doc(hidden)]
     pub const fn requires_password(&self) -> bool {
         matches!(self, Self::Ntlm | Self::Basic)
     }

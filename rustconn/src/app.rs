@@ -180,6 +180,23 @@ pub fn apply_sidebar_font_class(root: &gtk4::Widget) {
     }
 }
 
+/// Keeps only the failed exports worth repeating: a group that was deleted or
+/// switched away from `Master` since the failure can never export again, so it
+/// would otherwise fail and raise the sync banner on every tick.
+fn groups_to_retry(
+    retry: impl IntoIterator<Item = uuid::Uuid>,
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> std::collections::HashSet<uuid::Uuid> {
+    retry
+        .into_iter()
+        .filter(|id| {
+            groups
+                .iter()
+                .any(|g| g.id == *id && g.sync_mode == rustconn_core::sync::SyncMode::Master)
+        })
+        .collect()
+}
+
 /// Depth-first walk collecting every widget carrying the `.navigation-sidebar`
 /// class under `root` (there is normally one per window, plus any in detached
 /// windows).
@@ -915,52 +932,58 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
 
             // Simple Sync: import any changes another device wrote to
             // full-sync.rcn, applying creates/updates/deletes (tombstones).
+            // The file is read off the main thread (it is often on a cloud or
+            // network mount); the merge and apply run here when it arrives.
+            if let Ok(state_ref) = state_for_sync.try_borrow()
+                && state_ref.simple_sync_enabled()
             {
-                let outcome = if let Ok(mut state_mut) = state_for_sync.try_borrow_mut() {
-                    let device_id = state_mut.settings().sync.device_id;
-                    if state_mut.simple_sync_enabled()
-                        && state_mut
-                            .sync_manager()
-                            .should_import_simple_sync(device_id)
-                    {
-                        Some(state_mut.simple_sync_import_and_apply())
-                    } else {
-                        None
-                    }
-                } else {
-                    None
-                };
-                match outcome {
-                    Some(Ok(report)) if !report.is_empty() || report.has_failures() => {
-                        tracing::info!(
-                            created = report.created,
-                            updated = report.updated,
-                            deleted = report.deleted,
-                            failed = report.failed,
-                            "Simple Sync startup import applied"
-                        );
-                        if !report.is_empty() {
-                            MainWindow::reload_sidebar_preserving_state(
-                                &state_for_sync,
-                                &sidebar_for_sync,
+                let state_cb = state_for_sync.clone();
+                let sidebar_cb = sidebar_for_sync.clone();
+                let window_cb = window_for_sync.clone();
+                state_ref.start_simple_sync_import(state_for_sync.clone(), move |outcome| {
+                    match outcome {
+                        Some(Ok(report)) if !report.is_empty() || report.has_failures() => {
+                            tracing::info!(
+                                created = report.created,
+                                updated = report.updated,
+                                deleted = report.deleted,
+                                failed = report.failed,
+                                "Simple Sync startup import applied"
                             );
+                            if !report.is_empty() {
+                                MainWindow::reload_sidebar_preserving_state(&state_cb, &sidebar_cb);
+                            }
+                            if report.has_failures() {
+                                crate::toast::show_toast_on_window(
+                                    &window_cb,
+                                    &crate::i18n::ni18n_f(
+                                        "{} synced change could not be applied",
+                                        "{} synced changes could not be applied",
+                                        u32::try_from(report.failed).unwrap_or(u32::MAX),
+                                        &[&report.failed.to_string()],
+                                    ),
+                                    crate::toast::ToastType::Warning,
+                                );
+                            }
+                            // No list shows the variables, so say when some are gone.
+                            if report.deleted_variables > 0 {
+                                let count = report.deleted_variables;
+                                crate::toast::show_toast_on_window(
+                                    &window_cb,
+                                    &crate::i18n::ni18n_f(
+                                        "{} variable was deleted on another device",
+                                        "{} variables were deleted on another device",
+                                        u32::try_from(count).unwrap_or(u32::MAX),
+                                        &[&count.to_string()],
+                                    ),
+                                    crate::toast::ToastType::Info,
+                                );
+                            }
                         }
-                        if report.has_failures() {
-                            crate::toast::show_toast_on_window(
-                                &window_for_sync,
-                                &crate::i18n::ni18n_f(
-                                    "{} synced change could not be applied",
-                                    "{} synced changes could not be applied",
-                                    u32::try_from(report.failed).unwrap_or(u32::MAX),
-                                    &[&report.failed.to_string()],
-                                ),
-                                crate::toast::ToastType::Warning,
-                            );
-                        }
+                        Some(Err(e)) => tracing::warn!(%e, "Simple Sync startup import failed"),
+                        _ => {}
                     }
-                    Some(Err(e)) => tracing::warn!(%e, "Simple Sync startup import failed"),
-                    _ => {}
-                }
+                });
             }
         });
     }
@@ -979,6 +1002,12 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
             let state_poll = state_for_export.clone();
             let sync_banner = window.sync_banner().clone();
             let debounce_ms = u64::from(debounce_secs.max(1)) * 1000;
+            let retry_groups: std::rc::Rc<
+                std::cell::RefCell<std::collections::HashSet<uuid::Uuid>>,
+            > = std::rc::Rc::default();
+            let running_groups: std::rc::Rc<
+                std::cell::RefCell<std::collections::HashSet<uuid::Uuid>>,
+            > = std::rc::Rc::default();
             glib::timeout_add_local(std::time::Duration::from_millis(debounce_ms), move || {
                 // Drain all pending group IDs from the channel
                 let mut pending = std::collections::HashSet::new();
@@ -986,64 +1015,83 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                     while let Some(group_id) = state_mut.sync_manager_mut().try_recv_export() {
                         pending.insert(group_id);
                     }
-                    for group_id in &pending {
-                        match state_mut.sync_now_group(*group_id) {
-                            Ok(report) => {
-                                tracing::info!(
-                                    group = %report.group_name,
-                                    connections = report.connections_added,
-                                    "Auto-exported Master group"
-                                );
-                                // Successful sync clears the failure banner
-                                sync_banner.set_revealed(false);
-                            }
-                            Err(e) => {
-                                tracing::warn!(%e, "Auto-export failed");
-                                // Background failure would otherwise be
-                                // invisible — surface it in the persistent
-                                // sync banner (GNOME HIG: banner for state
-                                // that needs attention)
-                                let group_name = state_mut
-                                    .list_groups()
-                                    .iter()
-                                    .find(|g| g.id == *group_id)
-                                    .map_or_else(|| group_id.to_string(), |g| g.name.clone());
-                                crate::window::MainWindow::show_sync_error_banner(
-                                    &sync_banner,
-                                    &group_name,
-                                    &e,
-                                );
-                                // In Flatpak, show a one-time toast with actionable hint
-                                if rustconn_core::flatpak::is_flatpak()
-                                    && e.contains("not configured")
-                                {
+                    // A group whose export failed, or is still running, is tried
+                    // again on the next tick instead of being dropped.
+                    pending.extend(groups_to_retry(
+                        retry_groups.borrow_mut().drain(),
+                        &state_mut.list_groups_owned(),
+                    ));
+                    for group_id in pending {
+                        if !running_groups.borrow_mut().insert(group_id) {
+                            retry_groups.borrow_mut().insert(group_id);
+                            continue;
+                        }
+                        let banner = sync_banner.clone();
+                        let retry = retry_groups.clone();
+                        let running = running_groups.clone();
+                        let group_name = state_mut
+                            .list_groups()
+                            .iter()
+                            .find(|g| g.id == group_id)
+                            .map_or_else(|| group_id.to_string(), |g| g.name.clone());
+                        state_mut.start_group_export(state_poll.clone(), group_id, move |result| {
+                            running.borrow_mut().remove(&group_id);
+                            match result {
+                                Ok(report) => {
                                     tracing::info!(
-                                        "Flatpak: grant filesystem access with: \
-                                         flatpak override --user --filesystem=/path/to/sync \
-                                         io.github.totoshko88.RustConn"
+                                        group = %report.group_name,
+                                        connections = report.connections_added,
+                                        "Auto-exported Master group"
                                     );
+                                    // Successful sync clears the failure banner
+                                    banner.set_revealed(false);
+                                }
+                                Err(e) => {
+                                    tracing::warn!(%e, "Auto-export failed");
+                                    retry.borrow_mut().insert(group_id);
+                                    // Background failure would otherwise be
+                                    // invisible: surface it in the persistent
+                                    // sync banner (GNOME HIG: banner for state
+                                    // that needs attention)
+                                    crate::window::MainWindow::show_sync_error_banner(
+                                        &banner,
+                                        &group_name,
+                                        &e,
+                                    );
+                                    // In Flatpak, show a one-time toast with actionable hint
+                                    if rustconn_core::flatpak::is_flatpak()
+                                        && e.contains("not configured")
+                                    {
+                                        tracing::info!(
+                                            "Flatpak: grant filesystem access with: \
+                                             flatpak override --user --filesystem=/path/to/sync \
+                                             io.github.totoshko88.RustConn"
+                                        );
+                                    }
                                 }
                             }
-                        }
+                        });
                     }
 
                     // Simple Sync: debounced whole-store export when local data
-                    // changed since the last tick.
-                    if state_mut.simple_sync_enabled() && state_mut.take_simple_sync_dirty() {
-                        match state_mut.simple_sync_export() {
+                    // changed since the last tick. The write runs off the main
+                    // thread; a failed one sets the dirty flag again.
+                    if state_mut.simple_sync_enabled() {
+                        let banner = sync_banner.clone();
+                        state_mut.start_simple_sync_export(move |result| match result {
                             Ok(()) => {
                                 tracing::debug!("Simple Sync auto-exported");
-                                sync_banner.set_revealed(false);
+                                banner.set_revealed(false);
                             }
                             Err(e) => {
                                 tracing::warn!(%e, "Simple Sync auto-export failed");
                                 crate::window::MainWindow::show_sync_error_banner(
-                                    &sync_banner,
+                                    &banner,
                                     "Simple Sync",
                                     &e,
                                 );
                             }
-                        }
+                        });
                     }
                 }
                 glib::ControlFlow::Continue
@@ -2750,6 +2798,7 @@ Serial, Kubernetes, and Zero Trust connections from a single application.",
              dinhkarate (Vietnamese) https://github.com/dinhkarate\n\
              Ekaterine Papava (Georgian) · papava.e@gtu.ge https://github.com/EkaterinePapava\n\
              GaaChun (Simplified Chinese) https://github.com/GaaChun\n\
+             jhenrique09 (Brazilian Portuguese) https://github.com/jhenrique09\n\
              Jürgen Hörmann (German) https://github.com/jhit\n\
              Mykola Zubkov (Ukrainian) <zubkov139@ukr.net>\n\
              Naim Shafiev (Azerbaijani) · shafiev@gmail.com https://github.com/shafiev\n\
@@ -3053,14 +3102,30 @@ pub fn install_layout_independent_accels(window: &adw::ApplicationWindow, app: &
 #[cfg(test)]
 mod tests {
     use super::{
-        TRAY_CONNECT_ACTION, TRAY_LOCAL_SHELL_ACTION, TRAY_QUICK_CONNECT_ACTION, leave_passthrough,
-        lock_event,
+        TRAY_CONNECT_ACTION, TRAY_LOCAL_SHELL_ACTION, TRAY_QUICK_CONNECT_ACTION, groups_to_retry,
+        leave_passthrough, lock_event,
     };
     use adw::prelude::*;
     use libadwaita as adw;
     use rustconn_core::config::KeybindingSettings;
     use rustconn_core::lock_events::LockEvent;
     use rustconn_lock_sys::LockSignal;
+
+    #[test]
+    fn retry_keeps_only_groups_that_are_still_master() {
+        use rustconn_core::models::ConnectionGroup;
+        use rustconn_core::sync::SyncMode;
+        let mut master = ConnectionGroup::new("m".to_string());
+        master.sync_mode = SyncMode::Master;
+        let mut unsynced = ConnectionGroup::new("n".to_string());
+        unsynced.sync_mode = SyncMode::None;
+        let gone = uuid::Uuid::new_v4();
+        let kept = groups_to_retry(
+            [master.id, unsynced.id, gone],
+            &[master.clone(), unsynced.clone()],
+        );
+        assert_eq!(kept, std::collections::HashSet::from([master.id]));
+    }
 
     /// macOS sleep must reach the subscribers as the same event as a login1
     /// suspend, and a macOS lock as a screensaver lock, or a subscriber matching

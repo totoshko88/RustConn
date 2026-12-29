@@ -489,42 +489,65 @@ fn dispatch_cluster_connect(
         notebook.mark_cluster_pending(cluster_id, cluster_name, *conn_id, in_window);
     }
 
-    // Kick off each connection. We don't care whether `start_connection`
-    // returns Started, Pending or Failed — registration is driven by the
-    // callback in `create_terminal_tab_with_settings`. The jump hosts were
-    // checked for the whole cluster in `confirm_cluster_bastions`, so the
-    // members skip the per-connection check (and its dialog).
-    let mut sync_started = 0usize;
-    for conn_id in connection_ids {
-        let failure_before = notebook.failure_tab_of(*conn_id);
-        match MainWindow::start_connection_bastion_prechecked(
-            state, notebook, sidebar, monitoring, *conn_id,
-        ) {
-            super::types::ConnectionStartResult::Started(_) => sync_started += 1,
-            super::types::ConnectionStartResult::Pending => {}
-            // No tab will come for it; a pending entry left behind would pull
-            // the connection's next, unrelated tab into the cluster (and into
-            // its window).
-            super::types::ConnectionStartResult::Failed => {
-                notebook.forget_cluster_pending(*conn_id);
-                // A member that fails at once said nothing before (issue #520).
-                sidebar.update_connection_status(&conn_id.to_string(), "failed");
-                super::session_start::report_unexplained_failure(
-                    state,
-                    notebook,
-                    *conn_id,
-                    failure_before.as_ref(),
-                );
+    // The SSH launch reads the target and jump host passwords from the session
+    // cache only (D2-03), and a cluster start has no credential resolution of
+    // its own, so refill the cache for every member on one worker first. A
+    // failed read leaves the cache empty and the member prompts, as before.
+    let ids: Vec<Uuid> = state
+        .try_borrow()
+        .map(|s| {
+            connection_ids
+                .iter()
+                .flat_map(|id| std::iter::once(*id).chain(s.jump_password_ids(*id)))
+                .collect()
+        })
+        .unwrap_or_default();
+    let state_start = state.clone();
+    let notebook = notebook.clone();
+    let sidebar = sidebar.clone();
+    let monitoring = monitoring.clone();
+    let connection_ids = connection_ids.to_vec();
+    let cluster_name = cluster_name.to_owned();
+    crate::state::warm_connection_passwords(state, &ids, move || {
+        let state = &state_start;
+        let (notebook, sidebar, monitoring) = (&notebook, &sidebar, &monitoring);
+        // Kick off each connection. We don't care whether `start_connection`
+        // returns Started, Pending or Failed — registration is driven by the
+        // callback in `create_terminal_tab_with_settings`. The jump hosts were
+        // checked for the whole cluster in `confirm_cluster_bastions`, so the
+        // members skip the per-connection check (and its dialog).
+        let mut sync_started = 0usize;
+        for conn_id in &connection_ids {
+            let failure_before = notebook.failure_tab_of(*conn_id);
+            match MainWindow::start_connection_bastion_prechecked(
+                state, notebook, sidebar, monitoring, *conn_id,
+            ) {
+                super::types::ConnectionStartResult::Started(_) => sync_started += 1,
+                super::types::ConnectionStartResult::Pending => {}
+                // No tab will come for it; a pending entry left behind would pull
+                // the connection's next, unrelated tab into the cluster (and into
+                // its window).
+                super::types::ConnectionStartResult::Failed => {
+                    notebook.forget_cluster_pending(*conn_id);
+                    // A member that fails at once said nothing before (issue #520).
+                    sidebar.update_connection_status(&conn_id.to_string(), "failed");
+                    super::session_start::report_unexplained_failure(
+                        state,
+                        notebook,
+                        *conn_id,
+                        failure_before.as_ref(),
+                    );
+                }
             }
         }
-    }
 
-    tracing::info!(
-        cluster = %cluster_name,
-        connections = connection_ids.len(),
-        sync_started,
-        "Cluster connection requests dispatched"
-    );
+        tracing::info!(
+            cluster = %cluster_name,
+            connections = connection_ids.len(),
+            sync_started,
+            "Cluster connection requests dispatched"
+        );
+    });
 }
 
 /// Disconnects all connections in a cluster

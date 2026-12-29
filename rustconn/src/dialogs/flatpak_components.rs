@@ -163,8 +163,7 @@ impl FlatpakComponentsDialog {
         let protocol_group = Self::build_category_group(
             &i18n("Protocol Clients"),
             &i18n(
-                "Optional for external RDP/VNC/SPICE connections. \
-             Embedded clients (IronRDP, vnc-rs) are preferred.",
+                "Optional for external RDP/VNC/SPICE connections. Embedded clients (IronRDP, vnc-rs) are preferred.",
             ),
             ComponentCategory::ProtocolClient,
             component_rows,

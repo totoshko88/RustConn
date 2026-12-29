@@ -28,6 +28,7 @@ pub fn show_edit_group_dialog(
     window: &gtk4::Window,
     state: SharedAppState,
     sidebar: SharedSidebar,
+    notebook: super::edit_dialogs::SharedNotebook,
     group_id: Uuid,
 ) {
     let state_ref = state.borrow();
@@ -1786,6 +1787,11 @@ pub fn show_edit_group_dialog(
     description_group.add(&description_scroll);
     identity_content.append(&description_group);
 
+    // Terminal theme inherited by connections (issue #649)
+    let theme_section =
+        crate::dialogs::connection::GroupThemeSection::new(group.theme_override.as_ref());
+    identity_content.append(&theme_section.group);
+
     // Register Identity page in ViewStack (first tab)
     let identity_scrolled = wrap_in_scrolled(&identity_content);
     view_stack.add_titled_with_icon(
@@ -1870,6 +1876,8 @@ pub fn show_edit_group_dialog(
     let ssh_jump_host_dropdown_clone = ssh_jump_host_dropdown;
     let jump_offer_row_clone = jump_offer_row;
     let environment_rows_clone = environment_rows;
+    let theme_section_clone = theme_section;
+    let notebook_clone = notebook;
     let variable_dropdown_clone = variable_dropdown;
     let dynamic_expander_clone = dynamic_expander;
     let dynamic_source_row_clone = dynamic_source_row;
@@ -1960,6 +1968,7 @@ pub fn show_edit_group_dialog(
         }
 
         if let Ok(mut state_mut) = state_clone.try_borrow_mut() {
+            let mut theme_changed = false;
             if let Some(existing) = state_mut.get_group(group_id).cloned() {
                 let mut updated = existing.clone();
                 updated.name = new_name;
@@ -2072,6 +2081,8 @@ pub fn show_edit_group_dialog(
                 }
 
                 updated.environment = environment_rows_clone.get();
+                updated.theme_override = theme_section_clone.value();
+                theme_changed = updated.theme_override != existing.theme_override;
 
                 // Independent of the SSH expander, like the row itself.
                 updated.offer_as_jump_host = match jump_offer_row_clone.selected() {
@@ -2081,11 +2092,12 @@ pub fn show_edit_group_dialog(
                 };
 
                 // Update Cloud Sync mode (only meaningful for root groups)
-                updated.sync_mode = match sync_mode_row_clone.selected() {
+                let new_sync_mode = match sync_mode_row_clone.selected() {
                     1 => SyncMode::Master,
                     2 => SyncMode::Import,
                     _ => SyncMode::None,
                 };
+                forget_sync_file_when_unsynced(&mut updated, new_sync_mode);
 
                 // Generate sync_file when switching to Master for the first time
                 if updated.sync_mode == SyncMode::Master && updated.sync_file.is_none() {
@@ -2271,17 +2283,31 @@ pub fn show_edit_group_dialog(
                 }
             }
             drop(state_mut);
+            // Open tabs of the group's connections take the new colours now
+            // (issue #649), not only after a reconnect.
+            if theme_changed && let Ok(state_ref) = state_clone.try_borrow() {
+                let theme_name = state_ref.settings().terminal.color_theme.clone();
+                notebook_clone.reapply_colors_keeping_picked(&theme_name, |id| {
+                    state_ref.effective_theme_override(id)
+                });
+            }
             // Defer sidebar reload to prevent UI freeze
             let state = state_clone.clone();
             let sidebar = sidebar_clone.clone();
             let window = window_clone.clone();
             glib::idle_add_local_once(move || {
                 MainWindow::reload_sidebar_preserving_state(&state, &sidebar);
-                window.close();
+                window.force_close();
             });
         }
     });
 
+    let guarded = group_dialog.downgrade();
+    crate::dialogs::widgets::guard_unsaved_changes(&group_dialog, move || {
+        guarded
+            .upgrade()
+            .and_then(|d| crate::dialogs::widgets::widget_tree_signature(&d))
+    });
     group_dialog.present(Some(window));
 }
 
@@ -2440,254 +2466,19 @@ fn add_group_expect_rule_row(
 ) {
     use rustconn_core::automation::ExpectRule;
 
-    let main_box = gtk4::Box::new(Orientation::Vertical, 6);
-    main_box.set_margin_top(12);
-    main_box.set_margin_bottom(12);
-    main_box.set_margin_start(12);
-    main_box.set_margin_end(12);
-
-    // Row 0: Action buttons (delete, move up/down) — top-right for visibility
-    let action_box = gtk4::Box::new(Orientation::Horizontal, 4);
-    action_box.set_halign(gtk4::Align::End);
-
-    let move_up_button = Button::builder()
-        .icon_name("go-up-symbolic")
-        .css_classes(["flat"])
-        .tooltip_text(i18n("Move up (higher priority)"))
-        .build();
-    move_up_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Move rule up"))]);
-    let move_down_button = Button::builder()
-        .icon_name("go-down-symbolic")
-        .css_classes(["flat"])
-        .tooltip_text(i18n("Move down (lower priority)"))
-        .build();
-    move_down_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Move rule down"))]);
-    let delete_button = Button::builder()
-        .icon_name("user-trash-symbolic")
-        .css_classes(["flat"])
-        .tooltip_text(i18n("Delete rule"))
-        .build();
-    delete_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Delete rule"))]);
-    action_box.append(&move_up_button);
-    action_box.append(&move_down_button);
-    action_box.append(&delete_button);
-    main_box.append(&action_box);
-
-    // Row 1: Pattern entry (full width)
-    let pattern_box = gtk4::Box::new(Orientation::Horizontal, 6);
-    let pattern_label = Label::builder()
-        .label(i18n("Pattern:"))
-        .halign(gtk4::Align::End)
-        .width_chars(10)
-        .build();
-    let pattern_entry = gtk4::Entry::builder()
-        .hexpand(true)
-        .placeholder_text(i18n("Regex pattern (e.g., password:\\s*$)"))
-        .tooltip_text(i18n("Regular expression to match against terminal output"))
-        .build();
-    pattern_box.append(&pattern_label);
-    pattern_box.append(&pattern_entry);
-    main_box.append(&pattern_box);
-
-    // Row 2: Response entry + "Insert Variable" button
-    let response_box = gtk4::Box::new(Orientation::Horizontal, 6);
-    let response_label = Label::builder()
-        .label(i18n("Response:"))
-        .halign(gtk4::Align::End)
-        .width_chars(10)
-        .build();
-    let response_entry = gtk4::Entry::builder()
-        .hexpand(true)
-        .placeholder_text(i18n("Text to send (e.g., ${password}\\n)"))
-        .tooltip_text(i18n(
-            "Response to send when pattern matches. Use ${password}, ${username}, or ${VAR_NAME} for variables.",
-        ))
-        .build();
-
-    // "Insert Variable" button with popover listing available variables
-    let var_menu_button = gtk4::MenuButton::builder()
-        .icon_name("list-add-symbolic")
-        .css_classes(["flat"])
-        .tooltip_text(i18n("Insert a variable placeholder"))
-        .build();
-    var_menu_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Insert variable"))]);
-
-    let var_popover = gtk4::Popover::new();
-    var_popover.set_size_request(220, -1);
-    let var_list = gtk4::Box::new(Orientation::Vertical, 2);
-    var_list.set_margin_top(6);
-    var_list.set_margin_bottom(6);
-    var_list.set_margin_start(6);
-    var_list.set_margin_end(6);
-
-    // Built-in variables
-    let builtin_header = Label::builder()
-        .label(i18n("Built-in"))
-        .halign(gtk4::Align::Start)
-        .css_classes(["dim-label", "caption"])
-        .build();
-    var_list.append(&builtin_header);
-
-    for (var_name, var_desc) in [
-        ("${password}", i18n("Connection password")),
-        ("${username}", i18n("Connection username")),
-        ("${host}", i18n("Connection host")),
-        ("${port}", i18n("Connection port")),
-    ] {
-        let btn = Button::builder()
-            .label(var_name)
-            .css_classes(["flat"])
-            .tooltip_text(&var_desc)
-            .build();
-        let entry_clone = response_entry.clone();
-        let var = var_name.to_string();
-        btn.connect_clicked(move |btn| {
-            // Insert variable at cursor position
-            let pos = entry_clone.position();
-            entry_clone.insert_text(&var, &mut pos.clone());
-            #[expect(
-                clippy::cast_possible_wrap,
-                reason = "value range fits the target signed type by construction in this code path"
-            )]
-            entry_clone.set_position(pos + var.len() as i32);
-            if let Some(popover) = btn
-                .ancestor(gtk4::Popover::static_type())
-                .and_then(|w| w.downcast::<gtk4::Popover>().ok())
-            {
-                popover.popdown();
-            }
-        });
-        var_list.append(&btn);
-    }
-
-    // Newline helper
-    let special_header = Label::builder()
-        .label(i18n("Special"))
-        .halign(gtk4::Align::Start)
-        .css_classes(["dim-label", "caption"])
-        .margin_top(4)
-        .build();
-    var_list.append(&special_header);
-
-    let newline_btn = Button::builder()
-        .label("\\n")
-        .css_classes(["flat"])
-        .tooltip_text(i18n("Newline (Enter key)"))
-        .build();
-    {
-        let entry_clone = response_entry.clone();
-        newline_btn.connect_clicked(move |btn| {
-            let pos = entry_clone.position();
-            entry_clone.insert_text("\\n", &mut pos.clone());
-            entry_clone.set_position(pos + 2);
-            if let Some(popover) = btn
-                .ancestor(gtk4::Popover::static_type())
-                .and_then(|w| w.downcast::<gtk4::Popover>().ok())
-            {
-                popover.popdown();
-            }
-        });
-    }
-    var_list.append(&newline_btn);
-
-    var_popover.set_child(Some(&var_list));
-    var_menu_button.set_popover(Some(&var_popover));
-
-    response_box.append(&response_label);
-    response_box.append(&response_entry);
-    response_box.append(&var_menu_button);
-    main_box.append(&response_box);
-
-    // Row 3: Priority, Timeout, Enabled, One-shot — compact horizontal row
-    let settings_box = gtk4::Box::new(Orientation::Horizontal, 8);
-    settings_box.set_halign(gtk4::Align::Start);
-
-    let priority_label = Label::builder()
-        .label(i18n("Priority:"))
-        .css_classes(["dim-label", "caption"])
-        .build();
-    let priority_adj = gtk4::Adjustment::new(0.0, -1000.0, 1000.0, 1.0, 10.0, 0.0);
-    let priority_spin = gtk4::SpinButton::builder()
-        .adjustment(&priority_adj)
-        .climb_rate(1.0)
-        .digits(0)
-        .width_chars(5)
-        .tooltip_text(i18n("Higher priority rules are checked first"))
-        .build();
-
-    let timeout_label = Label::builder()
-        .label(i18n("Timeout:"))
-        .css_classes(["dim-label", "caption"])
-        .build();
-    let timeout_adj = gtk4::Adjustment::new(0.0, 0.0, 60000.0, 100.0, 1000.0, 0.0);
-    let timeout_spin = gtk4::SpinButton::builder()
-        .adjustment(&timeout_adj)
-        .climb_rate(1.0)
-        .digits(0)
-        .width_chars(6)
-        .tooltip_text(i18n("Timeout in milliseconds (0 = no timeout)"))
-        .build();
-
-    let enabled_check = gtk4::CheckButton::builder()
-        .label(i18n("Enabled"))
-        .active(true)
-        .build();
-    let one_shot_check = gtk4::CheckButton::builder()
-        .label(i18n("One-shot"))
-        .active(true)
-        .tooltip_text(i18n("Fire only once, then remove the rule"))
-        .build();
-
-    settings_box.append(&priority_label);
-    settings_box.append(&priority_spin);
-    settings_box.append(&timeout_label);
-    settings_box.append(&timeout_spin);
-    settings_box.append(&enabled_check);
-    settings_box.append(&one_shot_check);
-    main_box.append(&settings_box);
-
-    // Row 4: Regex validation label
-    let validation_label = Label::builder()
-        .halign(gtk4::Align::Start)
-        .css_classes(["error"])
-        .visible(false)
-        .build();
-    main_box.append(&validation_label);
-
-    // Wire regex validation on pattern entry
-    let validation_clone = validation_label;
-    pattern_entry.connect_changed(move |entry| {
-        let text = entry.text().to_string();
-        if text.is_empty() {
-            validation_clone.set_visible(false);
-            entry.remove_css_class("error");
-        } else {
-            match regex::Regex::new(&text) {
-                Ok(_) => {
-                    validation_clone.set_visible(false);
-                    entry.remove_css_class("error");
-                }
-                Err(e) => {
-                    validation_clone.set_text(&e.to_string());
-                    validation_clone.set_visible(true);
-                    entry.add_css_class("error");
-                }
-            }
-        }
-    });
-
-    // Populate from existing rule if provided
-    let rule_id = rule.map_or_else(Uuid::new_v4, |r| {
-        pattern_entry.set_text(&r.pattern);
-        response_entry.set_text(&r.response);
-        priority_spin.set_value(f64::from(r.priority));
-        timeout_spin.set_value(f64::from(r.timeout_ms.unwrap_or(0)));
-        enabled_check.set_active(r.enabled);
-        one_shot_check.set_active(r.one_shot);
-        r.id
-    });
-
-    let row = gtk4::ListBoxRow::builder().child(&main_box).build();
+    let crate::dialogs::connection::expect_rule_row::ExpectRuleWidgets {
+        row,
+        id: rule_id,
+        pattern_entry,
+        response_entry,
+        priority_spin,
+        timeout_spin,
+        enabled_check,
+        one_shot_check,
+        delete_button,
+        move_up_button,
+        move_down_button,
+    } = crate::dialogs::connection::expect_rule_row::build_expect_rule_widgets(rule);
 
     // Add rule to shared state
     let new_rule = rule
@@ -3155,4 +2946,53 @@ fn show_move_passwords_dialog(
         });
     });
     dialog.present(Some(parent));
+}
+
+/// Sets the sync mode. Switching to "Not synced" also forgets the sync file
+/// and the last sync time, so Settings > Cloud Sync offers the file again.
+fn forget_sync_file_when_unsynced(
+    group: &mut rustconn_core::models::ConnectionGroup,
+    mode: SyncMode,
+) {
+    let was_synced = group.sync_mode != SyncMode::None;
+    group.sync_mode = mode;
+    if was_synced && mode == SyncMode::None {
+        group.sync_file = None;
+        group.last_synced_at = None;
+    }
+}
+
+#[cfg(test)]
+mod sync_tests {
+    use super::*;
+
+    fn synced_group() -> rustconn_core::models::ConnectionGroup {
+        let mut g = rustconn_core::models::ConnectionGroup::new("G".into());
+        g.sync_mode = SyncMode::Master;
+        g.sync_file = Some("g.rcn".into());
+        g.last_synced_at = Some(chrono::Utc::now());
+        g
+    }
+
+    #[test]
+    fn switching_to_none_clears_sync_file_and_time() {
+        let mut g = synced_group();
+        forget_sync_file_when_unsynced(&mut g, SyncMode::None);
+        assert_eq!((g.sync_file, g.last_synced_at), (None, None));
+    }
+
+    #[test]
+    fn other_changes_keep_sync_file() {
+        let mut g = synced_group();
+        forget_sync_file_when_unsynced(&mut g, SyncMode::Import);
+        assert!(g.sync_file.is_some() && g.last_synced_at.is_some());
+    }
+
+    #[test]
+    fn unsynced_group_stays_untouched() {
+        let mut g = synced_group();
+        g.sync_mode = SyncMode::None;
+        forget_sync_file_when_unsynced(&mut g, SyncMode::None);
+        assert!(g.sync_file.is_some());
+    }
 }

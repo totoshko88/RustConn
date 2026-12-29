@@ -399,13 +399,7 @@ impl PassboltBackend {
     ) -> Option<PassboltResource> {
         // Candidate order for the bare match: id first (back-compat), then the
         // supplied aliases; de-duplicated case-insensitively, blanks dropped.
-        let mut bare_candidates: Vec<&str> = Vec::with_capacity(1 + aliases.len());
-        for cand in std::iter::once(connection_id).chain(aliases.iter().copied()) {
-            let cand = cand.trim();
-            if !cand.is_empty() && !bare_candidates.iter().any(|c| c.eq_ignore_ascii_case(cand)) {
-                bare_candidates.push(cand);
-            }
-        }
+        let bare_candidates = super::backend::dedup_candidates(connection_id, aliases);
 
         // Scoped match wins first: a `RustConn: {id}` resource is preferred over
         // a bare-named one even when root-search is on, so enabling the flag

@@ -365,6 +365,7 @@ impl ConnectionDialog {
             }
             self.theme_preview.queue_draw();
         }
+        self.show_theme_source_group(conn.group_id);
 
         // Remote monitoring override (issue #352): no on/off value shows as
         // "Use global setting" instead of as on. The whole config is kept so a
@@ -494,6 +495,36 @@ impl ConnectionDialog {
         self.secret_backend_picker.set_groups(groups);
 
         self.set_groups_list(&crate::dialogs::widgets::group_choices(groups));
+    }
+
+    /// Names, in the Terminal Theme subtitle, the group whose colours this
+    /// connection inherits (issue #649), so colours that do not match the
+    /// section's defaults have a visible source.
+    ///
+    /// ponytail: follows the group the connection is saved in, not one picked
+    /// in this dialog before saving; hook the group row if that matters.
+    fn show_theme_source_group(&self, group_id: Option<Uuid>) {
+        let Some(expander) = self
+            .theme_bg_button
+            .ancestor(adw::ExpanderRow::static_type())
+            .and_then(|w| w.downcast::<adw::ExpanderRow>().ok())
+        else {
+            return;
+        };
+        let groups = self.full_groups_data.borrow();
+        let source =
+            rustconn_core::connection::theme_inheritance::theme_source_group(group_id, |id| {
+                groups.get(&id)
+            });
+        if let Some(group) = source {
+            // Row subtitles are Pango markup: a name such as `A & B` must not
+            // break the row (see the 0.30.2 list fix).
+            let name = gtk4::glib::markup_escape_text(&group.name);
+            expander.set_subtitle(&i18n_f(
+                "Override terminal colors for this connection. Colors not set here come from the group '{}'",
+                &[&name],
+            ));
+        }
     }
 
     /// Sets the application-wide bastion tier, the outermost one a connection

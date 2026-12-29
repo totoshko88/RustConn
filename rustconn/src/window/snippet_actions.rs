@@ -142,14 +142,16 @@ impl MainWindow {
                     } else {
                         // Need to connect first, then show snippet picker
                         // Start connection
-                        Self::start_connection_with_split(
-                            &state_clone,
-                            &notebook_clone,
-                            &split_view_clone,
-                            &sidebar_clone,
-                            &monitoring_clone,
+                        // Through credential resolution: the launch reads the
+                        // password from the session cache only.
+                        Self::start_connection_with_credential_resolution(
+                            state_clone.clone(),
+                            notebook_clone.clone(),
+                            split_view_clone.clone(),
+                            sidebar_clone.clone(),
+                            monitoring_clone.clone(),
                             id,
-                            Some(&activity_clone),
+                            Some(activity_clone.clone()),
                         );
 
                         // Show snippet picker after a short delay to allow connection to establish

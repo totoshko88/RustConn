@@ -61,7 +61,10 @@ pub fn create_terminal_page() -> (
         .valign(gtk4::Align::Center)
         .build();
     set_font_family(&font_family_button, "Monospace");
-    let font_family_row = adw::ActionRow::builder().title(i18n("Family")).build();
+    let font_family_row = adw::ActionRow::builder()
+        .title(i18n("Family"))
+        .subtitle(super::search_hints::font_family_subtitle())
+        .build();
     font_family_row.add_suffix(&font_family_button);
     font_family_row.set_activatable_widget(Some(&font_family_button));
     font_group.add(&font_family_row);
@@ -70,6 +73,7 @@ pub fn create_terminal_page() -> (
     let size_adj = gtk4::Adjustment::new(12.0, 6.0, 72.0, 1.0, 2.0, 0.0);
     let font_size_row = adw::SpinRow::builder()
         .title(i18n("Size"))
+        .subtitle(super::search_hints::font_size_subtitle())
         .adjustment(&size_adj)
         .climb_rate(1.0)
         .digits(0)
@@ -88,7 +92,7 @@ pub fn create_terminal_page() -> (
     let theme_labels = theme_labels(&theme_names);
     let theme_list = StringList::new(&theme_labels.iter().map(String::as_str).collect::<Vec<_>>());
     let color_theme_row = adw::ComboRow::builder()
-        .title(i18n("Theme"))
+        .title(i18n("Terminal Theme"))
         .model(&theme_list)
         .selected(0)
         .build();
@@ -232,7 +236,10 @@ pub fn create_terminal_page() -> (
         wrapper.set_widget_name("cursor-shape-toggle-group");
         wrapper.append(&toggle_group);
 
-        let cursor_shape_row = adw::ActionRow::builder().title(i18n("Shape")).build();
+        let cursor_shape_row = adw::ActionRow::builder()
+            .title(i18n("Shape"))
+            .subtitle(super::search_hints::cursor_shape_subtitle())
+            .build();
         cursor_shape_row.add_suffix(&wrapper);
         cursor_group.add(&cursor_shape_row);
 
@@ -269,7 +276,10 @@ pub fn create_terminal_page() -> (
         buttons_box.append(&shape_ibeam_btn);
         buttons_box.append(&shape_underline_btn);
 
-        let cursor_shape_row = adw::ActionRow::builder().title(i18n("Shape")).build();
+        let cursor_shape_row = adw::ActionRow::builder()
+            .title(i18n("Shape"))
+            .subtitle(super::search_hints::cursor_shape_subtitle())
+            .build();
         cursor_shape_row.add_suffix(&buttons_box);
         cursor_group.add(&cursor_shape_row);
 
@@ -291,7 +301,10 @@ pub fn create_terminal_page() -> (
         wrapper.set_widget_name("cursor-blink-toggle-group");
         wrapper.append(&toggle_group);
 
-        let cursor_blink_row = adw::ActionRow::builder().title(i18n("Blink")).build();
+        let cursor_blink_row = adw::ActionRow::builder()
+            .title(i18n("Blink"))
+            .subtitle(super::search_hints::cursor_blink_subtitle())
+            .build();
         cursor_blink_row.add_suffix(&wrapper);
         cursor_group.add(&cursor_blink_row);
 
@@ -328,7 +341,10 @@ pub fn create_terminal_page() -> (
         buttons_box.append(&blink_off_btn);
         buttons_box.append(&blink_system_btn);
 
-        let cursor_blink_row = adw::ActionRow::builder().title(i18n("Blink")).build();
+        let cursor_blink_row = adw::ActionRow::builder()
+            .title(i18n("Blink"))
+            .subtitle(super::search_hints::cursor_blink_subtitle())
+            .build();
         cursor_blink_row.add_suffix(&buttons_box);
         cursor_group.add(&cursor_blink_row);
 
@@ -390,6 +406,14 @@ pub fn create_terminal_page() -> (
     let behavior_group = adw::PreferencesGroup::builder()
         .title(i18n("Behavior"))
         .build();
+    // D6-06: mouse, clipboard and keyboard rows get their own groups (same
+    // widgets and load/save, only the container differs).
+    let mouse_clipboard_group = adw::PreferencesGroup::builder()
+        .title(i18n("Mouse & Clipboard"))
+        .build();
+    let keyboard_group = adw::PreferencesGroup::builder()
+        .title(i18n("Keyboard"))
+        .build();
 
     // Allow hyperlinks
     let allow_hyperlinks_row = adw::SwitchRow::builder()
@@ -435,14 +459,14 @@ pub fn create_terminal_page() -> (
         });
     }
 
-    behavior_group.add(&sftp_use_mc_row);
+    // Added to the Connection page ("File Transfer" group) by the dialog.
 
     // Copy on select (X11-style)
     let copy_on_select_row = adw::SwitchRow::builder()
         .title(i18n("Copy on select"))
         .subtitle(i18n("Automatically copy selected text to clipboard"))
         .build();
-    behavior_group.add(&copy_on_select_row);
+    mouse_clipboard_group.add(&copy_on_select_row);
 
     // OSC 52 clipboard offers from the remote side. Off by default: the remote
     // host can then write the local clipboard, which is what a pastejacking
@@ -451,7 +475,7 @@ pub fn create_terminal_page() -> (
         .title(i18n("Remote clipboard (OSC 52)"))
         .subtitle(i18n("Let a remote program put text on the local clipboard"))
         .build();
-    behavior_group.add(&allow_osc52_clipboard_row);
+    mouse_clipboard_group.add(&allow_osc52_clipboard_row);
 
     // Right-click pastes (xterm-style, opt-in; issue #349)
     let right_click_pastes_row = adw::SwitchRow::builder()
@@ -460,7 +484,7 @@ pub fn create_terminal_page() -> (
             "Paste the clipboard on right-click instead of showing the menu",
         ))
         .build();
-    behavior_group.add(&right_click_pastes_row);
+    mouse_clipboard_group.add(&right_click_pastes_row);
 
     // Plain right-click opens the menu even while the program captures mouse
     // events (tmux with mouse on, clickable TUIs). Opt-in: the program then
@@ -479,7 +503,7 @@ pub fn create_terminal_page() -> (
         .invert_boolean()
         .sync_create()
         .build();
-    behavior_group.add(&right_click_menu_when_captured_row);
+    mouse_clipboard_group.add(&right_click_menu_when_captured_row);
 
     // Strip the DECSETs with which a program would capture the mouse, so
     // selection, right-click and the wheel stay with the terminal. Opt-in:
@@ -490,7 +514,7 @@ pub fn create_terminal_page() -> (
             "Keep drag selection, right-click and scrolling with the terminal instead of the program",
         ))
         .build();
-    behavior_group.add(&disable_app_mouse_capture_row);
+    mouse_clipboard_group.add(&disable_app_mouse_capture_row);
 
     // Wheel → PageUp/PageDown on full-screen programs (agent TUIs whose
     // interface scrolls on those keys). Off by default: a page per wheel step
@@ -502,14 +526,14 @@ pub fn create_terminal_page() -> (
             "On full-screen programs, send page keys instead of arrow keys",
         ))
         .build();
-    behavior_group.add(&wheel_pages_on_alt_screen_row);
+    mouse_clipboard_group.add(&wheel_pages_on_alt_screen_row);
 
     // Confirm multi-line paste (pastejacking guard; issue #399)
     let confirm_multiline_paste_row = adw::SwitchRow::builder()
         .title(i18n("Confirm multi-line paste"))
         .subtitle(super::search_hints::multiline_paste_subtitle())
         .build();
-    behavior_group.add(&confirm_multiline_paste_row);
+    mouse_clipboard_group.add(&confirm_multiline_paste_row);
 
     // Close tab on clean exit
     let close_on_clean_exit_row = adw::SwitchRow::builder()
@@ -530,7 +554,7 @@ pub fn create_terminal_page() -> (
     // Only show this setting on macOS — on Linux Alt always sends ESC
     #[cfg(not(target_os = "macos"))]
     option_is_meta_row.set_visible(false);
-    behavior_group.add(&option_is_meta_row);
+    keyboard_group.add(&option_is_meta_row);
 
     // Linux: GTK composes dead keys itself (issue #486). Opt-in: it turns off
     // IBus and Fcitx for the whole application. Hidden elsewhere: macOS composes
@@ -542,9 +566,11 @@ pub fn create_terminal_page() -> (
         ))
         .build();
     builtin_compose_row.set_visible(cfg!(target_os = "linux"));
-    behavior_group.add(&builtin_compose_row);
+    keyboard_group.add(&builtin_compose_row);
 
     page.add(&behavior_group);
+    page.add(&mouse_clipboard_group);
+    page.add(&keyboard_group);
 
     // === Local Shell Group ===
     let local_shell_group = adw::PreferencesGroup::builder()
@@ -791,11 +817,6 @@ pub fn collect_terminal_settings(
     keep_history_on_reconnect_row: &adw::SwitchRow,
     confirm_multiline_paste_row: &adw::SwitchRow,
     builtin_compose_row: &adw::SwitchRow,
-    // NOTE: log_timestamps lives in TerminalSettings but is displayed on the
-    // Logging tab. The logging_tab `create_logging_page()` builds the switch,
-    // and the close handler passes its value here. If the setting is ever moved
-    // to LoggingSettings, update the close handler in mod.rs accordingly.
-    log_timestamps: bool,
     existing_max_scrollback_on_reconnect: Option<u32>,
 ) -> TerminalSettings {
     let theme_names = TerminalTheme::theme_names();
@@ -836,7 +857,7 @@ pub fn collect_terminal_settings(
         allow_hyperlinks: allow_hyperlinks_row.is_active(),
         mouse_autohide: mouse_autohide_row.is_active(),
         audible_bell: audible_bell_row.is_active(),
-        log_timestamps,
+        log_timestamps: false,
         sftp_use_mc: sftp_use_mc_row.is_active(),
         copy_on_select: copy_on_select_row.is_active(),
         allow_osc52_clipboard: allow_osc52_clipboard_row.is_active(),

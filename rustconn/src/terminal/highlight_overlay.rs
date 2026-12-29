@@ -190,6 +190,10 @@ impl HighlightOverlay {
             let Some(compiled) = rules_map.get(&session_id) else {
                 return;
             };
+            // Nothing to paint: skip reading every visible row out of VTE.
+            if compiled.is_empty() {
+                return;
+            }
             draw_matches(da, cr, &terminal, compiled);
         });
 

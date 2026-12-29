@@ -2526,8 +2526,7 @@ impl MainWindow {
                     // xgettext keeps the spaces after the `\` (Rust drops
                     // them), so this line keeps the column of the copy in
                     // `handle_sftp_connect_internal`: one msgid for both.
-                    "External file managers cannot access SSH agent in Flatpak. \
-                         Enable \"SFTP via mc\" in Settings for reliable access.",
+                    "External file managers cannot access SSH agent in Flatpak. Enable \"SFTP via mc\" in Settings for reliable access.",
                 ));
             }
 
@@ -2839,8 +2838,7 @@ impl MainWindow {
                 Self::sftp_warn_on_window(
                     notebook,
                     &crate::i18n::i18n(
-                        "External file managers cannot access SSH agent in Flatpak. \
-                         Enable \"SFTP via mc\" in Settings for reliable access.",
+                        "External file managers cannot access SSH agent in Flatpak. Enable \"SFTP via mc\" in Settings for reliable access.",
                     ),
                 );
             }

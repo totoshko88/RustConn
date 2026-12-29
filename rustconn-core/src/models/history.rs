@@ -230,9 +230,16 @@ impl ConnectionStatistics {
 }
 
 /// Global connection history settings
+///
+/// There is no Settings UI for these (owner decision for 0.31, audit D6-14): they
+/// are edited in `config.toml` only. `max_entries` and `retention_days` are read
+/// by the history trimming; `enabled` is read nowhere. shortcut: no UI, no
+/// removal, old files keep loading through the serde defaults; revisit in 0.32.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct HistorySettings {
     /// Whether history tracking is enabled
+    ///
+    /// Unused: nothing reads it yet. Kept for `config.toml` compatibility.
     #[serde(default = "default_true")]
     pub enabled: bool,
     /// Maximum number of history entries to keep

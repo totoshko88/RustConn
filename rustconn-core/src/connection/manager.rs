@@ -5,6 +5,7 @@
 
 use std::collections::HashMap;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use chrono::Utc;
@@ -112,6 +113,12 @@ pub struct ConnectionManager {
 
     // Sort Optimization
     is_sorted: bool,
+
+    /// Set while [`Self::begin_persist_batch`] is active: `persist_connections` only records that
+    /// a snapshot is due instead of cloning the whole list per mutation.
+    persist_deferred: AtomicBool,
+    /// A snapshot was requested while `persist_deferred` was set.
+    persist_pending: AtomicBool,
 
     // Cloud Sync — optional channel to notify SyncManager of Master group changes
     export_tx: Option<mpsc::UnboundedSender<Uuid>>,
@@ -291,6 +298,8 @@ impl ConnectionManager {
             trash_connections,
             trash_groups,
             is_sorted: false,
+            persist_deferred: AtomicBool::new(false),
+            persist_pending: AtomicBool::new(false),
             export_tx: None,
         })
     }
@@ -314,6 +323,8 @@ impl ConnectionManager {
             trash_connections: HashMap::new(),
             trash_groups: HashMap::new(),
             is_sorted: true,
+            persist_deferred: AtomicBool::new(false),
+            persist_pending: AtomicBool::new(false),
             export_tx: None,
         }
     }
@@ -1695,9 +1706,35 @@ impl ConnectionManager {
 
     // ========== Persistence ==========
 
+    /// Starts deferring connection persistence until
+    /// [`Self::end_persist_batch`].
+    ///
+    /// Each mutation otherwise sends a clone of the whole connection list to
+    /// the persistence worker, so importing N entries costs O(N²) on the
+    /// calling (GTK) thread. In-memory state, trash and group persistence are
+    /// unchanged; only the snapshot is held back. Calls must be paired and do
+    /// not nest.
+    pub fn begin_persist_batch(&mut self) {
+        self.persist_deferred.store(true, Ordering::Relaxed);
+    }
+
+    /// Ends [`Self::begin_persist_batch`] and sends ONE snapshot if any
+    /// mutation asked for one meanwhile.
+    pub fn end_persist_batch(&mut self) {
+        self.persist_deferred.store(false, Ordering::Relaxed);
+        if self.persist_pending.swap(false, Ordering::Relaxed) {
+            // `persist_connections` cannot fail: it only hands over a snapshot.
+            let _ = self.persist_connections();
+        }
+    }
+
     /// Persists all connections to storage asynchronously
     /// Persists all connections to storage asynchronously (debounced)
     fn persist_connections(&self) -> ConfigResult<()> {
+        if self.persist_deferred.load(Ordering::Relaxed) {
+            self.persist_pending.store(true, Ordering::Relaxed);
+            return Ok(());
+        }
         // Send latest snapshot via watch channel; worker will debounce and save
         self.conn_tx
             .send_replace(Some(self.list_connections_owned()));
@@ -2672,6 +2709,32 @@ mod tests {
 
     fn ssh(name: &str) -> Connection {
         Connection::new_ssh(name.to_string(), "h".to_string(), 22)
+    }
+
+    /// D2-01: a batch sends one snapshot with every entry, none before the end.
+    #[tokio::test]
+    async fn persist_batch_sends_one_snapshot_at_the_end() {
+        let (mut manager, _temp) = create_test_manager();
+        manager.begin_persist_batch();
+        for i in 0..5 {
+            manager.import_connection(ssh(&format!("c{i}"))).unwrap();
+            assert!(manager.conn_tx.borrow().is_none(), "snapshot sent early");
+        }
+        manager.end_persist_batch();
+        let sent = manager.conn_tx.borrow().clone().expect("snapshot sent");
+        assert_eq!(sent.len(), 5);
+        assert_eq!(manager.list_connections().len(), 5);
+    }
+
+    /// An empty batch must not send a snapshot, and later edits persist again.
+    #[tokio::test]
+    async fn persist_batch_without_changes_sends_nothing_and_ends_cleanly() {
+        let (mut manager, _temp) = create_test_manager();
+        manager.begin_persist_batch();
+        manager.end_persist_batch();
+        assert!(manager.conn_tx.borrow().is_none());
+        manager.import_connection(ssh("after")).unwrap();
+        assert_eq!(manager.conn_tx.borrow().as_ref().map(Vec::len), Some(1));
     }
 
     /// The reported bug: the GUI held a stale list, a `rustconn-cli add` wrote

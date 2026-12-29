@@ -139,6 +139,7 @@ impl AsbruImporter {
 
     /// Returns whether password import is enabled
     #[must_use]
+    #[doc(hidden)]
     pub const fn imports_passwords(&self) -> bool {
         self.import_passwords
     }
@@ -667,6 +668,7 @@ impl AsbruImporter {
     /// leaves this crate as a plain `String`; store it in a secure backend and
     /// drop it as soon as possible.
     #[must_use]
+    #[doc(hidden)]
     pub fn extract_password(&self, entry_key: &str, content: &str) -> Option<SecretString> {
         if !self.import_passwords {
             return None;

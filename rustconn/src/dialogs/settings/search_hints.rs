@@ -23,7 +23,7 @@ pub fn log_output_subtitle() -> String {
     i18n("Full session transcript, a recording of the terminal")
 }
 
-/// "Theme" row: found by dark, light and appearance.
+/// "Color scheme" row: found by dark, light and appearance.
 pub fn color_scheme_subtitle() -> String {
     i18n("Light, dark or follow the system appearance")
 }
@@ -31,6 +31,31 @@ pub fn color_scheme_subtitle() -> String {
 /// "Confirm multi-line paste": found by multiline and multiple lines.
 pub fn multiline_paste_subtitle() -> String {
     i18n("Show a preview and ask before pasting multiline text from the clipboard")
+}
+
+/// "Family" row of the terminal font: found by font.
+pub fn font_family_subtitle() -> String {
+    i18n("Terminal font family")
+}
+
+/// "Size" row of the terminal font: found by font.
+pub fn font_size_subtitle() -> String {
+    i18n("Terminal font size in points")
+}
+
+/// "Shape" row of the cursor: found by cursor.
+pub fn cursor_shape_subtitle() -> String {
+    i18n("Cursor shape in the terminal")
+}
+
+/// "Blink" row of the cursor: found by cursor.
+pub fn cursor_blink_subtitle() -> String {
+    i18n("Cursor blink mode in the terminal")
+}
+
+/// "Persist logs" switch: found by enable logging.
+pub fn persist_logs_subtitle() -> String {
+    i18n("Enable logging: save session logs to disk")
 }
 
 #[cfg(test)]
@@ -42,12 +67,17 @@ mod tests {
     /// substring match `AdwPreferencesDialog` applies).
     #[test]
     fn subtitles_contain_the_search_synonyms() {
-        let cases: [(String, &[&str]); 5] = [
+        let cases: [(String, &[&str]); 10] = [
             (jump_host_subtitle(), &["gateway", "bastion", "proxy"]),
             (add_key_subtitle(), &["certificate", "private key"]),
             (log_output_subtitle(), &["recording", "transcript"]),
             (color_scheme_subtitle(), &["dark", "light", "appearance"]),
             (multiline_paste_subtitle(), &["multiline", "clipboard"]),
+            (font_family_subtitle(), &["font", "family"]),
+            (font_size_subtitle(), &["font", "size"]),
+            (cursor_shape_subtitle(), &["cursor", "shape"]),
+            (cursor_blink_subtitle(), &["cursor", "blink"]),
+            (persist_logs_subtitle(), &["enable logging", "session logs"]),
         ];
         for (subtitle, terms) in cases {
             let folded = subtitle.to_lowercase();

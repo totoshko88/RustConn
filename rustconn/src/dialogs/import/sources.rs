@@ -21,6 +21,117 @@ use rustconn_core::import::{
 use super::{ImportDialog, set_primary_action};
 use crate::i18n::{i18n, i18n_f};
 
+/// Per-format parameters of a single-file import.
+struct FileImportSpec {
+    title: String,
+    patterns: &'static [&'static str],
+    filter_name: String,
+    /// Also offer an "All files" filter.
+    with_all_files: bool,
+    /// Source name shown when the picked path has no file name.
+    fallback_name: String,
+    import: Box<dyn Fn(&std::path::Path) -> ImportResult>,
+}
+
+impl ImportDialog {
+    /// Shared flow of every single-file import: pick a file, run the importer,
+    /// show the summary and details, and enable the primary action.
+    #[expect(
+        clippy::too_many_arguments,
+        reason = "function parameters mirror upstream API or struct fields 1:1; bundling into a struct only restates the field list"
+    )]
+    fn run_file_import(
+        parent_window: Option<&gtk4::Window>,
+        stack: &Stack,
+        progress_bar: &ProgressBar,
+        progress_label: &Label,
+        result_label: &Label,
+        result_details: &Label,
+        result_cell: &Rc<RefCell<Option<ImportResult>>>,
+        source_name_cell: &Rc<RefCell<String>>,
+        btn: &Button,
+        spec: FileImportSpec,
+    ) {
+        let file_dialog = gtk4::FileDialog::builder()
+            .title(&spec.title)
+            .modal(true)
+            .build();
+
+        let filter = gtk4::FileFilter::new();
+        for pattern in spec.patterns {
+            filter.add_pattern(pattern);
+        }
+        filter.set_name(Some(&spec.filter_name));
+        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
+        filters.append(&filter);
+        if spec.with_all_files {
+            let all_filter = gtk4::FileFilter::new();
+            all_filter.add_pattern("*");
+            all_filter.set_name(Some(&i18n("All files")));
+            filters.append(&all_filter);
+        }
+        file_dialog.set_filters(Some(&filters));
+
+        let stack_clone = stack.clone();
+        let progress_bar_clone = progress_bar.clone();
+        let progress_label_clone = progress_label.clone();
+        let result_label_clone = result_label.clone();
+        let result_details_clone = result_details.clone();
+        let result_cell_clone = result_cell.clone();
+        let source_name_cell_clone = source_name_cell.clone();
+        let btn_clone = btn.clone();
+
+        file_dialog.open(
+            parent_window,
+            gtk4::gio::Cancellable::NONE,
+            move |file_result| {
+                if let Ok(file) = file_result {
+                    if let Some(path) = file.path() {
+                        stack_clone.set_visible_child_name("progress");
+                        btn_clone.set_sensitive(false);
+                        progress_bar_clone.set_fraction(0.5);
+                        progress_label_clone.set_text(&i18n_f(
+                            "Importing from {}…",
+                            &[&path.display().to_string()],
+                        ));
+
+                        let result = (spec.import)(&path);
+
+                        let filename = path.file_name().map_or_else(
+                            || spec.fallback_name.clone(),
+                            |n| n.to_string_lossy().to_string(),
+                        );
+
+                        source_name_cell_clone.borrow_mut().clone_from(&filename);
+
+                        progress_bar_clone.set_fraction(1.0);
+
+                        let conn_count = result.connections.len();
+                        let group_count = result.groups.len();
+                        let summary = i18n_f(
+                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
+                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
+                        );
+                        result_label_clone.set_text(&summary);
+
+                        let details = Self::format_import_details(&result);
+                        result_details_clone.set_text(&details);
+
+                        *result_cell_clone.borrow_mut() = Some(result);
+                        stack_clone.set_visible_child_name("result");
+                        set_primary_action(&btn_clone, &i18n("Import"));
+                        btn_clone.set_sensitive(true);
+                    }
+                } else {
+                    // User cancelled file selection - return to source page
+                    stack_clone.set_visible_child_name("source");
+                    btn_clone.set_sensitive(true);
+                }
+            },
+        );
+    }
+}
+
 impl ImportDialog {
     pub(super) fn create_source_page() -> (GtkBox, ListBox) {
         let vbox = GtkBox::new(Orientation::Vertical, 12);
@@ -288,80 +399,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        // Use file dialog for selecting SSH config file
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select SSH Config File"))
-            .modal(true)
-            .build();
-
-        // Set filter for SSH config files (typically no extension or "config")
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("config");
-        filter.add_pattern("config.*");
-        filter.add_pattern("*");
-        filter.set_name(Some(&i18n("SSH config files")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        // Parse SSH config file using import_from_path
-                        let importer = SshConfigImporter::new();
-                        let result = Self::import_or_error(
-                            importer.import_from_path(&path),
-                            "SSH config",
-                        );
-
-                        // Extract filename for display
-                        let filename = path
-                            .file_name().map_or_else(|| i18n("SSH Config File"), |n| n.to_string_lossy().to_string());
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        // Show results with preview including connection count
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    // User cancelled file selection - return to source page
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select SSH Config File"),
+                patterns: &["config", "config.*", "*"],
+                filter_name: i18n("SSH config files"),
+                with_all_files: false,
+                fallback_name: i18n("SSH Config File"),
+                import: Box::new(|path| {
+                    let importer = SshConfigImporter::new();
+                    Self::import_or_error(importer.import_from_path(path), "SSH config")
+                }),
             },
         );
     }
@@ -382,78 +439,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        // Use file dialog
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select Asbru-CM YAML File"))
-            .modal(true)
-            .build();
-
-        // Set filter for YAML files
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.yml");
-        filter.add_pattern("*.yaml");
-        filter.set_name(Some(&i18n("YAML files")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        let importer = AsbruImporter::new().with_password_import(true);
-                        let result = Self::import_or_error(
-                            importer.import_from_path(&path),
-                            "Asbru-CM",
-                        );
-
-                        // Extract filename for display
-                        let filename = path
-                            .file_name().map_or_else(|| i18n("Asbru-CM File"), |n| n.to_string_lossy().to_string());
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        // Show results using format_import_details()
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    // User cancelled file selection - return to source page
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select Asbru-CM YAML File"),
+                patterns: &["*.yml", "*.yaml"],
+                filter_name: i18n("YAML files"),
+                with_all_files: false,
+                fallback_name: i18n("Asbru-CM File"),
+                import: Box::new(|path| {
+                    let importer = AsbruImporter::new().with_password_import(true);
+                    Self::import_or_error(importer.import_from_path(path), "Asbru-CM")
+                }),
             },
         );
     }
@@ -474,82 +479,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        // Use file dialog
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select Ansible Inventory File"))
-            .modal(true)
-            .build();
-
-        // Set filter for inventory files (INI, YAML, or no extension)
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.yml");
-        filter.add_pattern("*.yaml");
-        filter.add_pattern("*.ini");
-        filter.add_pattern("hosts");
-        filter.add_pattern("inventory");
-        filter.add_pattern("*");
-        filter.set_name(Some(&i18n("Ansible inventory files")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        let importer = AnsibleInventoryImporter::new();
-                        let result = Self::import_or_error(
-                            importer.import_from_path(&path),
-                            "Ansible inventory",
-                        );
-
-                        // Extract filename for display
-                        let filename = path
-                            .file_name().map_or_else(|| i18n("Ansible Inventory"), |n| n.to_string_lossy().to_string());
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        // Show results using format_import_details()
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    // User cancelled file selection - return to source page
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select Ansible Inventory File"),
+                patterns: &["*.yml", "*.yaml", "*.ini", "hosts", "inventory", "*"],
+                filter_name: i18n("Ansible inventory files"),
+                with_all_files: false,
+                fallback_name: i18n("Ansible Inventory"),
+                import: Box::new(|path| {
+                    let importer = AnsibleInventoryImporter::new();
+                    Self::import_or_error(importer.import_from_path(path), "Ansible inventory")
+                }),
             },
         );
     }
@@ -743,76 +692,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select Royal TS File"))
-            .modal(true)
-            .build();
-
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.rtsz");
-        filter.add_pattern("*.rtsx");
-        filter.set_name(Some(&i18n("Royal TS files (*.rtsz, *.rtsx)")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        let importer = RoyalTsImporter::new();
-                        let result = Self::import_or_error(
-                            importer.import_from_path(&path),
-                            "Royal TS",
-                        );
-
-                        let filename = path.file_name().map_or_else(
-                            || i18n("Royal TS"),
-                            |n| n.to_string_lossy().to_string(),
-                        );
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    // User cancelled file selection - return to source page
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select Royal TS File"),
+                patterns: &["*.rtsz", "*.rtsx"],
+                filter_name: i18n("Royal TS files (*.rtsz, *.rtsx)"),
+                with_all_files: false,
+                fallback_name: i18n("Royal TS"),
+                import: Box::new(|path| {
+                    let importer = RoyalTsImporter::new();
+                    Self::import_or_error(importer.import_from_path(path), "Royal TS")
+                }),
             },
         );
     }
@@ -833,77 +732,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select RDM JSON File"))
-            .modal(true)
-            .build();
-
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.json");
-        filter.set_name(Some(&i18n("JSON files")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        let importer = RdmImporter::new();
-                        let result = Self::import_or_error(
-                            importer.import_from_path(&path),
-                            "RDM",
-                        );
-
-                        // Extract filename for display
-                        let filename = path.file_name().map_or_else(
-                            || i18n("RDM JSON"),
-                            |n| n.to_string_lossy().to_string(),
-                        );
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        // Show results
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    // User cancelled file selection - return to source page
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select RDM JSON File"),
+                patterns: &["*.json"],
+                filter_name: i18n("JSON files"),
+                with_all_files: false,
+                fallback_name: i18n("RDM JSON"),
+                import: Box::new(|path| {
+                    let importer = RdmImporter::new();
+                    Self::import_or_error(importer.import_from_path(path), "RDM")
+                }),
             },
         );
     }
@@ -924,77 +772,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select MobaXterm Session File"))
-            .modal(true)
-            .build();
-
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.mxtsessions");
-        filter.set_name(Some(&i18n("MobaXterm Sessions (*.mxtsessions)")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        let importer = MobaXtermImporter::with_path(path.clone());
-                        let result = Self::import_or_error(
-                            importer.import_from_path(&path),
-                            "MobaXterm",
-                        );
-
-                        // Extract filename for display
-                        let filename = path.file_name().map_or_else(
-                            || i18n("MobaXterm"),
-                            |n| n.to_string_lossy().to_string(),
-                        );
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        // Show results
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    // User cancelled file selection - return to source page
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select MobaXterm Session File"),
+                patterns: &["*.mxtsessions"],
+                filter_name: i18n("MobaXterm Sessions (*.mxtsessions)"),
+                with_all_files: false,
+                fallback_name: i18n("MobaXterm"),
+                import: Box::new(|path| {
+                    let importer = MobaXtermImporter::with_path(path.to_path_buf());
+                    Self::import_or_error(importer.import_from_path(path), "MobaXterm")
+                }),
             },
         );
     }
@@ -1015,75 +812,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select PuTTY Registry Export File"))
-            .modal(true)
-            .build();
-
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.reg");
-        filter.set_name(Some(&i18n("PuTTY Registry Export (*.reg)")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        let importer = PuttyImporter::with_paths(vec![path.clone()]);
-                        let result = Self::import_or_error(
-                            importer.import_from_path(&path),
-                            "PuTTY",
-                        );
-
-                        let filename = path.file_name().map_or_else(
-                            || i18n("PuTTY"),
-                            |n| n.to_string_lossy().to_string(),
-                        );
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    // User cancelled file selection - return to source page
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select PuTTY Registry Export File"),
+                patterns: &["*.reg"],
+                filter_name: i18n("PuTTY Registry Export (*.reg)"),
+                with_all_files: false,
+                fallback_name: i18n("PuTTY"),
+                import: Box::new(|path| {
+                    let importer = PuttyImporter::with_paths(vec![path.to_path_buf()]);
+                    Self::import_or_error(importer.import_from_path(path), "PuTTY")
+                }),
             },
         );
     }
@@ -1104,75 +852,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select mRemoteNG Connections File"))
-            .modal(true)
-            .build();
-
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.xml");
-        filter.set_name(Some(&i18n("mRemoteNG Connections (*.xml)")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        let importer = MRemoteNgImporter::with_paths(vec![path.clone()]);
-                        let result = Self::import_or_error(
-                            importer.import_from_path(&path),
-                            "mRemoteNG",
-                        );
-
-                        let filename = path.file_name().map_or_else(
-                            || i18n("mRemoteNG"),
-                            |n| n.to_string_lossy().to_string(),
-                        );
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    // User cancelled file selection - return to source page
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select mRemoteNG Connections File"),
+                patterns: &["*.xml"],
+                filter_name: i18n("mRemoteNG Connections (*.xml)"),
+                with_all_files: false,
+                fallback_name: i18n("mRemoteNG"),
+                import: Box::new(|path| {
+                    let importer = MRemoteNgImporter::with_paths(vec![path.to_path_buf()]);
+                    Self::import_or_error(importer.import_from_path(path), "mRemoteNG")
+                }),
             },
         );
     }
@@ -1193,76 +892,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select Libvirt Domain XML File"))
-            .modal(true)
-            .build();
-
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.xml");
-        filter.set_name(Some(&i18n("XML files (*.xml)")));
-        let all_filter = gtk4::FileFilter::new();
-        all_filter.add_pattern("*");
-        all_filter.set_name(Some(&i18n("All files")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        filters.append(&all_filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        let importer = LibvirtXmlImporter::new();
-                        let result =
-                            Self::import_or_error(importer.import_from_path(&path), "Libvirt XML");
-
-                        let filename = path.file_name().map_or_else(
-                            || i18n("Libvirt XML"),
-                            |n| n.to_string_lossy().to_string(),
-                        );
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select Libvirt Domain XML File"),
+                patterns: &["*.xml", "*"],
+                filter_name: i18n("XML files (*.xml)"),
+                with_all_files: true,
+                fallback_name: i18n("Libvirt XML"),
+                import: Box::new(|path| {
+                    let importer = LibvirtXmlImporter::new();
+                    Self::import_or_error(importer.import_from_path(path), "Libvirt XML")
+                }),
             },
         );
     }
@@ -1283,74 +932,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select Virt-Viewer File"))
-            .modal(true)
-            .build();
-
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.vv");
-        filter.set_name(Some(&i18n("Virt-Viewer files (*.vv)")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone.set_text(&i18n_f(
-                            "Importing from {}…",
-                            &[&path.display().to_string()],
-                        ));
-
-                        let importer = VirtViewerImporter::new();
-                        let result =
-                            Self::import_or_error(importer.import_from_path(&path), "Virt-Viewer");
-
-                        let filename = path.file_name().map_or_else(
-                            || i18n("Virt-Viewer"),
-                            |n| n.to_string_lossy().to_string(),
-                        );
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select Virt-Viewer File"),
+                patterns: &["*.vv"],
+                filter_name: i18n("Virt-Viewer files (*.vv)"),
+                with_all_files: false,
+                fallback_name: i18n("Virt-Viewer"),
+                import: Box::new(|path| {
+                    let importer = VirtViewerImporter::new();
+                    Self::import_or_error(importer.import_from_path(path), "Virt-Viewer")
+                }),
             },
         );
     }
@@ -1371,72 +972,26 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select RDP File"))
-            .modal(true)
-            .build();
-
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.rdp");
-        filter.set_name(Some(&i18n("RDP Files (*.rdp)")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        let importer = RdpFileImporter::new();
-                        let result =
-                            Self::import_or_error(importer.import_from_path(&path), "RDP File");
-
-                        let filename = path.file_name().map_or_else(
-                            || i18n("RDP File"),
-                            |n| n.to_string_lossy().to_string(),
-                        );
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select RDP File"),
+                patterns: &["*.rdp"],
+                filter_name: i18n("RDP Files (*.rdp)"),
+                with_all_files: false,
+                fallback_name: i18n("RDP File"),
+                import: Box::new(|path| {
+                    let importer = RdpFileImporter::new();
+                    Self::import_or_error(importer.import_from_path(path), "RDP File")
+                }),
             },
         );
     }
@@ -1461,98 +1016,53 @@ impl ImportDialog {
         source_name_cell: &Rc<RefCell<String>>,
         btn: &Button,
     ) {
-        let file_dialog = gtk4::FileDialog::builder()
-            .title(i18n("Select CSV File"))
-            .modal(true)
-            .build();
-
-        let filter = gtk4::FileFilter::new();
-        filter.add_pattern("*.csv");
-        filter.add_pattern("*.tsv");
-        filter.set_name(Some(&i18n("CSV files (*.csv, *.tsv)")));
-        let filters = gtk4::gio::ListStore::new::<gtk4::FileFilter>();
-        filters.append(&filter);
-        file_dialog.set_filters(Some(&filters));
-
-        let stack_clone = stack.clone();
-        let progress_bar_clone = progress_bar.clone();
-        let progress_label_clone = progress_label.clone();
-        let result_label_clone = result_label.clone();
-        let result_details_clone = result_details.clone();
-        let result_cell_clone = result_cell.clone();
-        let source_name_cell_clone = source_name_cell.clone();
-        let btn_clone = btn.clone();
-
-        file_dialog.open(
+        Self::run_file_import(
             parent_window,
-            gtk4::gio::Cancellable::NONE,
-            move |file_result| {
-                if let Ok(file) = file_result {
-                    if let Some(path) = file.path() {
-                        stack_clone.set_visible_child_name("progress");
-                        btn_clone.set_sensitive(false);
-                        progress_bar_clone.set_fraction(0.5);
-                        progress_label_clone
-                            .set_text(&i18n_f("Importing from {}…", &[&path.display().to_string()]));
-
-                        // Auto-detect delimiter from file extension and content
-                        let delimiter = if path
-                            .extension()
-                            .is_some_and(|ext| ext.eq_ignore_ascii_case("tsv"))
-                        {
+            stack,
+            progress_bar,
+            progress_label,
+            result_label,
+            result_details,
+            result_cell,
+            source_name_cell,
+            btn,
+            FileImportSpec {
+                title: i18n("Select CSV File"),
+                patterns: &["*.csv", "*.tsv"],
+                filter_name: i18n("CSV files (*.csv, *.tsv)"),
+                with_all_files: false,
+                fallback_name: i18n("CSV"),
+                import: Box::new(|path| {
+                    // Auto-detect delimiter from file extension and content
+                    let delimiter = if path
+                        .extension()
+                        .is_some_and(|ext| ext.eq_ignore_ascii_case("tsv"))
+                    {
+                        b'\t'
+                    } else if let Ok(first_line) = std::fs::read_to_string(path)
+                        .map(|s| s.lines().next().unwrap_or_default().to_string())
+                    {
+                        // Heuristic: if semicolons outnumber commas, use semicolon
+                        let commas = first_line.matches(',').count();
+                        let semicolons = first_line.matches(';').count();
+                        let tabs = first_line.matches('\t').count();
+                        if tabs > commas && tabs > semicolons {
                             b'\t'
-                        } else if let Ok(first_line) = std::fs::read_to_string(&path)
-                            .map(|s| s.lines().next().unwrap_or_default().to_string())
-                        {
-                            // Heuristic: if semicolons outnumber commas, use semicolon
-                            let commas = first_line.matches(',').count();
-                            let semicolons = first_line.matches(';').count();
-                            let tabs = first_line.matches('\t').count();
-                            if tabs > commas && tabs > semicolons {
-                                b'\t'
-                            } else if semicolons > commas {
-                                b';'
-                            } else {
-                                b','
-                            }
+                        } else if semicolons > commas {
+                            b';'
                         } else {
                             b','
-                        };
-                        let options = CsvParseOptions {
-                            delimiter,
-                            ..CsvParseOptions::default()
-                        };
-                        let importer = CsvImporter::with_options(options);
-                        let result = Self::import_or_error(importer.import_from_path(&path), "CSV");
-
-                        let filename = path
-                            .file_name()
-                            .map_or_else(|| i18n("CSV"), |n| n.to_string_lossy().to_string());
-
-                        source_name_cell_clone.borrow_mut().clone_from(&filename);
-
-                        progress_bar_clone.set_fraction(1.0);
-
-                        let conn_count = result.connections.len();
-                        let group_count = result.groups.len();
-                        let summary = i18n_f(
-                            "Successfully imported {} connection(s) and {} group(s).\nConnections will be added to '{} Import' group.",
-                            &[&conn_count.to_string(), &group_count.to_string(), &filename],
-                        );
-                        result_label_clone.set_text(&summary);
-
-                        let details = Self::format_import_details(&result);
-                        result_details_clone.set_text(&details);
-
-                        *result_cell_clone.borrow_mut() = Some(result);
-                        stack_clone.set_visible_child_name("result");
-                        set_primary_action(&btn_clone, &i18n("Import"));
-                        btn_clone.set_sensitive(true);
-                    }
-                } else {
-                    stack_clone.set_visible_child_name("source");
-                    btn_clone.set_sensitive(true);
-                }
+                        }
+                    } else {
+                        b','
+                    };
+                    let options = CsvParseOptions {
+                        delimiter,
+                        ..CsvParseOptions::default()
+                    };
+                    let importer = CsvImporter::with_options(options);
+                    Self::import_or_error(importer.import_from_path(path), "CSV")
+                }),
             },
         );
     }

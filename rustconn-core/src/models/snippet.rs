@@ -231,6 +231,7 @@ impl Snippet {
 
     /// Sets the target execution platform for this snippet
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_target(mut self, target: SnippetTarget) -> Self {
         self.target = target;
         self
@@ -238,6 +239,7 @@ impl Snippet {
 
     /// Sets the delivery method for this snippet
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_delivery(mut self, delivery: ScriptDelivery) -> Self {
         self.delivery = delivery;
         self
@@ -293,6 +295,7 @@ impl SnippetVariable {
 
     /// Sets the default value for this variable
     #[must_use]
+    #[doc(hidden)]
     pub fn with_default(mut self, default_value: impl Into<String>) -> Self {
         self.default_value = Some(default_value.into());
         self

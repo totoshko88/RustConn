@@ -4,11 +4,12 @@
 //! and provides `set`/`build` methods for `LogConfig`.
 
 use gtk4::prelude::*;
-use gtk4::{Box as GtkBox, DropDown, Entry, Orientation, ScrolledWindow, SpinButton, StringList};
+use gtk4::{Box as GtkBox, DropDown, Entry, SpinButton, StringList};
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use rustconn_core::session::LogConfig;
 
+use super::protocol_layout::ProtocolLayoutBuilder;
 use crate::i18n::i18n;
 
 /// Path template used when the field is left empty.
@@ -44,22 +45,7 @@ impl LoggingTab {
     /// Creates the logging tab UI and returns (container, tab)
     #[must_use]
     pub fn new() -> (GtkBox, Self) {
-        let scrolled = ScrolledWindow::builder()
-            .hscrollbar_policy(gtk4::PolicyType::Never)
-            .vscrollbar_policy(gtk4::PolicyType::Automatic)
-            .vexpand(true)
-            .build();
-
-        let clamp = adw::Clamp::builder()
-            .maximum_size(600)
-            .tightening_threshold(400)
-            .build();
-
-        let content = GtkBox::new(Orientation::Vertical, 12);
-        content.set_margin_top(12);
-        content.set_margin_bottom(12);
-        content.set_margin_start(12);
-        content.set_margin_end(12);
+        let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
         // Enable logging group
         let enable_group = adw::PreferencesGroup::builder()
@@ -176,7 +162,7 @@ impl LoggingTab {
             .build();
 
         let log_activity_switch = adw::SwitchRow::builder()
-            .title(i18n("Log Activity"))
+            .title(i18n("Log Connection Events"))
             .subtitle(i18n("Record connection and disconnection events"))
             .active(true)
             .sensitive(false)
@@ -236,12 +222,6 @@ impl LoggingTab {
             timestamps_clone.set_sensitive(on);
         });
         settings_group.set_sensitive(false);
-
-        clamp.set_child(Some(&content));
-        scrolled.set_child(Some(&clamp));
-
-        let vbox = GtkBox::new(Orientation::Vertical, 0);
-        vbox.append(&scrolled);
 
         let tab = Self {
             enabled_switch,

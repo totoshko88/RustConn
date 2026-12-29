@@ -1563,6 +1563,38 @@ impl ConfigManager {
         self.save_toml_file(&path, &file)
     }
 
+    /// Unites `mine` with the tombstones on disk and writes the result, all under
+    /// the write locks, and returns it.
+    ///
+    /// The read and the write are one step, so a tombstone another process (the
+    /// GUI or the CLI) wrote in between is not lost to a stale read. The union and
+    /// the retention are those of [`crate::sync::adopt_remote_tombstones`].
+    /// [`Self::save_tombstones`] stays the plain overwrite.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the lock cannot be taken, the file cannot be parsed or
+    /// the result cannot be written.
+    pub fn merge_tombstones(
+        &self,
+        mine: &[Tombstone],
+        retention_days: u32,
+    ) -> ConfigResult<Vec<Tombstone>> {
+        self.ensure_config_dir()?;
+        let path = self.config_dir.join(TOMBSTONES_FILE);
+        self.with_write_lock(|manager| {
+            let mut merged = mine.to_vec();
+            let disk = manager.load_tombstones()?;
+            crate::sync::adopt_remote_tombstones(&mut merged, &disk, retention_days);
+            let file = TombstonesFile {
+                written_by: Some(RUNNING_VERSION.to_owned()),
+                tombstones: std::borrow::Cow::Borrowed(&merged),
+            };
+            manager.write_unlocked(&path, &Self::render_toml(&file)?)?;
+            Ok(merged)
+        })
+    }
+
     // ========== Trash ==========
 
     /// Loads trash (deleted items) from the configuration file
@@ -1633,8 +1665,12 @@ impl ConfigManager {
     /// the next merged save.
     fn read_main_settings(&self) -> ConfigResult<AppSettings> {
         let path = self.config_dir.join(CONFIG_FILE);
-        let settings: AppSettings = self.load_toml_file(&path)?;
+        let mut settings: AppSettings = self.load_toml_file(&path)?;
         self.note_written_by(&path, settings.written_by.as_deref());
+        // `[terminal] log_timestamps` moved to `[logging]`: carry a value an older
+        // file still has over. The legacy field is never written, so the next
+        // save drops it and `[logging]` is then the only source.
+        settings.logging.log_timestamps |= std::mem::take(&mut settings.terminal.log_timestamps);
         Ok(settings)
     }
 
@@ -1766,9 +1802,9 @@ impl ConfigManager {
     /// A variable another process added or edited since then is kept, a delete
     /// made here is honoured, and a delete made there applies when the variable
     /// is unchanged here. There are no tombstones: the last-seen list is enough
-    /// within one process pair, and a delete does not travel further (Simple Sync
-    /// works the same way). A handle that never read the settings has no base,
-    /// and `variables` is saved as it is; so is a file that cannot be read.
+    /// within one process pair (Simple Sync has its own). A handle that never read
+    /// the settings has no base, and `variables` is saved as it is; so is a file
+    /// that cannot be read.
     ///
     /// Called with the write locks held.
     fn merge_variables_from_disk(&self, variables: &mut Vec<crate::variables::Variable>) {
@@ -2681,6 +2717,79 @@ mod tests {
         assert!(loaded[0].broadcast_enabled);
     }
 
+    /// Two writers each add a different tombstone; neither may drop the other's.
+    /// The second manager holds the file lock while the first one's merge starts,
+    /// writes its tombstone, and lets go: a merge that read the file before taking
+    /// the lock would save a list without it.
+    #[test]
+    fn merge_tombstones_keeps_a_tombstone_written_while_it_waits_for_the_lock() {
+        use uuid::Uuid;
+
+        use crate::sync::tombstone::{SyncEntityType, Tombstone};
+
+        let (manager, temp) = create_test_manager();
+        let other = ConfigManager::with_config_dir(temp.path().to_path_buf());
+        let mine = Tombstone::new(SyncEntityType::Variable, Uuid::new_v4());
+        let theirs = Tombstone::new(SyncEntityType::Variable, Uuid::new_v4());
+
+        let guard = other.acquire_lock().unwrap();
+        let handle = {
+            let mine = vec![mine.clone()];
+            let dir = temp.path().to_path_buf();
+            std::thread::spawn(move || {
+                ConfigManager::with_config_dir(dir).merge_tombstones(&mine, 90)
+            })
+        };
+        // Long enough for the merge to have started and reached the lock.
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let file = TombstonesFile {
+            written_by: Some(RUNNING_VERSION.to_owned()),
+            tombstones: std::borrow::Cow::Borrowed(std::slice::from_ref(&theirs)),
+        };
+        other
+            .write_unlocked(
+                &temp.path().join(TOMBSTONES_FILE),
+                &ConfigManager::render_toml(&file).unwrap(),
+            )
+            .unwrap();
+        drop(guard);
+        handle.join().unwrap().unwrap();
+
+        let on_disk = manager.load_tombstones().unwrap();
+        assert_eq!(on_disk.len(), 2);
+        assert!(on_disk.iter().any(|t| t.id == mine.id));
+        assert!(on_disk.iter().any(|t| t.id == theirs.id));
+    }
+
+    #[test]
+    fn merge_tombstones_from_many_threads_keeps_every_tombstone() {
+        use uuid::Uuid;
+
+        use crate::sync::tombstone::{SyncEntityType, Tombstone};
+
+        let (manager, temp) = create_test_manager();
+        let ids: Vec<Uuid> = (0..8).map(|_| Uuid::new_v4()).collect();
+        let handles: Vec<_> = ids
+            .iter()
+            .map(|id| {
+                let dir = temp.path().to_path_buf();
+                let t = Tombstone::new(SyncEntityType::Variable, *id);
+                std::thread::spawn(move || {
+                    ConfigManager::with_config_dir(dir)
+                        .merge_tombstones(&[t], 90)
+                        .unwrap();
+                })
+            })
+            .collect();
+        for h in handles {
+            h.join().unwrap();
+        }
+        let on_disk = manager.load_tombstones().unwrap();
+        for id in ids {
+            assert!(on_disk.iter().any(|t| t.id == id));
+        }
+    }
+
     #[test]
     fn test_save_and_load_tombstones() {
         use uuid::Uuid;
@@ -2947,6 +3056,40 @@ mod tests {
 
         manager.save_settings(&settings).unwrap();
         assert!(backups_in(manager.config_dir()).is_empty());
+    }
+
+    /// `[terminal] log_timestamps` moved to `[logging]`: an older file's value
+    /// survives the load, and the next save writes it only under `[logging]`.
+    #[test]
+    fn legacy_terminal_log_timestamps_migrates_to_logging() {
+        let (manager, _temp) = create_test_manager();
+        let path = manager.config_dir().join(CONFIG_FILE);
+        fs::write(&path, "[terminal]\nlog_timestamps = true\n").unwrap();
+
+        let settings = manager.load_settings().unwrap();
+        assert!(settings.logging.log_timestamps);
+        assert!(!settings.terminal.log_timestamps);
+
+        manager.save_settings(&settings).unwrap();
+        let saved = fs::read_to_string(&path).unwrap();
+        let table: toml::Table = saved.parse().unwrap();
+        assert!(table["terminal"].get("log_timestamps").is_none());
+        assert_eq!(table["logging"]["log_timestamps"].as_bool(), Some(true));
+
+        // Turning it off afterwards sticks: nothing is left to migrate.
+        let mut off = manager.load_settings().unwrap();
+        off.logging.log_timestamps = false;
+        manager.save_settings(&off).unwrap();
+        assert!(!manager.load_settings().unwrap().logging.log_timestamps);
+    }
+
+    /// A file without either key still loads with the switch off.
+    #[test]
+    fn missing_log_timestamps_defaults_off() {
+        let (manager, _temp) = create_test_manager();
+        let path = manager.config_dir().join(CONFIG_FILE);
+        fs::write(&path, "[logging]\nenabled = true\n").unwrap();
+        assert!(!manager.load_settings().unwrap().logging.log_timestamps);
     }
 
     /// A newer version's file is copied byte for byte before the first save, and

@@ -2032,9 +2032,36 @@ mod tests {
         );
     }
 
+    /// A port nothing listens on, held so that a parallel test cannot take it
+    /// between finding it and checking it.
+    ///
+    /// A bare `find_free_port()` here lost that race often enough to fail the
+    /// 0.31.0 release run: another test's `bind(127.0.0.1:0)` got the same port
+    /// inside the check's window, and the check rightly saw it listened on.
+    /// The hold is a wildcard socket with `SO_REUSEADDR` that never listens.
+    /// On Linux a `bind(…:0)` elsewhere skips a port held that way, while the
+    /// check's own bind to `127.0.0.1` still succeeds because neither socket
+    /// listens. BSD/macOS let the specific bind beside the wildcard one too;
+    /// there the hold just does not keep others out.
+    fn held_unlistened_port() -> (socket2::Socket, u16) {
+        let socket = socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None)
+            .expect("socket");
+        socket.set_reuse_address(true).expect("SO_REUSEADDR");
+        socket
+            .bind(&std::net::SocketAddr::from(([0, 0, 0, 0], 0)).into())
+            .expect("bind the wildcard address");
+        let port = socket
+            .local_addr()
+            .expect("local address")
+            .as_socket()
+            .expect("an inet address")
+            .port();
+        (socket, port)
+    }
+
     #[test]
     fn listening_check_fails_on_a_port_nobody_listens_on() {
-        let port = find_free_port().expect("free port");
+        let (_hold, port) = held_unlistened_port();
         let mut tunnel = stand_in_tunnel(port);
         let result =
             wait_for_tunnel_listening(&mut tunnel, 3, std::time::Duration::from_millis(10));

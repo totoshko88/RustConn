@@ -29,6 +29,7 @@ pub mod spa;
 pub mod spa_vault;
 pub mod ssh_inheritance;
 mod ssh_prompt;
+pub mod theme_inheritance;
 
 pub use copy_field::{CopyField, copy_fields, copy_text, format_address};
 pub use dial::connect_tcp;

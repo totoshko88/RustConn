@@ -224,6 +224,9 @@ impl VncClient {
     }
 }
 
+/// How soon after a refresh request the event channel is looked at again.
+const REPLY_POLL_DELAY: std::time::Duration = std::time::Duration::from_millis(4);
+
 /// Runs the VNC client protocol loop
 #[expect(
     clippy::too_many_lines,
@@ -341,6 +344,10 @@ async fn run_vnc_client(
     let mut last_refresh = std::time::Instant::now();
     let refresh_interval = std::time::Duration::from_millis(16); // ~60 FPS
     let mut full_refresh = FullRefresh::default();
+    // `poll_event` is a non-blocking `try_recv`: once it reports no event, it is
+    // not polled again until the next timer tick (<= 16 ms). Sleeping inside the
+    // branch instead would delay every queued command by the same time.
+    let mut poll_idle = false;
 
     loop {
         // Calculate time until next refresh
@@ -353,12 +360,16 @@ async fn run_vnc_client(
         }
         let sleep_duration = if let Some(left) = full_refresh.quiet_left(now) {
             // The incremental poll keeps quiet (see `FullRefresh`).
-            left
+            quiet_sleep(left, refresh_interval)
         } else if time_since_refresh >= refresh_interval {
             // Time to refresh
             let _ = vnc.input(X11Event::Refresh).await;
             last_refresh = now;
-            refresh_interval
+            // Look at the channel again soon: a server on a LAN answers the
+            // request within a few ms, and waiting a whole tick would add up
+            // to 16 ms to every frame while `poll_idle` holds polling back.
+            poll_idle = true;
+            REPLY_POLL_DELAY
         } else {
             refresh_interval
                 .checked_sub(time_since_refresh)
@@ -436,7 +447,7 @@ async fn run_vnc_client(
                     }
                 }
             }
-            event = vnc.poll_event() => {
+            event = vnc.poll_event(), if !poll_idle => {
                 match event {
                     Ok(Some(event)) => {
                         let layout_changed = matches!(event, VncEvent::DesktopUpdate(_));
@@ -458,8 +469,9 @@ async fn run_vnc_client(
                         }
                     }
                     Ok(None) => {
-                        // No event, sleep briefly to prevent busy loop
-                        tokio::time::sleep(std::time::Duration::from_millis(1)).await;
+                        // No event: stop polling until the next timer tick
+                        // (the former 1 ms sleep woke the task ~500 times/s).
+                        poll_idle = true;
                     }
                     Err(e) => {
                         let _ = event_tx.send(VncClientEvent::Error(e.to_string()));
@@ -479,7 +491,8 @@ async fn run_vnc_client(
                 request_desktop_size(&mut resize, &vnc, &resize_done_tx, &mut resize_task);
             }
             () = tokio::time::sleep(sleep_duration) => {
-                // Just wake up to check refresh logic at top of loop
+                // Wake up to check refresh logic at top of loop
+                poll_idle = false;
             }
         }
     }
@@ -532,6 +545,18 @@ impl FullRefresh {
         let at = self.last?;
         FULL_REFRESH_QUIET.checked_sub(now.duration_since(at))
     }
+}
+
+/// Sleep while the incremental poll is held back by `FullRefresh`.
+///
+/// Capped to `refresh_interval`: only the timer arm clears `poll_idle`, so a
+/// longer sleep would leave the requested full-frame reply (and bell, clipboard,
+/// cursor events) unread for up to `FULL_REFRESH_QUIET`.
+fn quiet_sleep(
+    quiet_left: std::time::Duration,
+    refresh_interval: std::time::Duration,
+) -> std::time::Duration {
+    quiet_left.min(refresh_interval)
 }
 
 /// Minimum spacing of full framebuffer requests, see `FullRefresh`.
@@ -820,6 +845,23 @@ impl Drop for VncClient {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn quiet_window_sleep_never_exceeds_refresh_interval() {
+        let interval = std::time::Duration::from_millis(16);
+        for ms in [0, 1, 15, 16, 17, 250, 500] {
+            let left = std::time::Duration::from_millis(ms);
+            assert!(super::quiet_sleep(left, interval) <= interval, "left={ms}");
+        }
+        assert_eq!(
+            super::quiet_sleep(super::FULL_REFRESH_QUIET, interval),
+            interval
+        );
+        assert_eq!(
+            super::quiet_sleep(std::time::Duration::from_millis(5), interval).as_millis(),
+            5
+        );
+    }
+
     use super::*;
 
     #[test]

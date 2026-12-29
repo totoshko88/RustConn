@@ -84,6 +84,7 @@ fn create_test_groups(count: usize) -> Vec<ConnectionGroup> {
             password_prompt: None,
             login_timeout_secs: None,
             sync_origin_id: None,
+            theme_override: None,
         })
         .collect()
 }

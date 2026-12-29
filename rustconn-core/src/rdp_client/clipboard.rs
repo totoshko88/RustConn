@@ -823,6 +823,7 @@ fn string_from_utf16(data: &[u8]) -> Result<String, std::string::FromUtf16Error>
 
 /// Converts a Rust String to UTF-16LE bytes with null terminator
 #[must_use]
+#[doc(hidden)]
 pub fn string_to_utf16(text: &str) -> Vec<u8> {
     let mut result: Vec<u8> = text.encode_utf16().flat_map(u16::to_le_bytes).collect();
     result.extend_from_slice(&[0, 0]);

@@ -440,6 +440,7 @@ impl RdpClientConfig {
     /// An empty list (the default) forwards all local queues when
     /// `printer_enabled` is true.
     #[must_use]
+    #[doc(hidden)]
     pub fn with_printers(mut self, queues: Vec<String>) -> Self {
         self.printers = queues;
         self
@@ -450,6 +451,7 @@ impl RdpClientConfig {
     /// **Reserved / not yet implemented** — see [`RdpClientConfig::smartcard_enabled`].
     /// Setting it currently has no effect on the embedded client.
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_smartcard(mut self, enabled: bool) -> Self {
         self.smartcard_enabled = enabled;
         self

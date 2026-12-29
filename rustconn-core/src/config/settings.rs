@@ -136,8 +136,10 @@ pub struct TerminalSettings {
     /// Audible bell
     #[serde(default = "default_audible_bell")]
     pub audible_bell: bool,
-    /// Prepend timestamps to session log lines
-    #[serde(default)]
+    /// Legacy home of the log timestamps switch, now
+    /// [`LoggingSettings::log_timestamps`]. Read only so an older
+    /// `config.toml` migrates on load (`ConfigManager`), never written back.
+    #[serde(default, skip_serializing)]
     pub log_timestamps: bool,
     /// Open SFTP via Midnight Commander in local shell
     ///
@@ -407,6 +409,10 @@ pub struct LoggingSettings {
     /// Log full terminal output (transcript)
     #[serde(default)]
     pub log_output: bool,
+    /// Prepend timestamps to session log lines. Formerly
+    /// `[terminal] log_timestamps`, which an older file still carries.
+    #[serde(default)]
+    pub log_timestamps: bool,
 }
 
 fn default_log_dir() -> PathBuf {
@@ -426,6 +432,7 @@ impl Default for LoggingSettings {
             log_activity: true,
             log_input: false,
             log_output: false,
+            log_timestamps: false,
         }
     }
 }
@@ -1700,12 +1707,16 @@ pub struct UiSettings {
     pub session_toolbar_handle_position: SessionToolbarHandlePosition,
     /// Retired in 0.23 and ignored: was "colour tab indicators by protocol".
     ///
+    /// Unused (audit D3-12). shortcut: kept for old `config.toml` files, revisit in 0.32.
+    ///
     /// Tabs already show the protocol's symbolic icon, so the indicator only
     /// repeated it. Kept so configs written by older builds still load and so
     /// a downgrade finds the value it wrote.
     #[serde(default)]
     pub color_tabs_by_protocol: bool,
     /// Retired in 0.23 and ignored: was "show the protocol filter bar".
+    ///
+    /// Unused (audit D3-12). shortcut: kept for old `config.toml` files, revisit in 0.32.
     ///
     /// The filters now live in a popover behind the sidebar's Filter button,
     /// which has no persistent visible state to remember. Kept for the same
@@ -1728,6 +1739,8 @@ pub struct UiSettings {
     pub compact_ui: bool,
     /// Retired in 0.29.3 and ignored: was "compact automatically on small
     /// windows".
+    ///
+    /// Unused (audit D3-12). shortcut: kept for old `config.toml` files, revisit in 0.32.
     ///
     /// Compact is an explicit choice ([`Self::compact_ui`]), and a narrow
     /// window already returns to the full layout, so the automatic switch was
@@ -2020,6 +2033,10 @@ impl Default for UiSettings {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConnectionSettings {
     /// Enable TCP port check before connecting (faster failure detection)
+    ///
+    /// Read, but has no Settings row: it is changed in `config.toml` only (owner
+    /// decision for 0.31, audit D6-13/D3-12). shortcut: no UI and the key stays;
+    /// revisit in 0.32.
     #[serde(default = "default_true")]
     pub pre_connect_port_check: bool,
     /// Timeout in seconds for port check (default: 3)

@@ -199,7 +199,16 @@ impl ToastOverlay {
         hbox.set_halign(gui::Align::Center);
         let icon = gui::Image::from_icon_name(toast_type.icon_name());
         icon.set_pixel_size(16);
-        let label = gui::Label::new(Some(label_text));
+        // A custom title replaces AdwToast's own, which wraps; wrap here too so a
+        // long error reason is not one clipped line.
+        let label = gui::Label::builder()
+            .label(label_text)
+            .wrap(true)
+            .wrap_mode(gtk4::pango::WrapMode::WordChar)
+            .max_width_chars(60)
+            .xalign(0.0)
+            .build();
+        icon.set_valign(gui::Align::Start);
         hbox.append(&icon);
         hbox.append(&label);
         hbox.upcast()

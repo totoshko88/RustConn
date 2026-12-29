@@ -265,7 +265,7 @@ impl ClusterDialog {
             if let Some(ref cb) = *on_save_clone.borrow() {
                 cb(Some(cluster));
             }
-            dialog_clone.close();
+            dialog_clone.force_close();
         });
 
         let parent_widget = parent.map(|p| p.clone().upcast::<gtk4::Widget>());
@@ -490,6 +490,12 @@ impl ClusterDialog {
     /// Runs the dialog and calls the callback with the result
     pub fn run<F: Fn(Option<Cluster>) + 'static>(&self, cb: F) {
         *self.on_save.borrow_mut() = Some(Box::new(cb));
+        let dialog = self.dialog.downgrade();
+        super::widgets::guard_unsaved_changes(&self.dialog, move || {
+            dialog
+                .upgrade()
+                .and_then(|d| super::widgets::widget_tree_signature(&d))
+        });
         self.dialog
             .present(self.parent.as_ref().map(|w| w as &gtk4::Widget));
     }

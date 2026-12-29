@@ -473,20 +473,7 @@ fn is_in_import_subtree(
     state_ref: &std::cell::Ref<crate::state::AppState>,
     group_id: Uuid,
 ) -> bool {
-    let mut current = Some(group_id);
-    // A corrupted parent chain must not spin forever; no real tree is this deep.
-    for _ in 0..64 {
-        let Some(id) = current else { return false };
-        let Some(group) = state_ref.get_group(id) else {
-            return false;
-        };
-        if group.sync_mode == rustconn_core::sync::SyncMode::Import {
-            return true;
-        }
-        current = group.parent_id;
-    }
-    tracing::warn!(%group_id, "Folder parent chain too deep, treating as unmanaged");
-    false
+    state_ref.is_in_sync_import_subtree(group_id)
 }
 
 /// Applies a dropped folder, returning `true` when the sidebar needs a rebuild.

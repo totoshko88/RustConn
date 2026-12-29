@@ -196,6 +196,7 @@ impl BatchExporter {
     ///
     /// Returns a tuple of (`BatchExportResult`, `Vec<String>`) containing the export
     /// results and the collected exported data strings.
+    #[doc(hidden)]
     pub fn process_connections_with_data<F>(
         &self,
         connections: &[Connection],

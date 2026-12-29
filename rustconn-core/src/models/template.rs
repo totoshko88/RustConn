@@ -178,6 +178,7 @@ impl ConnectionTemplate {
 
     /// Sets the default password source for this template
     #[must_use]
+    #[doc(hidden)]
     pub fn with_password_source(mut self, source: PasswordSource) -> Self {
         self.password_source = source;
         self
@@ -199,6 +200,7 @@ impl ConnectionTemplate {
 
     /// Sets the default pre-connect task for this template
     #[must_use]
+    #[doc(hidden)]
     pub fn with_pre_connect_task(mut self, task: ConnectionTask) -> Self {
         self.pre_connect_task = Some(task);
         self
@@ -206,6 +208,7 @@ impl ConnectionTemplate {
 
     /// Sets the default post-disconnect task for this template
     #[must_use]
+    #[doc(hidden)]
     pub fn with_post_disconnect_task(mut self, task: ConnectionTask) -> Self {
         self.post_disconnect_task = Some(task);
         self
@@ -213,6 +216,7 @@ impl ConnectionTemplate {
 
     /// Sets the default WOL configuration for this template
     #[must_use]
+    #[doc(hidden)]
     pub fn with_wol_config(mut self, config: WolConfig) -> Self {
         self.wol_config = Some(config);
         self

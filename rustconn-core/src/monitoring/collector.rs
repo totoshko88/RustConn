@@ -141,6 +141,18 @@ impl Default for MetricsComputer {
     }
 }
 
+/// Tick source for the collection loop.
+///
+/// `Delay` instead of tokio's default `Burst`: after a command that overran the
+/// interval (a 10 s SSH timeout on an unreachable host) the missed ticks are
+/// dropped, not replayed back to back. Replaying them ran several `ssh`
+/// processes in a row and used up `MAX_CONSECUTIVE_ERRORS` in one burst.
+fn metrics_ticker(interval: Duration) -> tokio::time::Interval {
+    let mut ticker = tokio::time::interval(interval);
+    ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Delay);
+    ticker
+}
+
 /// Starts a metrics collection loop.
 ///
 /// The `exec_command` callback sends the shell command to the remote host
@@ -173,7 +185,7 @@ where
 
     tokio::spawn(async move {
         let mut computer = MetricsComputer::new();
-        let mut ticker = tokio::time::interval(interval);
+        let mut ticker = metrics_ticker(interval);
         let mut sysinfo_fetched = false;
         let mut consecutive_errors: u32 = 0;
         // Default to Linux; flipped to RouterOS the first time the Linux metrics
@@ -385,6 +397,15 @@ fn host_key_refused(error: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn ticker_delays_missed_ticks_instead_of_bursting() {
+        let ticker = metrics_ticker(Duration::from_secs(3));
+        assert_eq!(
+            ticker.missed_tick_behavior(),
+            tokio::time::MissedTickBehavior::Delay
+        );
+    }
 
     /// A command that fails while a stop is pending is the session closing:
     /// the collector ends with `Stopped` and never reports the failure.

@@ -243,6 +243,7 @@ impl WolConfig {
 
     /// Sets the wait time in seconds
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_wait_seconds(mut self, seconds: u32) -> Self {
         self.wait_seconds = seconds;
         self

@@ -54,7 +54,7 @@ pub fn edit_selected_connection(
 
     if conn_item.is_group() {
         // Edit group - show simple rename dialog
-        show_edit_group_dialog(window, state.clone(), sidebar.clone(), id);
+        show_edit_group_dialog(window, state.clone(), sidebar.clone(), notebook.clone(), id);
     } else {
         edit_connection_by_id(window, state, sidebar, notebook, id, key_setup);
     }

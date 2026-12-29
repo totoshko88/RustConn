@@ -20,6 +20,7 @@ mod detection;
 mod edit_plan;
 mod encrypted_file;
 pub mod entries;
+mod factory;
 pub mod hierarchy;
 mod kdbx_backend;
 mod kdbx_keyring;
@@ -72,12 +73,12 @@ pub use bitwarden::{
 /// with its own `bw` data directory (`None` is the default account).
 pub use bitwarden::{
     ServerUrlError, check_server_url, clear_session_key_in, configure_server_in,
-    delete_api_credentials_from_keyring_in, delete_master_password_from_keyring_in,
-    get_api_credentials_from_keyring_in, get_master_password_from_keyring_in, get_session_key_in,
-    has_session_key_in, instance_keyring_key, lock_vault_in, login_with_api_key_in, logout_in,
-    refresh_due_in, set_session_key_in, store_api_credentials_in_keyring_in,
-    store_master_password_in_keyring_in, sync_on_next_unlock_in, unlock_vault_blocking_in,
-    unlock_vault_in,
+    delete_api_credentials_from_keyring_scoped, delete_master_password_from_keyring_scoped,
+    get_api_credentials_from_keyring_scoped, get_master_password_from_keyring_scoped,
+    get_session_key_in, has_session_key_in, instance_keyring_key, lock_vault_in,
+    login_with_api_key_in, logout_in, refresh_due_in, set_session_key_in,
+    store_api_credentials_in_keyring_scoped, store_master_password_in_keyring_scoped,
+    sync_on_next_unlock_in, unlock_vault_blocking_in, unlock_vault_in,
 };
 pub use cancellation::CancellationToken;
 pub use detection::{
@@ -88,6 +89,7 @@ pub use detection::{
 };
 pub use encrypted_file::{EncryptedFileBackend, default_encrypted_store_path};
 pub use entries::{ConnectionHint, EntryDetails, VaultEntrySummary};
+pub use factory::{build_backend, keyring_backend, portable_backend_from_settings};
 pub use hierarchy::{
     GROUPS_SUBFOLDER, GroupCreationResult, KEEPASS_ROOT_GROUP, KeePassHierarchy, PATH_SEPARATOR,
 };
@@ -144,7 +146,10 @@ pub use edit_plan::{
     GroupKeyMove, KeyMove, VaultKeys, group_entry_path, group_key_moves, keepass_entry_path,
     key_moves, vault_key_owner, vault_keys,
 };
-pub use kdbx_move::{CopyOutcome, EntryStore, KdbxMovePlan, copy_then_delete, kdbx_move_plan};
+pub use kdbx_move::{
+    CopyOutcome, EntryStore, KdbxEntryStore, KdbxMovePlan, KdbxMoveReport, apply_kdbx_move,
+    copy_then_delete, kdbx_move_plan,
+};
 pub use passphrase_strength::{PassphraseStrength, assess_passphrase};
 pub use plan::{
     VaultKeyMigration, plan_vault_key_migration, select_backend_for_load, vault_key_changed_by_edit,
@@ -171,6 +176,8 @@ pub use transfer_plan::{
     CredentialTransferItem, CredentialTransferPlan, import_store_key, plan_credential_transfer,
     transfer_key_for_group, transfer_keys_for_connection,
 };
+// shortcut: no GUI or CLI consumer; hidden from the docs until the owner decides on removal.
+#[doc(hidden)]
 pub use verification::{
     CredentialStatus, CredentialVerificationManager, DialogPreFillData, VerifiedCredentials,
 };

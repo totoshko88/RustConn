@@ -11,9 +11,11 @@ use gtk4::{
 };
 use libadwaita as adw;
 use rustconn_core::activity_monitor::MonitorMode;
+use rustconn_core::models::ConnectionThemeOverride;
 use rustconn_core::monitoring::MonitoringOverride;
 use rustconn_core::wol::{DEFAULT_BROADCAST_ADDRESS, DEFAULT_WOL_PORT, DEFAULT_WOL_WAIT_SECONDS};
 
+use super::protocol_layout::ProtocolLayoutBuilder;
 use crate::dialogs::widgets::highlight_fields;
 use crate::i18n::i18n;
 
@@ -61,28 +63,15 @@ pub(super) fn create_advanced_tab() -> (
     adw::SpinRow,
     adw::ComboRow,
 ) {
-    let scrolled = ScrolledWindow::builder()
-        .hscrollbar_policy(gtk4::PolicyType::Never)
-        .vscrollbar_policy(gtk4::PolicyType::Automatic)
-        .vexpand(true)
-        .build();
-
-    let clamp = adw::Clamp::builder()
-        .maximum_size(600)
-        .tightening_threshold(400)
-        .build();
-
-    let content = GtkBox::new(Orientation::Vertical, 12);
-    content.set_margin_top(12);
-    content.set_margin_bottom(12);
-    content.set_margin_start(12);
-    content.set_margin_end(12);
+    let (vbox, content) = ProtocolLayoutBuilder::new().build();
 
     // === Terminal Theme Section (collapsible) ===
     let theme_group = adw::PreferencesGroup::builder().build();
     let theme_expander = adw::ExpanderRow::builder()
         .title(i18n("Terminal Theme"))
-        .subtitle(i18n("Override terminal colors for this connection"))
+        .subtitle(i18n(
+            "Override terminal colors for this connection. Without an override, the group's terminal theme applies",
+        ))
         .show_enable_switch(false)
         .build();
 
@@ -119,6 +108,7 @@ pub(super) fn create_advanced_tab() -> (
     theme_bg_button.set_rgba(&default_black);
 
     let bg_row = adw::ActionRow::builder().title(i18n("Background")).build();
+    theme_bg_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Background"))]);
     bg_row.add_suffix(&theme_bg_button);
     theme_expander.add_row(&bg_row);
 
@@ -127,6 +117,7 @@ pub(super) fn create_advanced_tab() -> (
     theme_fg_button.set_rgba(&default_white);
 
     let fg_row = adw::ActionRow::builder().title(i18n("Foreground")).build();
+    theme_fg_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Foreground"))]);
     fg_row.add_suffix(&theme_fg_button);
     theme_expander.add_row(&fg_row);
 
@@ -137,6 +128,8 @@ pub(super) fn create_advanced_tab() -> (
     let cursor_row = adw::ActionRow::builder()
         .title(i18n("Cursor Color"))
         .build();
+    theme_cursor_button
+        .update_property(&[gtk4::accessible::Property::Label(&i18n("Cursor Color"))]);
     cursor_row.add_suffix(&theme_cursor_button);
     theme_expander.add_row(&cursor_row);
 
@@ -149,11 +142,7 @@ pub(super) fn create_advanced_tab() -> (
         theme_preset_dropdown.connect_selected_notify(move |dropdown| {
             let selected = dropdown.selected();
             let (bg_hex, fg_hex, cur_hex) = match selected {
-                1 => ("#1a2b1a", "#d0e8d0", "#50c050"), // DEV — green
-                2 => ("#1a1a2b", "#d0d0e8", "#5080e0"), // QA — blue
-                3 => ("#2b2b1a", "#e8e8d0", "#e0c050"), // STAGE — yellow
-                4 => ("#2b1a1a", "#e8d0d0", "#e05050"), // PROD — red
-                5 => ("#2b1a2b", "#e8d0e8", "#c050c0"), // DEMO — purple
+                1..=5 => env_preset_colors(selected).unwrap_or(("#000000", "#ffffff", "#ffffff")),
                 idx if idx >= 6 => {
                     // Custom theme from Settings → Terminal → Colors
                     let theme_idx = (idx - 6) as usize;
@@ -770,12 +759,6 @@ pub(super) fn create_advanced_tab() -> (
     wol_group.add(&wol_expander);
     content.append(&wol_group);
 
-    clamp.set_child(Some(&content));
-    scrolled.set_child(Some(&clamp));
-
-    let vbox = GtkBox::new(Orientation::Vertical, 0);
-    vbox.append(&scrolled);
-
     (
         vbox,
         wol_enabled_check,
@@ -866,6 +849,20 @@ pub(super) fn hex_to_rgba(hex: &str) -> Option<gtk4::gdk::RGBA> {
         f32::from(b) / 255.0,
         f32::from(a) / 255.0,
     ))
+}
+
+/// Colours (background, foreground, cursor) of a built-in environment preset.
+///
+/// `1..=5` is DEV, QA, STAGE, PROD, DEMO; index 0 is "Custom" and has none.
+pub(super) fn env_preset_colors(index: u32) -> Option<(&'static str, &'static str, &'static str)> {
+    match index {
+        1 => Some(("#1a2b1a", "#d0e8d0", "#50c050")), // DEV: green
+        2 => Some(("#1a1a2b", "#d0d0e8", "#5080e0")), // QA: blue
+        3 => Some(("#2b2b1a", "#e8e8d0", "#e0c050")), // STAGE: yellow
+        4 => Some(("#2b1a1a", "#e8d0d0", "#e05050")), // PROD: red
+        5 => Some(("#2b1a2b", "#e8d0e8", "#c050c0")), // DEMO: purple
+        _ => None,
+    }
 }
 
 /// Converts a GDK RGBA value to a hex color string (`#RRGGBB`).
@@ -1011,6 +1008,145 @@ pub(super) fn create_highlight_rule_row(
         background_entry,
         enabled_check,
         delete_button,
+    }
+}
+
+// === Edit Group: Terminal Theme section (issue #649) ===
+//
+// Same colours and presets as the connection editor's Terminal Theme section,
+// behind an enable switch like the group's Automation section. Connections in
+// the group inherit the colours; a connection's own theme overrides them (see
+// `rustconn_core::connection::theme_inheritance::resolve_theme_override`).
+
+/// Widgets of the group Terminal Theme section.
+pub(crate) struct GroupThemeSection {
+    /// Group to append to the page.
+    pub group: adw::PreferencesGroup,
+    expander: adw::ExpanderRow,
+    bg: ColorDialogButton,
+    fg: ColorDialogButton,
+    cursor: ColorDialogButton,
+}
+
+impl GroupThemeSection {
+    /// Builds the section filled from the group's stored override.
+    pub(crate) fn new(theme: Option<&ConnectionThemeOverride>) -> Self {
+        let enabled = theme.is_some_and(|t| !t.is_empty());
+        let expander = adw::ExpanderRow::builder()
+            .title(i18n("Terminal Theme"))
+            .subtitle(i18n(
+                "Terminal colors inherited by connections in this group; a connection's own theme overrides them",
+            ))
+            .show_enable_switch(true)
+            .enable_expansion(enabled)
+            .expanded(enabled)
+            .build();
+
+        let presets = [
+            i18n("Custom"),
+            i18n("DEV"),
+            i18n("QA"),
+            i18n("STAGE"),
+            i18n("PROD"),
+            i18n("DEMO"),
+        ];
+        let custom_names = rustconn_core::terminal_themes::TerminalTheme::custom_theme_names();
+        let mut items: Vec<String> = presets.to_vec();
+        items.extend(custom_names.iter().cloned());
+        let item_strs: Vec<&str> = items.iter().map(String::as_str).collect();
+        let preset_dropdown = DropDown::builder()
+            .model(&StringList::new(&item_strs))
+            .selected(0)
+            .valign(gtk4::Align::Center)
+            .build();
+        let preset_row = adw::ActionRow::builder()
+            .title(i18n("Preset"))
+            .subtitle(i18n("Quick color presets for environment identification"))
+            .build();
+        preset_row.add_suffix(&preset_dropdown);
+        expander.add_row(&preset_row);
+
+        let dialog = gtk4::ColorDialog::new();
+        let make_button = |hex: Option<&String>, default: (f32, f32, f32)| {
+            let button = ColorDialogButton::new(Some(dialog.clone()));
+            button.set_valign(gtk4::Align::Center);
+            button.set_rgba(&gtk4::gdk::RGBA::new(default.0, default.1, default.2, 1.0));
+            if let Some(rgba) = hex.and_then(|h| hex_to_rgba(h)) {
+                button.set_rgba(&rgba);
+            }
+            button
+        };
+        let bg = make_button(theme.and_then(|t| t.background.as_ref()), (0.0, 0.0, 0.0));
+        let fg = make_button(theme.and_then(|t| t.foreground.as_ref()), (1.0, 1.0, 1.0));
+        let cursor = make_button(theme.and_then(|t| t.cursor.as_ref()), (1.0, 1.0, 1.0));
+        for (title, button) in [
+            (i18n("Background"), &bg),
+            (i18n("Foreground"), &fg),
+            (i18n("Cursor Color"), &cursor),
+        ] {
+            let row = adw::ActionRow::builder().title(&title).build();
+            button.update_property(&[gtk4::accessible::Property::Label(&title)]);
+            row.add_suffix(button);
+            expander.add_row(&row);
+        }
+
+        {
+            let (bg, fg, cursor) = (bg.clone(), fg.clone(), cursor.clone());
+            preset_dropdown.connect_selected_notify(move |dropdown| {
+                let selected = dropdown.selected();
+                let colors = env_preset_colors(selected)
+                    .map(|(b, f, c)| (b.to_owned(), f.to_owned(), c.to_owned()))
+                    .or_else(|| {
+                        let name = custom_names.get(selected.checked_sub(6)? as usize)?;
+                        let t = rustconn_core::terminal_themes::TerminalTheme::by_name(name)?;
+                        Some((
+                            t.background.to_hex(),
+                            t.foreground.to_hex(),
+                            t.cursor.to_hex(),
+                        ))
+                    });
+                if let Some((b, f, c)) = colors {
+                    apply_hex(&bg, &b);
+                    apply_hex(&fg, &f);
+                    apply_hex(&cursor, &c);
+                }
+            });
+        }
+
+        let group = adw::PreferencesGroup::new();
+        group.add(&expander);
+        Self {
+            group,
+            expander,
+            bg,
+            fg,
+            cursor,
+        }
+    }
+
+    /// The override to store: `None` when the switch is off or every colour is
+    /// left at the editor default (black, white, white), as in the connection
+    /// editor.
+    pub(crate) fn value(&self) -> Option<ConnectionThemeOverride> {
+        if !self.expander.enables_expansion() {
+            return None;
+        }
+        let pick = |button: &ColorDialogButton, default: &str| {
+            let hex = rgba_to_hex(&button.rgba());
+            (hex != default).then_some(hex)
+        };
+        let theme = ConnectionThemeOverride {
+            background: pick(&self.bg, "#000000"),
+            foreground: pick(&self.fg, "#ffffff"),
+            cursor: pick(&self.cursor, "#ffffff"),
+        };
+        (!theme.is_empty()).then_some(theme)
+    }
+}
+
+fn apply_hex(button: &ColorDialogButton, hex: &str) {
+    if let Some(rgba) = hex_to_rgba(hex) {
+        button.set_rgba(&rgba);
     }
 }
 

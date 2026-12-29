@@ -59,6 +59,7 @@ impl LibvirtDaemonImporter {
 
     /// Creates a new importer with a custom libvirt URI.
     #[must_use]
+    #[doc(hidden)]
     pub fn with_uri(uri: impl Into<String>) -> Self {
         Self { uri: uri.into() }
     }

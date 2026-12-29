@@ -547,6 +547,7 @@ fn arb_full_settings() -> impl Strategy<Value = AppSettings> {
                         log_activity: true,
                         log_input: false,
                         log_output: false,
+                        log_timestamps: false,
                     },
                     secrets: SecretSettings {
                         bitwarden_collection_id: None,

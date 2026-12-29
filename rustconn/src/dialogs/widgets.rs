@@ -98,6 +98,197 @@ pub fn dialog_pack_action(header: &adw::HeaderBar, button: &impl IsA<gtk4::Widge
     }
 }
 
+/// Serialises a form's result for change detection, without the listed keys
+/// (ids and timestamps that differ on every build). `None` when it does not
+/// serialise. Kept in memory only, never logged.
+pub fn form_signature<T: serde::Serialize>(value: &T, skip: &[&str]) -> Option<String> {
+    let mut value = serde_json::to_value(value).ok()?;
+    if let Some(object) = value.as_object_mut() {
+        for key in skip {
+            object.remove(*key);
+        }
+    }
+    serde_json::to_string(&value).ok()
+}
+
+/// Collects what the user can edit under `root`, for change detection.
+///
+/// Reads text, toggles, selections and numbers from the widget tree, for forms
+/// that have no single "build the result" function. Popovers and search entries
+/// are skipped: they hold transient list state, not form data. Kept in memory
+/// only.
+///
+/// shortcut: compares widget state, not the data model, so a field that
+/// changes value on its own after the first interaction counts as an edit;
+/// switch to a build-based signature (see [`form_signature`]) if one appears.
+#[must_use]
+pub fn widget_tree_signature(root: &impl IsA<gtk4::Widget>) -> Option<String> {
+    fn walk(widget: &gtk4::Widget, out: &mut String) {
+        use std::fmt::Write;
+        // A scroller's scrollbars hold a `Range` on the scroller's own
+        // adjustment: scrolling is not an edit.
+        if widget.is::<gtk4::Popover>()
+            || widget.is::<gtk4::SearchEntry>()
+            || widget.is::<gtk4::Scrollbar>()
+        {
+            return;
+        }
+        if let Some(view) = widget.downcast_ref::<gtk4::TextView>() {
+            let buffer = view.buffer();
+            let (start, end) = buffer.bounds();
+            let _ = write!(out, "T{}\u{1}", buffer.text(&start, &end, false));
+        } else if let Some(editable) = widget.dynamic_cast_ref::<gtk4::Editable>() {
+            let _ = write!(out, "E{}\u{1}", editable.text());
+        }
+        if let Some(w) = widget.downcast_ref::<gtk4::Switch>() {
+            let _ = write!(out, "S{}\u{1}", w.is_active());
+        } else if let Some(w) = widget.downcast_ref::<gtk4::CheckButton>() {
+            let _ = write!(out, "C{}\u{1}", w.is_active());
+        } else if let Some(w) = widget.downcast_ref::<gtk4::DropDown>() {
+            let _ = write!(out, "D{}\u{1}", w.selected());
+        } else if let Some(w) = widget.downcast_ref::<adw::ComboRow>() {
+            let _ = write!(out, "R{}\u{1}", w.selected());
+        } else if let Some(w) = widget.downcast_ref::<adw::SpinRow>() {
+            let _ = write!(out, "N{}\u{1}", w.value());
+        } else if let Some(w) = widget.downcast_ref::<gtk4::Range>() {
+            let _ = write!(out, "G{}\u{1}", w.value());
+        } else if let Some(w) = widget.downcast_ref::<gtk4::ColorDialogButton>() {
+            let _ = write!(out, "K{}\u{1}", w.rgba());
+        }
+        let mut child = widget.first_child();
+        while let Some(c) = child {
+            walk(&c, out);
+            child = c.next_sibling();
+        }
+    }
+    let mut out = String::new();
+    walk(root.upcast_ref(), &mut out);
+    Some(out)
+}
+
+/// Reduces a signature to a hash, so the guard keeps no field text (which may
+/// include passwords) for the lifetime of the dialog. `DefaultHasher::new()`
+/// has fixed keys, so equal signatures give equal digests within a process.
+fn signature_digest(signature: Option<String>) -> Option<u64> {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    signature?.hash(&mut hasher);
+    Some(hasher.finish())
+}
+
+/// Asks before an editor dialog closes with edits that were not saved.
+///
+/// Cancel, Escape, the close button and a click outside all arrive as
+/// `close-attempt` because `can-close` is off. The save path must therefore end
+/// with `force_close()`, not `close()`. The first key press or click inside the
+/// dialog (seen in the capture phase, before the widget handles it) records
+/// `signature()` as the baseline, and closing compares it with the signature
+/// now. A dialog the user never touched closes at once, which keeps fields that
+/// fill in after the dialog opens from counting as edits.
+///
+/// The returned handle is for a form that fills fields in by itself after the
+/// first interaction (the connection wizard sets a protocol's defaults); other
+/// callers drop it.
+pub fn guard_unsaved_changes(
+    dialog: &adw::Dialog,
+    signature: impl Fn() -> Option<String> + 'static,
+) -> UnsavedChangesGuard {
+    use std::cell::RefCell;
+    use std::rc::Rc;
+
+    dialog.set_can_close(false);
+    let signature: Rc<dyn Fn() -> Option<u64>> = Rc::new(move || signature_digest(signature()));
+    let baseline: Rc<RefCell<Option<Option<u64>>>> = Rc::new(RefCell::new(None));
+
+    let arm = {
+        let signature = Rc::clone(&signature);
+        let baseline = Rc::clone(&baseline);
+        Rc::new(move || {
+            if baseline.borrow().is_none() {
+                *baseline.borrow_mut() = Some(signature());
+            }
+        })
+    };
+    let target: gtk4::Widget = dialog.child().unwrap_or_else(|| dialog.clone().upcast());
+    let keys = gtk4::EventControllerKey::new();
+    keys.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    let arm_keys = Rc::clone(&arm);
+    keys.connect_key_pressed(move |_, _, _, _| {
+        arm_keys();
+        gtk4::glib::Propagation::Proceed
+    });
+    target.add_controller(keys);
+    let clicks = gtk4::GestureClick::new();
+    clicks.set_propagation_phase(gtk4::PropagationPhase::Capture);
+    clicks.connect_pressed(move |_, _, _, _| arm());
+    target.add_controller(clicks);
+
+    let handle = UnsavedChangesGuard {
+        is_clean: {
+            let signature = Rc::clone(&signature);
+            let baseline = Rc::clone(&baseline);
+            Rc::new(move || {
+                baseline
+                    .borrow()
+                    .as_ref()
+                    .is_none_or(|before| *before == signature())
+            })
+        },
+        reset: {
+            let baseline = Rc::clone(&baseline);
+            Rc::new(move || *baseline.borrow_mut() = None)
+        },
+    };
+    dialog.connect_close_attempt(move |dialog| {
+        let changed = baseline
+            .borrow()
+            .as_ref()
+            .is_some_and(|before| *before != signature());
+        if !changed {
+            dialog.force_close();
+            return;
+        }
+        let confirm = adw::AlertDialog::new(
+            Some(&i18n("Discard Changes?")),
+            Some(&i18n("Your unsaved changes will be lost.")),
+        );
+        confirm.add_response("keep", &i18n("Keep Editing"));
+        confirm.add_response("discard", &i18n("Discard"));
+        confirm.set_response_appearance("discard", adw::ResponseAppearance::Destructive);
+        confirm.set_default_response(Some("keep"));
+        confirm.set_close_response("keep");
+        let dialog_for_response = dialog.clone();
+        confirm.connect_response(None, move |_, response| {
+            if response == "discard" {
+                dialog_for_response.force_close();
+            }
+        });
+        confirm.present(Some(dialog));
+    });
+    handle
+}
+
+/// Handle to the discard guard of one dialog, see [`guard_unsaved_changes`].
+#[derive(Clone)]
+pub struct UnsavedChangesGuard {
+    is_clean: std::rc::Rc<dyn Fn() -> bool>,
+    reset: std::rc::Rc<dyn Fn()>,
+}
+
+impl UnsavedChangesGuard {
+    /// Whether the form is as it was at the first interaction (or untouched).
+    #[must_use]
+    pub fn is_clean(&self) -> bool {
+        (self.is_clean)()
+    }
+
+    /// Forgets the baseline, so the next interaction records a new one. For a
+    /// form that just filled in defaults on a clean form: those are not edits.
+    pub fn reset(&self) {
+        (self.reset)();
+    }
+}
+
 /// Longest label a Jump Host entry may have before it is cut with an ellipsis, so
 /// a long path and host cannot stretch the dialog the dropdown sits in.
 const JUMP_HOST_LABEL_MAX_CHARS: usize = 60;
@@ -1194,6 +1385,58 @@ fn _i18n_markers() {
 mod tests {
     use super::*;
 
+    /// Scrolling a page moves the scrollbar `Range` on the scroller's own
+    /// adjustment; that must not look like an edit (D1-07 discard prompt).
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn scrolling_alone_does_not_change_the_tree_signature() {
+        if gtk4::init().is_err() {
+            return;
+        }
+        let tall = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        for _ in 0..40 {
+            tall.append(&gtk4::Entry::new());
+        }
+        let scroller = gtk4::ScrolledWindow::builder().child(&tall).build();
+        let window = gtk4::Window::new();
+        window.set_default_size(300, 200);
+        window.set_child(Some(&scroller));
+        window.present();
+        for _ in 0..50 {
+            gtk4::glib::MainContext::default().iteration(false);
+        }
+        let adjustment = scroller.vadjustment();
+        assert!(
+            adjustment.upper() > adjustment.page_size(),
+            "nothing to scroll"
+        );
+        let before = widget_tree_signature(&scroller);
+        adjustment.set_value(adjustment.upper() - adjustment.page_size());
+        assert!(adjustment.value() > 0.0, "the page did not scroll");
+        assert_eq!(widget_tree_signature(&scroller), before);
+        // A real edit is still seen.
+        let first = tall.first_child().and_downcast::<gtk4::Entry>().unwrap();
+        first.set_text("edited");
+        assert_ne!(widget_tree_signature(&scroller), before);
+    }
+
+    /// A colour chosen in the colour dialog is an edit even when nothing else
+    /// in the form changed (group Terminal Theme).
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_colour_only_change_changes_the_tree_signature() {
+        if gtk4::init().is_err() {
+            return;
+        }
+        let button = gtk4::ColorDialogButton::new(Some(gtk4::ColorDialog::new()));
+        button.set_rgba(&gtk4::gdk::RGBA::new(0.0, 0.0, 0.0, 1.0));
+        let holder = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        holder.append(&button);
+        let before = widget_tree_signature(&holder);
+        button.set_rgba(&gtk4::gdk::RGBA::new(1.0, 0.0, 0.0, 1.0));
+        assert_ne!(widget_tree_signature(&holder), before);
+    }
+
     #[test]
     #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
     fn escape_in_the_search_closes_the_dialog() {
@@ -1223,6 +1466,14 @@ mod tests {
         search.emit_stop_search();
         wait_for(&|| closed.get());
         assert!(closed.get(), "the dialog stayed open");
+    }
+
+    #[test]
+    fn signature_digest_tells_equal_from_different() {
+        let digest = |s: &str| signature_digest(Some(s.to_owned()));
+        assert_eq!(digest("a"), digest("a"));
+        assert_ne!(digest("a"), digest("b"));
+        assert_eq!(signature_digest(None), None);
     }
 
     #[test]

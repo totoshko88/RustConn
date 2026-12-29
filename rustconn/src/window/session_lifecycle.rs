@@ -257,7 +257,6 @@ impl MainWindow {
         let conn = state_ref.get_connection(connection_id)?;
         let config = rustconn_core::session::LogConfig::resolve(
             &settings.logging,
-            settings.terminal.log_timestamps,
             &managed_dir,
             conn.log_config.as_ref(),
         )?;

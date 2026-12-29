@@ -63,6 +63,7 @@ pub type HostCheckResult<T> = Result<T, HostCheckError>;
 
 /// Status of a host
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[doc(hidden)]
 pub enum HostStatus {
     /// Host is reachable (TCP connect succeeded)
     Online,

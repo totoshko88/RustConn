@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.30.2
+Version:        0.31.0
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,39 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Tue Dec 29 2026 Anton Isaiev <totoshko88@gmail.com> - 0.31.0-0
+- Version bump to 0.31.0
+- Added: update mode in the import review, the dialog side of rustconn-cli import --update; the result toast names the copy taken before the first update (PR #625, @roms2000)
+- Added: Batch Edit can include the connections of selected groups and leaves connections in Group Sync Import folders out (discussion #627, requested by mac-linux-free)
+- Added: Settings search finds the terminal font, cursor and Persist logs rows
+- Added: a terminal theme can be set on a group and is inherited by its connections; saving the group repaints open tabs (issue #649, requested by sh-inevitech)
+- Added: Simple Sync carries deletions and edits of global variables, including deletions recorded by rustconn-cli (PR #650, @roms2000, issue #645)
+- Added: the rustconn-cli commands var delete and var set --secret leave a Simple Sync tombstone
+- Added: Brazilian Portuguese translation (PR #646, @jhenrique09)
+- Fixed: the snippet, template, cluster, tunnel, group, Variables, Smart Folder and Batch Edit dialogs and the connection wizard ask before discarding unsaved edits
+- Fixed: a KeePass password follows the connection to its new database
+- Fixed: a group switched to Not synced forgets its sync file
+- Fixed: the command palette scrolls to the row picked with Up and Down
+- Fixed: Settings pages fit narrow windows
+- Fixed: a long error or warning toast wraps its title
+- Fixed: a lost VNC resize request is sent again
+- Fixed: Simple Sync publishes a variable saved in the Variables dialog (issue #645, reported by roms2000)
+- Fixed: nine long hints and messages that stayed English are translated
+- Changed: Settings pages are regrouped (Appearance, Sidebar, Remote Viewer Toolbar, Maintenance, Mouse & Clipboard, Keyboard, File Transfer, Tunnelled Browser)
+- Changed: the theme row is Color scheme and the logging switch Activity is Connection events
+- Changed: the log_timestamps key moved from [terminal] to [logging] with a migration on load
+- Changed: Simple Sync and Master group exports and the startup import no longer block the window
+- Changed: importing or syncing many connections saves one snapshot per batch
+- Changed: vault reads for reconnect, jump hosts, remote scripts, clusters, --connect and snippets run off the main thread
+- Changed: idle VNC sessions wake the client about four times less often
+- Changed: Batch Edit saves once for Apply and once for Undo
+- Changed: the terminal highlight pass is skipped when no rule is active
+- Changed: the tunnel health check and the SSH monitor are lighter
+- Changed: CI actions updated: taiki-e/install-action 2.91.8 (PR #647), softprops/action-gh-release 3.1.1 (PR #648)
+- Changed: internal clean-up with no change in behaviour
+- Documentation: the User Guide, Snap guide, CLI reference and README describe the new features and the regrouped Settings
+- Dependencies: thiserror 2.0.27, tokio 1.55.1, flate2 1.2.0, syn 3.0.12, proc-macro2 1.0.113, bitflags 2.13.3, data-encoding 2.12.0, num_enum 0.7.7, field-offset 0.3.8, zocket 0.2.3
+- Dependencies: Flatpak: FreeRDP 3.35.0 to 3.35.1, with the fix for GHSA-j42h-58pj-5pfj
 * Sun Dec 27 2026 Anton Isaiev <totoshko88@gmail.com> - 0.30.2-0
 - Version bump to 0.30.2
 - Added: Batch Edit changes the SSH flags (X11 and agent forwarding, compression), the username and the port (Discussion #627, requested by mac-linux-free)

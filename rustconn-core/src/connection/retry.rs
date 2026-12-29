@@ -97,6 +97,7 @@ impl RetryConfig {
 
     /// Sets the maximum number of retry attempts
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_max_attempts(mut self, attempts: u32) -> Self {
         self.max_attempts = attempts;
         self
@@ -104,6 +105,7 @@ impl RetryConfig {
 
     /// Sets the initial delay between retries
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_initial_delay_ms(mut self, delay_ms: u64) -> Self {
         self.initial_delay_ms = delay_ms;
         self
@@ -111,6 +113,7 @@ impl RetryConfig {
 
     /// Sets the maximum delay between retries
     #[must_use]
+    #[doc(hidden)]
     pub const fn with_max_delay_ms(mut self, delay_ms: u64) -> Self {
         self.max_delay_ms = delay_ms;
         self
@@ -118,6 +121,7 @@ impl RetryConfig {
 
     /// Sets the backoff multiplier
     #[must_use]
+    #[doc(hidden)]
     pub fn with_backoff_multiplier(mut self, multiplier: f64) -> Self {
         self.backoff_multiplier = multiplier;
         self

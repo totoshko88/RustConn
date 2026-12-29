@@ -143,7 +143,8 @@ impl VariablesDialog {
                 if let Some(ref cb) = *on_save_clone.borrow() {
                     cb(Some(vars));
                 }
-                dialog_clone.close();
+                // Past the discard guard installed in `run`: the edits are saved.
+                dialog_clone.force_close();
             }
         });
 
@@ -165,8 +166,7 @@ impl VariablesDialog {
         let group = adw::PreferencesGroup::builder()
             .title(i18n("Variables"))
             .description(i18n(
-                "Define variables that can be used in connections \
-                 with ${variable_name} syntax",
+                "Define variables that can be used in connections with ${variable_name} syntax",
             ))
             .build();
 
@@ -261,8 +261,7 @@ impl VariablesDialog {
         let kdbx_path_entry = adw::EntryRow::builder()
             .title(i18n("KeePass entry"))
             .tooltip_text(i18n(
-                "Custom KeePass entry path. If set, the password is read from this \
-                 existing entry instead of the default RustConn/rustconn/var/ path.",
+                "Custom KeePass entry path. If set, the password is read from this existing entry instead of the default RustConn/rustconn/var/ path.",
             ))
             .visible(false)
             .build();
@@ -272,9 +271,7 @@ impl VariablesDialog {
         let vault_name_entry = adw::EntryRow::builder()
             .title(i18n("Vault entry"))
             .tooltip_text(i18n(
-                "Existing vault entry name. If set, the password is fetched from this \
-                 entry at connection time — no need to enter a password above. \
-                 Nothing is written back to the vault.",
+                "Existing vault entry name. If set, the password is fetched from this entry at connection time — no need to enter a password above. Nothing is written back to the vault.",
             ))
             .visible(false)
             .build();
@@ -764,6 +761,12 @@ impl VariablesDialog {
     pub fn run<F: Fn(Option<Vec<Variable>>) + 'static>(&self, cb: F) {
         *self.on_save.borrow_mut() = Some(Box::new(cb));
         self.wire_add_button();
+        let dialog = self.dialog.downgrade();
+        super::widgets::guard_unsaved_changes(&self.dialog, move || {
+            dialog
+                .upgrade()
+                .and_then(|d| super::widgets::widget_tree_signature(&d))
+        });
         self.dialog
             .present(self.parent.as_ref().map(|w| w as &gtk4::Widget));
     }
