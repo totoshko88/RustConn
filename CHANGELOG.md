@@ -5,6 +5,17 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- **`rustconn-cli delete`, `group delete` and `group delete --cascade` leave Simple Sync tombstones** - a connection or group removed from the CLI is now removed on the other devices too, as in the GUI, when Simple Sync is on. A plain group delete records the group only; `--cascade` records the group, its sub-groups and the connections it removed. A tombstone that cannot be written prints a warning and the delete stays. Dynamic folders are not involved.
+
+### Fixed
+
+- **Wake-on-LAN no longer prefills a sample MAC address** - the MAC field starts empty instead of `AA:BB:CC:DD:EE:FF`, so **Send** cannot wake a made-up address. Selecting a connection still fills the fields.
+- **Five placeholders of the template dialog are translated** - the AWS Region and GCP Project hints and the Hoop database, URL and gRPC examples stayed English in every language.
+
 ## [0.31.0] - 2026-12-29
 
 ### Added
