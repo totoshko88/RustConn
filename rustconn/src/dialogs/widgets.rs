@@ -125,7 +125,12 @@ pub fn form_signature<T: serde::Serialize>(value: &T, skip: &[&str]) -> Option<S
 pub fn widget_tree_signature(root: &impl IsA<gtk4::Widget>) -> Option<String> {
     fn walk(widget: &gtk4::Widget, out: &mut String) {
         use std::fmt::Write;
-        if widget.is::<gtk4::Popover>() || widget.is::<gtk4::SearchEntry>() {
+        // A scroller's scrollbars hold a `Range` on the scroller's own
+        // adjustment: scrolling is not an edit.
+        if widget.is::<gtk4::Popover>()
+            || widget.is::<gtk4::SearchEntry>()
+            || widget.is::<gtk4::Scrollbar>()
+        {
             return;
         }
         if let Some(view) = widget.downcast_ref::<gtk4::TextView>() {
@@ -147,6 +152,8 @@ pub fn widget_tree_signature(root: &impl IsA<gtk4::Widget>) -> Option<String> {
             let _ = write!(out, "N{}\u{1}", w.value());
         } else if let Some(w) = widget.downcast_ref::<gtk4::Range>() {
             let _ = write!(out, "G{}\u{1}", w.value());
+        } else if let Some(w) = widget.downcast_ref::<gtk4::ColorDialogButton>() {
+            let _ = write!(out, "K{}\u{1}", w.rgba());
         }
         let mut child = widget.first_child();
         while let Some(c) = child {
@@ -157,6 +164,16 @@ pub fn widget_tree_signature(root: &impl IsA<gtk4::Widget>) -> Option<String> {
     let mut out = String::new();
     walk(root.upcast_ref(), &mut out);
     Some(out)
+}
+
+/// Reduces a signature to a hash, so the guard keeps no field text (which may
+/// include passwords) for the lifetime of the dialog. `DefaultHasher::new()`
+/// has fixed keys, so equal signatures give equal digests within a process.
+fn signature_digest(signature: Option<String>) -> Option<u64> {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    signature?.hash(&mut hasher);
+    Some(hasher.finish())
 }
 
 /// Asks before an editor dialog closes with edits that were not saved.
@@ -176,8 +193,8 @@ pub fn guard_unsaved_changes(
     use std::rc::Rc;
 
     dialog.set_can_close(false);
-    let signature: Rc<dyn Fn() -> Option<String>> = Rc::new(signature);
-    let baseline: Rc<RefCell<Option<Option<String>>>> = Rc::new(RefCell::new(None));
+    let signature: Rc<dyn Fn() -> Option<u64>> = Rc::new(move || signature_digest(signature()));
+    let baseline: Rc<RefCell<Option<Option<u64>>>> = Rc::new(RefCell::new(None));
 
     let arm = {
         let signature = Rc::clone(&signature);
@@ -1326,6 +1343,58 @@ fn _i18n_markers() {
 mod tests {
     use super::*;
 
+    /// Scrolling a page moves the scrollbar `Range` on the scroller's own
+    /// adjustment; that must not look like an edit (D1-07 discard prompt).
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn scrolling_alone_does_not_change_the_tree_signature() {
+        if gtk4::init().is_err() {
+            return;
+        }
+        let tall = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        for _ in 0..40 {
+            tall.append(&gtk4::Entry::new());
+        }
+        let scroller = gtk4::ScrolledWindow::builder().child(&tall).build();
+        let window = gtk4::Window::new();
+        window.set_default_size(300, 200);
+        window.set_child(Some(&scroller));
+        window.present();
+        for _ in 0..50 {
+            gtk4::glib::MainContext::default().iteration(false);
+        }
+        let adjustment = scroller.vadjustment();
+        assert!(
+            adjustment.upper() > adjustment.page_size(),
+            "nothing to scroll"
+        );
+        let before = widget_tree_signature(&scroller);
+        adjustment.set_value(adjustment.upper() - adjustment.page_size());
+        assert!(adjustment.value() > 0.0, "the page did not scroll");
+        assert_eq!(widget_tree_signature(&scroller), before);
+        // A real edit is still seen.
+        let first = tall.first_child().and_downcast::<gtk4::Entry>().unwrap();
+        first.set_text("edited");
+        assert_ne!(widget_tree_signature(&scroller), before);
+    }
+
+    /// A colour chosen in the colour dialog is an edit even when nothing else
+    /// in the form changed (group Terminal Theme).
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_colour_only_change_changes_the_tree_signature() {
+        if gtk4::init().is_err() {
+            return;
+        }
+        let button = gtk4::ColorDialogButton::new(Some(gtk4::ColorDialog::new()));
+        button.set_rgba(&gtk4::gdk::RGBA::new(0.0, 0.0, 0.0, 1.0));
+        let holder = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        holder.append(&button);
+        let before = widget_tree_signature(&holder);
+        button.set_rgba(&gtk4::gdk::RGBA::new(1.0, 0.0, 0.0, 1.0));
+        assert_ne!(widget_tree_signature(&holder), before);
+    }
+
     #[test]
     #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
     fn escape_in_the_search_closes_the_dialog() {
@@ -1355,6 +1424,14 @@ mod tests {
         search.emit_stop_search();
         wait_for(&|| closed.get());
         assert!(closed.get(), "the dialog stayed open");
+    }
+
+    #[test]
+    fn signature_digest_tells_equal_from_different() {
+        let digest = |s: &str| signature_digest(Some(s.to_owned()));
+        assert_eq!(digest("a"), digest("a"));
+        assert_ne!(digest("a"), digest("b"));
+        assert_eq!(signature_digest(None), None);
     }
 
     #[test]
