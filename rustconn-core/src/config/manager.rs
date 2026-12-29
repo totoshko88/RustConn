@@ -1563,6 +1563,38 @@ impl ConfigManager {
         self.save_toml_file(&path, &file)
     }
 
+    /// Unites `mine` with the tombstones on disk and writes the result, all under
+    /// the write locks, and returns it.
+    ///
+    /// The read and the write are one step, so a tombstone another process (the
+    /// GUI or the CLI) wrote in between is not lost to a stale read. The union and
+    /// the retention are those of [`crate::sync::adopt_remote_tombstones`].
+    /// [`Self::save_tombstones`] stays the plain overwrite.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the lock cannot be taken, the file cannot be parsed or
+    /// the result cannot be written.
+    pub fn merge_tombstones(
+        &self,
+        mine: &[Tombstone],
+        retention_days: u32,
+    ) -> ConfigResult<Vec<Tombstone>> {
+        self.ensure_config_dir()?;
+        let path = self.config_dir.join(TOMBSTONES_FILE);
+        self.with_write_lock(|manager| {
+            let mut merged = mine.to_vec();
+            let disk = manager.load_tombstones()?;
+            crate::sync::adopt_remote_tombstones(&mut merged, &disk, retention_days);
+            let file = TombstonesFile {
+                written_by: Some(RUNNING_VERSION.to_owned()),
+                tombstones: std::borrow::Cow::Borrowed(&merged),
+            };
+            manager.write_unlocked(&path, &Self::render_toml(&file)?)?;
+            Ok(merged)
+        })
+    }
+
     // ========== Trash ==========
 
     /// Loads trash (deleted items) from the configuration file
@@ -2683,6 +2715,79 @@ mod tests {
         assert_eq!(loaded[0].id, cluster.id);
         assert_eq!(loaded[0].connection_ids.len(), 2);
         assert!(loaded[0].broadcast_enabled);
+    }
+
+    /// Two writers each add a different tombstone; neither may drop the other's.
+    /// The second manager holds the file lock while the first one's merge starts,
+    /// writes its tombstone, and lets go: a merge that read the file before taking
+    /// the lock would save a list without it.
+    #[test]
+    fn merge_tombstones_keeps_a_tombstone_written_while_it_waits_for_the_lock() {
+        use uuid::Uuid;
+
+        use crate::sync::tombstone::{SyncEntityType, Tombstone};
+
+        let (manager, temp) = create_test_manager();
+        let other = ConfigManager::with_config_dir(temp.path().to_path_buf());
+        let mine = Tombstone::new(SyncEntityType::Variable, Uuid::new_v4());
+        let theirs = Tombstone::new(SyncEntityType::Variable, Uuid::new_v4());
+
+        let guard = other.acquire_lock().unwrap();
+        let handle = {
+            let mine = vec![mine.clone()];
+            let dir = temp.path().to_path_buf();
+            std::thread::spawn(move || {
+                ConfigManager::with_config_dir(dir).merge_tombstones(&mine, 90)
+            })
+        };
+        // Long enough for the merge to have started and reached the lock.
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        let file = TombstonesFile {
+            written_by: Some(RUNNING_VERSION.to_owned()),
+            tombstones: std::borrow::Cow::Borrowed(std::slice::from_ref(&theirs)),
+        };
+        other
+            .write_unlocked(
+                &temp.path().join(TOMBSTONES_FILE),
+                &ConfigManager::render_toml(&file).unwrap(),
+            )
+            .unwrap();
+        drop(guard);
+        handle.join().unwrap().unwrap();
+
+        let on_disk = manager.load_tombstones().unwrap();
+        assert_eq!(on_disk.len(), 2);
+        assert!(on_disk.iter().any(|t| t.id == mine.id));
+        assert!(on_disk.iter().any(|t| t.id == theirs.id));
+    }
+
+    #[test]
+    fn merge_tombstones_from_many_threads_keeps_every_tombstone() {
+        use uuid::Uuid;
+
+        use crate::sync::tombstone::{SyncEntityType, Tombstone};
+
+        let (manager, temp) = create_test_manager();
+        let ids: Vec<Uuid> = (0..8).map(|_| Uuid::new_v4()).collect();
+        let handles: Vec<_> = ids
+            .iter()
+            .map(|id| {
+                let dir = temp.path().to_path_buf();
+                let t = Tombstone::new(SyncEntityType::Variable, *id);
+                std::thread::spawn(move || {
+                    ConfigManager::with_config_dir(dir)
+                        .merge_tombstones(&[t], 90)
+                        .unwrap();
+                })
+            })
+            .collect();
+        for h in handles {
+            h.join().unwrap();
+        }
+        let on_disk = manager.load_tombstones().unwrap();
+        for id in ids {
+            assert!(on_disk.iter().any(|t| t.id == id));
+        }
     }
 
     #[test]

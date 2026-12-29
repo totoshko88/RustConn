@@ -537,19 +537,19 @@ impl AppState {
         merged
     }
 
-    /// Takes the tombstones that are on disk into memory.
-    fn refresh_tombstones_from_disk(&mut self) {
-        self.tombstones = self.tombstones_with_disk();
-    }
-
     /// Persists tombstones to disk (best-effort; logs on failure).
     ///
-    /// Takes the tombstones on disk in first: [`rustconn_core::config::ConfigManager::save_tombstones`]
-    /// overwrites the file, so entries written by the CLI would be lost.
+    /// Reads, unites and writes under one lock
+    /// ([`rustconn_core::config::ConfigManager::merge_tombstones`]), so an entry
+    /// the CLI writes meanwhile is not lost. On failure the tombstones stay in
+    /// memory and the next persist tries again.
     fn persist_tombstones(&mut self) {
-        self.refresh_tombstones_from_disk();
-        if let Err(e) = self.config_manager.save_tombstones(&self.tombstones) {
-            tracing::warn!(error = %e, "Failed to save Simple Sync tombstones");
+        match self
+            .config_manager
+            .merge_tombstones(&self.tombstones, self.retention_days_for_sync())
+        {
+            Ok(merged) => self.tombstones = merged,
+            Err(e) => tracing::warn!(error = %e, "Failed to save Simple Sync tombstones"),
         }
     }
 
