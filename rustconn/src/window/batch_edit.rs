@@ -808,6 +808,15 @@ mod tests {
     }
 
     #[test]
+    fn a_parent_cycle_terminates_without_duplicates() {
+        let (g1, g2, c) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        let groups = [(g1, Some(g2)), (g2, Some(g1))];
+        let conns = [(c, Some(g2))];
+        let out = resolve_targets(&[g1], &conns, &groups, Some(GroupDepth::AllLevels));
+        assert_eq!(out, vec![c]);
+    }
+
+    #[test]
     fn selected_connection_inside_selected_group_counts_once() {
         let t = tree();
         let out = resolve_targets(
