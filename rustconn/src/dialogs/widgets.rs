@@ -152,6 +152,8 @@ pub fn widget_tree_signature(root: &impl IsA<gtk4::Widget>) -> Option<String> {
             let _ = write!(out, "N{}\u{1}", w.value());
         } else if let Some(w) = widget.downcast_ref::<gtk4::Range>() {
             let _ = write!(out, "G{}\u{1}", w.value());
+        } else if let Some(w) = widget.downcast_ref::<gtk4::ColorDialogButton>() {
+            let _ = write!(out, "K{}\u{1}", w.rgba());
         }
         let mut child = widget.first_child();
         while let Some(c) = child {
@@ -1364,6 +1366,23 @@ mod tests {
         let first = tall.first_child().and_downcast::<gtk4::Entry>().unwrap();
         first.set_text("edited");
         assert_ne!(widget_tree_signature(&scroller), before);
+    }
+
+    /// A colour chosen in the colour dialog is an edit even when nothing else
+    /// in the form changed (group Terminal Theme).
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn a_colour_only_change_changes_the_tree_signature() {
+        if gtk4::init().is_err() {
+            return;
+        }
+        let button = gtk4::ColorDialogButton::new(Some(gtk4::ColorDialog::new()));
+        button.set_rgba(&gtk4::gdk::RGBA::new(0.0, 0.0, 0.0, 1.0));
+        let holder = gtk4::Box::new(gtk4::Orientation::Vertical, 0);
+        holder.append(&button);
+        let before = widget_tree_signature(&holder);
+        button.set_rgba(&gtk4::gdk::RGBA::new(1.0, 0.0, 0.0, 1.0));
+        assert_ne!(widget_tree_signature(&holder), before);
     }
 
     #[test]
