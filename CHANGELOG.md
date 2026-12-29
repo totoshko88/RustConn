@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Wake-on-LAN no longer prefills a sample MAC address** - the MAC field starts empty instead of `AA:BB:CC:DD:EE:FF`, so **Send** cannot wake a made-up address. Selecting a connection still fills the fields.
 - **Five placeholders of the template dialog are translated** - the AWS Region and GCP Project hints and the Hoop database, URL and gRPC examples stayed English in every language.
+- **A group terminal theme can use black and white** - Background, Foreground and Cursor Color in **Edit Group > Terminal Theme** now keep black (#000000) and white (#ffffff) when you choose them; before, those two values were treated as "not set" and vanished on save. An untouched colour still means "inherit from the parent group or the global theme" and is shown as an empty swatch. A colour you have chosen returns to "inherit" only when you switch the section off and on again; a reset button for a single colour is planned for 0.32.0. The connection editor still ignores black and white as theme overrides.
+- **Repeated Settings saves no longer stack terminal handlers** - every save added another copy of the copy/paste, zoom and wheel-paging handlers (and, on macOS, the Option key handler) to each open terminal. They are now installed once per terminal. On macOS, switching **Option is Meta** back on still keeps the Option key handler until the terminal is reopened.
 
 ## [0.31.0] - 2026-12-29
 
