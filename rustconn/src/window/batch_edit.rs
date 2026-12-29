@@ -522,53 +522,56 @@ pub fn show_batch_edit_dialog(
             // A group change moves a connection under another jump host. The
             // user's own edit is recorded as the known route (issue #515).
             let route_before = state_mut.remembered_route_snapshot();
-            for conn_id in &connection_ids {
-                let Some(original) = state_mut.get_connection(*conn_id).cloned() else {
-                    continue;
-                };
-                // The group is not set on `modified`: a group change goes through
-                // `move_connection_to_group` below, which also moves the Vault
-                // entry whose key depends on the group.
-                let mut modified = original.clone();
-                if tags_check.is_active() {
-                    modified.tags.clone_from(&tags);
-                }
-                if icon_check.is_active() {
-                    modified.icon = if icon_text.is_empty() {
-                        None
-                    } else {
-                        Some(icon_text.clone())
-                    };
-                }
-                if !field_changes.is_empty() {
-                    apply_connection_fields(&mut modified, &field_changes);
-                }
-                // Non-SSH connections are skipped only for the SSH-specific fields
-                let ssh_skipped =
-                    !ssh_changes.is_empty() && !apply_ssh_flags(&mut modified, ssh_changes);
-                if ssh_skipped {
-                    skipped += 1;
-                    // Only SSH options were ticked: the connection is unchanged, so
-                    // it is neither saved (no new `updated_at`, no sync export) nor
-                    // counted as updated.
-                    if !other_fields_checked {
+            state_mut.with_persist_batch(|state_mut| {
+                for conn_id in &connection_ids {
+                    let Some(original) = state_mut.get_connection(*conn_id).cloned() else {
                         continue;
-                    }
-                }
-                if state_mut.update_connection(*conn_id, modified).is_ok() {
-                    let moved = if group_check.is_active() && original.group_id != target_group {
-                        state_mut.move_connection_to_group(*conn_id, target_group)
-                    } else {
-                        Ok(())
                     };
-                    if let Err(e) = &moved {
-                        tracing::warn!(%conn_id, error = %e, "Batch Edit: group change failed");
+                    // The group is not set on `modified`: a group change goes through
+                    // `move_connection_to_group` below, which also moves the Vault
+                    // entry whose key depends on the group.
+                    let mut modified = original.clone();
+                    if tags_check.is_active() {
+                        modified.tags.clone_from(&tags);
                     }
-                    let applied = moved.is_ok();
-                    snapshot.push(original);
-                    updated += usize::from(applied);
+                    if icon_check.is_active() {
+                        modified.icon = if icon_text.is_empty() {
+                            None
+                        } else {
+                            Some(icon_text.clone())
+                        };
+                    }
+                    if !field_changes.is_empty() {
+                        apply_connection_fields(&mut modified, &field_changes);
+                    }
+                    // Non-SSH connections are skipped only for the SSH-specific fields
+                    let ssh_skipped =
+                        !ssh_changes.is_empty() && !apply_ssh_flags(&mut modified, ssh_changes);
+                    if ssh_skipped {
+                        skipped += 1;
+                        // Only SSH options were ticked: the connection is unchanged, so
+                        // it is neither saved (no new `updated_at`, no sync export) nor
+                        // counted as updated.
+                        if !other_fields_checked {
+                            continue;
+                        }
+                    }
+                    if state_mut.update_connection(*conn_id, modified).is_ok() {
+                        let moved = if group_check.is_active() && original.group_id != target_group
+                        {
+                            state_mut.move_connection_to_group(*conn_id, target_group)
+                        } else {
+                            Ok(())
+                        };
+                        if let Err(e) = &moved {
+                            tracing::warn!(%conn_id, error = %e, "Batch Edit: group change failed");
+                        }
+                        let applied = moved.is_ok();
+                        snapshot.push(original);
+                        updated += usize::from(applied);
+                    }
                 }
-            }
+            });
             state_mut.absorb_local_route_change(&route_before);
         }
 
@@ -589,19 +592,23 @@ pub fn show_batch_edit_dialog(
         toast.connect_button_clicked(move |_| {
             if let Ok(mut state_mut) = undo_state.try_borrow_mut() {
                 let route_before = state_mut.remembered_route_snapshot();
-                for original in &snapshot {
-                    // Restore everything but the group, then move back through
-                    // the path that also moves the Vault entry.
-                    let current_group = state_mut.get_connection(original.id).map(|c| c.group_id);
-                    let mut restored = original.clone();
-                    if let Some(group_id) = current_group {
-                        restored.group_id = group_id;
+                state_mut.with_persist_batch(|state_mut| {
+                    for original in &snapshot {
+                        // Restore everything but the group, then move back through
+                        // the path that also moves the Vault entry.
+                        let current_group =
+                            state_mut.get_connection(original.id).map(|c| c.group_id);
+                        let mut restored = original.clone();
+                        if let Some(group_id) = current_group {
+                            restored.group_id = group_id;
+                        }
+                        let _ = state_mut.update_connection(original.id, restored);
+                        if current_group.is_some_and(|group_id| group_id != original.group_id) {
+                            let _ =
+                                state_mut.move_connection_to_group(original.id, original.group_id);
+                        }
                     }
-                    let _ = state_mut.update_connection(original.id, restored);
-                    if current_group.is_some_and(|group_id| group_id != original.group_id) {
-                        let _ = state_mut.move_connection_to_group(original.id, original.group_id);
-                    }
-                }
+                });
                 state_mut.absorb_local_route_change(&route_before);
             }
             MainWindow::reload_sidebar_preserving_state(&undo_state, &undo_sidebar);

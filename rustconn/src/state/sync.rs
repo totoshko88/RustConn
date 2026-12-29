@@ -1567,6 +1567,42 @@ mod tests {
         );
     }
 
+    /// Batch Edit applies every update inside one persist batch; each edit lands
+    /// in memory and the closure's result is handed back.
+    #[test]
+    fn a_persist_batch_applies_every_update_and_returns_the_result() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut state, _) = simple_sync_device(temp.path());
+        let ids: Vec<Uuid> = (0..3)
+            .map(|i| {
+                state
+                    .connection_manager
+                    .create_connection_from(Connection::new_ssh(
+                        format!("c{i}"),
+                        "10.0.0.1".into(),
+                        22,
+                    ))
+                    .unwrap()
+            })
+            .collect();
+        let done = state.with_persist_batch(|state| {
+            ids.iter()
+                .filter(|id| {
+                    let mut c = state.get_connection(**id).unwrap().clone();
+                    c.port = 2222;
+                    state.update_connection(**id, c).is_ok()
+                })
+                .count()
+        });
+        assert_eq!(done, 3);
+        assert!(
+            ids.iter()
+                .all(|id| state.get_connection(*id).unwrap().port == 2222)
+        );
+    }
+
     /// Published with one change missing, the file would lose that change on the
     /// other devices too. It waits for a sync that applies everything.
     #[test]
