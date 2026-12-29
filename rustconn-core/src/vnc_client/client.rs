@@ -359,10 +359,8 @@ async fn run_vnc_client(
             let _ = vnc.input(X11Event::FullRefresh).await;
         }
         let sleep_duration = if let Some(left) = full_refresh.quiet_left(now) {
-            // The incremental poll keeps quiet (see `FullRefresh`), but the
-            // loop still wakes every tick to look at the channel again: the
-            // answer to the full request would otherwise wait out the window.
-            quiet_sleep(left, refresh_interval)
+            // The incremental poll keeps quiet (see `FullRefresh`).
+            left
         } else if time_since_refresh >= refresh_interval {
             // Time to refresh
             let _ = vnc.input(X11Event::Refresh).await;
@@ -547,15 +545,6 @@ impl FullRefresh {
         let at = self.last?;
         FULL_REFRESH_QUIET.checked_sub(now.duration_since(at))
     }
-}
-
-/// How long the loop sleeps while the incremental poll keeps quiet: never past
-/// one refresh tick, because the timer wake is what re-enables event polling.
-fn quiet_sleep(
-    quiet_left: std::time::Duration,
-    refresh_interval: std::time::Duration,
-) -> std::time::Duration {
-    quiet_left.min(refresh_interval)
 }
 
 /// Minimum spacing of full framebuffer requests, see `FullRefresh`.
@@ -1239,14 +1228,6 @@ mod tests {
         assert!(seen.encodings.contains(&-308), "{:?}", seen.encodings);
         assert!(!seen.size_before_layout, "asked before the layout");
         assert_eq!(seen.sizes, vec![(1280, 720)]);
-    }
-
-    #[test]
-    fn a_quiet_window_never_sleeps_past_one_tick() {
-        let tick = Duration::from_millis(16);
-        assert_eq!(quiet_sleep(FULL_REFRESH_QUIET, tick), tick);
-        let short = Duration::from_millis(3);
-        assert_eq!(quiet_sleep(short, tick), short);
     }
 
     #[test]
