@@ -15,9 +15,9 @@ use uuid::Uuid;
 use super::MainWindow;
 use crate::alert;
 use crate::dialogs::{ConnectionDialog, ImportDialog};
-use crate::i18n::{i18n, i18n_f};
+use crate::i18n::{i18n, i18n_f, ni18n_f};
 use crate::sidebar::ConnectionSidebar;
-use crate::state::SharedAppState;
+use crate::state::{ImportUpdateReport, SharedAppState};
 
 /// Type alias for shared sidebar reference
 pub type SharedSidebar = Rc<ConnectionSidebar>;
@@ -1012,8 +1012,8 @@ fn apply_import_result(
         return;
     };
     // Saved connections the user ticked in the review's update mode.
-    let changed = match state_mut.apply_import_updates(updates) {
-        Ok(n) => n,
+    let updates_report = match state_mut.apply_import_updates(updates) {
+        Ok(report) => report,
         Err(e) => {
             drop(state_mut);
             alert::show_error(window, &i18n("Import Failed"), &e);
@@ -1032,11 +1032,8 @@ fn apply_import_result(
         let window = window.clone();
         glib::idle_add_local_once(move || {
             MainWindow::reload_sidebar_preserving_state(&state_clone, &sidebar_clone);
-            crate::toast::show_toast_on_window(
-                &window,
-                &i18n_f("Updated {} saved connections", &[&changed.to_string()]),
-                crate::toast::ToastType::Success,
-            );
+            let (msg, kind) = import_toast(None, updates_report);
+            crate::toast::show_toast_on_window(&window, &msg, kind);
         });
         return;
     }
@@ -1074,12 +1071,7 @@ fn apply_import_result(
             let source = source_name.to_string();
             glib::idle_add_local_once(move || {
                 MainWindow::reload_sidebar_preserving_state(&state_clone, &sidebar_clone);
-                let msg = if changed > 0 {
-                    i18n_f(
-                        "Imported {} connections to '{}' group, updated {} saved connections",
-                        &[&count.to_string(), &source, &changed.to_string()],
-                    )
-                } else if snippet_count > 0 {
+                let base = if snippet_count > 0 {
                     i18n_f(
                         "Imported {} connections and {} snippets to '{}' group",
                         &[&count.to_string(), &snippet_count.to_string(), &source],
@@ -1090,14 +1082,58 @@ fn apply_import_result(
                         &[&count.to_string(), &source],
                     )
                 };
-                // Non-blocking success feedback (GNOME HIG: toast, not dialog).
-                crate::toast::show_toast_on_window(&window, &msg, crate::toast::ToastType::Success);
+                // Non-blocking feedback (GNOME HIG: toast, not dialog).
+                let (msg, kind) = import_toast(Some(base), updates_report);
+                crate::toast::show_toast_on_window(&window, &msg, kind);
             });
         }
         Err(e) => {
+            // The updates were written before the import failed; say so.
+            let e = if updates_report.applied > 0 {
+                format!("{e}\n\n{}", updated_text(updates_report.applied))
+            } else {
+                e
+            };
             alert::show_error(window, &i18n("Import Failed"), &e);
         }
     }
+}
+
+/// "Updated N saved connection(s)".
+fn updated_text(applied: usize) -> String {
+    ni18n_f(
+        "Updated {} saved connection",
+        "Updated {} saved connections",
+        u32::try_from(applied).unwrap_or(u32::MAX),
+        &[&applied.to_string()],
+    )
+}
+
+/// The result toast: the import part (if any), the updates that were written
+/// and the ones that were skipped. A skipped update makes it a warning.
+fn import_toast(
+    base: Option<String>,
+    report: ImportUpdateReport,
+) -> (String, crate::toast::ToastType) {
+    let has_base = base.is_some();
+    let mut parts: Vec<String> = base.into_iter().collect();
+    if report.applied > 0 || (!has_base && report.skipped == 0) {
+        parts.push(updated_text(report.applied));
+    }
+    if report.skipped > 0 {
+        parts.push(ni18n_f(
+            "{} update skipped because the saved connection changed",
+            "{} updates skipped because the saved connection changed",
+            u32::try_from(report.skipped).unwrap_or(u32::MAX),
+            &[&report.skipped.to_string()],
+        ));
+    }
+    let kind = if report.skipped > 0 {
+        crate::toast::ToastType::Warning
+    } else {
+        crate::toast::ToastType::Success
+    };
+    (parts.join(". "), kind)
 }
 
 /// Stores imported credentials in the chosen secret backend off the main thread.
@@ -1163,4 +1199,46 @@ fn store_imported_credentials_in_background(
             }
         },
     );
+}
+
+#[cfg(test)]
+mod import_toast_tests {
+    use super::{ImportUpdateReport, import_toast};
+    use crate::toast::ToastType;
+
+    fn r(applied: usize, skipped: usize) -> ImportUpdateReport {
+        ImportUpdateReport { applied, skipped }
+    }
+
+    #[test]
+    fn counts_in_the_toast_equal_what_was_written_and_skipped() {
+        let (msg, kind) = import_toast(None, r(2, 0));
+        assert_eq!(msg, "Updated 2 saved connections");
+        assert_eq!(kind, ToastType::Success);
+        let (msg, _) = import_toast(None, r(1, 0));
+        assert_eq!(msg, "Updated 1 saved connection");
+    }
+
+    #[test]
+    fn a_skipped_update_is_a_warning_and_is_counted() {
+        let (msg, kind) = import_toast(None, r(0, 3));
+        assert_eq!(
+            msg,
+            "3 updates skipped because the saved connection changed"
+        );
+        assert_eq!(kind, ToastType::Warning);
+        let (msg, kind) = import_toast(Some("Imported 4 connections".into()), r(1, 1));
+        assert_eq!(
+            msg,
+            "Imported 4 connections. Updated 1 saved connection. 1 update skipped because the saved connection changed"
+        );
+        assert_eq!(kind, ToastType::Warning);
+    }
+
+    #[test]
+    fn an_import_without_updates_keeps_its_own_message() {
+        let (msg, kind) = import_toast(Some("Imported 4 connections".into()), r(0, 0));
+        assert_eq!(msg, "Imported 4 connections");
+        assert_eq!(kind, ToastType::Success);
+    }
 }

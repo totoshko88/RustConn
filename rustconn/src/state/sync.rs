@@ -102,6 +102,16 @@ impl Drop for ExportGuard {
     }
 }
 
+/// What `apply_import_updates` did with the ticked updates.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct ImportUpdateReport {
+    /// Updates written.
+    pub applied: usize,
+    /// Updates left out because the saved connection changed after the review
+    /// or could not be saved.
+    pub skipped: usize,
+}
+
 impl AppState {
     /// Gets the sync manager
     pub fn sync_manager(&self) -> &SyncManager {
@@ -114,7 +124,7 @@ impl AppState {
     /// writes nothing if that fails. An update is skipped when the saved connection
     /// changed after the review looked at it, so a change made meanwhile (a sync)
     /// is not overwritten by a preview that no longer matches. Returns how many
-    /// were applied.
+    /// were applied and how many were skipped.
     ///
     /// # Errors
     ///
@@ -122,14 +132,14 @@ impl AppState {
     pub fn apply_import_updates(
         &mut self,
         updates: Vec<crate::dialogs::ImportUpdate>,
-    ) -> Result<usize, String> {
+    ) -> Result<ImportUpdateReport, String> {
         if updates.is_empty() {
-            return Ok(0);
+            return Ok(ImportUpdateReport::default());
         }
         self.config_manager
             .backup_connections_file_status("pre-import-update")
             .map_err(|e| format!("Failed to back up the connections: {e}"))?;
-        let mut applied = 0;
+        let mut report = ImportUpdateReport::default();
         self.connection_manager.begin_persist_batch();
         for update in updates {
             let id = update.connection.id;
@@ -139,15 +149,19 @@ impl AppState {
                 .is_some_and(|saved| saved.updated_at == update.base_updated_at);
             if !unchanged {
                 tracing::warn!(%id, "Import update skipped: the saved connection changed");
+                report.skipped += 1;
                 continue;
             }
             match self.update_connection(id, update.connection) {
-                Ok(()) => applied += 1,
-                Err(e) => tracing::warn!(%id, %e, "Import update failed"),
+                Ok(()) => report.applied += 1,
+                Err(e) => {
+                    tracing::warn!(%id, %e, "Import update failed");
+                    report.skipped += 1;
+                }
             }
         }
         self.connection_manager.end_persist_batch();
-        Ok(applied)
+        Ok(report)
     }
 
     /// Gets mutable reference to the sync manager
@@ -1523,7 +1537,13 @@ mod tests {
         let ok = update(a, a_at);
         let outdated = update(b, chrono::Utc::now() - chrono::Duration::days(1));
 
-        assert_eq!(state.apply_import_updates(vec![ok, outdated]).unwrap(), 1);
+        assert_eq!(
+            state.apply_import_updates(vec![ok, outdated]).unwrap(),
+            ImportUpdateReport {
+                applied: 1,
+                skipped: 1
+            }
+        );
         assert_eq!(
             state
                 .connection_manager
@@ -1541,7 +1561,10 @@ mod tests {
                 .description,
             None
         );
-        assert_eq!(state.apply_import_updates(Vec::new()).unwrap(), 0);
+        assert_eq!(
+            state.apply_import_updates(Vec::new()).unwrap(),
+            ImportUpdateReport::default()
+        );
     }
 
     /// Published with one change missing, the file would lose that change on the

@@ -7,6 +7,7 @@ mod connections;
 mod sessions;
 pub mod startup_secrets;
 mod sync;
+pub use sync::ImportUpdateReport;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
