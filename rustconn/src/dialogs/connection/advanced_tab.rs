@@ -108,6 +108,7 @@ pub(super) fn create_advanced_tab() -> (
     theme_bg_button.set_rgba(&default_black);
 
     let bg_row = adw::ActionRow::builder().title(i18n("Background")).build();
+    theme_bg_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Background"))]);
     bg_row.add_suffix(&theme_bg_button);
     theme_expander.add_row(&bg_row);
 
@@ -116,6 +117,7 @@ pub(super) fn create_advanced_tab() -> (
     theme_fg_button.set_rgba(&default_white);
 
     let fg_row = adw::ActionRow::builder().title(i18n("Foreground")).build();
+    theme_fg_button.update_property(&[gtk4::accessible::Property::Label(&i18n("Foreground"))]);
     fg_row.add_suffix(&theme_fg_button);
     theme_expander.add_row(&fg_row);
 
@@ -126,6 +128,8 @@ pub(super) fn create_advanced_tab() -> (
     let cursor_row = adw::ActionRow::builder()
         .title(i18n("Cursor Color"))
         .build();
+    theme_cursor_button
+        .update_property(&[gtk4::accessible::Property::Label(&i18n("Cursor Color"))]);
     cursor_row.add_suffix(&theme_cursor_button);
     theme_expander.add_row(&cursor_row);
 
@@ -1080,7 +1084,8 @@ impl GroupThemeSection {
             (i18n("Foreground"), &fg),
             (i18n("Cursor Color"), &cursor),
         ] {
-            let row = adw::ActionRow::builder().title(title).build();
+            let row = adw::ActionRow::builder().title(&title).build();
+            button.update_property(&[gtk4::accessible::Property::Label(&title)]);
             row.add_suffix(button);
             expander.add_row(&row);
         }
