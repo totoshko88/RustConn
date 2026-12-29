@@ -4536,8 +4536,6 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 ### Secrets page
 
-**App Lock:** a password for the RustConn windows and `rustconn-cli`, see [App Lock](#app-lock).
-
 **Secret backend group:**
 - **Backend** — libsecret (or macOS Keychain), KeePassXC, Bitwarden, 1Password, Passbolt, Pass (passwordstore.org), Encrypted file, Portable encrypted file, Proton Pass
 - **Version** — whether the backend's client program is installed, and which version
@@ -4550,11 +4548,13 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 - **Bitwarden Settings:** Vault status, unlock button, master password persistence, save to system keyring, auto-unlock, API key authentication for 2FA, and **Unlock the vault** (see [Password Vault Button](#password-vault-button)) while the master password is not stored
 - **1Password Settings:** Account status, sign-in button, biometric auth support, service account token
 - **Passbolt Settings:** CLI detection, server URL, GPG passphrase, server configuration status
-- **Proton Pass Settings:** account status and a sign-in button that runs `pass-cli login` in a terminal. Items live in a vault named **RustConn**, created on the first save. In the Flatpak and the Snap the button opens a terminal inside RustConn instead, see [Proton Pass Not Working](#proton-pass-not-working)
 - **Pass Settings:** CLI detection, custom `PASSWORD_STORE_DIR`, GPG-encrypted files
+- **Proton Pass Settings:** account status and a sign-in button that runs `pass-cli login` in a terminal. Items live in a vault named **RustConn**, created on the first save. In the Flatpak and the Snap the button opens a terminal inside RustConn instead, see [Proton Pass Not Working](#proton-pass-not-working)
 - **KeePassXC KDBX Settings:** Database path, key file, password/key file authentication. The KeePass group also carries its own **Read-only mode** and **Search from vault root** switches: *Search from vault root* widens a lookup to the whole database when a credential is not found at RustConn's scoped `RustConn/` path (reading only — saves stay scoped, so this can never reintroduce a doubled-prefix write), which is how it reaches entries you created by hand or imported from another tool. *Read-only mode* is recorded and honoured where KeePass is written through the backend chain; note the main credential-resolution path that runs on connect only ever reads a KeePass entry, so there is nothing for read-only to block there — it is a safeguard for the write paths, not the connect path. **YubiKey / Challenge-Response:** when the database is secured with a hardware key, RustConn shows a "touch your key" banner while `keepassxc-cli` waits for the touch — on connect and password load as well as on save (0.23.0).
 - **System Keyring Requirements:** a running Secret Service (GNOME Keyring, KDE Wallet), which RustConn reaches itself over D-Bus, so the `secret-tool` program is not needed; on macOS, the Keychain. A **System keyring** choice in a backend's save setting is refused while no keyring answers
 - **Installed Password Managers** — Auto-detected managers with versions
+
+**App Lock:** a password for the RustConn windows and `rustconn-cli`, see [App Lock](#app-lock).
 
 ### Connection page
 
