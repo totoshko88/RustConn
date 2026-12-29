@@ -360,7 +360,7 @@ async fn run_vnc_client(
         }
         let sleep_duration = if let Some(left) = full_refresh.quiet_left(now) {
             // The incremental poll keeps quiet (see `FullRefresh`).
-            left
+            quiet_sleep(left, refresh_interval)
         } else if time_since_refresh >= refresh_interval {
             // Time to refresh
             let _ = vnc.input(X11Event::Refresh).await;
@@ -545,6 +545,18 @@ impl FullRefresh {
         let at = self.last?;
         FULL_REFRESH_QUIET.checked_sub(now.duration_since(at))
     }
+}
+
+/// Sleep while the incremental poll is held back by `FullRefresh`.
+///
+/// Capped to `refresh_interval`: only the timer arm clears `poll_idle`, so a
+/// longer sleep would leave the requested full-frame reply (and bell, clipboard,
+/// cursor events) unread for up to `FULL_REFRESH_QUIET`.
+fn quiet_sleep(
+    quiet_left: std::time::Duration,
+    refresh_interval: std::time::Duration,
+) -> std::time::Duration {
+    quiet_left.min(refresh_interval)
 }
 
 /// Minimum spacing of full framebuffer requests, see `FullRefresh`.
@@ -833,6 +845,23 @@ impl Drop for VncClient {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn quiet_window_sleep_never_exceeds_refresh_interval() {
+        let interval = std::time::Duration::from_millis(16);
+        for ms in [0, 1, 15, 16, 17, 250, 500] {
+            let left = std::time::Duration::from_millis(ms);
+            assert!(super::quiet_sleep(left, interval) <= interval, "left={ms}");
+        }
+        assert_eq!(
+            super::quiet_sleep(super::FULL_REFRESH_QUIET, interval),
+            interval
+        );
+        assert_eq!(
+            super::quiet_sleep(std::time::Duration::from_millis(5), interval).as_millis(),
+            5
+        );
+    }
+
     use super::*;
 
     #[test]
