@@ -652,15 +652,7 @@ impl MainWindow {
                     }
 
                     // For VTE-based sessions, reconnect in-place (reuse existing tab)
-                    let is_vte_protocol = protocol.as_deref().is_some_and(|p| {
-                        p == "ssh"
-                            || p == "telnet"
-                            || p == "winrm"
-                            || p == "serial"
-                            || p == "kubernetes"
-                            || p == "mosh"
-                            || p.starts_with("zerotrust")
-                    });
+                    let is_vte_protocol = protocol.as_deref().is_some_and(reconnects_in_place);
                     if is_vte_protocol && !refresh {
                         let success = if protocol.as_deref() == Some("ssh") {
                             protocols::reconnect_ssh_in_place(
@@ -764,6 +756,17 @@ impl MainWindow {
                 move |session_id: Uuid, connection_id: Uuid, refresh: bool| {
                     if refresh {
                         reconnect_now(session_id, connection_id, refresh);
+                        return;
+                    }
+                    // Only the in-place paths read the cache; the others
+                    // resolve credentials themselves, so warming first would
+                    // read the vault twice.
+                    let in_place = notebook_for_warm
+                        .upgrade()
+                        .and_then(|nb| nb.get_session_info(session_id))
+                        .is_some_and(|info| reconnects_in_place(&info.protocol));
+                    if !in_place {
+                        reconnect_now(session_id, connection_id, false);
                         return;
                     }
                     if !warming.borrow_mut().insert(session_id) {
@@ -1611,5 +1614,38 @@ impl MainWindow {
         );
 
         main_window
+    }
+}
+
+/// Whether a disconnected tab of this protocol reconnects in its own terminal,
+/// reading the passwords from the session cache. Other protocols close the tab
+/// and start again through credential resolution.
+fn reconnects_in_place(protocol: &str) -> bool {
+    matches!(
+        protocol,
+        "ssh" | "telnet" | "winrm" | "serial" | "kubernetes" | "mosh"
+    ) || protocol.starts_with("zerotrust")
+}
+
+#[cfg(test)]
+mod reconnect_tests {
+    use super::reconnects_in_place;
+
+    #[test]
+    fn only_terminal_protocols_reconnect_in_place() {
+        for p in [
+            "ssh",
+            "telnet",
+            "winrm",
+            "serial",
+            "kubernetes",
+            "mosh",
+            "zerotrust:aws",
+        ] {
+            assert!(reconnects_in_place(p), "{p}");
+        }
+        for p in ["rdp", "vnc", "spice", "web", "local", ""] {
+            assert!(!reconnects_in_place(p), "{p}");
+        }
     }
 }
