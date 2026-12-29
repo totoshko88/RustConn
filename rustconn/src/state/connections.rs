@@ -306,6 +306,25 @@ impl AppState {
         }
     }
 
+    /// Runs `f` with connection persistence batched: the many updates it makes
+    /// send ONE snapshot of the connection list at the end instead of one clone
+    /// of the whole list per update. In-memory state is unchanged meanwhile.
+    ///
+    /// The batch ends from a drop guard, so a panic in `f` cannot leave
+    /// persistence deferred. `f` must not call this again (batches do not
+    /// nest) and must not run GTK callbacks while `AppState` is borrowed.
+    pub fn with_persist_batch<R>(&mut self, f: impl FnOnce(&mut Self) -> R) -> R {
+        struct EndBatch<'a>(&'a mut AppState);
+        impl Drop for EndBatch<'_> {
+            fn drop(&mut self) {
+                self.0.connection_manager.end_persist_batch();
+            }
+        }
+        self.connection_manager.begin_persist_batch();
+        let guard = EndBatch(self);
+        f(guard.0)
+    }
+
     /// Updates an existing connection
     pub fn update_connection(&mut self, id: Uuid, connection: Connection) -> Result<(), String> {
         self.connection_manager

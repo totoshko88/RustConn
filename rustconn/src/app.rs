@@ -180,6 +180,23 @@ pub fn apply_sidebar_font_class(root: &gtk4::Widget) {
     }
 }
 
+/// Keeps only the failed exports worth repeating: a group that was deleted or
+/// switched away from `Master` since the failure can never export again, so it
+/// would otherwise fail and raise the sync banner on every tick.
+fn groups_to_retry(
+    retry: impl IntoIterator<Item = uuid::Uuid>,
+    groups: &[rustconn_core::models::ConnectionGroup],
+) -> std::collections::HashSet<uuid::Uuid> {
+    retry
+        .into_iter()
+        .filter(|id| {
+            groups
+                .iter()
+                .any(|g| g.id == *id && g.sync_mode == rustconn_core::sync::SyncMode::Master)
+        })
+        .collect()
+}
+
 /// Depth-first walk collecting every widget carrying the `.navigation-sidebar`
 /// class under `root` (there is normally one per window, plus any in detached
 /// windows).
@@ -1000,7 +1017,10 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
                     }
                     // A group whose export failed, or is still running, is tried
                     // again on the next tick instead of being dropped.
-                    pending.extend(retry_groups.borrow_mut().drain());
+                    pending.extend(groups_to_retry(
+                        retry_groups.borrow_mut().drain(),
+                        &state_mut.list_groups_owned(),
+                    ));
                     for group_id in pending {
                         if !running_groups.borrow_mut().insert(group_id) {
                             retry_groups.borrow_mut().insert(group_id);
@@ -3082,14 +3102,30 @@ pub fn install_layout_independent_accels(window: &adw::ApplicationWindow, app: &
 #[cfg(test)]
 mod tests {
     use super::{
-        TRAY_CONNECT_ACTION, TRAY_LOCAL_SHELL_ACTION, TRAY_QUICK_CONNECT_ACTION, leave_passthrough,
-        lock_event,
+        TRAY_CONNECT_ACTION, TRAY_LOCAL_SHELL_ACTION, TRAY_QUICK_CONNECT_ACTION, groups_to_retry,
+        leave_passthrough, lock_event,
     };
     use adw::prelude::*;
     use libadwaita as adw;
     use rustconn_core::config::KeybindingSettings;
     use rustconn_core::lock_events::LockEvent;
     use rustconn_lock_sys::LockSignal;
+
+    #[test]
+    fn retry_keeps_only_groups_that_are_still_master() {
+        use rustconn_core::models::ConnectionGroup;
+        use rustconn_core::sync::SyncMode;
+        let mut master = ConnectionGroup::new("m".to_string());
+        master.sync_mode = SyncMode::Master;
+        let mut unsynced = ConnectionGroup::new("n".to_string());
+        unsynced.sync_mode = SyncMode::None;
+        let gone = uuid::Uuid::new_v4();
+        let kept = groups_to_retry(
+            [master.id, unsynced.id, gone],
+            &[master.clone(), unsynced.clone()],
+        );
+        assert_eq!(kept, std::collections::HashSet::from([master.id]));
+    }
 
     /// macOS sleep must reach the subscribers as the same event as a login1
     /// suspend, and a macOS lock as a screensaver lock, or a subscriber matching
