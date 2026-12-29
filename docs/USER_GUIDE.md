@@ -308,7 +308,7 @@ Click **Advanced…** at any step to open the full connection editor with all en
 
 ### Full Connection Editor (Ctrl+Shift+N)
 
-The full editor provides access to all connection options. **Cancel** closes it, **Create** (**Save** when editing) stores the connection, and Enter in the Name, Host, Username, Domain or Tags field does the same. Closing with Escape, **Cancel** or the close gesture after an edit asks **Discard Changes?**.
+The full editor provides access to all connection options. **Cancel** closes it, **Create** (**Save** when editing) stores the connection, and Enter in the Name, Host, Username, Domain or Tags field does the same. Closing with Escape, **Cancel** or the close gesture after an edit asks **Discard Changes?**. The connection wizard (once something is typed on its form pages; picking a protocol card alone is not an edit), the Variables, Smart Folder, snippet, template, cluster and tunnel dialogs, **Edit Group** and **Batch Edit** ask the same.
 
 **Search:** the magnifier button in the header (or Ctrl+F) opens a search bar. Enter jumps to the first matching row, shows its page, opens the group around it and focuses it; Enter again goes to the next match. Rows of other protocols and hidden rows are not searched.
 
@@ -2123,7 +2123,7 @@ On macOS there is no `xdg-open`, `dolphin` or `nautilus`; RustConn opens locatio
 
 **SFTP via Midnight Commander:**
 
-Settings → Connection page → File transfer → enable "SFTP via mc". When enabled, "Open SFTP" opens a local shell tab with Midnight Commander connected to the remote server via `sh://user@host:port` FISH VFS panel.
+Settings → Connection page → File Transfer → enable "SFTP via mc". When enabled, "Open SFTP" opens a local shell tab with Midnight Commander connected to the remote server via `sh://user@host:port` FISH VFS panel.
 
 Requirements for mc mode:
 - Midnight Commander must be installed (`mc` in PATH). RustConn checks availability before launch. On macOS it is also found in `/opt/homebrew/bin` and `/usr/local/bin` when RustConn is started from the Dock or Finder, whose `PATH` has neither.
@@ -2161,7 +2161,7 @@ are not used. If your Tailscale SSH policy asks for a check in the browser, open
 normal session first and pass the check, because the tunnel does not show the check
 URL. Other Zero Trust providers are not supported yet.
 
-Where it opens is a global setting — Settings → Connection → Tunnelled browser → **Open
+Where it opens is a global setting — Settings → Connection → Tunnelled Browser → **Open
 tunnelled browser in the embedded browser**:
 
 - **On** (default) — the in-app WebKit browser opens in a tab, and the tunnel
@@ -2944,6 +2944,8 @@ counts the selected items (**Selected: 3**).
 
 **Batch Edit:** the pencil button opens **Fields to change**. Tick the check box in front of a field to change it, fill the field in, and press **Apply**; unticked fields are left alone. **Group** moves the connections (a password stored in the Vault moves with them), **Tags** *replaces* the existing tags, and **Icon** sets an emoji or GTK icon name (empty clears it). **Username** sets the user name (empty clears it) and **Port** the port, for every selected connection whatever its protocol. The **SSH options** group (X11 Forwarding, Agent Forwarding, Compression) sets each ticked switch on SSH and SFTP connections only; when other connections are selected, the toast says how many were skipped (`Updated N, skipped M non-SSH`), and a connection for which only SSH options were ticked is left unsaved. A toast offers **Undo** for ten seconds.
 
+When the selection holds a group, a **Selected groups** section offers **Include connections in selected groups**, off by default (selected groups are then ignored), and a **Depth** of **1 level** or **All sub-levels** ([discussion #627](https://github.com/totoshko88/RustConn/discussions/627)). The dialog title and the line under the section say how many connections **Apply** will change, and one **Undo** reverts all of them. Connections inside a Group Sync Import folder are left out, and the line says how many: the next sync would overwrite them, which is also why their synced fields are read-only in the editor. For the same reason the **Group** list does not offer Import folders. Closing the dialog with ticked or filled fields asks **Discard Changes?** first.
+
 This is useful for reorganizing large numbers of connections, cleaning up after an import, or bulk-deleting obsolete entries.
 
 #### Group Credentials
@@ -3000,9 +3002,9 @@ RustConn/
 
 A group can set terminal colors that every connection inside it (and its subgroups) inherits, so a whole folder looks the same without theming each connection. Right-click a group → **Edit Group** → **Identity** → **Terminal Theme**, turn the switch on and pick a preset (DEV, QA, STAGE, PROD, DEMO or one of your custom themes) or choose the **Background**, **Foreground** and **Cursor Color** yourself. Turning the switch off removes the group's colors.
 
-The three colors are resolved one by one: the connection's own theme (Edit connection → **Advanced** → **Terminal Theme**) wins, otherwise the nearest group above it that sets that color, otherwise the global theme from Settings → Terminal. A color left at the editor default (black background, white foreground and cursor) is stored as "not set" and so is inherited, as in the connection editor.
+The three colors are resolved one by one: the connection's own theme (Edit connection → **Advanced** → **Terminal Theme**) wins, otherwise the nearest group above it that sets that color, otherwise the global theme from Settings → Terminal. A color left at the editor default (black background, white foreground and cursor) is stored as "not set" and so is inherited, as in the connection editor. The connection editor's **Terminal Theme** subtitle names the group the connection takes its colors from.
 
-A change applies to terminals opened afterwards. Tabs that are already open keep their colors until they are reopened or the terminal theme is changed in Settings. The group theme is kept in the group's entry in `groups.toml`, travels with Simple Sync and native export, and is not part of Group Sync Master files.
+Saving the group repaints the open tabs at once. A tab you gave a theme of its own with **Terminal Theme…** in its tab menu keeps that theme until it is reconnected. The group theme is kept in the group's entry in `groups.toml`, travels with Simple Sync and native export, and is not part of Group Sync Master files.
 
 #### Group Automation (Expect Rules & Post-login Scripts)
 
@@ -4459,15 +4461,15 @@ The settings dialog uses `adw::PreferencesDialog` with built-in search, which ma
 | Page | Icon | Contents |
 |------|------|----------|
 | Terminal | `utilities-terminal-symbolic` | Terminal, Local Shell, Session Logging, Highlight Rules |
-| Interface | `applications-graphics-symbolic` | Appearance, Sidebar, Remote viewer toolbar, Window, Connections, Startup, System Tray, Session Restore, Maintenance (Backup, Restore, Debug Logging), Keyboard Shortcuts |
+| Interface | `applications-graphics-symbolic` | Appearance, Sidebar, Remote Viewer Toolbar, Window, Connections, Startup, System Tray, Session Restore, Maintenance (Backup, Restore, Debug Logging), Keyboard Shortcuts |
 | Secrets | `channel-secure-symbolic` | Secret backends + App Lock |
-| Connection | `network-server-symbolic` | Network (global jump host) + File transfer (SFTP via mc) + Tunnelled browser + SSH Agent + Clients |
+| Connection | `network-server-symbolic` | Network (global jump host) + File Transfer (SFTP via mc) + Tunnelled Browser + SSH Agent + Clients |
 | Monitoring | `power-profile-performance-symbolic` | Remote host metrics (General + Visible Metrics) + Terminal Activity Monitor defaults |
 | Cloud Sync | `emblem-synchronizing-symbolic` | Sync directory, synced groups, simple sync |
 
 ### Terminal page
 
-**Terminal groups:** Font (family and size), Colors (theme: Dark, Light, Solarized, Monokai, Dracula, plus user-created custom themes), Cursor (shape and blink mode), Scrolling (history buffer lines, keep on reconnect, scroll on output, scroll on keystroke, show scrollbar), Behavior (hyperlinks (see **Opening links** below), hide pointer while typing, bell, close tab on clean exit), Mouse & Clipboard (copy on select, remote clipboard (OSC 52), right-click pastes, right-click always shows the menu, apps cannot capture the mouse, wheel sends PageUp/PageDown, confirm multi-line paste), Keyboard (Option as Meta key (macOS only), compose dead keys (Linux only)). "SFTP via mc" is on the Connection page, in the File transfer group.
+**Terminal groups:** Font (family and size), Colors (theme: Dark, Light, Solarized, Monokai, Dracula, plus user-created custom themes), Cursor (shape and blink mode), Scrolling (history buffer lines, keep on reconnect, scroll on output, scroll on keystroke, show scrollbar), Behavior (hyperlinks (see **Opening links** below), hide pointer while typing, bell, close tab on clean exit), Mouse & Clipboard (copy on select, remote clipboard (OSC 52), right-click pastes, right-click always shows the menu, apps cannot capture the mouse, wheel sends PageUp/PageDown, confirm multi-line paste), Keyboard (Option as Meta key (macOS only), compose dead keys (Linux only)). "SFTP via mc" is on the Connection page, in the File Transfer group.
 
 **Right-click always shows the menu:** Off by default. A program that captures the mouse (tmux with `mouse on`, mc, clickable TUIs) normally receives the right button itself; with this on, a right-click opens RustConn's terminal menu instead, and the program never sees that button. The switch is greyed out while **Right-click pastes** is on, which replaces the menu.
 
@@ -4504,7 +4506,7 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 **Sidebar group:** Sidebar width (180–500 pixels, default 320; the **Fit to Content** button at the end of the row puts in the width the longest visible connection or group name needs, counting every row that is not inside a collapsed group, and it is saved with Settings like a typed width), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows; a double click on the edge fits the width to the names and keeps it, and a second double click restores the width from before), Compact interface, Sidebar row spacing and Sidebar text size. Auto-hide the sidebar on connect is described below.
 
-**Remote viewer toolbar group:** Open session toolbar on hover and Session toolbar position (described below). The keyboard passthrough switches described below are in the Keyboard Passthrough group of the same page.
+**Remote Viewer Toolbar group:** Open session toolbar on hover and Session toolbar position (described below). The keyboard passthrough switches described below are in the Keyboard Passthrough group of the same page.
 
 **Session toolbar position** chooses where the handle of the floating RDP, VNC and embedded-browser toolbar sits while the toolbar is hidden: Top centre (the default), Top left, Top right, Bottom centre, Bottom left or Bottom right. Move it off the top centre when the remote window's own title bar or the page's tab row lives there. It applies to sessions opened afterwards.
 
@@ -4520,7 +4522,7 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 **Connections group:** Open a new session on every double-click — off by default, so a double-click on a connection that is already running focuses that session instead of duplicating it (hold Shift or Ctrl, or use right-click → Open New Session, to force a second one). Turn it on if you routinely keep several concurrent sessions on the same host: every double-click then starts another session, and the modifier is no longer needed. On a running connection the first item of the sidebar context menu reads **Show Session** instead of **Connect**: it brings up the newest live session (or shows the "Already running in an external window" hint), whatever this setting says, and **Open New Session** in the same menu starts another one.
 
-**Auto-hide the sidebar on connect** is in the Sidebar group. **Open tunnelled browser in the embedded browser**, its start page and, when the embedded browser is off, the external browser command are in Settings → Connection → Tunnelled browser.
+**Auto-hide the sidebar on connect** is in the Sidebar group. **Open tunnelled browser in the embedded browser**, its start page and, when the embedded browser is off, the external browser command are in Settings → Connection → Tunnelled Browser.
 
 **Startup group:** On startup — Do Nothing, Local Shell, or connect to a specific saved connection (the list is type-to-search). **Show Welcome tab** (on by default) shows the Welcome tab when no session opens at startup.
 
@@ -4727,7 +4729,9 @@ gtk-enable-animations=false
 
 Double-click source to start import immediately.
 
-**Review before saving:** after the source is read, the **Review Import** page lists what was found in three sections: **Add** (nothing saved looks like it, ticked), **Potential duplicate** (a saved connection has the same name, or the same host and port; not ticked, tick an entry to add it as a separate connection) and **Skip exact duplicate** (same name, host, port, protocol and user; not ticked). Untick single entries or use **Select All** / **Select None**, then click **Import**; only the ticked entries are added, and nothing is merged into a saved connection. Clusters, variables and templates in the source are skipped, and the page says so. Esc, ✕ and **Cancel** drop the result without importing anything, so importing the same file twice adds nothing unless you tick entries.
+**Review before saving:** after the source is read, the **Review Import** page lists what was found in three sections: **Add** (nothing saved looks like it, ticked), **Potential duplicate** (a saved connection has the same name, or the same host and port; not ticked, tick an entry to add it as a separate connection) and **Skip exact duplicate** (same name, host, port, protocol and user; not ticked). Untick single entries or use **Select All** / **Select None**, then click **Import**; only the ticked entries are added, and a saved connection is changed only in update mode (below). Clusters, variables and templates in the source are skipped, and the page says so. Esc, ✕ and **Cancel** drop the result without importing anything, so importing the same file twice adds nothing unless you tick entries.
+
+**Updating saved connections:** when the source holds an exact duplicate of a saved connection, the page offers an **Update saved connections** switch, off by default. Turned on, a tick in the exact-duplicate section means "update the saved connection", never "add a copy", and each row lists what would change (`field: before -> after`; a password or token in client arguments only says that it changed) or why the saved connection stays as it is. The protocol settings, jump host included, the description and the tags are updated; logins and passwords stay, the host and port are not touched (they are what makes the entry a duplicate), and connections in dynamic folders or Group Sync folders are not updated. Before the first update RustConn copies `connections.toml` to `connections.toml.pre-import-update.bak` in the configuration directory; later updates keep that oldest copy, as `rustconn-cli import --update` does, and the result toast says which of the two happened. An update is skipped when the saved connection was edited after the review, and the toast counts it. This is the dialog side of [`rustconn-cli import --update`](CLI_REFERENCE.md).
 
 **Import Source Details:**
 

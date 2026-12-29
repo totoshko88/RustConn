@@ -166,7 +166,7 @@ as in the Flatpak and the native packages:
   in-app browser too.
 - For a connection where the missing sandbox matters, choose **System** or
   **Custom** in the connection dialog's **Mode** list. For the tunnelled browser,
-  turn off Settings → Connection → Tunnelled browser → **Open tunnelled browser in the
+  turn off Settings → Connection → Tunnelled Browser → **Open tunnelled browser in the
   embedded browser** to use an external Chromium-based browser instead.
 - *Open Browser via Tunnel* with no usable external Chromium-based browser opens
   the embedded browser instead, with a toast explaining the fallback — it never
