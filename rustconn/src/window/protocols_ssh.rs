@@ -59,8 +59,8 @@ fn push_opaque_jump_hosts(
 /// has its own password resolved through `resolve_hop` (issue #203). A `None`
 /// entry in `hop_ids` is a string proxy with no credential and is left `None`.
 ///
-/// `resolve_hop` is the only side-effecting part — it reads the cache, falls
-/// back to the vault and warms the cache — so it is injected, which keeps this
+/// `resolve_hop` is the only side-effecting part — it reads the session cache
+/// only (the vault is read by the warm-up before the launch) — so it is injected, which keeps this
 /// function pure and testable with a fake resolver. The result is the same
 /// length as `hop_ids`, so it stays index-aligned with `jump_hosts`
 /// (SHALL CONTINUE TO: host↔password alignment).
@@ -642,10 +642,8 @@ fn build_ssh_command_args(
     // Resolve passwords for deeper hops (issue #203: multi-bastion password
     // chains). `first_hop_password` already covers the first reference hop; the
     // alignment and per-hop resolution live in `assemble_hop_passwords`, which
-    // is given a resolver that reads the cache, falls back to the vault and
-    // warms the cache. The vault read stays synchronous here (P2a scope: the
-    // logic is extracted and deduplicated; moving it off the main thread is a
-    // separate change).
+    // is given a resolver that reads the session cache only. The vault is read
+    // by the warm-up on a worker before the launch (D2-03), never here.
     let hop_passwords: Vec<Option<SecretString>> =
         assemble_hop_passwords(jump_hosts.len(), &hop_ids, first_hop_password, |hid| {
             // Cache first (fast path).
@@ -858,9 +856,9 @@ fn key_setup_session_args(identity: Option<&str>, extra_args: Vec<String>) -> Ve
 /// unknown host key: key setup behaves like a session (`UserConfig`), a script
 /// run refuses one (`KnownOnly`).
 ///
-// ponytail: the bastion vault fallback inside `build_ssh_command_args` is
-// synchronous, as it is for a connect; and the `ssh.connect.args` perf span
-// fires here too. Both are the connect path's behaviour, unchanged.
+// ponytail: `build_ssh_command_args` reads bastion passwords from the session
+// cache only (no vault read); the `ssh.connect.args` perf span fires here too.
+// Both are the connect path's behaviour, unchanged.
 pub(super) fn build_key_setup_launch(
     conn: &rustconn_core::Connection,
     state: &SharedAppState,
@@ -1394,9 +1392,9 @@ fn start_ssh_connection_internal(
         || ssh_inheritance::resolve_ssh_proxy_jump(conn, &groups, &network).is_some();
 
     // Retrieve the target credential resolved from the vault earlier. The
-    // initial connect caches it just before this, so this is a cache hit; the
-    // vault fallback shared with the reconnect path (issue #330) only matters if
-    // the entry is somehow absent. It is only exposed to OpenSSH when the strict
+    // credential resolution or the warm-up caches it just before this; the
+    // lookup is cache-only, and an absent entry leaves the prompt-aware askpass
+    // path to ask. It is only exposed to OpenSSH when the strict
     // password-only gate below passes. No other AppState borrow is held across
     // the call.
     let cached_password: Option<SecretString> = state
@@ -1839,10 +1837,9 @@ fn reconnect_ssh_after_unlock(
 
     // Retrieve the target credential before building the launch plan so proxy
     // routing and auth flags are scoped consistently with initial connect.
-    // Resolve from the vault on a cache miss — the initial connect always
-    // re-resolves, but a reconnect after the cache TTL expired used to launch
-    // with no password (issue #330). The reconnect entry warms the cache off the
-    // GTK thread first; this only reads it.
+    // Cache-only read. A reconnect after the cache TTL expired used to launch
+    // with no password (issue #330); the reconnect entry now warms the cache off
+    // the GTK thread first, and this only reads it.
     let cached_password: Option<SecretString> = state
         .try_borrow()
         .ok()
