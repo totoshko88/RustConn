@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.6\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 01:41+0200\n"
+"POT-Creation-Date: 2026-12-29 05:02+0200\n"
 "PO-Revision-Date: 2026-11-04 10:00+0700\n"
 "Last-Translator: dinhkarate <dinhkarat@gmail.com>\n"
 "Language-Team: Vietnamese\n"
@@ -17,7 +17,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2693
+#: rustconn/src/alert.rs:15 rustconn/src/app.rs:2713
 #: rustconn/src/dialogs/credential_transfer.rs:643
 #: rustconn/src/dialogs/credential_transfer.rs:652
 #: rustconn/src/dialogs/credential_transfer.rs:719
@@ -31,7 +31,7 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:650
-#: rustconn/src/dialogs/widgets.rs:1313 rustconn/src/split_view/adapter.rs:1573
+#: rustconn/src/dialogs/widgets.rs:1330 rustconn/src/split_view/adapter.rs:1573
 #: rustconn/src/terminal/tab_menu.rs:807 rustconn/src/vault_ops/notices.rs:63
 #: rustconn/src/window/mod.rs:625
 #: rustconn/src/window/network_tools/share.rs:260
@@ -85,7 +85,7 @@ msgstr "Đóng"
 #: rustconn/src/terminal/split_close.rs:567
 #: rustconn/src/terminal/tab_menu.rs:485 rustconn/src/terminal/tab_menu.rs:806
 #: rustconn/src/terminal/tab_menu.rs:1203 rustconn/src/vault_ops/notices.rs:313
-#: rustconn/src/window/batch_edit.rs:210 rustconn/src/window/clusters.rs:379
+#: rustconn/src/window/batch_edit.rs:232 rustconn/src/window/clusters.rs:379
 #: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2315
 #: rustconn/src/window/edit_group.rs:2364
 #: rustconn/src/window/edit_group.rs:2871
@@ -108,12 +108,12 @@ msgstr "Đóng"
 #: rustconn/src/window/remote_script.rs:1422
 #: rustconn/src/window/session_start.rs:1296
 #: rustconn/src/window/session_start.rs:1360
-#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:684
+#: rustconn/src/window/sessions.rs:335 rustconn/src/window/startup.rs:686
 #: rustconn/src/window/workspaces.rs:560
 msgid "Cancel"
 msgstr "Hủy"
 
-#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2889
+#: rustconn/src/alert.rs:55 rustconn/src/alert.rs:66 rustconn/src/app.rs:2909
 #: rustconn/src/script_runner.rs:961 rustconn/src/toast.rs:306
 msgid "OK"
 msgstr "OK"
@@ -138,33 +138,33 @@ msgstr "Không lưu"
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:393
 #: rustconn/src/dialogs/template.rs:2859
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:194
-#: rustconn/src/dialogs/variables.rs:129 rustconn/src/dialogs/widgets.rs:1314
+#: rustconn/src/dialogs/variables.rs:129 rustconn/src/dialogs/widgets.rs:1331
 #: rustconn/src/sidebar/saved_searches.rs:221
 #: rustconn/src/window/edit_group.rs:50 rustconn/src/window/edit_group.rs:51
 #: rustconn/src/window/workspaces.rs:561
 msgid "Save"
 msgstr "Lưu"
 
-#: rustconn/src/app.rs:570
+#: rustconn/src/app.rs:587
 msgid "Initialization Error"
 msgstr "Lỗi khởi tạo"
 
-#: rustconn/src/app.rs:943
+#: rustconn/src/app.rs:960
 msgid "{} synced change could not be applied"
 msgid_plural "{} synced changes could not be applied"
 msgstr[0] "Không thể áp dụng {} thay đổi đã đồng bộ"
 
-#: rustconn/src/app.rs:957
+#: rustconn/src/app.rs:974
 msgid "{} variable was deleted on another device"
 msgid_plural "{} variables were deleted on another device"
 msgstr[0] "{} biến đã bị xóa trên thiết bị khác"
 
-#: rustconn/src/app.rs:1219
+#: rustconn/src/app.rs:1239
 msgid "KeePass password not loaded from keyring — re-enter it in Settings"
 msgstr ""
 "Chưa tải được mật khẩu KeePass từ chùm khóa — hãy nhập lại trong Cài đặt"
 
-#: rustconn/src/app.rs:1224 rustconn/src/detached_window.rs:570
+#: rustconn/src/app.rs:1244 rustconn/src/detached_window.rs:570
 #: rustconn/src/dialogs/backend_profiles.rs:674
 #: rustconn/src/dialogs/command_palette.rs:733
 #: rustconn/src/dialogs/settings/mod.rs:254
@@ -174,22 +174,22 @@ msgstr ""
 msgid "Settings"
 msgstr "Cài đặt"
 
-#: rustconn/src/app.rs:2149
+#: rustconn/src/app.rs:2169
 msgid "{} is locked. Unlock it to use the saved passwords."
 msgstr "{} đang bị khóa. Hãy mở khóa để sử dụng các mật khẩu đã lưu."
 
-#: rustconn/src/app.rs:2152
+#: rustconn/src/app.rs:2172
 msgid "Unlock…"
 msgstr "Mở khóa…"
 
-#: rustconn/src/app.rs:2160 rustconn/src/dialogs/backend_missing.rs:84
+#: rustconn/src/app.rs:2180 rustconn/src/dialogs/backend_missing.rs:84
 #: rustconn/src/embedded_rdp/connection.rs:2614
 #: rustconn/src/vault_ops/notices.rs:64 rustconn/src/vault_ops/notices.rs:314
-#: rustconn/src/window/construct.rs:889
+#: rustconn/src/window/construct.rs:908
 msgid "Open Settings"
 msgstr "Mở Cài đặt"
 
-#: rustconn/src/app.rs:2181
+#: rustconn/src/app.rs:2201
 msgid ""
 "{} is selected, but the system keyring is not accessible. Run: sudo snap "
 "connect rustconn:password-manager-service — or open Settings, then Secrets, "
@@ -199,14 +199,14 @@ msgstr ""
 "snap connect rustconn:password-manager-service — hoặc mở Cài đặt, rồi Bí "
 "mật, để chọn trình lưu trữ khác."
 
-#: rustconn/src/app.rs:2186
+#: rustconn/src/app.rs:2206
 msgid ""
 "{} is selected, but it cannot store passwords yet: {}. Open Settings, then "
 "Secrets."
 msgstr ""
 "Đã chọn {}, nhưng nó chưa thể lưu mật khẩu: {}. Hãy mở Cài đặt, rồi Bí mật."
 
-#: rustconn/src/app.rs:2644
+#: rustconn/src/app.rs:2664
 msgid ""
 "The user guide could not be opened. Check your default browser and try "
 "again. Details: {}"
@@ -214,7 +214,7 @@ msgstr ""
 "Không thể mở hướng dẫn sử dụng. Hãy kiểm tra trình duyệt mặc định và thử "
 "lại. Chi tiết: {}"
 
-#: rustconn/src/app.rs:2669
+#: rustconn/src/app.rs:2689
 msgid ""
 "Quit RustConn, then run this command in a terminal and reproduce the "
 "problem. The log is written to rustconn.log in the current directory. "
@@ -226,15 +226,15 @@ msgstr ""
 "giờ được ghi vào nhật ký, nhưng nhật ký chứa tên máy chủ, tên người dùng và "
 "đường dẫn tệp. Hãy đọc nó trước khi chia sẻ."
 
-#: rustconn/src/app.rs:2671 rustconn/src/dialogs/settings/mod.rs:490
+#: rustconn/src/app.rs:2691 rustconn/src/dialogs/settings/mod.rs:490
 msgid "Debug Logging"
 msgstr "Nhật ký gỡ lỗi"
 
-#: rustconn/src/app.rs:2694 rustconn/src/dialogs/settings/cloud_sync_tab.rs:245
+#: rustconn/src/app.rs:2714 rustconn/src/dialogs/settings/cloud_sync_tab.rs:245
 msgid "Copy Command"
 msgstr "Sao chép lệnh"
 
-#: rustconn/src/app.rs:2710
+#: rustconn/src/app.rs:2730
 msgid ""
 "Modern connection manager for Linux with a GTK4/Wayland-native interface. "
 "Manage SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes, and Zero Trust "
@@ -244,31 +244,31 @@ msgstr ""
 "Quản lý các kết nối SSH, RDP, VNC, SPICE, Telnet, Serial, Kubernetes và Zero "
 "Trust từ một ứng dụng duy nhất."
 
-#: rustconn/src/app.rs:2792
+#: rustconn/src/app.rs:2812
 msgid "User Guide"
 msgstr "Hướng dẫn sử dụng"
 
-#: rustconn/src/app.rs:2794
+#: rustconn/src/app.rs:2814
 msgid "Installation"
 msgstr "Hướng dẫn cài đặt"
 
-#: rustconn/src/app.rs:2798
+#: rustconn/src/app.rs:2818
 msgid "Releases"
 msgstr "Các bản phát hành"
 
-#: rustconn/src/app.rs:2802
+#: rustconn/src/app.rs:2822
 msgid "Changelog"
 msgstr "Nhật ký thay đổi"
 
-#: rustconn/src/app.rs:2812
+#: rustconn/src/app.rs:2832
 msgid "Special Thanks"
 msgstr "Lời cảm ơn đặc biệt"
 
-#: rustconn/src/app.rs:2828
+#: rustconn/src/app.rs:2848
 msgid "Made in Ukraine"
 msgstr "Sản xuất tại Ukraina"
 
-#: rustconn/src/app.rs:2829
+#: rustconn/src/app.rs:2849
 msgid "All contributors and supporters"
 msgstr "Tất cả những người đóng góp và ủng hộ"
 
@@ -588,13 +588,13 @@ msgid "‘{}’ needs the following before it can connect."
 msgstr "‘{}’ cần những thông tin sau trước khi có thể kết nối."
 
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:106
-#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1319
+#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1336
 #: rustconn/src/sidebar_ui.rs:425 rustconn/src/smart_folder_ui.rs:448
 #: rustconn/src/window/connection_details.rs:204
 #: rustconn/src/window/edit_dialogs.rs:924
 #: rustconn/src/window/edit_dialogs.rs:925
 #: rustconn/src/window/network_tools/share.rs:650
-#: rustconn/src/window/startup.rs:685
+#: rustconn/src/window/startup.rs:687
 msgid "Connect"
 msgstr "Kết nối"
 
@@ -606,7 +606,7 @@ msgstr "Nhập thông tin macro"
 msgid "The command macro ‘{}’ needs the following before it can be sent."
 msgstr "Macro lệnh ‘{}’ cần những thông tin sau trước khi có thể gửi."
 
-#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1320
+#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1337
 #: rustconn/src/dialogs/wol.rs:45 rustconn/src/dialogs/wol.rs:46
 #: rustconn/src/window/sessions.rs:337
 msgid "Send"
@@ -723,7 +723,7 @@ msgstr "Gỡ “{}”?"
 #: rustconn/src/dialogs/flatpak_components.rs:411
 #: rustconn/src/dialogs/flatpak_components.rs:603
 #: rustconn/src/dialogs/settings/clients_tab.rs:455
-#: rustconn/src/dialogs/widgets.rs:577
+#: rustconn/src/dialogs/widgets.rs:594
 msgid "Remove"
 msgstr "Gỡ bỏ"
 
@@ -744,7 +744,7 @@ msgstr[0] "{} và {} mục khác"
 #: rustconn/src/dialogs/snippet.rs:85 rustconn/src/dialogs/template.rs:186
 #: rustconn/src/dialogs/template.rs:187
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:191
-#: rustconn/src/dialogs/widgets.rs:1315
+#: rustconn/src/dialogs/widgets.rs:1332
 #: rustconn/src/window/connection_dialogs.rs:405
 #: rustconn/src/window/connection_dialogs.rs:406
 #: rustconn/src/window/operations.rs:614
@@ -753,7 +753,7 @@ msgstr "Tạo"
 
 #: rustconn/src/dialogs/backend_profiles.rs:484
 #: rustconn/src/dialogs/cluster.rs:107
-#: rustconn/src/dialogs/connection/advanced_tab.rs:912
+#: rustconn/src/dialogs/connection/advanced_tab.rs:916
 #: rustconn/src/dialogs/connection/general_tab.rs:115
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:134
 #: rustconn/src/dialogs/export.rs:383 rustconn/src/dialogs/settings/mod.rs:2228
@@ -781,7 +781,7 @@ msgstr "Lệnh đăng nhập"
 #: rustconn/src/dialogs/install_client.rs:298
 #: rustconn/src/dialogs/install_client.rs:308
 #: rustconn/src/dialogs/shortcuts.rs:102 rustconn/src/dialogs/shortcuts.rs:215
-#: rustconn/src/dialogs/widgets.rs:1318
+#: rustconn/src/dialogs/widgets.rs:1335
 #: rustconn/src/embedded_session_toolbar.rs:309
 #: rustconn/src/embedded_session_toolbar.rs:785
 #: rustconn/src/embedded_session_toolbar.rs:1253
@@ -1035,7 +1035,7 @@ msgid "Filter connections…"
 msgstr "Lọc kết nối…"
 
 #: rustconn/src/dialogs/cluster.rs:333
-#: rustconn/src/dialogs/import/preview.rs:376 rustconn/src/sidebar_ui.rs:1416
+#: rustconn/src/dialogs/import/preview.rs:392 rustconn/src/sidebar_ui.rs:1416
 #: rustconn/src/terminal/config.rs:488 rustconn/src/window/remote_script.rs:510
 msgid "Select All"
 msgstr "Chọn tất cả"
@@ -1158,7 +1158,7 @@ msgstr "Kết nối nhanh"
 #: rustconn/src/dialogs/import/sources.rs:654
 #: rustconn/src/dialogs/import/sources.rs:1210
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:186
-#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1317
+#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1334
 #: rustconn/src/split_view/bridge.rs:2349
 #: rustconn/src/window/edit_group.rs:1065
 msgid "Import"
@@ -1166,7 +1166,7 @@ msgstr "Nhập"
 
 #: rustconn/src/dialogs/command_palette.rs:732
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
-#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1316
+#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1333
 msgid "Export"
 msgstr "Xuất"
 
@@ -1259,7 +1259,7 @@ msgid "Terminal Theme…"
 msgstr "Chủ đề terminal…"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:71
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1032
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1036
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:149
 #: rustconn/src/dialogs/settings/terminal_tab.rs:95
 #: rustconn/src/window/theme_actions.rs:196
@@ -1275,90 +1275,93 @@ msgstr ""
 "terminal của nhóm"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:80
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1042
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1046
 #: rustconn/src/dialogs/settings/ui_tab.rs:611
 msgid "Custom"
 msgstr "Tùy chỉnh"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:81
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1043
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1047
 #: rustconn/src/environment_ui.rs:44
 msgid "DEV"
 msgstr "DEV"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:82
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1044
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1048
 msgid "QA"
 msgstr "QA"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:83
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1045
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1049
 #: rustconn/src/environment_ui.rs:43
 msgid "STAGE"
 msgstr "STAGE"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:84
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1046
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1050
 #: rustconn/src/environment_ui.rs:42 rustconn/src/sidebar/view.rs:288
 msgid "PROD"
 msgstr "PROD"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:85
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1047
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1051
 msgid "DEMO"
 msgstr "DEMO"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:94
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1059
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1063
 msgid "Preset"
 msgstr "Thiết lập sẵn"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:95
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1060
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1064
 msgid "Quick color presets for environment identification"
 msgstr "Bộ màu nhanh để nhận diện môi trường"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:110
-#: rustconn/src/dialogs/connection/advanced_tab.rs:958
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1079
+#: rustconn/src/dialogs/connection/advanced_tab.rs:111
+#: rustconn/src/dialogs/connection/advanced_tab.rs:962
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1083
 #: rustconn/src/dialogs/settings/terminal_tab.rs:1011
 msgid "Background"
 msgstr "Màu nền"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:118
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1080
+#: rustconn/src/dialogs/connection/advanced_tab.rs:119
+#: rustconn/src/dialogs/connection/advanced_tab.rs:120
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1084
 #: rustconn/src/dialogs/settings/terminal_tab.rs:1012
 msgid "Foreground"
 msgstr "Màu chữ"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:127
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1081
+#: rustconn/src/dialogs/connection/advanced_tab.rs:129
+#: rustconn/src/dialogs/connection/advanced_tab.rs:132
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1085
 msgid "Cursor Color"
 msgstr "Màu con trỏ"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:249
+#: rustconn/src/dialogs/connection/advanced_tab.rs:253
 msgid "Preview"
 msgstr "Xem trước"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:255
+#: rustconn/src/dialogs/connection/advanced_tab.rs:259
 msgid "Reset Theme"
 msgstr "Đặt lại chủ đề"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:276
+#: rustconn/src/dialogs/connection/advanced_tab.rs:280
 #: rustconn/src/dialogs/settings/mod.rs:1037
 #: rustconn/src/dialogs/statistics.rs:87
 msgid "Reset"
 msgstr "Đặt lại"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:277
+#: rustconn/src/dialogs/connection/advanced_tab.rs:281
 msgid "Clear color overrides"
 msgstr "Xóa các màu ghi đè"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:288
+#: rustconn/src/dialogs/connection/advanced_tab.rs:292
 msgid "Remote Monitoring"
 msgstr "Giám sát từ xa"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:290
+#: rustconn/src/dialogs/connection/advanced_tab.rs:294
 msgid ""
 "Override global monitoring settings for this connection. Works for SSH only; "
 "not available for RDP, VNC, Telnet and other protocols"
@@ -1366,109 +1369,109 @@ msgstr ""
 "Ghi đè cài đặt giám sát chung cho kết nối này. Chỉ hoạt động với SSH; không "
 "khả dụng cho RDP, VNC, Telnet và các giao thức khác"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:304
+#: rustconn/src/dialogs/connection/advanced_tab.rs:308
 msgid "Enable Monitoring"
 msgstr "Bật giám sát"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:305
+#: rustconn/src/dialogs/connection/advanced_tab.rs:309
 msgid "Collect CPU, RAM, disk and network metrics via SSH"
 msgstr "Thu thập số liệu CPU, RAM, ổ đĩa và mạng qua SSH"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:315
+#: rustconn/src/dialogs/connection/advanced_tab.rs:319
 msgid "Session Recording"
 msgstr "Ghi phiên"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:319
+#: rustconn/src/dialogs/connection/advanced_tab.rs:323
 msgid "Record Session"
 msgstr "Ghi lại phiên"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:320
+#: rustconn/src/dialogs/connection/advanced_tab.rs:324
 msgid "Save terminal output to file"
 msgstr "Lưu đầu ra terminal vào tệp"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:329
+#: rustconn/src/dialogs/connection/advanced_tab.rs:333
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:172
 #: rustconn/src/terminal/tab_menu.rs:1579
 #: rustconn/src/terminal/tab_menu_hosted.rs:171
 msgid "Activity Monitor"
 msgstr "Theo dõi hoạt động"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:330
+#: rustconn/src/dialogs/connection/advanced_tab.rs:334
 msgid "Detect terminal output activity or silence"
 msgstr "Phát hiện hoạt động hoặc im lặng trong đầu ra terminal"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:337
+#: rustconn/src/dialogs/connection/advanced_tab.rs:341
 #: rustconn/src/dialogs/connection/web.rs:227
 msgid "Mode"
 msgstr "Chế độ"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:347
+#: rustconn/src/dialogs/connection/advanced_tab.rs:351
 msgid "Quiet Period"
 msgstr "Khoảng yên lặng"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:348
+#: rustconn/src/dialogs/connection/advanced_tab.rs:352
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:193
 msgid "Seconds of silence before activity notification"
 msgstr "Số giây im lặng trước khi thông báo có hoạt động"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:356
+#: rustconn/src/dialogs/connection/advanced_tab.rs:360
 msgid "Silence Timeout"
 msgstr "Thời gian chờ im lặng"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:357
+#: rustconn/src/dialogs/connection/advanced_tab.rs:361
 #: rustconn/src/dialogs/settings/monitoring_tab.rs:201
 msgid "Seconds of no output before silence notification"
 msgstr "Số giây không có đầu ra trước khi thông báo im lặng"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:396
+#: rustconn/src/dialogs/connection/advanced_tab.rs:400
 msgid "Automatic Reconnection"
 msgstr "Tự động kết nối lại"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:397
+#: rustconn/src/dialogs/connection/advanced_tab.rs:401
 msgid "Retry connection with exponential backoff on failure"
 msgstr "Thử kết nối lại với độ trễ tăng theo hàm mũ khi thất bại"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:402
+#: rustconn/src/dialogs/connection/advanced_tab.rs:406
 msgid "Enable auto-reconnect"
 msgstr "Bật tự động kết nối lại"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:403
+#: rustconn/src/dialogs/connection/advanced_tab.rs:407
 msgid "Automatically retry when connection drops"
 msgstr "Tự động thử lại khi kết nối bị ngắt"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:410
+#: rustconn/src/dialogs/connection/advanced_tab.rs:414
 msgid "Maximum attempts"
 msgstr "Số lần thử tối đa"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:411
+#: rustconn/src/dialogs/connection/advanced_tab.rs:415
 msgid "Number of reconnection attempts before giving up"
 msgstr "Số lần thử kết nối lại trước khi bỏ cuộc"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:418
+#: rustconn/src/dialogs/connection/advanced_tab.rs:422
 msgid "Initial delay (ms)"
 msgstr "Độ trễ ban đầu (ms)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:419
+#: rustconn/src/dialogs/connection/advanced_tab.rs:423
 msgid "Delay before first reconnection attempt"
 msgstr "Độ trễ trước lần thử kết nối lại đầu tiên"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:427
+#: rustconn/src/dialogs/connection/advanced_tab.rs:431
 msgid "Maximum delay (ms)"
 msgstr "Độ trễ tối đa (ms)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:428
+#: rustconn/src/dialogs/connection/advanced_tab.rs:432
 msgid "Upper limit for backoff delay between attempts"
 msgstr "Giới hạn trên của độ trễ giữa các lần thử"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:463
+#: rustconn/src/dialogs/connection/advanced_tab.rs:467
 msgid "Connection Behavior"
 msgstr "Hành vi kết nối"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:467
+#: rustconn/src/dialogs/connection/advanced_tab.rs:471
 msgid "Skip port check before connecting"
 msgstr "Bỏ qua kiểm tra cổng trước khi kết nối"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:469
+#: rustconn/src/dialogs/connection/advanced_tab.rs:473
 msgid ""
 "Bypass TCP probe of the host. Useful for low-bandwidth links or hosts only "
 "reachable via a gateway."
@@ -1476,219 +1479,219 @@ msgstr ""
 "Bỏ qua bước thăm dò TCP tới máy chủ. Hữu ích cho đường truyền băng thông "
 "thấp hoặc máy chủ chỉ truy cập được qua cổng trung gian."
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:479
+#: rustconn/src/dialogs/connection/advanced_tab.rs:483
 msgid "e.g., 7000 8000/tcp 9000/udp"
 msgstr "ví dụ: 7000 8000/tcp 9000/udp"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:482
+#: rustconn/src/dialogs/connection/advanced_tab.rs:486
 msgid "Port Knock Sequence"
 msgstr "Chuỗi gõ cổng"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:484
+#: rustconn/src/dialogs/connection/advanced_tab.rs:488
 msgid "Send TCP/UDP packets to open firewall before connecting"
 msgstr "Gửi gói TCP/UDP để mở tường lửa trước khi kết nối"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:507
+#: rustconn/src/dialogs/connection/advanced_tab.rs:511
 #: rustconn/src/dialogs/connection/builders.rs:501
 msgid "Invalid format. Use: 7000 8000/tcp 9000/udp"
 msgstr "Định dạng không hợp lệ. Hãy dùng: 7000 8000/tcp 9000/udp"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:517
+#: rustconn/src/dialogs/connection/advanced_tab.rs:521
 msgid "Single Packet Authorization (fwknop)"
 msgstr "Single Packet Authorization (fwknop)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:519
+#: rustconn/src/dialogs/connection/advanced_tab.rs:523
 msgid "Send encrypted UDP packet to open firewall before connecting"
 msgstr "Gửi gói UDP đã mã hóa để mở tường lửa trước khi kết nối"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:525
+#: rustconn/src/dialogs/connection/advanced_tab.rs:529
 msgid "Enable SPA"
 msgstr "Bật SPA"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:526
+#: rustconn/src/dialogs/connection/advanced_tab.rs:530
 msgid "Send fwknop packet before connecting"
 msgstr "Gửi gói fwknop trước khi kết nối"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:532
+#: rustconn/src/dialogs/connection/advanced_tab.rs:536
 msgid "Rijndael Key"
 msgstr "Khóa Rijndael"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:537
+#: rustconn/src/dialogs/connection/advanced_tab.rs:541
 msgid "HMAC Key"
 msgstr "Khóa HMAC"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:542
+#: rustconn/src/dialogs/connection/advanced_tab.rs:546
 #: rustconn/src/window/network_tools.rs:263
 #: rustconn/src/window/network_tools.rs:267
 msgid "Access"
 msgstr "Truy cập"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:549
+#: rustconn/src/dialogs/connection/advanced_tab.rs:553
 msgid "Destination Port"
 msgstr "Cổng đích"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:550
+#: rustconn/src/dialogs/connection/advanced_tab.rs:554
 msgid "UDP port for the SPA packet (default: 62201)"
 msgstr "Cổng UDP cho gói SPA (mặc định: 62201)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:556
+#: rustconn/src/dialogs/connection/advanced_tab.rs:560
 msgid "Source IP"
 msgstr "IP nguồn"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:557
+#: rustconn/src/dialogs/connection/advanced_tab.rs:561
 msgid "Resolve Public"
 msgstr "Phân giải IP công khai"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:558
+#: rustconn/src/dialogs/connection/advanced_tab.rs:562
 msgid "Explicit"
 msgstr "Chỉ định rõ"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:561
+#: rustconn/src/dialogs/connection/advanced_tab.rs:565
 msgid "Allow IP"
 msgstr "IP được phép"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:562
+#: rustconn/src/dialogs/connection/advanced_tab.rs:566
 msgid "IP address to authorize in the SPA packet"
 msgstr "Địa chỉ IP cần cấp quyền trong gói SPA"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:597
+#: rustconn/src/dialogs/connection/advanced_tab.rs:601
 #: rustconn/src/dialogs/settings/mod.rs:416
 msgid "Highlight Rules"
 msgstr "Quy tắc tô sáng"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:598
+#: rustconn/src/dialogs/connection/advanced_tab.rs:602
 msgid "Regex-based text highlighting for this connection"
 msgstr "Tô sáng văn bản dựa trên regex cho kết nối này"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:613
+#: rustconn/src/dialogs/connection/advanced_tab.rs:617
 #: rustconn/src/dialogs/settings/mod.rs:2130
 msgid "No highlight rules"
 msgstr "Không có quy tắc tô sáng"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:626
+#: rustconn/src/dialogs/connection/advanced_tab.rs:630
 #: rustconn/src/dialogs/connection/automation_tab.rs:176
 #: rustconn/src/dialogs/settings/mod.rs:421
 #: rustconn/src/window/edit_group.rs:1528
 msgid "Add Rule"
 msgstr "Thêm quy tắc"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:641
+#: rustconn/src/dialogs/connection/advanced_tab.rs:645
 #: rustconn/src/dialogs/shortcuts.rs:194 rustconn/src/dialogs/wol.rs:38
 #: rustconn/src/sidebar_ui.rs:506 rustconn/src/smart_folder_ui.rs:464
 msgid "Wake-on-LAN"
 msgstr "Wake-on-LAN"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:642
-#: rustconn/src/dialogs/connection/advanced_tab.rs:650
+#: rustconn/src/dialogs/connection/advanced_tab.rs:646
+#: rustconn/src/dialogs/connection/advanced_tab.rs:654
 msgid "Send magic packet before connecting"
 msgstr "Gửi gói magic trước khi kết nối"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:649
+#: rustconn/src/dialogs/connection/advanced_tab.rs:653
 msgid "Enable WOL"
 msgstr "Bật WOL"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:659
+#: rustconn/src/dialogs/connection/advanced_tab.rs:663
 msgid "AA:BB:CC:DD:EE:FF"
 msgstr "AA:BB:CC:DD:EE:FF"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:669
+#: rustconn/src/dialogs/connection/advanced_tab.rs:673
 msgid "Detect the MAC address from this network"
 msgstr "Phát hiện địa chỉ MAC từ mạng này"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:673
+#: rustconn/src/dialogs/connection/advanced_tab.rs:677
 msgid "Detect MAC address"
 msgstr "Phát hiện địa chỉ MAC"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:676
+#: rustconn/src/dialogs/connection/advanced_tab.rs:680
 #: rustconn/src/dialogs/wol.rs:83
 msgid "MAC Address"
 msgstr "Địa chỉ MAC"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:702
+#: rustconn/src/dialogs/connection/advanced_tab.rs:706
 msgid "Format: AA:BB:CC:DD:EE:FF"
 msgstr "Định dạng: AA:BB:CC:DD:EE:FF"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:714
+#: rustconn/src/dialogs/connection/advanced_tab.rs:718
 #: rustconn/src/dialogs/wol.rs:88
 msgid "Broadcast Address"
 msgstr "Địa chỉ broadcast"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:728
+#: rustconn/src/dialogs/connection/advanced_tab.rs:732
 msgid "UDP Port"
 msgstr "Cổng UDP"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:729
+#: rustconn/src/dialogs/connection/advanced_tab.rs:733
 msgid "Default: 9"
 msgstr "Mặc định: 9"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:749
+#: rustconn/src/dialogs/connection/advanced_tab.rs:753
 msgid "Wait Time (sec)"
 msgstr "Thời gian chờ (giây)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:750
+#: rustconn/src/dialogs/connection/advanced_tab.rs:754
 msgid "Time to wait for boot"
 msgstr "Thời gian chờ khởi động"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:808
+#: rustconn/src/dialogs/connection/advanced_tab.rs:812
 msgid "Use global setting"
 msgstr "Dùng cài đặt chung"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:809
+#: rustconn/src/dialogs/connection/advanced_tab.rs:813
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:220
 #: rustconn/src/dialogs/settings/ui_tab.rs:724
 msgid "Enabled"
 msgstr "Đã bật"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:810
+#: rustconn/src/dialogs/connection/advanced_tab.rs:814
 #: rustconn/src/dialogs/settings/keybindings_tab.rs:497
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3964
 msgid "Disabled"
 msgstr "Đã tắt"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:914
-#: rustconn/src/dialogs/connection/advanced_tab.rs:916
+#: rustconn/src/dialogs/connection/advanced_tab.rs:918
+#: rustconn/src/dialogs/connection/advanced_tab.rs:920
 msgid "Rule name"
 msgstr "Tên quy tắc"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:922
+#: rustconn/src/dialogs/connection/advanced_tab.rs:926
 msgid ""
 "Regular expression, for example (?i)\\bINFO\\b. Set the colour in the fields "
 "to the right."
 msgstr ""
 "Biểu thức chính quy, ví dụ (?i)\\bINFO\\b. Đặt màu ở các trường bên phải."
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:925
 #: rustconn/src/dialogs/connection/advanced_tab.rs:929
+#: rustconn/src/dialogs/connection/advanced_tab.rs:933
 #: rustconn/src/dialogs/settings/mod.rs:2248
 msgid "Pattern (regex)"
 msgstr "Mẫu (regex)"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:944
+#: rustconn/src/dialogs/connection/advanced_tab.rs:948
 #: rustconn/src/dialogs/settings/terminal_tab.rs:230
 #: rustconn/src/dialogs/settings/terminal_tab.rs:270
 msgid "Underline"
 msgstr "Gạch chân"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:973
-#: rustconn/src/dialogs/connection/advanced_tab.rs:976
+#: rustconn/src/dialogs/connection/advanced_tab.rs:977
+#: rustconn/src/dialogs/connection/advanced_tab.rs:980
 #: rustconn/src/dialogs/settings/mod.rs:2192
 #: rustconn/src/dialogs/settings/mod.rs:2194
 msgid "Enable rule"
 msgstr "Bật quy tắc"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:981
+#: rustconn/src/dialogs/connection/advanced_tab.rs:985
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:59
 #: rustconn/src/dialogs/connection/expect_rule_row.rs:61
 #: rustconn/src/dialogs/settings/mod.rs:2209
 msgid "Delete rule"
 msgstr "Xóa quy tắc"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:985
+#: rustconn/src/dialogs/connection/advanced_tab.rs:989
 #: rustconn/src/dialogs/settings/mod.rs:2213
 msgid "Delete highlight rule"
 msgstr "Xóa quy tắc tô sáng"
 
-#: rustconn/src/dialogs/connection/advanced_tab.rs:1034
+#: rustconn/src/dialogs/connection/advanced_tab.rs:1038
 msgid ""
 "Terminal colors inherited by connections in this group; a connection's own "
 "theme overrides them"
@@ -2219,7 +2222,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:603
 #: rustconn/src/dialogs/connection/general_tab.rs:457
-#: rustconn/src/dialogs/widgets.rs:269 rustconn/src/dialogs/widgets.rs:657
+#: rustconn/src/dialogs/widgets.rs:286 rustconn/src/dialogs/widgets.rs:674
 msgid "(Root)"
 msgstr "(Gốc)"
 
@@ -2237,7 +2240,7 @@ msgstr "(Gốc)"
 #: rustconn/src/dialogs/settings/network_tab.rs:55
 #: rustconn/src/dialogs/settings/network_tab.rs:63
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
-#: rustconn/src/dialogs/widgets.rs:251 rustconn/src/dialogs/widgets.rs:662
+#: rustconn/src/dialogs/widgets.rs:268 rustconn/src/dialogs/widgets.rs:679
 #: rustconn/src/window/edit_dialogs.rs:948
 msgid "(None)"
 msgstr "(Không có)"
@@ -2849,7 +2852,7 @@ msgid "(Inherited from global - override value below)"
 msgstr "(Kế thừa từ cài đặt chung - ghi đè giá trị bên dưới)"
 
 #: rustconn/src/dialogs/connection/dialog/save.rs:929
-#: rustconn/src/dialogs/widgets.rs:215
+#: rustconn/src/dialogs/widgets.rs:232
 msgid "Discard Changes?"
 msgstr "Bỏ các thay đổi?"
 
@@ -2858,12 +2861,12 @@ msgid "Your changes to this connection will be lost."
 msgstr "Các thay đổi đối với kết nối này sẽ bị mất."
 
 #: rustconn/src/dialogs/connection/dialog/save.rs:932
-#: rustconn/src/dialogs/widgets.rs:218
+#: rustconn/src/dialogs/widgets.rs:235
 msgid "Keep Editing"
 msgstr "Tiếp tục chỉnh sửa"
 
 #: rustconn/src/dialogs/connection/dialog/save.rs:933
-#: rustconn/src/dialogs/widgets.rs:219
+#: rustconn/src/dialogs/widgets.rs:236
 #: rustconn/src/window/network_tools/remote_edit.rs:250
 msgid "Discard"
 msgstr "Bỏ"
@@ -3059,7 +3062,7 @@ msgstr "SSH, Thông dụng"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:628
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/batch_edit.rs:339
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/batch_edit.rs:361
 #: rustconn/src/window/copy_field_actions.rs:294
 #: rustconn/src/window/edit_dialogs.rs:992
 #: rustconn/src/window/network_tools/tftp.rs:124
@@ -3248,7 +3251,7 @@ msgstr "Nhãn"
 #: rustconn/src/dialogs/connection/general_tab.rs:465
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:211
 #: rustconn/src/dialogs/export.rs:288 rustconn/src/dialogs/export.rs:413
-#: rustconn/src/window/batch_edit.rs:259
+#: rustconn/src/window/batch_edit.rs:281
 #: rustconn/src/window/connection_details.rs:169
 msgid "Group"
 msgstr "Nhóm"
@@ -3676,7 +3679,7 @@ msgid "Share your local printer with the remote session"
 msgstr "Chia sẻ máy in cục bộ với phiên từ xa"
 
 #: rustconn/src/dialogs/connection/rdp.rs:378
-#: rustconn/src/window/startup.rs:654
+#: rustconn/src/window/startup.rs:656
 msgid "Microphone"
 msgstr "Micrô"
 
@@ -3685,7 +3688,7 @@ msgid "Send the local microphone to the remote session"
 msgstr "Gửi micrô cục bộ tới phiên từ xa"
 
 #: rustconn/src/dialogs/connection/rdp.rs:388
-#: rustconn/src/window/startup.rs:657
+#: rustconn/src/window/startup.rs:659
 msgid "Smart Cards"
 msgstr "Thẻ thông minh"
 
@@ -4614,7 +4617,7 @@ msgstr "SSH Agent"
 
 #: rustconn/src/dialogs/connection/ssh.rs:389
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:370
-#: rustconn/src/dialogs/template.rs:690 rustconn/src/window/startup.rs:660
+#: rustconn/src/dialogs/template.rs:690 rustconn/src/window/startup.rs:662
 msgid "Security Key (FIDO2)"
 msgstr "Khóa bảo mật (FIDO2)"
 
@@ -4680,7 +4683,7 @@ msgid "Path to private key file"
 msgstr "Đường dẫn tới tệp khóa riêng"
 
 #: rustconn/src/dialogs/connection/ssh.rs:448
-#: rustconn/src/dialogs/widgets.rs:667
+#: rustconn/src/dialogs/widgets.rs:684
 msgid "(No keys loaded)"
 msgstr "(Chưa tải khóa nào)"
 
@@ -4776,7 +4779,7 @@ msgid "Session"
 msgstr "Phiên"
 
 #: rustconn/src/dialogs/connection/ssh.rs:811
-#: rustconn/src/dialogs/template.rs:782 rustconn/src/window/batch_edit.rs:313
+#: rustconn/src/dialogs/template.rs:782 rustconn/src/window/batch_edit.rs:335
 msgid "Agent Forwarding"
 msgstr "Chuyển tiếp agent"
 
@@ -4802,7 +4805,7 @@ msgid "Wayland application forwarding via waypipe"
 msgstr "Chuyển tiếp ứng dụng Wayland qua waypipe"
 
 #: rustconn/src/dialogs/connection/ssh.rs:839
-#: rustconn/src/window/batch_edit.rs:309
+#: rustconn/src/window/batch_edit.rs:331
 msgid "X11 Forwarding"
 msgstr "Chuyển tiếp X11"
 
@@ -4812,7 +4815,7 @@ msgstr "Chuyển tiếp màn hình X11 về máy cục bộ (-X)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:845
 #: rustconn/src/dialogs/connection/vnc.rs:255
-#: rustconn/src/window/batch_edit.rs:317
+#: rustconn/src/window/batch_edit.rs:339
 msgid "Compression"
 msgstr "Nén"
 
@@ -6007,7 +6010,7 @@ msgstr "Cụm mật khẩu của tệp di động"
 #: rustconn/src/dialogs/key_setup.rs:628
 #: rustconn/src/dialogs/network_scan.rs:268 rustconn/src/dialogs/script.rs:281
 #: rustconn/src/session_group_window.rs:604
-#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:996
+#: rustconn/src/terminal/playback.rs:264 rustconn/src/window/construct.rs:1015
 #: rustconn/src/window/remote_script.rs:980
 msgid "Stop"
 msgstr "Dừng"
@@ -6894,7 +6897,7 @@ msgid "Exported"
 msgstr "Đã xuất"
 
 #: rustconn/src/dialogs/export.rs:781 rustconn/src/dialogs/import/mod.rs:598
-#: rustconn/src/dialogs/import/preview.rs:670
+#: rustconn/src/dialogs/import/preview.rs:686
 msgid "Warnings ({}):"
 msgstr "Cảnh báo ({}):"
 
@@ -6969,7 +6972,7 @@ msgstr "Đang ghi các tệp đầu ra…"
 msgid "Export complete"
 msgstr "Xuất hoàn tất"
 
-#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/widgets.rs:1322
+#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/widgets.rs:1339
 msgid "Done"
 msgstr "Xong"
 
@@ -7247,7 +7250,7 @@ msgstr "Nhập hoàn tất"
 #: rustconn/src/dialogs/import/sources.rs:659
 #: rustconn/src/window/connection_dialogs.rs:1006
 #: rustconn/src/window/connection_dialogs.rs:1019
-#: rustconn/src/window/connection_dialogs.rs:1098
+#: rustconn/src/window/connection_dialogs.rs:1097
 msgid "Import Failed"
 msgstr "Nhập thất bại"
 
@@ -7429,7 +7432,7 @@ msgid "Skipped {} entries:"
 msgstr "Đã bỏ qua {} mục:"
 
 #: rustconn/src/dialogs/import/mod.rs:611
-#: rustconn/src/dialogs/import/preview.rs:681
+#: rustconn/src/dialogs/import/preview.rs:697
 msgid "Errors ({}):"
 msgstr "Lỗi ({}):"
 
@@ -7495,56 +7498,61 @@ msgstr ""
 "Đã lưu với cùng tên, máy chủ, cổng, giao thức và người dùng. Chúng không "
 "được đánh dấu chọn."
 
-#: rustconn/src/dialogs/import/preview.rs:194
+#: rustconn/src/dialogs/import/preview.rs:199
 msgid "{}: changed, value hidden"
 msgstr "{}: đã thay đổi, giá trị bị ẩn"
 
-#: rustconn/src/dialogs/import/preview.rs:202
+#: rustconn/src/dialogs/import/preview.rs:207
 msgid "… and {} more"
 msgstr "… và {} mục nữa"
 
-#: rustconn/src/dialogs/import/preview.rs:211
+#: rustconn/src/dialogs/import/preview.rs:216
 msgid "Already up to date"
 msgstr "Đã được cập nhật"
 
-#: rustconn/src/dialogs/import/preview.rs:212
+#: rustconn/src/dialogs/import/preview.rs:217
 msgid "Managed by a dynamic folder or Group Sync, not updated"
 msgstr "Do thư mục động hoặc Đồng bộ nhóm quản lý, không cập nhật"
 
-#: rustconn/src/dialogs/import/preview.rs:214
+#: rustconn/src/dialogs/import/preview.rs:219
 msgid "The saved connection uses another protocol, not updated"
 msgstr "Kết nối đã lưu dùng giao thức khác, không cập nhật"
 
-#: rustconn/src/dialogs/import/preview.rs:216
+#: rustconn/src/dialogs/import/preview.rs:221
 msgid "Only the name or the address matches, not updated"
 msgstr "Chỉ tên hoặc địa chỉ khớp, không cập nhật"
 
-#: rustconn/src/dialogs/import/preview.rs:217
+#: rustconn/src/dialogs/import/preview.rs:222
 msgid "No saved connection matches, not updated"
 msgstr "Không có kết nối đã lưu nào khớp, không cập nhật"
 
-#: rustconn/src/dialogs/import/preview.rs:218
+#: rustconn/src/dialogs/import/preview.rs:223
 msgid "The settings cannot be combined, not updated"
 msgstr "Không thể kết hợp các cài đặt, không cập nhật"
 
-#: rustconn/src/dialogs/import/preview.rs:284
-msgid ""
-"{} of {} connection(s) selected, {} saved connection(s) to update. The new "
-"ones are added to the '{} Import' group."
-msgstr ""
-"Đã chọn {} trong {} kết nối, có {} kết nối đã lưu cần cập nhật. Các kết nối "
-"mới được thêm vào nhóm '{} Import'."
+#: rustconn/src/dialogs/import/preview.rs:288
+msgid "{} of {} connection selected"
+msgid_plural "{} of {} connections selected"
+msgstr[0] "Đã chọn {} / {} kết nối"
 
-#: rustconn/src/dialogs/import/preview.rs:294
-msgid ""
-"{} of {} connection(s) selected. They are added to the '{} Import' group."
-msgstr "Đã chọn {} trong {} kết nối. Chúng được thêm vào nhóm '{} Import'."
+#: rustconn/src/dialogs/import/preview.rs:296
+msgid "{} saved connection to update"
+msgid_plural "{} saved connections to update"
+msgstr[0] "{} kết nối đã lưu sẽ được cập nhật"
 
-#: rustconn/src/dialogs/import/preview.rs:320
+#: rustconn/src/dialogs/import/preview.rs:303
+msgid "The new ones are added to the '{} Import' group."
+msgstr "Các kết nối mới được thêm vào nhóm “{} Import”."
+
+#: rustconn/src/dialogs/import/preview.rs:309
+msgid "They are added to the '{} Import' group."
+msgstr "Chúng được thêm vào nhóm “{} Import”."
+
+#: rustconn/src/dialogs/import/preview.rs:336
 msgid "Update saved connections"
 msgstr "Cập nhật kết nối đã lưu"
 
-#: rustconn/src/dialogs/import/preview.rs:322
+#: rustconn/src/dialogs/import/preview.rs:338
 msgid ""
 "Instead of skipping exact duplicates, change the saved connection to the "
 "settings of the import. Logins and passwords stay as they are. A copy of the "
@@ -7554,15 +7562,15 @@ msgstr ""
 "của bản nhập. Tên đăng nhập và mật khẩu được giữ nguyên. Một bản sao của tệp "
 "kết nối được tạo trước."
 
-#: rustconn/src/dialogs/import/preview.rs:377
+#: rustconn/src/dialogs/import/preview.rs:393
 msgid "Select None"
 msgstr "Bỏ chọn tất cả"
 
-#: rustconn/src/dialogs/import/preview.rs:506
+#: rustconn/src/dialogs/import/preview.rs:522
 msgid "Update saved connection ({})"
 msgstr "Cập nhật kết nối đã lưu ({})"
 
-#: rustconn/src/dialogs/import/preview.rs:511
+#: rustconn/src/dialogs/import/preview.rs:527
 msgid ""
 "Ticked entries change the saved connection to the settings listed under "
 "them. Nothing else of the saved one changes."
@@ -7570,15 +7578,15 @@ msgstr ""
 "Các mục được đánh dấu sẽ đổi kết nối đã lưu theo các cài đặt liệt kê bên "
 "dưới chúng. Không có gì khác của kết nối đã lưu bị thay đổi."
 
-#: rustconn/src/dialogs/import/preview.rs:617
+#: rustconn/src/dialogs/import/preview.rs:633
 msgid "Matches saved connection '{}'"
 msgstr "Trùng với kết nối đã lưu '{}'"
 
-#: rustconn/src/dialogs/import/preview.rs:656
+#: rustconn/src/dialogs/import/preview.rs:672
 msgid "Not imported ({}):"
 msgstr "Không nhập ({}):"
 
-#: rustconn/src/dialogs/import/preview.rs:689
+#: rustconn/src/dialogs/import/preview.rs:705
 msgid ""
 "Clusters, variables and templates are never part of an import and are "
 "skipped."
@@ -9069,7 +9077,7 @@ msgstr "Thao tác này sẽ xóa vĩnh viễn các tệp bản ghi khỏi đĩa.
 #: rustconn/src/dialogs/workspace.rs:304
 #: rustconn/src/sidebar/saved_searches.rs:265 rustconn/src/sidebar_ui.rs:619
 #: rustconn/src/sidebar_ui.rs:713 rustconn/src/smart_folder_ui.rs:416
-#: rustconn/src/smart_folder_ui.rs:476 rustconn/src/window/clusters.rs:640
+#: rustconn/src/smart_folder_ui.rs:476 rustconn/src/window/clusters.rs:663
 #: rustconn/src/window/edit_actions.rs:614
 #: rustconn/src/window/key_setup.rs:1028 rustconn/src/window/operations.rs:174
 #: rustconn/src/window/smart_folders.rs:173 rustconn/src/window/snippets.rs:452
@@ -9119,7 +9127,7 @@ msgstr "Nhập thất bại"
 
 #: rustconn/src/dialogs/recording.rs:815 rustconn/src/dialogs/recording.rs:827
 #: rustconn/src/dialogs/settings/ssh_agent_tab.rs:334 rustconn/src/toast.rs:134
-#: rustconn/src/toast.rs:413 rustconn/src/window/clusters.rs:605
+#: rustconn/src/toast.rs:413 rustconn/src/window/clusters.rs:628
 #: rustconn/src/window/connection_dialogs.rs:957
 #: rustconn/src/window/edit_dialogs.rs:484
 #: rustconn/src/window/edit_dialogs.rs:590
@@ -10938,12 +10946,12 @@ msgid "Token loaded from keyring"
 msgstr "Đã tải token từ chùm khóa"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3165
-#: rustconn/src/dialogs/widgets.rs:1278
+#: rustconn/src/dialogs/widgets.rs:1295
 msgid "Select KeePass Database"
 msgstr "Chọn cơ sở dữ liệu KeePass"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3171
-#: rustconn/src/dialogs/widgets.rs:1274
+#: rustconn/src/dialogs/widgets.rs:1291
 msgid "KeePass Database (*.kdbx)"
 msgstr "Cơ sở dữ liệu KeePass (*.kdbx)"
 
@@ -12779,7 +12787,7 @@ msgid "Edit"
 msgstr "Sửa"
 
 #: rustconn/src/dialogs/template_manager.rs:118
-#: rustconn/src/dialogs/widgets.rs:1321
+#: rustconn/src/dialogs/widgets.rs:1338
 msgid "Use Template"
 msgstr "Dùng mẫu"
 
@@ -13384,59 +13392,59 @@ msgstr "Tìm theo tên, người dùng hoặc máy chủ"
 msgid "Show entries of"
 msgstr "Hiện mục của"
 
-#: rustconn/src/dialogs/widgets.rs:216
+#: rustconn/src/dialogs/widgets.rs:233
 msgid "Your unsaved changes will be lost."
 msgstr "Các thay đổi chưa lưu của bạn sẽ bị mất."
 
-#: rustconn/src/dialogs/widgets.rs:444
+#: rustconn/src/dialogs/widgets.rs:461
 msgid "Fallback Jump Hosts"
 msgstr "Máy chủ trung gian dự phòng"
 
-#: rustconn/src/dialogs/widgets.rs:445
+#: rustconn/src/dialogs/widgets.rs:462
 msgid "Tried in order when the Jump Host is unreachable"
 msgstr "Được thử theo thứ tự khi máy chủ trung gian không truy cập được"
 
-#: rustconn/src/dialogs/widgets.rs:452
+#: rustconn/src/dialogs/widgets.rs:469
 msgid "Fallback Jump Host to Add"
 msgstr "Máy chủ trung gian dự phòng cần thêm"
 
-#: rustconn/src/dialogs/widgets.rs:454
+#: rustconn/src/dialogs/widgets.rs:471
 msgid "Add Fallback Jump Host"
 msgstr "Thêm máy chủ trung gian dự phòng"
 
-#: rustconn/src/dialogs/widgets.rs:531 rustconn/src/window/edit_group.rs:932
+#: rustconn/src/dialogs/widgets.rs:548 rustconn/src/window/edit_group.rs:932
 msgid "(unknown connection)"
 msgstr "(kết nối không xác định)"
 
-#: rustconn/src/dialogs/widgets.rs:559
+#: rustconn/src/dialogs/widgets.rs:576
 msgid "Move Up"
 msgstr "Chuyển lên"
 
-#: rustconn/src/dialogs/widgets.rs:560
+#: rustconn/src/dialogs/widgets.rs:577
 msgid "Move {} up"
 msgstr "Chuyển {} lên"
 
-#: rustconn/src/dialogs/widgets.rs:568
+#: rustconn/src/dialogs/widgets.rs:585
 msgid "Move Down"
 msgstr "Chuyển xuống"
 
-#: rustconn/src/dialogs/widgets.rs:569
+#: rustconn/src/dialogs/widgets.rs:586
 msgid "Move {} down"
 msgstr "Chuyển {} xuống"
 
-#: rustconn/src/dialogs/widgets.rs:578
+#: rustconn/src/dialogs/widgets.rs:595
 msgid "Remove {}"
 msgstr "Gỡ bỏ {}"
 
-#: rustconn/src/dialogs/widgets.rs:1192
+#: rustconn/src/dialogs/widgets.rs:1209
 msgid "Underline colour (#RRGGBB)"
 msgstr "Màu gạch chân (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1198
+#: rustconn/src/dialogs/widgets.rs:1215
 msgid "Background colour (#RRGGBB)"
 msgstr "Màu nền (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1205
+#: rustconn/src/dialogs/widgets.rs:1222
 msgid ""
 "Hexadecimal colour such as #00AAFF, drawn as an underline under the match. "
 "Leave empty for none. To recolour the text itself, give the connection an "
@@ -13446,7 +13454,7 @@ msgstr ""
 "khớp. Để trống nếu không cần. Để đổi màu chính văn bản, hãy đặt cho kết nối "
 "một Bộ lọc đầu ra như ChromaTerm."
 
-#: rustconn/src/dialogs/widgets.rs:1212
+#: rustconn/src/dialogs/widgets.rs:1229
 msgid "Hexadecimal colour such as #402020. Leave empty for no background."
 msgstr "Màu dạng thập lục phân như #402020. Để trống nếu không cần màu nền."
 
@@ -15345,7 +15353,7 @@ msgid "Empty Trash"
 msgstr "Dọn sạch thùng rác"
 
 #: rustconn/src/sidebar_ui.rs:789 rustconn/src/sidebar_ui.rs:1406
-#: rustconn/src/window/batch_edit.rs:197
+#: rustconn/src/window/batch_edit.rs:219
 msgid "Batch Edit"
 msgstr "Sửa hàng loạt"
 
@@ -15640,7 +15648,7 @@ msgstr "Tìm thẻ"
 msgid "No matching tabs"
 msgstr "Không có thẻ phù hợp"
 
-#: rustconn/src/state/connections.rs:707
+#: rustconn/src/state/connections.rs:726
 #: rustconn/src/window/edit_dialogs.rs:332
 msgid "Failed to update vault entry: {}"
 msgstr "Cập nhật mục trong kho bí mật thất bại: {}"
@@ -15903,7 +15911,7 @@ msgid "or enter a new name:"
 msgstr "hoặc nhập tên mới:"
 
 #: rustconn/src/terminal/tab_menu.rs:486 rustconn/src/terminal/tab_menu.rs:1204
-#: rustconn/src/window/batch_edit.rs:212
+#: rustconn/src/window/batch_edit.rs:234
 msgid "Apply"
 msgstr "Áp dụng"
 
@@ -16029,7 +16037,7 @@ msgid "Info"
 msgstr "Thông tin"
 
 #: rustconn/src/toast.rs:376 rustconn/src/toast.rs:396
-#: rustconn/src/window/batch_edit.rs:584 rustconn/src/window/key_setup.rs:885
+#: rustconn/src/window/batch_edit.rs:614 rustconn/src/window/key_setup.rs:885
 msgid "Undo"
 msgstr "Hoàn tác"
 
@@ -16243,123 +16251,126 @@ msgstr ""
 "Lưu bí mật vào kho bí mật thất bại. Hãy kiểm tra trình lưu trữ bí mật trong "
 "Cài đặt."
 
-#: rustconn/src/window/batch_edit.rs:198
+#: rustconn/src/window/batch_edit.rs:89
+msgid "Edit {} Connection"
+msgid_plural "Edit {} Connections"
+msgstr[0] "Sửa {} kết nối"
+
+#: rustconn/src/window/batch_edit.rs:98
+msgid "Will change {} connection"
+msgid_plural "Will change {} connections"
+msgstr[0] "Sẽ thay đổi {} kết nối"
+
+#: rustconn/src/window/batch_edit.rs:220
 msgid "Select two or more connections to edit them together."
 msgstr "Hãy chọn hai kết nối trở lên để sửa cùng lúc."
 
-#: rustconn/src/window/batch_edit.rs:205 rustconn/src/window/batch_edit.rs:399
-msgid "Edit {} Connections"
-msgstr "Sửa {} kết nối"
-
-#: rustconn/src/window/batch_edit.rs:220
+#: rustconn/src/window/batch_edit.rs:242
 msgid "Fields to change"
 msgstr "Các trường cần thay đổi"
 
-#: rustconn/src/window/batch_edit.rs:221
+#: rustconn/src/window/batch_edit.rs:243
 msgid "Only checked fields are applied to the selection"
 msgstr "Chỉ các trường được đánh dấu mới được áp dụng cho các mục đã chọn"
 
-#: rustconn/src/window/batch_edit.rs:227 rustconn/src/window/batch_edit.rs:229
+#: rustconn/src/window/batch_edit.rs:249 rustconn/src/window/batch_edit.rs:251
 msgid "Apply group change"
 msgstr "Áp dụng thay đổi nhóm"
 
-#: rustconn/src/window/batch_edit.rs:234 rustconn/src/window/operations.rs:1287
+#: rustconn/src/window/batch_edit.rs:256 rustconn/src/window/operations.rs:1287
 msgid "(No Group)"
 msgstr "(Không có nhóm)"
 
-#: rustconn/src/window/batch_edit.rs:269 rustconn/src/window/batch_edit.rs:271
+#: rustconn/src/window/batch_edit.rs:291 rustconn/src/window/batch_edit.rs:293
 msgid "Apply tags change"
 msgstr "Áp dụng thay đổi nhãn"
 
-#: rustconn/src/window/batch_edit.rs:274
+#: rustconn/src/window/batch_edit.rs:296
 msgid "Tags (comma-separated, replaces existing)"
 msgstr "Nhãn (phân cách bằng dấu phẩy, thay thế nhãn hiện có)"
 
-#: rustconn/src/window/batch_edit.rs:282 rustconn/src/window/batch_edit.rs:284
+#: rustconn/src/window/batch_edit.rs:304 rustconn/src/window/batch_edit.rs:306
 msgid "Apply icon change"
 msgstr "Áp dụng thay đổi biểu tượng"
 
-#: rustconn/src/window/batch_edit.rs:287
+#: rustconn/src/window/batch_edit.rs:309
 msgid "Icon (emoji or GTK icon name, empty clears)"
 msgstr "Biểu tượng (emoji hoặc tên biểu tượng GTK, để trống để xóa)"
 
-#: rustconn/src/window/batch_edit.rs:295
+#: rustconn/src/window/batch_edit.rs:317
 msgid "SSH options"
 msgstr "Tùy chọn SSH"
 
-#: rustconn/src/window/batch_edit.rs:296
+#: rustconn/src/window/batch_edit.rs:318
 msgid "Applied to SSH and SFTP connections only"
 msgstr "Chỉ áp dụng cho kết nối SSH và SFTP"
 
-#: rustconn/src/window/batch_edit.rs:310
+#: rustconn/src/window/batch_edit.rs:332
 msgid "Apply X11 forwarding change"
 msgstr "Áp dụng thay đổi chuyển tiếp X11"
 
-#: rustconn/src/window/batch_edit.rs:314
+#: rustconn/src/window/batch_edit.rs:336
 msgid "Apply agent forwarding change"
 msgstr "Áp dụng thay đổi chuyển tiếp agent"
 
-#: rustconn/src/window/batch_edit.rs:317
+#: rustconn/src/window/batch_edit.rs:339
 msgid "Apply compression change"
 msgstr "Áp dụng thay đổi nén"
 
-#: rustconn/src/window/batch_edit.rs:322 rustconn/src/window/batch_edit.rs:324
+#: rustconn/src/window/batch_edit.rs:344 rustconn/src/window/batch_edit.rs:346
 msgid "Apply username change"
 msgstr "Áp dụng thay đổi tên người dùng"
 
-#: rustconn/src/window/batch_edit.rs:327
+#: rustconn/src/window/batch_edit.rs:349
 msgid "Username (empty clears)"
 msgstr "Tên người dùng (để trống sẽ xóa)"
 
-#: rustconn/src/window/batch_edit.rs:334 rustconn/src/window/batch_edit.rs:336
+#: rustconn/src/window/batch_edit.rs:356 rustconn/src/window/batch_edit.rs:358
 msgid "Apply port change"
 msgstr "Áp dụng thay đổi cổng"
 
-#: rustconn/src/window/batch_edit.rs:346
+#: rustconn/src/window/batch_edit.rs:368
 msgid "Include connections in selected groups"
 msgstr "Bao gồm các kết nối trong nhóm đã chọn"
 
-#: rustconn/src/window/batch_edit.rs:347
+#: rustconn/src/window/batch_edit.rs:369
 msgid "Off: selected groups are ignored"
 msgstr "Tắt: bỏ qua các nhóm đã chọn"
 
-#: rustconn/src/window/batch_edit.rs:349
+#: rustconn/src/window/batch_edit.rs:371
 msgid "1 level"
 msgstr "1 cấp"
 
-#: rustconn/src/window/batch_edit.rs:349
+#: rustconn/src/window/batch_edit.rs:371
 msgid "All sub-levels"
 msgstr "Tất cả cấp con"
 
-#: rustconn/src/window/batch_edit.rs:351
+#: rustconn/src/window/batch_edit.rs:373
 msgid "Depth"
 msgstr "Độ sâu"
 
-#: rustconn/src/window/batch_edit.rs:361
+#: rustconn/src/window/batch_edit.rs:383
 msgid "Selected groups"
 msgstr "Nhóm đã chọn"
 
-#: rustconn/src/window/batch_edit.rs:400
-msgid "Will change {} connections"
-msgstr "Sẽ thay đổi {} kết nối"
-
-#: rustconn/src/window/batch_edit.rs:495
+#: rustconn/src/window/batch_edit.rs:517
 msgid "Port must be between 1 and 65535"
 msgstr "Cổng phải nằm trong khoảng từ 1 đến 65535"
 
-#: rustconn/src/window/batch_edit.rs:577
+#: rustconn/src/window/batch_edit.rs:602
 msgid "Updated {}, skipped {} non-SSH"
 msgstr "Đã cập nhật {}, bỏ qua {} kết nối không phải SSH"
 
-#: rustconn/src/window/batch_edit.rs:581
-msgid "Updated {} connections"
-msgstr "Đã cập nhật {} kết nối"
+#: rustconn/src/window/batch_edit.rs:607
+msgid "Updated {} connection"
+msgid_plural "Updated {} connections"
+msgstr[0] "Đã cập nhật {} kết nối"
 
 #: rustconn/src/window/clusters.rs:217
 msgid "Error Creating Cluster"
 msgstr "Lỗi khi tạo cụm"
 
-#: rustconn/src/window/clusters.rs:218 rustconn/src/window/clusters.rs:599
+#: rustconn/src/window/clusters.rs:218 rustconn/src/window/clusters.rs:622
 msgid "Failed to save cluster: {}"
 msgstr "Lưu cụm thất bại: {}"
 
@@ -16414,19 +16425,19 @@ msgstr "Máy chủ trung gian không khả dụng"
 msgid "Connect Anyway"
 msgstr "Vẫn kết nối"
 
-#: rustconn/src/window/clusters.rs:598
+#: rustconn/src/window/clusters.rs:621
 msgid "Error Updating Cluster"
 msgstr "Lỗi khi cập nhật cụm"
 
-#: rustconn/src/window/clusters.rs:606
+#: rustconn/src/window/clusters.rs:629
 msgid "Could not access application state"
 msgstr "Không thể truy cập trạng thái ứng dụng"
 
-#: rustconn/src/window/clusters.rs:635
+#: rustconn/src/window/clusters.rs:658
 msgid "Delete Cluster?"
 msgstr "Xóa cụm?"
 
-#: rustconn/src/window/clusters.rs:637
+#: rustconn/src/window/clusters.rs:660
 msgid ""
 "Are you sure you want to delete the cluster '{}'?\n"
 "This will not delete the connections in the cluster."
@@ -16434,11 +16445,11 @@ msgstr ""
 "Bạn có chắc muốn xóa cụm “{}”?\n"
 "Thao tác này sẽ không xóa các kết nối trong cụm."
 
-#: rustconn/src/window/clusters.rs:660
+#: rustconn/src/window/clusters.rs:683
 msgid "Error Deleting Cluster"
 msgstr "Lỗi khi xóa cụm"
 
-#: rustconn/src/window/clusters.rs:661
+#: rustconn/src/window/clusters.rs:684
 msgid "Failed to delete cluster: {}"
 msgstr "Xóa cụm thất bại: {}"
 
@@ -16703,41 +16714,43 @@ msgstr "Lỗi khi cập nhật nhóm"
 msgid "Group ‘{}’ created"
 msgstr "Đã tạo nhóm ‘{}’"
 
-#: rustconn/src/window/connection_dialogs.rs:1037
-msgid "Updated {} saved connections"
-msgstr "Đã cập nhật {} kết nối đã lưu"
-
-#: rustconn/src/window/connection_dialogs.rs:1079
-msgid "Imported {} connections to '{}' group, updated {} saved connections"
-msgstr "Đã nhập {} kết nối vào nhóm “{}”, đã cập nhật {} kết nối đã lưu"
-
-#: rustconn/src/window/connection_dialogs.rs:1084
+#: rustconn/src/window/connection_dialogs.rs:1076
 msgid "Imported {} connections and {} snippets to '{}' group"
 msgstr "Đã nhập {} kết nối và {} đoạn lệnh vào nhóm “{}”"
 
-#: rustconn/src/window/connection_dialogs.rs:1089
+#: rustconn/src/window/connection_dialogs.rs:1081
 msgid "Imported {} connections to '{}' group"
 msgstr "Đã nhập {} kết nối vào nhóm “{}”"
 
-#: rustconn/src/window/connection_dialogs.rs:1122
+#: rustconn/src/window/connection_dialogs.rs:1105
+msgid "Updated {} saved connection"
+msgid_plural "Updated {} saved connections"
+msgstr[0] "Đã cập nhật {} kết nối đã lưu"
+
+#: rustconn/src/window/connection_dialogs.rs:1125
+msgid "{} update skipped because the saved connection changed"
+msgid_plural "{} updates skipped because the saved connection changed"
+msgstr[0] "Đã bỏ qua {} bản cập nhật vì kết nối đã lưu đã thay đổi"
+
+#: rustconn/src/window/connection_dialogs.rs:1158
 msgid "Storing {} imported credentials…"
 msgstr "Đang lưu {} thông tin đăng nhập đã nhập…"
 
-#: rustconn/src/window/connection_dialogs.rs:1133
+#: rustconn/src/window/connection_dialogs.rs:1169
 msgid "Stored {} imported credentials"
 msgstr "Đã lưu {} thông tin đăng nhập đã nhập"
 
-#: rustconn/src/window/connection_dialogs.rs:1144
+#: rustconn/src/window/connection_dialogs.rs:1180
 msgid "Stored {} of {} imported credentials — check the secret backend"
 msgstr ""
 "Đã lưu {} trên {} thông tin đăng nhập đã nhập — hãy kiểm tra trình lưu trữ "
 "bí mật"
 
-#: rustconn/src/window/connection_dialogs.rs:1157
+#: rustconn/src/window/connection_dialogs.rs:1193
 msgid "Passwords Not Saved"
 msgstr "Chưa lưu mật khẩu"
 
-#: rustconn/src/window/connection_dialogs.rs:1159
+#: rustconn/src/window/connection_dialogs.rs:1195
 msgid ""
 "The connections were imported, but their passwords could not be stored in "
 "the secret backend: {}. Check the backend in Settings, then delete the "
@@ -16747,26 +16760,26 @@ msgstr ""
 "trữ bí mật: {}. Hãy kiểm tra trình lưu trữ trong Cài đặt, sau đó xóa các kết "
 "nối đã nhập và nhập lại tệp."
 
-#: rustconn/src/window/construct.rs:862 rustconn/src/window/construct.rs:872
+#: rustconn/src/window/construct.rs:881 rustconn/src/window/construct.rs:891
 msgid "Dismiss"
 msgstr "Bỏ qua"
 
-#: rustconn/src/window/construct.rs:907
+#: rustconn/src/window/construct.rs:926
 msgid "Open Log"
 msgstr "Mở nhật ký"
 
-#: rustconn/src/window/construct.rs:910
+#: rustconn/src/window/construct.rs:929
 msgid ""
 "RustConn closed unexpectedly the last time it ran. A crash log was saved "
 "locally."
 msgstr ""
 "Lần chạy trước RustConn đã đóng bất ngờ. Nhật ký sự cố đã được lưu cục bộ."
 
-#: rustconn/src/window/construct.rs:935
+#: rustconn/src/window/construct.rs:954
 msgid "Could not open the crash log. It is saved at {}"
 msgstr "Không thể mở nhật ký sự cố. Tệp được lưu tại {}"
 
-#: rustconn/src/window/construct.rs:963
+#: rustconn/src/window/construct.rs:982
 msgid "Touch your hardware key to unlock the password database"
 msgstr "Chạm vào khóa phần cứng để mở khóa cơ sở dữ liệu mật khẩu"
 
@@ -19373,11 +19386,11 @@ msgstr "Không thể lưu tùy chọn: {}"
 msgid "Could not save preference"
 msgstr "Không thể lưu tùy chọn"
 
-#: rustconn/src/window/snippet_actions.rs:206
+#: rustconn/src/window/snippet_actions.rs:208
 msgid "Select some text in the terminal first"
 msgstr "Hãy chọn văn bản trong terminal trước"
 
-#: rustconn/src/window/snippet_actions.rs:231
+#: rustconn/src/window/snippet_actions.rs:233
 msgid "Could Not Save Snippet"
 msgstr "Không thể lưu đoạn lệnh"
 
@@ -19484,7 +19497,7 @@ msgstr ""
 msgid "There are no other tabs that can be shown in a split."
 msgstr "Không còn thẻ nào khác có thể hiển thị trong chế độ chia."
 
-#: rustconn/src/window/startup.rs:40 rustconn/src/window/startup.rs:265
+#: rustconn/src/window/startup.rs:40 rustconn/src/window/startup.rs:267
 msgid "Startup connection not found"
 msgstr "Không tìm thấy kết nối khởi động"
 
@@ -19507,27 +19520,27 @@ msgstr ""
 msgid "Cannot Open Link"
 msgstr "Không thể mở liên kết"
 
-#: rustconn/src/window/startup.rs:291 rustconn/src/window/startup.rs:344
+#: rustconn/src/window/startup.rs:293 rustconn/src/window/startup.rs:346
 msgid "Failed to open .rdp file"
 msgstr "Mở tệp .rdp thất bại"
 
-#: rustconn/src/window/startup.rs:380
+#: rustconn/src/window/startup.rs:382
 msgid "Failed to open .vv file"
 msgstr "Mở tệp .vv thất bại"
 
-#: rustconn/src/window/startup.rs:419
+#: rustconn/src/window/startup.rs:421
 msgid "Tunnel “{}” stopped: {}"
 msgstr "Đường hầm “{}” đã dừng: {}"
 
-#: rustconn/src/window/startup.rs:435
+#: rustconn/src/window/startup.rs:437
 msgid "Gave up reconnecting tunnel “{}”: {}"
 msgstr "Đã ngừng thử kết nối lại đường hầm “{}”: {}"
 
-#: rustconn/src/window/startup.rs:678
+#: rustconn/src/window/startup.rs:680
 msgid "Share Local Devices?"
 msgstr "Chia sẻ thiết bị cục bộ?"
 
-#: rustconn/src/window/startup.rs:680
+#: rustconn/src/window/startup.rs:682
 msgid ""
 "The file {} asks to share these devices with {}:\n"
 "\n"
@@ -19673,6 +19686,16 @@ msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubern
 msgstr ""
 "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;kết "
 "nối;terminal;remote;từ xa;kubernetes;k8s;serial;sftp;"
+
+#~ msgid ""
+#~ "{} of {} connection(s) selected, {} saved connection(s) to update. The "
+#~ "new ones are added to the '{} Import' group."
+#~ msgstr ""
+#~ "Đã chọn {} trong {} kết nối, có {} kết nối đã lưu cần cập nhật. Các kết "
+#~ "nối mới được thêm vào nhóm '{} Import'."
+
+#~ msgid "Imported {} connections to '{}' group, updated {} saved connections"
+#~ msgstr "Đã nhập {} kết nối vào nhóm “{}”, đã cập nhật {} kết nối đã lưu"
 
 #~ msgid "Override terminal colors for this connection"
 #~ msgstr "Ghi đè màu terminal cho kết nối này"
