@@ -117,28 +117,42 @@
     <control>touch</control>
   </supports>
   <releases>
-    <release version="0.31.0" date="2026-12-28">
+    <release version="0.31.0" date="2026-12-29">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.31.0</url>
       <description>
-        <p>Version 0.31.0 - regrouped Settings, update mode in the import review, off-thread sync and vault reads, and fixes:</p>
+        <p>Version 0.31.0 - terminal themes for groups, update mode in the import review, Batch Edit for whole groups, variable deletions in Simple Sync, regrouped Settings, and fixes:</p>
         <ul>
-          <li>Batch Edit can include the connections of selected groups (issue #627, requested by mac-linux-free).</li>
+          <li>Update mode in the import review, the dialog side of rustconn-cli import --update; the result toast names the copy taken before the first update (PR #625, @roms2000).</li>
+          <li>Batch Edit can include the connections of selected groups and leaves connections in Group Sync Import folders out (discussion #627, requested by mac-linux-free).</li>
           <li>Settings search finds the terminal font, cursor and Persist logs rows.</li>
-          <li>Settings pages are regrouped (Appearance, Sidebar, Remote viewer toolbar, Maintenance, Mouse and Clipboard, Keyboard, Connection).</li>
-          <li>The theme row is Color scheme and the logging switch Activity is Connection events.</li>
-          <li>Log_timestamps moved from [terminal] to [logging] with a migration on load.</li>
-          <li>Simple Sync and Master group exports and the startup import no longer block the window.</li>
-          <li>Importing or syncing many connections saves one snapshot per batch.</li>
-          <li>Vault reads for reconnect, jump hosts and remote scripts run off the main thread.</li>
-          <li>Idle VNC sessions wake the client about four times less often.</li>
-          <li>The snippet, template, cluster, tunnel and group dialogs ask before discarding unsaved edits.</li>
+          <li>A terminal theme can be set on a group and is inherited by its connections; saving the group repaints open tabs (issue #649, requested by sh-inevitech).</li>
+          <li>Simple Sync carries deletions and edits of global variables, including deletions recorded by rustconn-cli (PR #650, @roms2000, issue #645).</li>
+          <li>The rustconn-cli commands var delete and var set --secret leave a Simple Sync tombstone.</li>
+          <li>Brazilian Portuguese translation (PR #646, @jhenrique09).</li>
+          <li>The snippet, template, cluster, tunnel, group, Variables, Smart Folder and Batch Edit dialogs and the connection wizard ask before discarding unsaved edits.</li>
           <li>A KeePass password follows the connection to its new database.</li>
           <li>A group switched to Not synced forgets its sync file.</li>
           <li>The command palette scrolls to the row picked with Up and Down.</li>
           <li>Settings pages fit narrow windows.</li>
-          <li>A long error toast wraps its title.</li>
+          <li>A long error or warning toast wraps its title.</li>
           <li>A lost VNC resize request is sent again.</li>
           <li>Simple Sync publishes a variable saved in the Variables dialog (issue #645, reported by roms2000).</li>
+          <li>Nine long hints and messages that stayed English are translated.</li>
+          <li>Settings pages are regrouped (Appearance, Sidebar, Remote Viewer Toolbar, Maintenance, Mouse &amp; Clipboard, Keyboard, File Transfer, Tunnelled Browser).</li>
+          <li>The theme row is Color scheme and the logging switch Activity is Connection events.</li>
+          <li>The log_timestamps key moved from [terminal] to [logging] with a migration on load.</li>
+          <li>Simple Sync and Master group exports and the startup import no longer block the window.</li>
+          <li>Importing or syncing many connections saves one snapshot per batch.</li>
+          <li>Vault reads for reconnect, jump hosts, remote scripts, clusters, --connect and snippets run off the main thread.</li>
+          <li>Idle VNC sessions wake the client about four times less often.</li>
+          <li>Batch Edit saves once for Apply and once for Undo.</li>
+          <li>The terminal highlight pass is skipped when no rule is active.</li>
+          <li>The tunnel health check and the SSH monitor are lighter.</li>
+          <li>CI actions updated: taiki-e/install-action 2.91.8 (PR #647), softprops/action-gh-release 3.1.1 (PR #648).</li>
+          <li>Internal clean-up with no change in behaviour.</li>
+          <li>The User Guide, Snap guide, CLI reference and README describe the new features and the regrouped Settings.</li>
+          <li>Updated crates: thiserror 2.0.27, tokio 1.55.1, flate2 1.2.0, syn 3.0.12, proc-macro2 1.0.113, bitflags 2.13.3, data-encoding 2.12.0, num_enum 0.7.7, field-offset 0.3.8, zocket 0.2.3.</li>
+          <li>Flatpak: FreeRDP 3.35.0 to 3.35.1, with the fix for GHSA-j42h-58pj-5pfj.</li>
         </ul>
       </description>
     </release>

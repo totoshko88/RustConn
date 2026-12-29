@@ -48,6 +48,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **User Guide, Snap guide and CLI reference** - the Settings paths follow the regrouped pages, the import update mode, the Batch Edit group switch, the group terminal theme and the dialogs that ask before discarding edits are described, and the CLI reference states that `var delete` and `var set --secret` leave Simple Sync tombstones. The README lists the import update mode and group terminal themes.
 
+### Dependencies
+
+- **Updated**: thiserror 2.0.24→2.0.27, tokio 1.55.0→1.55.1, flate2 1.1.11→1.2.0, syn 3.0.10→3.0.12, proc-macro2 1.0.112→1.0.113, bitflags 2.13.2→2.13.3, data-encoding 2.11.1→2.12.0, num_enum 0.7.6→0.7.7, field-offset 0.3.7→0.3.8, zocket 0.2.2→0.2.3. `Cargo.lock` also lists sirocco 0.4.3 and adler32furious 0.1.2, optional `flate2` 1.2 backends that RustConn does not build.
+- **Flatpak: FreeRDP 3.35.0→3.35.1** - the bundled FreeRDP takes the upstream bugfix release, which includes the fix for [GHSA-j42h-58pj-5pfj](https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-j42h-58pj-5pfj).
+
 ## [0.30.2] - 2026-12-27
 
 ### Added
