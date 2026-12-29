@@ -607,6 +607,7 @@ impl MainWindow {
             let monitoring_for_reconnect = monitoring.clone();
             let activity_for_reconnect = activity_coordinator.clone();
             let state_for_warm = state.clone();
+            let notebook_for_warm = notebook_for_reconnect.clone();
             let reconnect_now = Rc::new(
                 move |session_id: Uuid, connection_id: Uuid, refresh: bool| {
                     let Some(notebook_for_reconnect) = notebook_for_reconnect.upgrade() else {
@@ -778,9 +779,17 @@ impl MainWindow {
                         .unwrap_or_default();
                     let warming = Rc::clone(&warming);
                     let reconnect_now = Rc::clone(&reconnect_now);
+                    let notebook_for_warm = notebook_for_warm.clone();
                     crate::state::warm_connection_passwords(&state_for_warm, &ids, move || {
                         warming.borrow_mut().remove(&session_id);
-                        reconnect_now(session_id, connection_id, false);
+                        // The tab may have been closed while the vault was read;
+                        // reconnecting then would open a session nobody asked for.
+                        let alive = notebook_for_warm
+                            .upgrade()
+                            .is_some_and(|nb| nb.get_session_info(session_id).is_some());
+                        if alive {
+                            reconnect_now(session_id, connection_id, false);
+                        }
                     });
                 },
             );
