@@ -517,9 +517,12 @@ impl ConnectionDialog {
                 groups.get(&id)
             });
         if let Some(group) = source {
+            // Row subtitles are Pango markup: a name such as `A & B` must not
+            // break the row (see the 0.30.2 list fix).
+            let name = gtk4::glib::markup_escape_text(&group.name);
             expander.set_subtitle(&i18n_f(
                 "Override terminal colors for this connection. Colors not set here come from the group '{}'",
-                &[&group.name],
+                &[&name],
             ));
         }
     }
