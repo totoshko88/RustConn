@@ -607,6 +607,7 @@ impl MainWindow {
             let monitoring_for_reconnect = monitoring.clone();
             let activity_for_reconnect = activity_coordinator.clone();
             let state_for_warm = state.clone();
+            let notebook_for_warm = notebook_for_reconnect.clone();
             let reconnect_now = Rc::new(
                 move |session_id: Uuid, connection_id: Uuid, refresh: bool| {
                     let Some(notebook_for_reconnect) = notebook_for_reconnect.upgrade() else {
@@ -651,15 +652,7 @@ impl MainWindow {
                     }
 
                     // For VTE-based sessions, reconnect in-place (reuse existing tab)
-                    let is_vte_protocol = protocol.as_deref().is_some_and(|p| {
-                        p == "ssh"
-                            || p == "telnet"
-                            || p == "winrm"
-                            || p == "serial"
-                            || p == "kubernetes"
-                            || p == "mosh"
-                            || p.starts_with("zerotrust")
-                    });
+                    let is_vte_protocol = protocol.as_deref().is_some_and(reconnects_in_place);
                     if is_vte_protocol && !refresh {
                         let success = if protocol.as_deref() == Some("ssh") {
                             protocols::reconnect_ssh_in_place(
@@ -765,9 +758,27 @@ impl MainWindow {
                         reconnect_now(session_id, connection_id, refresh);
                         return;
                     }
+                    // Only the in-place paths read the cache; the others
+                    // resolve credentials themselves, so warming first would
+                    // read the vault twice.
+                    let in_place = notebook_for_warm
+                        .upgrade()
+                        .and_then(|nb| nb.get_session_info(session_id))
+                        .is_some_and(|info| reconnects_in_place(&info.protocol));
+                    if !in_place {
+                        reconnect_now(session_id, connection_id, false);
+                        return;
+                    }
                     if !warming.borrow_mut().insert(session_id) {
                         return;
                     }
+                    // shortcut: a worker that panics never calls back, so the
+                    // guard is also dropped after a minute; upgrade to a
+                    // callback that reports the panic (see utils.rs).
+                    let lapsed = Rc::clone(&warming);
+                    glib::timeout_add_local_once(std::time::Duration::from_secs(60), move || {
+                        lapsed.borrow_mut().remove(&session_id);
+                    });
                     let ids: Vec<Uuid> = state_for_warm
                         .try_borrow()
                         .map(|s| {
@@ -778,9 +789,17 @@ impl MainWindow {
                         .unwrap_or_default();
                     let warming = Rc::clone(&warming);
                     let reconnect_now = Rc::clone(&reconnect_now);
+                    let notebook_for_warm = notebook_for_warm.clone();
                     crate::state::warm_connection_passwords(&state_for_warm, &ids, move || {
                         warming.borrow_mut().remove(&session_id);
-                        reconnect_now(session_id, connection_id, false);
+                        // The tab may have been closed while the vault was read;
+                        // reconnecting then would open a session nobody asked for.
+                        let alive = notebook_for_warm
+                            .upgrade()
+                            .is_some_and(|nb| nb.get_session_info(session_id).is_some());
+                        if alive {
+                            reconnect_now(session_id, connection_id, false);
+                        }
                     });
                 },
             );
@@ -1602,5 +1621,38 @@ impl MainWindow {
         );
 
         main_window
+    }
+}
+
+/// Whether a disconnected tab of this protocol reconnects in its own terminal,
+/// reading the passwords from the session cache. Other protocols close the tab
+/// and start again through credential resolution.
+fn reconnects_in_place(protocol: &str) -> bool {
+    matches!(
+        protocol,
+        "ssh" | "telnet" | "winrm" | "serial" | "kubernetes" | "mosh"
+    ) || protocol.starts_with("zerotrust")
+}
+
+#[cfg(test)]
+mod reconnect_tests {
+    use super::reconnects_in_place;
+
+    #[test]
+    fn only_terminal_protocols_reconnect_in_place() {
+        for p in [
+            "ssh",
+            "telnet",
+            "winrm",
+            "serial",
+            "kubernetes",
+            "mosh",
+            "zerotrust:aws",
+        ] {
+            assert!(reconnects_in_place(p), "{p}");
+        }
+        for p in ["rdp", "vnc", "spice", "web", "local", ""] {
+            assert!(!reconnects_in_place(p), "{p}");
+        }
     }
 }
