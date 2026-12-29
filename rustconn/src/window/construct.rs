@@ -775,9 +775,9 @@ impl MainWindow {
                     // shortcut: a worker that panics never calls back, so the
                     // guard is also dropped after a minute; upgrade to a
                     // callback that reports the panic (see utils.rs).
-                    let stale = Rc::clone(&warming);
+                    let lapsed = Rc::clone(&warming);
                     glib::timeout_add_local_once(std::time::Duration::from_secs(60), move || {
-                        stale.borrow_mut().remove(&session_id);
+                        lapsed.borrow_mut().remove(&session_id);
                     });
                     let ids: Vec<Uuid> = state_for_warm
                         .try_borrow()
