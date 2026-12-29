@@ -171,9 +171,8 @@ pub fn widget_tree_signature(root: &impl IsA<gtk4::Widget>) -> Option<String> {
 /// has fixed keys, so equal signatures give equal digests within a process.
 fn signature_digest(signature: Option<String>) -> Option<u64> {
     use std::hash::{Hash, Hasher};
-    let signature = signature?;
     let mut hasher = std::collections::hash_map::DefaultHasher::new();
-    signature.hash(&mut hasher);
+    signature?.hash(&mut hasher);
     Some(hasher.finish())
 }
 
