@@ -911,3 +911,43 @@ mod truncate_tests {
         );
     }
 }
+
+/// Whether Simple Sync is on. An unreadable settings file counts as off.
+pub fn simple_sync_enabled(config_manager: &ConfigManager) -> bool {
+    config_manager
+        .load_settings()
+        .is_ok_and(|s| s.sync.simple_sync_enabled)
+}
+
+/// Leaves the Simple Sync tombstones `make` returns, as the GUI does for a
+/// deletion, merged with those already on disk. Does nothing when Simple Sync is
+/// off or `make` returns none (`make` runs only when it is on). A failure is a
+/// warning: the deletion is already saved. Call it only after the save succeeded.
+pub fn record_tombstones(
+    config_manager: &ConfigManager,
+    make: impl FnOnce() -> Vec<rustconn_core::sync::Tombstone>,
+) {
+    let Ok(settings) = config_manager.load_settings() else {
+        return;
+    };
+    if !settings.sync.simple_sync_enabled {
+        return;
+    }
+    let new = make();
+    if new.is_empty() {
+        return;
+    }
+    if let Err(e) = config_manager.merge_tombstones(&new, settings.sync.tombstone_retention_days) {
+        eprintln!("Warning: could not record the Simple Sync tombstone: {e}");
+    }
+}
+
+/// One tombstone for each id, all of the entity type `kind`.
+pub fn tombstones_of(
+    kind: rustconn_core::sync::SyncEntityType,
+    ids: impl IntoIterator<Item = uuid::Uuid>,
+) -> Vec<rustconn_core::sync::Tombstone> {
+    ids.into_iter()
+        .map(|id| rustconn_core::sync::Tombstone::new(kind, id))
+        .collect()
+}

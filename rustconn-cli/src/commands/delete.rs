@@ -5,7 +5,9 @@ use std::path::Path;
 use crate::error::CliError;
 use crate::util::{
     confirm_on_terminal, connections_to_edit, create_config_manager, find_connection,
+    record_tombstones, tombstones_of,
 };
+use rustconn_core::sync::SyncEntityType;
 
 /// Delete connection command handler
 ///
@@ -67,6 +69,9 @@ pub(super) fn cmd_delete(
     connections.retain(|c| c.id != id);
 
     loaded.save(&config_manager, &connections)?;
+    record_tombstones(&config_manager, || {
+        tombstones_of(SyncEntityType::Connection, [id])
+    });
 
     println!("Deleted connection '{conn_name}' (ID: {id})");
 

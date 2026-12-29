@@ -4324,3 +4324,198 @@ fn var_delete_leaves_no_tombstone_when_simple_sync_is_off() {
     assert!(output.status.success(), "stderr: {}", stderr_str(&output));
     assert!(manager.load_tombstones().expect("tombstones").is_empty());
 }
+
+// ---- Simple Sync tombstones for `delete`, `group delete` and `--cascade` ----
+
+fn set_simple_sync(dir: &std::path::Path, on: bool) {
+    let manager = rustconn_core::config::ConfigManager::with_config_dir(dir.to_path_buf());
+    let mut settings = manager.load_settings().expect("settings");
+    settings.sync.simple_sync_enabled = on;
+    manager.save_settings(&settings).expect("save settings");
+}
+
+/// The saved tombstones as sorted `(type, id)` pairs.
+fn tombstone_set(dir: &std::path::Path) -> Vec<(String, uuid::Uuid)> {
+    let mut set: Vec<_> = rustconn_core::config::ConfigManager::with_config_dir(dir.to_path_buf())
+        .load_tombstones()
+        .expect("tombstones")
+        .into_iter()
+        .map(|t| (format!("{:?}", t.entity_type), t.id))
+        .collect();
+    set.sort();
+    set
+}
+
+fn group_id_of(dir: &std::path::Path, name: &str) -> uuid::Uuid {
+    rustconn_core::config::ConfigManager::with_config_dir(dir.to_path_buf())
+        .load_groups()
+        .expect("load groups")
+        .into_iter()
+        .find(|g| g.name == name)
+        .unwrap_or_else(|| panic!("group {name}"))
+        .id
+}
+
+fn expected_tombstones(
+    groups: &[uuid::Uuid],
+    connections: &[uuid::Uuid],
+) -> Vec<(String, uuid::Uuid)> {
+    let mut set: Vec<_> = groups
+        .iter()
+        .map(|id| ("Group".to_string(), *id))
+        .chain(connections.iter().map(|id| ("Connection".to_string(), *id)))
+        .collect();
+    set.sort();
+    set
+}
+
+/// `delete` leaves exactly one Connection tombstone when Simple Sync is on.
+#[test]
+fn delete_leaves_one_connection_tombstone_when_simple_sync_is_on() {
+    let temp_dir = TempDir::new().expect("temp dir");
+    let dir = temp_dir.path();
+    group_delete_fixture(dir);
+    set_simple_sync(dir, true);
+    let web = load_connection(dir, "web").id;
+
+    add_ok(&["delete", "web", "--force"], dir);
+
+    assert_eq!(tombstone_set(dir), expected_tombstones(&[], &[web]));
+}
+
+/// A tombstone already on disk (for example from the GUI) survives the CLI one.
+#[test]
+fn delete_keeps_a_tombstone_that_is_already_on_disk() {
+    use rustconn_core::sync::{SyncEntityType, Tombstone};
+
+    let temp_dir = TempDir::new().expect("temp dir");
+    let dir = temp_dir.path();
+    group_delete_fixture(dir);
+    set_simple_sync(dir, true);
+    let earlier = uuid::Uuid::new_v4();
+    rustconn_core::config::ConfigManager::with_config_dir(dir.to_path_buf())
+        .merge_tombstones(&[Tombstone::new(SyncEntityType::Connection, earlier)], 90)
+        .expect("seed tombstone");
+    let web = load_connection(dir, "web").id;
+
+    add_ok(&["delete", "web", "--force"], dir);
+
+    assert_eq!(
+        tombstone_set(dir),
+        expected_tombstones(&[], &[earlier, web])
+    );
+}
+
+/// `group delete` tombstones the group alone: its connections stay (ungrouped)
+/// and its sub-group moves up, so neither is tombstoned.
+#[test]
+fn group_delete_tombstones_only_the_group() {
+    let temp_dir = TempDir::new().expect("temp dir");
+    let dir = temp_dir.path();
+    group_delete_fixture(dir);
+    set_simple_sync(dir, true);
+    let prod = group_id_of(dir, "prod");
+
+    add_ok(&["group", "delete", "prod"], dir);
+
+    assert_eq!(tombstone_set(dir), expected_tombstones(&[prod], &[]));
+    let mut left = saved_connection_names(dir);
+    left.sort();
+    assert_eq!(left, ["db", "keep", "loose", "web"]);
+}
+
+/// `group delete --cascade` tombstones the removed groups and connections, and
+/// nothing outside the subtree.
+#[test]
+fn group_delete_cascade_tombstones_exactly_the_subtree() {
+    let temp_dir = TempDir::new().expect("temp dir");
+    let dir = temp_dir.path();
+    group_delete_fixture(dir);
+    set_simple_sync(dir, true);
+    let groups = [group_id_of(dir, "prod"), group_id_of(dir, "eu")];
+    let connections = [
+        load_connection(dir, "web").id,
+        load_connection(dir, "db").id,
+    ];
+
+    add_ok(&["group", "delete", "prod", "--cascade", "--force"], dir);
+
+    assert_eq!(
+        tombstone_set(dir),
+        expected_tombstones(&groups, &connections)
+    );
+}
+
+/// With Simple Sync off none of the three commands writes a tombstone.
+#[test]
+fn deletes_leave_no_tombstone_when_simple_sync_is_off() {
+    let temp_dir = TempDir::new().expect("temp dir");
+    let dir = temp_dir.path();
+    group_delete_fixture(dir);
+    set_simple_sync(dir, false);
+
+    add_ok(&["delete", "loose", "--force"], dir);
+    add_ok(&["group", "delete", "other"], dir);
+    add_ok(&["group", "delete", "prod", "--cascade", "--force"], dir);
+
+    assert!(tombstone_set(dir).is_empty());
+}
+
+/// A refused or failed deletion writes no tombstone.
+#[test]
+fn a_failed_delete_leaves_no_tombstone() {
+    let temp_dir = TempDir::new().expect("temp dir");
+    let dir = temp_dir.path();
+    group_delete_fixture(dir);
+    set_simple_sync(dir, true);
+
+    assert!(
+        !run_cli(&["delete", "nope", "--force"], Some(dir))
+            .status
+            .success()
+    );
+    assert!(
+        !run_cli(&["group", "delete", "nope"], Some(dir))
+            .status
+            .success()
+    );
+    // No terminal and no --force: refused.
+    assert!(
+        !run_cli(&["group", "delete", "prod", "--cascade"], Some(dir))
+            .status
+            .success()
+    );
+
+    assert!(tombstone_set(dir).is_empty());
+}
+
+/// A tombstone that cannot be written is a warning: the deletion still happens
+/// and the command succeeds.
+#[test]
+fn a_tombstone_write_failure_is_only_a_warning() {
+    for args in [
+        &["delete", "loose", "--force"][..],
+        &["group", "delete", "other"][..],
+        &["group", "delete", "prod", "--cascade", "--force"][..],
+    ] {
+        let temp_dir = TempDir::new().expect("temp dir");
+        let dir = temp_dir.path();
+        group_delete_fixture(dir);
+        set_simple_sync(dir, true);
+        std::fs::write(dir.join("tombstones.toml"), "not [valid toml").expect("corrupt");
+
+        let out = run_cli(args, Some(dir));
+
+        assert!(out.status.success(), "{args:?}: {}", stderr_str(&out));
+        assert!(
+            stderr_str(&out).contains("Warning: could not record the Simple Sync tombstone"),
+            "{args:?}: {}",
+            stderr_str(&out)
+        );
+        let gone = match args[0] {
+            "delete" => !saved_connection_names(dir).contains(&"loose".to_string()),
+            _ => !saved_group_names(dir).contains(&args[2].to_string()),
+        };
+        assert!(gone, "{args:?} did not delete");
+    }
+}
