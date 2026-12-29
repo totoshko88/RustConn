@@ -141,12 +141,6 @@ impl Default for MetricsComputer {
     }
 }
 
-/// Starts a metrics collection loop.
-///
-/// The `exec_command` callback sends the shell command to the remote host
-/// and returns the output. This abstraction allows the collector to work
-/// with any transport (SSH channel, exec, etc.).
-///
 /// Tick source for the collection loop.
 ///
 /// `Delay` instead of tokio's default `Burst`: after a command that overran the
@@ -159,6 +153,12 @@ fn metrics_ticker(interval: Duration) -> tokio::time::Interval {
     ticker
 }
 
+/// Starts a metrics collection loop.
+///
+/// The `exec_command` callback sends the shell command to the remote host
+/// and returns the output. This abstraction allows the collector to work
+/// with any transport (SSH channel, exec, etc.).
+///
 /// Returns a handle to stop the collector and a receiver for events.
 #[expect(
     clippy::needless_pass_by_value,
