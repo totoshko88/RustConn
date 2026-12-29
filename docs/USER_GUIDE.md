@@ -253,7 +253,7 @@ In Settings, Secrets, a row **Unlock the vault** appears for Bitwarden, a KeePas
 
 ### Auto-hide the Sidebar on Connect
 
-By default the sidebar stays put when you open a connection. If you would rather reclaim that space for the session, turn on **Auto-hide the sidebar on connect** in Settings → Interface → Connections. The subtitle sums it up: the connection list is hidden when a session opens, and it returns when you show it again or when the last session closes.
+By default the sidebar stays put when you open a connection. If you would rather reclaim that space for the session, turn on **Auto-hide the sidebar on connect** in Settings → Interface → Sidebar. The subtitle sums it up: the connection list is hidden when a session opens, and it returns when you show it again or when the last session closes.
 
 With the setting on:
 
@@ -4500,7 +4500,11 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 ### Interface page
 
-**Appearance group:** Color scheme (System, Light, Dark), Language (UI language selector, restart required), Rendering (see below, restart required), Sidebar width (180–500 pixels, default 320; the **Fit to Content** button at the end of the row puts in the width the longest visible connection or group name needs, counting every row that is not inside a collapsed group, and it is saved with Settings like a typed width), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows; a double click on the edge fits the width to the names and keeps it, and a second double click restores the width from before), Compact interface, Open session toolbar on hover, Session toolbar position, Sidebar row spacing and Sidebar text size. The keyboard passthrough switches described below are in the Keyboard Passthrough group of the same page.
+**Appearance group:** Color scheme (System, Light, Dark), Language (UI language selector, restart required) and Rendering (see below, restart required).
+
+**Sidebar group:** Sidebar width (180–500 pixels, default 320; the **Fit to Content** button at the end of the row puts in the width the longest visible connection or group name needs, counting every row that is not inside a collapsed group, and it is saved with Settings like a typed width), Resize sidebar by dragging (off by default; when on, drag the sidebar's inner edge to change the same Sidebar width within the same range, saved when you let go; hidden on narrow windows; a double click on the edge fits the width to the names and keeps it, and a second double click restores the width from before), Compact interface, Sidebar row spacing and Sidebar text size. Auto-hide the sidebar on connect is described below.
+
+**Remote viewer toolbar group:** Open session toolbar on hover and Session toolbar position (described below). The keyboard passthrough switches described below are in the Keyboard Passthrough group of the same page.
 
 **Session toolbar position** chooses where the handle of the floating RDP, VNC and embedded-browser toolbar sits while the toolbar is hidden: Top centre (the default), Top left, Top right, Bottom centre, Bottom left or Bottom right. Move it off the top centre when the remote window's own title bar or the page's tab row lives there. It applies to sessions opened afterwards.
 
@@ -5078,7 +5082,7 @@ Deletions are tracked via tombstones (auto-cleaned after 30 days). The `device_i
 **Global Variables** are synced too, matched by name:
 
 - **Secret variables** never leave the device, and a sync never changes or deletes one. Marking a variable as secret removes its plain copy from the other devices.
-- **Deleting or renaming** a variable in **Menu → Tools → Variables** deletes the old one on the other devices, unless it was edited there later. RustConn tells you at the start when another device deleted variables. `rustconn-cli var delete` and `rustconn-cli var set --secret` do not do this: the other devices keep the variable, or its plain copy, and a sync can bring a deleted one back.
+- **Deleting or renaming** a variable in **Menu → Tools → Variables** deletes the old one on the other devices, unless it was edited there later. RustConn tells you at the start when another device deleted variables. `rustconn-cli var delete` and `rustconn-cli var set --secret` do it too, when Simple Sync is on: they leave the same tombstone. With Simple Sync off they leave none.
 - **Edits:** the newer value wins, but only between two copies that each have an edit date. Variables from before RustConn 0.31 get one the first time you change them, so change such a variable once on each device, and from then on its edits are synced. Until then each device keeps its own value.
 - **Update every device to 0.31 or later.** An older version does not know these deletions: it keeps a deleted variable and puts it back in the shared file. The updated devices ignore it as long as the tombstone is kept.
 
