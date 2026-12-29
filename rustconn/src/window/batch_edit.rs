@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 use super::MainWindow;
 use crate::alert;
-use crate::i18n::{i18n, i18n_f};
+use crate::i18n::{i18n, i18n_f, ni18n_f};
 use crate::state::SharedAppState;
 use crate::window::operations::SharedSidebar;
 
@@ -78,6 +78,28 @@ fn apply_ssh_flags(conn: &mut Connection, changes: SshFlagChanges) -> bool {
         cfg.compression = v;
     }
     true
+}
+
+fn plural_count(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
+fn edit_title(count: usize) -> String {
+    ni18n_f(
+        "Edit {} Connection",
+        "Edit {} Connections",
+        plural_count(count),
+        &[&count.to_string()],
+    )
+}
+
+fn will_change_label(count: usize) -> String {
+    ni18n_f(
+        "Will change {} connection",
+        "Will change {} connections",
+        plural_count(count),
+        &[&count.to_string()],
+    )
 }
 
 /// How far a selected group expands into the connections below it.
@@ -202,7 +224,7 @@ pub fn show_batch_edit_dialog(
     let initial_count = resolve_selection(state, &selected_ids, None).len();
 
     let dialog = adw::Dialog::builder()
-        .title(i18n_f("Edit {} Connections", &[&initial_count.to_string()]))
+        .title(edit_title(initial_count))
         .content_width(480)
         .build();
 
@@ -396,8 +418,8 @@ pub fn show_batch_edit_dialog(
         let ssh_checks = [&x11_check, &agent_check, &compression_check].map(Clone::clone);
         move || {
             let count = targets().len();
-            dialog.set_title(&i18n_f("Edit {} Connections", &[&count.to_string()]));
-            count_label.set_label(&i18n_f("Will change {} connections", &[&count.to_string()]));
+            dialog.set_title(&edit_title(count));
+            count_label.set_label(&will_change_label(count));
             apply_btn.set_sensitive(
                 count > 0
                     && (group_check.is_active()
@@ -581,7 +603,12 @@ pub fn show_batch_edit_dialog(
                 &[&updated.to_string(), &skipped.to_string()],
             )
         } else {
-            i18n_f("Updated {} connections", &[&updated.to_string()])
+            ni18n_f(
+                "Updated {} connection",
+                "Updated {} connections",
+                plural_count(updated),
+                &[&updated.to_string()],
+            )
         };
         let toast = crate::toast::plain_toast(&message);
         toast.set_button_label(Some(&i18n("Undo")));
@@ -632,6 +659,14 @@ pub fn show_batch_edit_dialog(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn counts_use_the_singular_form_for_one_connection() {
+        assert_eq!(edit_title(1), "Edit 1 Connection");
+        assert_eq!(edit_title(3), "Edit 3 Connections");
+        assert_eq!(will_change_label(1), "Will change 1 connection");
+        assert_eq!(will_change_label(0), "Will change 0 connections");
+    }
 
     fn flags(x11: Option<bool>, agent: Option<bool>, comp: Option<bool>) -> SshFlagChanges {
         SshFlagChanges {

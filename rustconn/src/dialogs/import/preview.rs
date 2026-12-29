@@ -20,7 +20,7 @@ use rustconn_core::import::{
 use rustconn_core::models::Connection;
 use uuid::Uuid;
 
-use crate::i18n::{i18n, i18n_f};
+use crate::i18n::{i18n, i18n_f, ni18n_f};
 
 /// Rows created per main-loop iteration, so a 500+ entry import never blocks
 /// the window for a visible time.
@@ -135,6 +135,11 @@ fn update_of(
 }
 
 /// The updates the user ticked, for the dialog to hand to the caller. Computed
+/// Count for `ngettext`, saturating instead of wrapping.
+fn plural_count(n: usize) -> u32 {
+    u32::try_from(n).unwrap_or(u32::MAX)
+}
+
 /// from the preview and the saved connections as they are now, so that nothing the
 /// review did not show is written.
 pub(super) fn planned_updates(parts: &ReviewParts) -> Vec<super::super::ImportUpdate> {
@@ -279,22 +284,33 @@ pub(super) fn populate(
             let Some(preview) = cell.as_ref() else { return };
             let selected = selected_count(preview);
             let updates = parts.updates.borrow().ticked.len();
+            let mut text = ni18n_f(
+                "{} of {} connection selected",
+                "{} of {} connections selected",
+                plural_count(total),
+                &[&selected.to_string(), &total.to_string()],
+            );
             if updates > 0 {
-                parts.headline.set_text(&i18n_f(
-                    "{} of {} connection(s) selected, {} saved connection(s) to update. The new ones are added to the '{} Import' group.",
-                    &[
-                        &selected.to_string(),
-                        &total.to_string(),
-                        &updates.to_string(),
-                        &source,
-                    ],
+                text.push_str(", ");
+                text.push_str(&ni18n_f(
+                    "{} saved connection to update",
+                    "{} saved connections to update",
+                    plural_count(updates),
+                    &[&updates.to_string()],
+                ));
+                text.push_str(". ");
+                text.push_str(&i18n_f(
+                    "The new ones are added to the '{} Import' group.",
+                    &[&source],
                 ));
             } else {
-                parts.headline.set_text(&i18n_f(
-                    "{} of {} connection(s) selected. They are added to the '{} Import' group.",
-                    &[&selected.to_string(), &total.to_string(), &source],
+                text.push_str(". ");
+                text.push_str(&i18n_f(
+                    "They are added to the '{} Import' group.",
+                    &[&source],
                 ));
             }
+            parts.headline.set_text(&text);
             parts
                 .import_button
                 .set_sensitive(import_enabled(built.get(), selected + updates));
