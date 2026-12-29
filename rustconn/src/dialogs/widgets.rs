@@ -166,6 +166,17 @@ pub fn widget_tree_signature(root: &impl IsA<gtk4::Widget>) -> Option<String> {
     Some(out)
 }
 
+/// Reduces a signature to a hash, so the guard keeps no field text (which may
+/// include passwords) for the lifetime of the dialog. `DefaultHasher::new()`
+/// has fixed keys, so equal signatures give equal digests within a process.
+fn signature_digest(signature: Option<String>) -> Option<u64> {
+    use std::hash::{Hash, Hasher};
+    let signature = signature?;
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    signature.hash(&mut hasher);
+    Some(hasher.finish())
+}
+
 /// Asks before an editor dialog closes with edits that were not saved.
 ///
 /// Cancel, Escape, the close button and a click outside all arrive as
@@ -183,8 +194,8 @@ pub fn guard_unsaved_changes(
     use std::rc::Rc;
 
     dialog.set_can_close(false);
-    let signature: Rc<dyn Fn() -> Option<String>> = Rc::new(signature);
-    let baseline: Rc<RefCell<Option<Option<String>>>> = Rc::new(RefCell::new(None));
+    let signature: Rc<dyn Fn() -> Option<u64>> = Rc::new(move || signature_digest(signature()));
+    let baseline: Rc<RefCell<Option<Option<u64>>>> = Rc::new(RefCell::new(None));
 
     let arm = {
         let signature = Rc::clone(&signature);
@@ -1414,6 +1425,14 @@ mod tests {
         search.emit_stop_search();
         wait_for(&|| closed.get());
         assert!(closed.get(), "the dialog stayed open");
+    }
+
+    #[test]
+    fn signature_digest_tells_equal_from_different() {
+        let digest = |s: &str| signature_digest(Some(s.to_owned()));
+        assert_eq!(digest("a"), digest("a"));
+        assert_ne!(digest("a"), digest("b"));
+        assert_eq!(signature_digest(None), None);
     }
 
     #[test]
