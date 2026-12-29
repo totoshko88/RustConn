@@ -505,8 +505,49 @@ impl AppState {
         self.record_tombstones(ids.into_iter().map(|id| (SyncEntityType::Variable, id)));
     }
 
+    /// The in-memory tombstones united with those on disk, minus expired ones.
+    ///
+    /// The command line writes `tombstones.toml` without the running GUI knowing,
+    /// so the file can hold entries this process never saw. They are united by
+    /// [`rustconn_core::sync::adopt_remote_tombstones`], the rule that is used for
+    /// the tombstones of other devices. When the file cannot be read, a warning is
+    /// logged and the tombstones in memory are returned alone.
+    ///
+    /// Invariant: every `tombstones.toml` write and every Simple Sync export or
+    /// merge snapshot of the GUI holds all tombstones that are on disk at that
+    /// moment, except those that are expired under the retention.
+    ///
+    /// shortcut: only the tombstones are united. The global variables of the GUI
+    /// stay as they are in memory, so the GUI still wins over a CLI edit of them
+    /// until the settings are loaded again; upgrade when the GUI watches the files.
+    fn tombstones_with_disk(&self) -> Vec<Tombstone> {
+        let mut merged = self.tombstones.clone();
+        match self.config_manager.load_tombstones() {
+            Ok(disk) => {
+                rustconn_core::sync::adopt_remote_tombstones(
+                    &mut merged,
+                    &disk,
+                    self.retention_days_for_sync(),
+                );
+            }
+            Err(e) => {
+                tracing::warn!(error = %e, "Cannot read tombstones from disk, using memory only");
+            }
+        }
+        merged
+    }
+
+    /// Takes the tombstones that are on disk into memory.
+    fn refresh_tombstones_from_disk(&mut self) {
+        self.tombstones = self.tombstones_with_disk();
+    }
+
     /// Persists tombstones to disk (best-effort; logs on failure).
-    fn persist_tombstones(&self) {
+    ///
+    /// Takes the tombstones on disk in first: [`rustconn_core::config::ConfigManager::save_tombstones`]
+    /// overwrites the file, so entries written by the CLI would be lost.
+    fn persist_tombstones(&mut self) {
+        self.refresh_tombstones_from_disk();
         if let Err(e) = self.config_manager.save_tombstones(&self.tombstones) {
             tracing::warn!(error = %e, "Failed to save Simple Sync tombstones");
         }
@@ -585,7 +626,7 @@ impl AppState {
             .cloned()
             .collect();
         let variables = self.settings.global_variables.clone();
-        let tombstones = self.tombstones.clone();
+        let tombstones = self.tombstones_with_disk();
         // The export only reads the settings (directory, device identity).
         let sync_manager = SyncManager::new(self.sync_manager.settings().clone());
 
@@ -640,7 +681,7 @@ impl AppState {
             snippets,
             clusters: std::collections::HashMap::new(), // excluded
             variables: rustconn_core::sync::non_secret_variables(&self.settings.global_variables),
-            tombstones: self.tombstones.clone(),
+            tombstones: self.tombstones_with_disk(),
             retention_days: self.settings.sync.tombstone_retention_days,
         }
     }
@@ -992,7 +1033,7 @@ impl AppState {
         remote: &FullSyncExport,
     ) -> Result<VariableChanges, (usize, String)> {
         let mut vars = std::mem::take(&mut self.settings.global_variables);
-        let tombstones = [&self.tombstones[..], &remote.tombstones].concat();
+        let tombstones = [&self.tombstones_with_disk()[..], &remote.tombstones].concat();
         let result = adopt_remote_variables(&mut vars, &remote.variables, &tombstones, |merged| {
             // `save_settings` reads `self.settings`, so show it the merged list.
             self.settings.global_variables = merged.to_vec();
@@ -1701,6 +1742,84 @@ mod tests {
             .collect();
         values.sort_unstable();
         values
+    }
+
+    /// The command line, as a second `ConfigManager` on the directory of `state`.
+    fn cli_saves(state: &AppState, tombstones: &[Tombstone]) {
+        let cli = ConfigManager::with_config_dir(state.config_manager.config_dir().to_path_buf());
+        cli.save_tombstones(tombstones).unwrap();
+    }
+
+    fn has(tombstones: &[Tombstone], id: Uuid) -> bool {
+        tombstones.iter().any(|t| t.id == id)
+    }
+
+    /// T1: a GUI write of tombstones keeps one the command line saved meanwhile.
+    #[test]
+    fn a_gui_write_keeps_a_tombstone_of_the_command_line() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut gui, _) = simple_sync_device(temp.path());
+        let (cli_id, gui_id) = (Uuid::new_v4(), Uuid::new_v4());
+        cli_saves(&gui, &[Tombstone::new(SyncEntityType::Variable, cli_id)]);
+
+        gui.record_tombstone(SyncEntityType::Connection, gui_id);
+
+        let disk = gui.config_manager.load_tombstones().unwrap();
+        assert!(has(&disk, cli_id) && has(&disk, gui_id));
+        assert!(has(&gui.tombstones, cli_id));
+    }
+
+    /// T2: the export of the GUI carries a tombstone the command line saved.
+    #[test]
+    fn the_export_carries_a_tombstone_of_the_command_line() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (gui, file) = simple_sync_device(temp.path());
+        let cli_id = Uuid::new_v4();
+        cli_saves(&gui, &[Tombstone::new(SyncEntityType::Variable, cli_id)]);
+
+        gui.simple_sync_export().unwrap();
+
+        let shared = FullSyncExport::from_file(&file).unwrap();
+        assert!(has(&shared.tombstones, cli_id));
+        assert!(has(&gui.build_simple_sync_local_state().tombstones, cli_id));
+    }
+
+    /// T3: an expired tombstone on disk does not come back, and one that is read
+    /// fine does not hide a failure to read: memory stays when the file is broken.
+    #[test]
+    fn an_expired_tombstone_on_disk_is_not_resurrected() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut gui, file) = simple_sync_device(temp.path());
+        let (old_id, fresh_id, gui_id) = (Uuid::new_v4(), Uuid::new_v4(), Uuid::new_v4());
+        let retention = gui.settings.sync.tombstone_retention_days;
+        let mut old = Tombstone::new(SyncEntityType::Variable, old_id);
+        old.deleted_at -= chrono::Duration::days(i64::from(retention) + 1);
+        let fresh = Tombstone::new(SyncEntityType::Variable, fresh_id);
+        cli_saves(&gui, &[old, fresh]);
+
+        gui.record_tombstone(SyncEntityType::Connection, gui_id);
+        let disk = gui.config_manager.load_tombstones().unwrap();
+        assert!(!has(&disk, old_id) && !has(&gui.tombstones, old_id));
+        assert!(has(&disk, fresh_id) && has(&disk, gui_id));
+        gui.simple_sync_export().unwrap();
+        assert!(!has(
+            &FullSyncExport::from_file(&file).unwrap().tombstones,
+            old_id
+        ));
+
+        // An unreadable file leaves the memory alone.
+        std::fs::write(
+            gui.config_manager.config_dir().join("tombstones.toml"),
+            "{{ not toml",
+        )
+        .unwrap();
+        assert!(has(&gui.tombstones_with_disk(), gui_id));
     }
 
     /// The life of a variable on two devices: deleted, created again, edited,
