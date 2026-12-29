@@ -81,7 +81,6 @@ impl WolDialog {
             .build();
 
         let mac_entry = adw::EntryRow::builder().title(i18n("MAC Address")).build();
-        mac_entry.set_text("AA:BB:CC:DD:EE:FF");
         manual_group.add(&mac_entry);
 
         let broadcast_entry = adw::EntryRow::builder()
