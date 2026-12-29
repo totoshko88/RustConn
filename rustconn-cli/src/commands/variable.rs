@@ -216,24 +216,15 @@ fn record_variable_tombstones(
     before: &[Variable],
     after: &[Variable],
 ) {
-    let Ok(settings) = config_manager.load_settings() else {
-        return;
-    };
-    if !settings.sync.simple_sync_enabled {
-        return;
-    }
-    let ids = rustconn_core::sync::unshared_variable_ids(before, after);
-    if ids.is_empty() {
-        return;
-    }
-    let new: Vec<_> = ids
-        .into_iter()
-        .map(|id| {
-            rustconn_core::sync::Tombstone::new(rustconn_core::sync::SyncEntityType::Variable, id)
-        })
-        .collect();
-    let result = config_manager.merge_tombstones(&new, settings.sync.tombstone_retention_days);
-    if let Err(e) = result {
-        eprintln!("Warning: could not record the Simple Sync tombstone: {e}");
-    }
+    crate::util::record_tombstones(config_manager, || {
+        rustconn_core::sync::unshared_variable_ids(before, after)
+            .into_iter()
+            .map(|id| {
+                rustconn_core::sync::Tombstone::new(
+                    rustconn_core::sync::SyncEntityType::Variable,
+                    id,
+                )
+            })
+            .collect()
+    });
 }
