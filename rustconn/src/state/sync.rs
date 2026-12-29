@@ -1644,6 +1644,37 @@ mod tests {
         );
     }
 
+    /// A panic inside the batch must not leave persistence deferred: the drop
+    /// guard ends the batch, so the next update reaches `connections.toml`.
+    #[test]
+    fn a_panic_in_a_persist_batch_does_not_leave_persistence_deferred() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let temp = tempfile::TempDir::new().unwrap();
+        let (mut state, _) = simple_sync_device(temp.path());
+        let id = state
+            .connection_manager
+            .create_connection_from(Connection::new_ssh("c".into(), "10.0.0.1".into(), 22))
+            .unwrap();
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            state.with_persist_batch(|_| panic!("closure failed"))
+        }));
+        assert!(panicked.is_err());
+        let mut c = state.get_connection(id).unwrap().clone();
+        c.port = 3333;
+        state.update_connection(id, c).unwrap();
+        // The test's own runtime, not `AppState::flush_persistence`: its 5 s
+        // timeout fails on a loaded machine running the whole suite.
+        rt.block_on(state.connection_manager.flush_persistence())
+            .unwrap();
+        let saved =
+            std::fs::read_to_string(temp.path().join("config").join("connections.toml")).unwrap();
+        assert!(
+            saved.contains("3333"),
+            "update after the panic was not saved: {saved}"
+        );
+    }
+
     /// Published with one change missing, the file would lose that change on the
     /// other devices too. It waits for a sync that applies everything.
     #[test]
