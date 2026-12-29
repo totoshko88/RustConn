@@ -110,7 +110,26 @@ pub struct ImportUpdateReport {
     /// Updates left out because the saved connection changed after the review
     /// or could not be saved.
     pub skipped: usize,
+    /// What happened to the copy of `connections.toml` made before updating.
+    pub backup: ImportBackup,
 }
+
+/// The copy of `connections.toml` taken before an import updates saved
+/// connections ([`IMPORT_UPDATE_BACKUP_FILE`] in the configuration directory).
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum ImportBackup {
+    /// No copy: nothing was updated, or there was no file yet.
+    #[default]
+    None,
+    /// This update made the copy.
+    Created,
+    /// A copy from an earlier update exists and was kept: it is the oldest
+    /// state, as `rustconn-cli import --update` keeps it too.
+    KeptOlder,
+}
+
+/// File name of the copy taken before the first import update.
+pub const IMPORT_UPDATE_BACKUP_FILE: &str = "connections.toml.pre-import-update.bak";
 
 impl AppState {
     /// Gets the sync manager
@@ -136,10 +155,18 @@ impl AppState {
         if updates.is_empty() {
             return Ok(ImportUpdateReport::default());
         }
-        self.config_manager
+        let (_, status) = self
+            .config_manager
             .backup_connections_file_status("pre-import-update")
             .map_err(|e| format!("Failed to back up the connections: {e}"))?;
-        let mut report = ImportUpdateReport::default();
+        let mut report = ImportUpdateReport {
+            backup: match status {
+                rustconn_core::config::BackupStatus::Created => ImportBackup::Created,
+                rustconn_core::config::BackupStatus::KeptOlder => ImportBackup::KeptOlder,
+                rustconn_core::config::BackupStatus::NothingToBackUp => ImportBackup::None,
+            },
+            ..ImportUpdateReport::default()
+        };
         self.connection_manager.begin_persist_batch();
         for update in updates {
             let id = update.connection.id;
@@ -1578,13 +1605,8 @@ mod tests {
         let ok = update(a, a_at);
         let outdated = update(b, chrono::Utc::now() - chrono::Duration::days(1));
 
-        assert_eq!(
-            state.apply_import_updates(vec![ok, outdated]).unwrap(),
-            ImportUpdateReport {
-                applied: 1,
-                skipped: 1
-            }
-        );
+        let report = state.apply_import_updates(vec![ok, outdated]).unwrap();
+        assert_eq!((report.applied, report.skipped), (1, 1));
         assert_eq!(
             state
                 .connection_manager

@@ -515,13 +515,13 @@ impl SettingsDialog {
         connection_page.add(&network_widgets.group);
         // D6-06: "SFTP via mc" belongs with connections, not terminal behaviour.
         let file_transfer_group = adw::PreferencesGroup::builder()
-            .title(i18n("File transfer"))
+            .title(i18n("File Transfer"))
             .build();
         file_transfer_group.add(&sftp_use_mc_check);
         connection_page.add(&file_transfer_group);
         // D6-07: tunnelled-browser rows concern SSH tunnels, not the sidebar.
         let tunnelled_browser_group = adw::PreferencesGroup::builder()
-            .title(i18n("Tunnelled browser"))
+            .title(i18n("Tunnelled Browser"))
             .build();
         tunnelled_browser_group.add(&open_tunnelled_browser_in_embedded);
         tunnelled_browser_group.add(&tunnel_start_url_row);

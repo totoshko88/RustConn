@@ -13,6 +13,8 @@
 
 use std::collections::HashSet;
 
+use uuid::Uuid;
+
 use crate::models::{Connection, ConnectionGroup, ConnectionThemeOverride};
 
 /// Resolves the effective terminal colour override for a connection.
@@ -24,6 +26,16 @@ pub fn resolve_theme_override(
     connection: &Connection,
     groups: &[ConnectionGroup],
 ) -> Option<ConnectionThemeOverride> {
+    resolve_theme_override_with(connection, |id| groups.iter().find(|g| g.id == id))
+}
+
+/// [`resolve_theme_override`] with groups looked up by id, so a caller that
+/// keeps them in a map does not copy them into a slice for every tab.
+#[must_use]
+pub fn resolve_theme_override_with<'a>(
+    connection: &Connection,
+    group: impl Fn(Uuid) -> Option<&'a ConnectionGroup>,
+) -> Option<ConnectionThemeOverride> {
     let mut resolved = connection
         .theme_override
         .clone()
@@ -33,15 +45,7 @@ pub fn resolve_theme_override(
             cursor: None,
         });
 
-    let mut visited = HashSet::new();
-    let mut current = connection.group_id;
-    while let Some(gid) = current {
-        if !visited.insert(gid) {
-            break; // Cycle detected
-        }
-        let Some(group) = groups.iter().find(|g| g.id == gid) else {
-            break;
-        };
+    for group in group_chain(connection.group_id, group) {
         if let Some(theme) = &group.theme_override {
             if resolved.background.is_none() {
                 resolved.background.clone_from(&theme.background);
@@ -53,10 +57,40 @@ pub fn resolve_theme_override(
                 resolved.cursor.clone_from(&theme.cursor);
             }
         }
-        current = group.parent_id;
     }
 
     (!resolved.is_empty()).then_some(resolved)
+}
+
+/// The nearest group, from `group_id` up, that sets at least one terminal
+/// colour: the group a connection there takes its colours from first.
+///
+/// `None` when no group in the chain sets one.
+#[must_use]
+pub fn theme_source_group<'a>(
+    group_id: Option<Uuid>,
+    group: impl Fn(Uuid) -> Option<&'a ConnectionGroup>,
+) -> Option<&'a ConnectionGroup> {
+    group_chain(group_id, group).find(|g| g.theme_override.as_ref().is_some_and(|t| !t.is_empty()))
+}
+
+/// Walks from `start` up the parent chain, stopping at a missing group or at
+/// the first group seen twice (a malformed cycle of `parent_id`s).
+fn group_chain<'a>(
+    start: Option<Uuid>,
+    group: impl Fn(Uuid) -> Option<&'a ConnectionGroup>,
+) -> impl Iterator<Item = &'a ConnectionGroup> {
+    let mut visited = HashSet::new();
+    let mut current = start;
+    std::iter::from_fn(move || {
+        let gid = current?;
+        if !visited.insert(gid) {
+            return None;
+        }
+        let found = group(gid)?;
+        current = found.parent_id;
+        Some(found)
+    })
 }
 
 #[cfg(test)]
@@ -132,6 +166,29 @@ mod tests {
         let c = conn_in(Some(g.id));
         assert!(resolve_theme_override(&c, &[g]).is_none());
         assert!(resolve_theme_override(&conn_in(None), &[]).is_none());
+    }
+
+    #[test]
+    fn theme_source_is_the_nearest_group_that_sets_a_colour() {
+        let mut parent = ConnectionGroup::new("p".into());
+        parent.theme_override = Some(theme(Some("#111111"), None));
+        let mut child = ConnectionGroup::with_parent("c".into(), parent.id);
+        child.theme_override = Some(theme(None, None));
+        let groups = [parent.clone(), child.clone()];
+        let lookup = |id| groups.iter().find(|g: &&ConnectionGroup| g.id == id);
+        let source = theme_source_group(Some(child.id), lookup).map(|g| g.id);
+        assert_eq!(source, Some(parent.id));
+        assert!(theme_source_group(None, lookup).is_none());
+    }
+
+    #[test]
+    fn theme_source_cycle_without_a_theme_terminates() {
+        let mut a = ConnectionGroup::new("a".into());
+        let b = ConnectionGroup::with_parent("b".into(), a.id);
+        a.parent_id = Some(b.id);
+        let groups = [a.clone(), b];
+        let lookup = |id| groups.iter().find(|g: &&ConnectionGroup| g.id == id);
+        assert!(theme_source_group(Some(a.id), lookup).is_none());
     }
 
     #[test]

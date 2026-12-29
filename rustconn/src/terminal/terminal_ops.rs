@@ -381,6 +381,30 @@ impl TerminalNotebook {
         }
     }
 
+    /// [`Self::reapply_colors`] for a change that is not global, such as a
+    /// group's terminal theme (issue #649): a session the user gave a theme of
+    /// its own (Terminal Theme… on the tab) keeps it.
+    pub fn reapply_colors_keeping_picked<F>(&self, theme_name: &str, get_theme_override: F)
+    where
+        F: Fn(Uuid) -> Option<rustconn_core::models::ConnectionThemeOverride>,
+    {
+        let base_theme = TerminalTheme::resolve(theme_name, crate::app::system_is_dark());
+        let picked = self.session_themes.borrow();
+        let terminals = self.terminals.borrow();
+        let session_info = self.session_info.borrow();
+        for (session_id, terminal) in terminals.iter() {
+            if picked.contains_key(session_id) {
+                continue;
+            }
+            config::setup_colors_with_theme(terminal, theme_name);
+            if let Some(info) = session_info.get(session_id)
+                && let Some(theme_override) = get_theme_override(info.connection_id)
+            {
+                config::apply_theme_override_with_base(terminal, &theme_override, &base_theme);
+            }
+        }
+    }
+
     /// Repaints one session with the named theme, as Settings does.
     ///
     /// Not saved, and not layered with the connection's colour override: the

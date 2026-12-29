@@ -17,7 +17,7 @@ use crate::alert;
 use crate::dialogs::{ConnectionDialog, ImportDialog};
 use crate::i18n::{i18n, i18n_f, ni18n_f};
 use crate::sidebar::ConnectionSidebar;
-use crate::state::{ImportUpdateReport, SharedAppState};
+use crate::state::{IMPORT_UPDATE_BACKUP_FILE, ImportBackup, ImportUpdateReport, SharedAppState};
 
 /// Type alias for shared sidebar reference
 pub type SharedSidebar = Rc<ConnectionSidebar>;
@@ -1128,6 +1128,20 @@ fn import_toast(
             &[&report.skipped.to_string()],
         ));
     }
+    // Where to go back to: the CLI prints this, the window said nothing.
+    if report.applied > 0 {
+        match report.backup {
+            ImportBackup::Created => parts.push(i18n_f(
+                "The connections from before the update are in {}",
+                &[IMPORT_UPDATE_BACKUP_FILE],
+            )),
+            ImportBackup::KeptOlder => parts.push(i18n_f(
+                "{} still holds the connections from before an earlier update",
+                &[IMPORT_UPDATE_BACKUP_FILE],
+            )),
+            ImportBackup::None => {}
+        }
+    }
     let kind = if report.skipped > 0 {
         crate::toast::ToastType::Warning
     } else {
@@ -1203,11 +1217,43 @@ fn store_imported_credentials_in_background(
 
 #[cfg(test)]
 mod import_toast_tests {
-    use super::{ImportUpdateReport, import_toast};
+    use super::{ImportBackup, ImportUpdateReport, import_toast};
     use crate::toast::ToastType;
 
     fn r(applied: usize, skipped: usize) -> ImportUpdateReport {
-        ImportUpdateReport { applied, skipped }
+        ImportUpdateReport {
+            applied,
+            skipped,
+            backup: ImportBackup::None,
+        }
+    }
+
+    #[test]
+    fn the_toast_names_the_copy_taken_before_the_update() {
+        let made = ImportUpdateReport {
+            backup: ImportBackup::Created,
+            ..r(1, 0)
+        };
+        let (msg, _) = import_toast(None, made);
+        assert_eq!(
+            msg,
+            "Updated 1 saved connection. The connections from before the update are in connections.toml.pre-import-update.bak"
+        );
+        let kept = ImportUpdateReport {
+            backup: ImportBackup::KeptOlder,
+            ..r(2, 0)
+        };
+        let (msg, _) = import_toast(None, kept);
+        assert!(msg.ends_with(
+            "connections.toml.pre-import-update.bak still holds the connections from before an earlier update"
+        ));
+        // Nothing written, nothing to point at.
+        let none_written = ImportUpdateReport {
+            backup: ImportBackup::Created,
+            ..r(0, 1)
+        };
+        let (msg, _) = import_toast(None, none_written);
+        assert!(!msg.contains("pre-import-update"));
     }
 
     #[test]

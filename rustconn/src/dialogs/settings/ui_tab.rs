@@ -141,7 +141,7 @@ pub fn create_ui_page() -> (
         .title(i18n("Sidebar"))
         .build();
     let remote_toolbar_group = adw::PreferencesGroup::builder()
-        .title(i18n("Remote viewer toolbar"))
+        .title(i18n("Remote Viewer Toolbar"))
         .build();
 
     // Color scheme selector

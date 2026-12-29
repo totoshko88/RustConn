@@ -163,14 +163,26 @@ fn resolve_targets(
     out
 }
 
+/// The connections Apply changes, and how many of the selection it leaves out
+/// because cloud sync manages them.
+#[derive(Debug, Default)]
+struct Selection {
+    targets: Vec<Uuid>,
+    managed: usize,
+}
+
 /// Reads the connections and groups from the state and resolves the selection.
+///
+/// A connection inside a Group Sync Import folder is left out: the next sync
+/// overwrites its synced fields and drops a move, which is why the editor
+/// shows those fields read-only and the sidebar refuses drops there.
 fn resolve_selection(
     state: &SharedAppState,
     selected: &[Uuid],
     expand: Option<GroupDepth>,
-) -> Vec<Uuid> {
+) -> Selection {
     let Ok(state_ref) = state.try_borrow() else {
-        return Vec::new();
+        return Selection::default();
     };
     let connections: Vec<_> = state_ref
         .list_connections()
@@ -182,7 +194,28 @@ fn resolve_selection(
         .iter()
         .map(|g| (g.id, g.parent_id))
         .collect();
-    resolve_targets(selected, &connections, &groups, expand)
+    let (targets, managed): (Vec<Uuid>, Vec<Uuid>) =
+        resolve_targets(selected, &connections, &groups, expand)
+            .into_iter()
+            .partition(|id| {
+                !state_ref
+                    .get_connection(*id)
+                    .and_then(|c| c.group_id)
+                    .is_some_and(|g| state_ref.is_in_sync_import_subtree(g))
+            });
+    Selection {
+        targets,
+        managed: managed.len(),
+    }
+}
+
+fn managed_label(count: usize) -> String {
+    ni18n_f(
+        "{} connection managed by cloud sync is left out",
+        "{} connections managed by cloud sync are left out",
+        plural_count(count),
+        &[&count.to_string()],
+    )
 }
 
 /// Shows the batch edit dialog for the current sidebar selection.
@@ -213,7 +246,7 @@ pub fn show_batch_edit_dialog(
         &selected_ids,
         has_group.then_some(GroupDepth::AllLevels),
     );
-    if reachable.len() < 2 {
+    if reachable.targets.len() < 2 {
         alert::show_alert(
             window,
             &i18n("Batch Edit"),
@@ -221,7 +254,7 @@ pub fn show_batch_edit_dialog(
         );
         return;
     }
-    let initial_count = resolve_selection(state, &selected_ids, None).len();
+    let initial_count = resolve_selection(state, &selected_ids, None).targets.len();
 
     let dialog = adw::Dialog::builder()
         .title(edit_title(initial_count))
@@ -255,9 +288,11 @@ pub fn show_batch_edit_dialog(
     let mut group_ids: Vec<Option<Uuid>> = vec![None];
     let mut group_names: Vec<String> = vec![i18n("(No Group)")];
     if let Ok(state_ref) = state.try_borrow() {
+        // A move into a Group Sync Import folder is dropped by the next sync.
         let mut paths: Vec<(Uuid, String)> = state_ref
             .list_groups()
             .iter()
+            .filter(|g| !state_ref.is_in_sync_import_subtree(g.id))
             .map(|g| {
                 let path = state_ref
                     .get_group_path(g.id)
@@ -417,9 +452,20 @@ pub fn show_batch_edit_dialog(
         let port_check = port_check.clone();
         let ssh_checks = [&x11_check, &agent_check, &compression_check].map(Clone::clone);
         move || {
-            let count = targets().len();
+            let selection = targets();
+            let count = selection.targets.len();
             dialog.set_title(&edit_title(count));
-            count_label.set_label(&will_change_label(count));
+            if selection.managed > 0 {
+                count_label.set_label(&format!(
+                    "{}\n{}",
+                    will_change_label(count),
+                    managed_label(selection.managed)
+                ));
+                count_label.set_visible(true);
+            } else {
+                count_label.set_label(&will_change_label(count));
+                count_label.set_visible(has_group);
+            }
             apply_btn.set_sensitive(
                 count > 0
                     && (group_check.is_active()
@@ -490,7 +536,7 @@ pub fn show_batch_edit_dialog(
     let parent_window = window.clone();
     let toast_overlay = toast_overlay.clone();
     apply_btn.connect_clicked(move |_| {
-        let connection_ids = targets();
+        let connection_ids = targets().targets;
         // Validate icon before touching any connection
         let icon_text = icon_row.text().trim().to_string();
         if icon_check.is_active()
@@ -648,11 +694,18 @@ pub fn show_batch_edit_dialog(
         let dialog = dialog_clone.clone();
         glib::idle_add_local_once(move || {
             MainWindow::reload_sidebar_preserving_state(&state, &sidebar);
-            dialog.close();
+            // Past the discard guard: the edits were applied.
+            dialog.force_close();
         });
         let _ = &parent_window;
     });
 
+    let guarded = dialog.downgrade();
+    crate::dialogs::widgets::guard_unsaved_changes(&dialog, move || {
+        guarded
+            .upgrade()
+            .and_then(|d| crate::dialogs::widgets::widget_tree_signature(&d))
+    });
     dialog.present(Some(window));
 }
 

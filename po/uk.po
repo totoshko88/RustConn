@@ -11,7 +11,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 05:02+0200\n"
+"POT-Creation-Date: 2026-12-29 10:08+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: Mykola Zubkov <zubkov139@ukr.net>\n"
 "Language-Team: Ukrainian\n"
@@ -37,7 +37,7 @@ msgstr ""
 #: rustconn/src/dialogs/terminal_search.rs:149
 #: rustconn/src/dialogs/terminal_search.rs:151
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:650
-#: rustconn/src/dialogs/widgets.rs:1330 rustconn/src/split_view/adapter.rs:1573
+#: rustconn/src/dialogs/widgets.rs:1372 rustconn/src/split_view/adapter.rs:1573
 #: rustconn/src/terminal/tab_menu.rs:807 rustconn/src/vault_ops/notices.rs:63
 #: rustconn/src/window/mod.rs:625
 #: rustconn/src/window/network_tools/share.rs:260
@@ -91,10 +91,10 @@ msgstr "Закрий"
 #: rustconn/src/terminal/split_close.rs:567
 #: rustconn/src/terminal/tab_menu.rs:485 rustconn/src/terminal/tab_menu.rs:806
 #: rustconn/src/terminal/tab_menu.rs:1203 rustconn/src/vault_ops/notices.rs:313
-#: rustconn/src/window/batch_edit.rs:232 rustconn/src/window/clusters.rs:379
-#: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2315
-#: rustconn/src/window/edit_group.rs:2364
-#: rustconn/src/window/edit_group.rs:2871
+#: rustconn/src/window/batch_edit.rs:265 rustconn/src/window/clusters.rs:379
+#: rustconn/src/window/clusters.rs:434 rustconn/src/window/edit_group.rs:2327
+#: rustconn/src/window/edit_group.rs:2376
+#: rustconn/src/window/edit_group.rs:2883
 #: rustconn/src/window/group_broadcast.rs:325
 #: rustconn/src/window/key_setup.rs:1027 rustconn/src/window/mc_launch.rs:635
 #: rustconn/src/window/mod.rs:624
@@ -144,9 +144,9 @@ msgstr "Не зберігай"
 #: rustconn/src/dialogs/smart_folder.rs:82 rustconn/src/dialogs/snippet.rs:393
 #: rustconn/src/dialogs/template.rs:2859
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:194
-#: rustconn/src/dialogs/variables.rs:129 rustconn/src/dialogs/widgets.rs:1331
+#: rustconn/src/dialogs/variables.rs:129 rustconn/src/dialogs/widgets.rs:1373
 #: rustconn/src/sidebar/saved_searches.rs:221
-#: rustconn/src/window/edit_group.rs:50 rustconn/src/window/edit_group.rs:51
+#: rustconn/src/window/edit_group.rs:51 rustconn/src/window/edit_group.rs:52
 #: rustconn/src/window/workspaces.rs:561
 msgid "Save"
 msgstr "Збережи"
@@ -321,8 +321,8 @@ msgstr "RustConn заблоковано"
 #: rustconn/src/window/connection_dialogs.rs:537
 #: rustconn/src/window/copy_field_actions.rs:332
 #: rustconn/src/window/edit_dialogs.rs:1008
-#: rustconn/src/window/edit_group.rs:289 rustconn/src/window/edit_group.rs:780
-#: rustconn/src/window/edit_group.rs:803 rustconn/src/window/mc_launch.rs:629
+#: rustconn/src/window/edit_group.rs:290 rustconn/src/window/edit_group.rs:781
+#: rustconn/src/window/edit_group.rs:804 rustconn/src/window/mc_launch.rs:629
 msgid "Password"
 msgstr "Пароль"
 
@@ -599,7 +599,7 @@ msgid "‘{}’ needs the following before it can connect."
 msgstr "«{}» потребує такого перед з'єднуванням."
 
 #: rustconn/src/dialogs/ask_prompt.rs:73 rustconn/src/dialogs/history.rs:106
-#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1336
+#: rustconn/src/dialogs/key_setup.rs:592 rustconn/src/dialogs/widgets.rs:1378
 #: rustconn/src/sidebar_ui.rs:425 rustconn/src/smart_folder_ui.rs:448
 #: rustconn/src/window/connection_details.rs:204
 #: rustconn/src/window/edit_dialogs.rs:924
@@ -618,7 +618,7 @@ msgid "The command macro ‘{}’ needs the following before it can be sent."
 msgstr ""
 "Командному макросу «{}» потрібне наступне, перш ніж його можна надіслати."
 
-#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1337
+#: rustconn/src/dialogs/ask_prompt.rs:95 rustconn/src/dialogs/widgets.rs:1379
 #: rustconn/src/dialogs/wol.rs:45 rustconn/src/dialogs/wol.rs:46
 #: rustconn/src/window/sessions.rs:337
 msgid "Send"
@@ -736,7 +736,7 @@ msgstr "Вилучити «{}»?"
 #: rustconn/src/dialogs/flatpak_components.rs:411
 #: rustconn/src/dialogs/flatpak_components.rs:603
 #: rustconn/src/dialogs/settings/clients_tab.rs:455
-#: rustconn/src/dialogs/widgets.rs:594
+#: rustconn/src/dialogs/widgets.rs:636
 msgid "Remove"
 msgstr "Вилучи"
 
@@ -759,7 +759,7 @@ msgstr[2] "{} і ще {}"
 #: rustconn/src/dialogs/snippet.rs:85 rustconn/src/dialogs/template.rs:186
 #: rustconn/src/dialogs/template.rs:187
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:191
-#: rustconn/src/dialogs/widgets.rs:1332
+#: rustconn/src/dialogs/widgets.rs:1374
 #: rustconn/src/window/connection_dialogs.rs:405
 #: rustconn/src/window/connection_dialogs.rs:406
 #: rustconn/src/window/operations.rs:614
@@ -775,10 +775,10 @@ msgstr "Створи"
 #: rustconn/src/dialogs/smart_folder.rs:118 rustconn/src/dialogs/snippet.rs:190
 #: rustconn/src/dialogs/snippet.rs:354 rustconn/src/dialogs/template.rs:578
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:78
-#: rustconn/src/dialogs/variables.rs:220 rustconn/src/i18n_markers.rs:129
+#: rustconn/src/dialogs/variables.rs:221 rustconn/src/i18n_markers.rs:129
 #: rustconn/src/window/connection_dialogs.rs:439
 #: rustconn/src/window/edit_dialogs.rs:425
-#: rustconn/src/window/edit_group.rs:112
+#: rustconn/src/window/edit_group.rs:113
 msgid "Name"
 msgstr "Назва"
 
@@ -796,7 +796,7 @@ msgstr "Команда входу"
 #: rustconn/src/dialogs/install_client.rs:298
 #: rustconn/src/dialogs/install_client.rs:308
 #: rustconn/src/dialogs/shortcuts.rs:102 rustconn/src/dialogs/shortcuts.rs:215
-#: rustconn/src/dialogs/widgets.rs:1335
+#: rustconn/src/dialogs/widgets.rs:1377
 #: rustconn/src/embedded_session_toolbar.rs:309
 #: rustconn/src/embedded_session_toolbar.rs:785
 #: rustconn/src/embedded_session_toolbar.rs:1253
@@ -1128,7 +1128,7 @@ msgid "No results"
 msgstr "Нема результатів"
 
 #: rustconn/src/dialogs/command_palette.rs:727
-#: rustconn/src/dialogs/connection_wizard/mod.rs:582
+#: rustconn/src/dialogs/connection_wizard/mod.rs:584
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:547
 #: rustconn/src/dialogs/shortcuts.rs:197 rustconn/src/sidebar_ui.rs:806
 #: rustconn/src/sidebar_ui.rs:1586 rustconn/src/split_view/bridge.rs:2335
@@ -1178,15 +1178,15 @@ msgstr "Швидке з'єднування"
 #: rustconn/src/dialogs/import/sources.rs:654
 #: rustconn/src/dialogs/import/sources.rs:1210
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:186
-#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1334
+#: rustconn/src/dialogs/shortcuts.rs:200 rustconn/src/dialogs/widgets.rs:1376
 #: rustconn/src/split_view/bridge.rs:2349
-#: rustconn/src/window/edit_group.rs:1065
+#: rustconn/src/window/edit_group.rs:1066
 msgid "Import"
 msgstr "Імпорт"
 
 #: rustconn/src/dialogs/command_palette.rs:732
 #: rustconn/src/dialogs/export.rs:101 rustconn/src/dialogs/export.rs:102
-#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1333
+#: rustconn/src/dialogs/shortcuts.rs:201 rustconn/src/dialogs/widgets.rs:1375
 msgid "Export"
 msgstr "Експорт"
 
@@ -1592,7 +1592,7 @@ msgstr "Нема правил підсвічування"
 #: rustconn/src/dialogs/connection/advanced_tab.rs:630
 #: rustconn/src/dialogs/connection/automation_tab.rs:176
 #: rustconn/src/dialogs/settings/mod.rs:421
-#: rustconn/src/window/edit_group.rs:1528
+#: rustconn/src/window/edit_group.rs:1529
 msgid "Add Rule"
 msgstr "Додай правило"
 
@@ -1721,17 +1721,17 @@ msgstr ""
 "з'єднання їх перевизначає"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:103
-#: rustconn/src/window/edit_group.rs:1417
+#: rustconn/src/window/edit_group.rs:1418
 msgid "Expect Rules"
 msgstr "Правила очікування"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:104
-#: rustconn/src/window/edit_group.rs:1418
+#: rustconn/src/window/edit_group.rs:1419
 msgid "Auto-respond to terminal patterns (priority order)"
 msgstr "Автовідповідь на шаблони терміналу (за пріоритетом)"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:115
-#: rustconn/src/window/edit_group.rs:1427
+#: rustconn/src/window/edit_group.rs:1428
 msgid ""
 "Responses support ${password}, ${username}, and ${VARIABLE_NAME} "
 "placeholders resolved at connection time"
@@ -1740,22 +1740,22 @@ msgstr ""
 "{VARIABLE_NAME}, що підставляються під час з'єднування"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:129
-#: rustconn/src/window/edit_group.rs:1441
+#: rustconn/src/window/edit_group.rs:1442
 msgid "No expect rules"
 msgstr "Нема правил чекання"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:141
-#: rustconn/src/window/edit_group.rs:1458
+#: rustconn/src/window/edit_group.rs:1459
 msgid "From Template"
 msgstr "З шаблону"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:142
-#: rustconn/src/window/edit_group.rs:1459
+#: rustconn/src/window/edit_group.rs:1460
 msgid "Add rules from a built-in template"
 msgstr "Додай правила з вбудованого шаблону"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:187
-#: rustconn/src/window/edit_group.rs:1695
+#: rustconn/src/window/edit_group.rs:1696
 msgid "Auto-run Scripts"
 msgstr "Автозапуск скриптів"
 
@@ -1766,13 +1766,13 @@ msgstr ""
 "Скрипти з бібліотеки, що виконуються після запуску сеансу цієї з'єднини"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:199
-#: rustconn/src/window/edit_group.rs:1706
+#: rustconn/src/window/edit_group.rs:1707
 msgid "No auto-run scripts"
 msgstr "Нема скриптів автозапуску"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:206
-#: rustconn/src/window/edit_group.rs:1667
-#: rustconn/src/window/edit_group.rs:1712
+#: rustconn/src/window/edit_group.rs:1668
+#: rustconn/src/window/edit_group.rs:1713
 msgid "Add Script"
 msgstr "Додай скрипт"
 
@@ -1797,7 +1797,7 @@ msgid "Add Macro"
 msgstr "Додай макрос"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:252
-#: rustconn/src/window/edit_group.rs:1574
+#: rustconn/src/window/edit_group.rs:1575
 msgid "Pattern Tester"
 msgstr "Тестер шаблонів"
 
@@ -1810,18 +1810,18 @@ msgid "Test text against patterns"
 msgstr "Перевір текст за шаблонами"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:263
-#: rustconn/src/window/edit_group.rs:1591
+#: rustconn/src/window/edit_group.rs:1592
 msgid "Test Input"
 msgstr "Тестовий ввід"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:268
-#: rustconn/src/window/edit_group.rs:1585
-#: rustconn/src/window/edit_group.rs:1606
+#: rustconn/src/window/edit_group.rs:1586
+#: rustconn/src/window/edit_group.rs:1607
 msgid "Enter text to test"
 msgstr "Уведи текст для перевірки"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:274
-#: rustconn/src/window/edit_group.rs:1595
+#: rustconn/src/window/edit_group.rs:1596
 msgid "Result"
 msgstr "Результат"
 
@@ -1956,7 +1956,7 @@ msgid "e.g., ChromaTerm for syntax highlighting"
 msgstr "наприклад, ChromaTerm для підсвітки синтаксису"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:551
-#: rustconn/src/window/edit_group.rs:2316
+#: rustconn/src/window/edit_group.rs:2328
 msgid "Enable"
 msgstr "Увімкни"
 
@@ -1979,15 +1979,15 @@ msgstr "Арґументи для команди, відокремлені пр�
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:628
 #: rustconn/src/dialogs/connection/automation_tab.rs:630
-#: rustconn/src/window/edit_group.rs:2712
-#: rustconn/src/window/edit_group.rs:2716
+#: rustconn/src/window/edit_group.rs:2724
+#: rustconn/src/window/edit_group.rs:2728
 msgid "Delete script from the library"
 msgstr "Вилучи скрипт із бібліотеки"
 
 #: rustconn/src/dialogs/connection/automation_tab.rs:636
 #: rustconn/src/dialogs/connection/automation_tab.rs:638
-#: rustconn/src/window/edit_group.rs:2723
-#: rustconn/src/window/edit_group.rs:2727
+#: rustconn/src/window/edit_group.rs:2735
+#: rustconn/src/window/edit_group.rs:2739
 msgid "Remove from this list"
 msgstr "Вилучи з цього переліку"
 
@@ -2163,7 +2163,7 @@ msgid "No keys loaded"
 msgstr "Ключів не завантажено"
 
 #: rustconn/src/dialogs/connection/dialog/agent_variables.rs:151
-#: rustconn/src/window/edit_group.rs:370
+#: rustconn/src/window/edit_group.rs:371
 msgid "(no secret variables)"
 msgstr "(нема секретних змінниць)"
 
@@ -2190,8 +2190,8 @@ msgid "Logging"
 msgstr "Журналювання"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:447
-#: rustconn/src/i18n_markers.rs:35 rustconn/src/window/edit_group.rs:1341
-#: rustconn/src/window/edit_group.rs:1851
+#: rustconn/src/i18n_markers.rs:35 rustconn/src/window/edit_group.rs:1342
+#: rustconn/src/window/edit_group.rs:1852
 msgid "Automation"
 msgstr "Автоматизація"
 
@@ -2243,7 +2243,7 @@ msgstr ""
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:603
 #: rustconn/src/dialogs/connection/general_tab.rs:457
-#: rustconn/src/dialogs/widgets.rs:286 rustconn/src/dialogs/widgets.rs:674
+#: rustconn/src/dialogs/widgets.rs:328 rustconn/src/dialogs/widgets.rs:716
 msgid "(Root)"
 msgstr "(Корінь)"
 
@@ -2261,13 +2261,13 @@ msgstr "(Корінь)"
 #: rustconn/src/dialogs/settings/network_tab.rs:55
 #: rustconn/src/dialogs/settings/network_tab.rs:63
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:111
-#: rustconn/src/dialogs/widgets.rs:268 rustconn/src/dialogs/widgets.rs:679
+#: rustconn/src/dialogs/widgets.rs:310 rustconn/src/dialogs/widgets.rs:721
 #: rustconn/src/window/edit_dialogs.rs:948
 msgid "(None)"
 msgstr "(Нема)"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:926
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1230
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1258
 #: rustconn/src/dialogs/connection/ssh.rs:689
 #: rustconn/src/dialogs/template.rs:754
 msgid "Jump host for tunneling (-J)"
@@ -2623,7 +2623,7 @@ msgstr ""
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:93
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:94
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:251
-#: rustconn/src/window/edit_group.rs:845 rustconn/src/window/key_setup.rs:392
+#: rustconn/src/window/edit_group.rs:846 rustconn/src/window/key_setup.rs:392
 msgid "Select SSH Key"
 msgstr "Обери ключ SSH"
 
@@ -2636,61 +2636,69 @@ msgstr "Редагуй з'єднину"
 msgid "Tunnel WinRM through an SSH connection"
 msgstr "Тунелюй WinRM через SSH-з'єднину"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:402
+#: rustconn/src/dialogs/connection/dialog/populate.rs:403
 msgid "Rijndael Key (in vault)"
 msgstr "Ключ Rijndael (у сховищі)"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:408
+#: rustconn/src/dialogs/connection/dialog/populate.rs:409
 msgid "HMAC Key (in vault)"
 msgstr "Ключ HMAC (у сховищі)"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1079
+#: rustconn/src/dialogs/connection/dialog/populate.rs:521
+msgid ""
+"Override terminal colors for this connection. Colors not set here come from "
+"the group '{}'"
+msgstr ""
+"Перевизначити кольори термінала для цієї з'єднини. Кольори, не задані тут, "
+"беруться з групи «{}»"
+
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1107
 #: rustconn/src/dialogs/connection/ssh.rs:682
-#: rustconn/src/window/edit_group.rs:927
+#: rustconn/src/window/edit_group.rs:928
 msgid "Connect via another SSH connection"
 msgstr "З'єднування через иншу SSH-з'єднину"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1191
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1262
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1219
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1290
 msgid "Inherited: {}"
 msgstr "Успадковано: {}"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1195
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1199
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1223
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1227
 msgid "Inherited from parent group"
 msgstr "Успадковано від батьківської групи"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1204
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1232
 #: rustconn/src/dialogs/connection/ssh.rs:418
 msgid "Default tries ~/.ssh/id_rsa, id_ed25519, id_ecdsa automatically"
 msgstr "Типово автоматично пробує ~/.ssh/id_rsa, id_ed25519, id_ecdsa"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1270
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1287
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1298
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1315
 msgid "Direct — an inherited jump host is ignored"
 msgstr "Безпосередньо — успадкований проміжний гост ігнорується"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1516
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1544
 #: rustconn/src/dialogs/connection/rdp.rs:831
 msgid "Tunnel RDP through an SSH connection"
 msgstr "Тунелюй RDP через SSH-з'єднину"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1586
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1614
 #: rustconn/src/dialogs/connection/vnc.rs:413
 msgid "Tunnel VNC through an SSH connection"
 msgstr "Тунелюй VNC через SSH-з'єднину"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1652
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1680
 #: rustconn/src/dialogs/connection/spice.rs:285
 msgid "Tunnel SPICE through an SSH connection"
 msgstr "Тунелюй SPICE через SSH-з'єднину"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1912
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1940
 msgid ""
 "Set to this connection itself, which is ignored — pick another jump host"
 msgstr "Вказано саме цю з'єднину, що ігнорується — обери інший проміжний гост"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1915
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1943
 msgid ""
 "Saved jump host no longer exists and is skipped when connecting — pick "
 "another"
@@ -2831,7 +2839,7 @@ msgstr "Вилучи перевизначення"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:952
 #: rustconn/src/dialogs/connection/dialog/rows.rs:958
-#: rustconn/src/dialogs/variables.rs:209 rustconn/src/dialogs/variables.rs:213
+#: rustconn/src/dialogs/variables.rs:210 rustconn/src/dialogs/variables.rs:214
 msgid "Delete variable"
 msgstr "Вилучи змінницю"
 
@@ -2852,7 +2860,7 @@ msgid "Secret value (masked)"
 msgstr "Секретна значина (замаскована)"
 
 #: rustconn/src/dialogs/connection/dialog/rows.rs:996
-#: rustconn/src/dialogs/variables.rs:249
+#: rustconn/src/dialogs/variables.rs:250
 msgid "Secret (mask value)"
 msgstr "Таємниця (замаскувати значину)"
 
@@ -2870,7 +2878,7 @@ msgid "(Inherited from global - override value below)"
 msgstr "(Успадковано з глобальних — перевизнач значину нижче)"
 
 #: rustconn/src/dialogs/connection/dialog/save.rs:929
-#: rustconn/src/dialogs/widgets.rs:232
+#: rustconn/src/dialogs/widgets.rs:252
 msgid "Discard Changes?"
 msgstr "Відкинути зміни?"
 
@@ -2879,12 +2887,12 @@ msgid "Your changes to this connection will be lost."
 msgstr "Зміни цієї з'єднини буде втрачено."
 
 #: rustconn/src/dialogs/connection/dialog/save.rs:932
-#: rustconn/src/dialogs/widgets.rs:235
+#: rustconn/src/dialogs/widgets.rs:255
 msgid "Keep Editing"
 msgstr "Продовжуй редагувати"
 
 #: rustconn/src/dialogs/connection/dialog/save.rs:933
-#: rustconn/src/dialogs/widgets.rs:236
+#: rustconn/src/dialogs/widgets.rs:256
 #: rustconn/src/window/network_tools/remote_edit.rs:250
 msgid "Discard"
 msgstr "Відкинь"
@@ -3019,7 +3027,7 @@ msgid "Fire only once, then remove the rule"
 msgstr "Спрацьовує лише раз, потім правило вилучається"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:105
-#: rustconn/src/window/edit_group.rs:1799
+#: rustconn/src/window/edit_group.rs:1800
 msgid "Identity"
 msgstr "Ідентичність"
 
@@ -3034,7 +3042,7 @@ msgstr "Емодзі або назва піктограми"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:127
 #: rustconn/src/window/connection_dialogs.rs:448
-#: rustconn/src/window/edit_group.rs:123
+#: rustconn/src/window/edit_group.rs:124
 msgid "Enter an emoji (e.g. 🇺🇦) or GTK icon name (e.g. starred-symbolic)"
 msgstr ""
 "Уведи емодзі (напр. 🇺🇦) або назву GTK-піктограми (напр. starred-symbolic)"
@@ -3044,7 +3052,7 @@ msgstr ""
 #: rustconn/src/dialogs/smart_folder.rs:124
 #: rustconn/src/dialogs/template.rs:586
 #: rustconn/src/window/connection_dialogs.rs:444
-#: rustconn/src/window/edit_group.rs:119
+#: rustconn/src/window/edit_group.rs:120
 msgid "Icon"
 msgstr "Піктограма"
 
@@ -3081,7 +3089,7 @@ msgstr "SSH, Добре відомі"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:628
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/batch_edit.rs:361
+#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/batch_edit.rs:396
 #: rustconn/src/window/copy_field_actions.rs:294
 #: rustconn/src/window/edit_dialogs.rs:992
 #: rustconn/src/window/network_tools/tftp.rs:124
@@ -3093,7 +3101,7 @@ msgstr "Порт"
 #: rustconn/src/dialogs/connection/general_tab.rs:313
 #: rustconn/src/environment_ui.rs:113
 #: rustconn/src/window/connection_dialogs.rs:526
-#: rustconn/src/window/edit_group.rs:271 rustconn/src/window/edit_group.rs:1039
+#: rustconn/src/window/edit_group.rs:272 rustconn/src/window/edit_group.rs:1040
 msgid "Inherit"
 msgstr "Успадкуй"
 
@@ -3113,7 +3121,7 @@ msgstr ""
 "глобальних устав"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:220
-#: rustconn/src/window/edit_group.rs:1041
+#: rustconn/src/window/edit_group.rs:1042
 msgid "Offer as Jump Host"
 msgstr "Пропонуй як проміжний гост"
 
@@ -3145,7 +3153,7 @@ msgstr "Автентифікація"
 #: rustconn/src/window/connection_dialogs.rs:518
 #: rustconn/src/window/copy_field_actions.rs:331
 #: rustconn/src/window/edit_dialogs.rs:1001
-#: rustconn/src/window/edit_group.rs:261
+#: rustconn/src/window/edit_group.rs:262
 msgid "Username"
 msgstr "Ім'я користувача"
 
@@ -3174,7 +3182,7 @@ msgstr "Завантаж домен з вибраної групи"
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:159
 #: rustconn/src/dialogs/template.rs:639
 #: rustconn/src/window/connection_dialogs.rs:750
-#: rustconn/src/window/edit_group.rs:604
+#: rustconn/src/window/edit_group.rs:605
 msgid "Domain"
 msgstr "Домен"
 
@@ -3184,20 +3192,20 @@ msgstr "Автентифікація Windows"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:310
 #: rustconn/src/window/connection_dialogs.rs:523
-#: rustconn/src/window/edit_group.rs:268
+#: rustconn/src/window/edit_group.rs:269
 msgid "Prompt"
 msgstr "Запит"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:311
 #: rustconn/src/window/connection_dialogs.rs:524
-#: rustconn/src/window/edit_group.rs:269
+#: rustconn/src/window/edit_group.rs:270
 msgid "Vault"
 msgstr "Сховище"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:312
 #: rustconn/src/dialogs/connection/general_tab.rs:401
 #: rustconn/src/window/connection_dialogs.rs:525
-#: rustconn/src/window/edit_group.rs:270 rustconn/src/window/edit_group.rs:342
+#: rustconn/src/window/edit_group.rs:271 rustconn/src/window/edit_group.rs:343
 msgid "Variable"
 msgstr "Змінниця"
 
@@ -3205,15 +3213,15 @@ msgstr "Змінниця"
 #: rustconn/src/dialogs/tunnel_builder/mod.rs:449
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:276
 #: rustconn/src/window/connection_dialogs.rs:527
-#: rustconn/src/window/edit_group.rs:272 rustconn/src/window/edit_group.rs:779
+#: rustconn/src/window/edit_group.rs:273 rustconn/src/window/edit_group.rs:780
 msgid "None"
 msgstr "Нема"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:315
 #: rustconn/src/dialogs/script.rs:255
 #: rustconn/src/window/copy_field_actions.rs:241
-#: rustconn/src/window/edit_group.rs:1179
-#: rustconn/src/window/edit_group.rs:1234
+#: rustconn/src/window/edit_group.rs:1180
+#: rustconn/src/window/edit_group.rs:1235
 #: rustconn/src/window/remote_script.rs:649
 msgid "Script"
 msgstr "Скрипт"
@@ -3234,12 +3242,12 @@ msgstr "Перевір розпізнавання облікових даних"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:391
 #: rustconn/src/dialogs/connection/general_tab.rs:396
-#: rustconn/src/window/edit_group.rs:333 rustconn/src/window/edit_group.rs:338
+#: rustconn/src/window/edit_group.rs:334 rustconn/src/window/edit_group.rs:339
 msgid "Manage global variables"
 msgstr "Керуй глобальними змінницями"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:402
-#: rustconn/src/window/edit_group.rs:343
+#: rustconn/src/window/edit_group.rs:344
 msgid "Create secret variables in Tools → Variables"
 msgstr "Створи секретні змінниці в Інструментах → Змінниці"
 
@@ -3270,7 +3278,7 @@ msgstr "Познаки"
 #: rustconn/src/dialogs/connection/general_tab.rs:465
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:211
 #: rustconn/src/dialogs/export.rs:288 rustconn/src/dialogs/export.rs:413
-#: rustconn/src/window/batch_edit.rs:281
+#: rustconn/src/window/batch_edit.rs:316
 #: rustconn/src/window/connection_details.rs:169
 msgid "Group"
 msgstr "Група"
@@ -3280,7 +3288,7 @@ msgstr "Група"
 #: rustconn/src/dialogs/snippet.rs:363 rustconn/src/dialogs/template.rs:582
 #: rustconn/src/window/connection_details.rs:166
 #: rustconn/src/window/connection_dialogs.rs:757
-#: rustconn/src/window/edit_group.rs:1761
+#: rustconn/src/window/edit_group.rs:1762
 msgid "Description"
 msgstr "Опис"
 
@@ -3293,7 +3301,7 @@ msgid "Registered"
 msgstr "Зареєстрований"
 
 #: rustconn/src/dialogs/connection/general_tab.rs:590
-#: rustconn/src/window/edit_group.rs:1842
+#: rustconn/src/window/edit_group.rs:1843
 msgid "Dynamic"
 msgstr "Динамічний"
 
@@ -4059,7 +4067,7 @@ msgstr "Якщо відрізняється від імені користува
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:102
 #: rustconn/src/dialogs/tunnel_builder/step_connection.rs:119
 #: rustconn/src/dialogs/tunnel_builder/step_review.rs:90
-#: rustconn/src/window/edit_group.rs:911 rustconn/src/window/edit_group.rs:926
+#: rustconn/src/window/edit_group.rs:912 rustconn/src/window/edit_group.rs:927
 msgid "Jump Host"
 msgstr "Проміжний гост"
 
@@ -4622,14 +4630,14 @@ msgid "One regex per line; empty means the built-in patterns"
 msgstr "Один реґулярний вираз на рядок; порожньо — вбудовані шаблони"
 
 #: rustconn/src/dialogs/connection/ssh.rs:386
-#: rustconn/src/dialogs/template.rs:687 rustconn/src/window/edit_group.rs:781
-#: rustconn/src/window/edit_group.rs:804
+#: rustconn/src/dialogs/template.rs:687 rustconn/src/window/edit_group.rs:782
+#: rustconn/src/window/edit_group.rs:805
 msgid "Public Key"
 msgstr "Відкритий ключ"
 
 #: rustconn/src/dialogs/connection/ssh.rs:387
-#: rustconn/src/dialogs/template.rs:688 rustconn/src/window/edit_group.rs:783
-#: rustconn/src/window/edit_group.rs:806
+#: rustconn/src/dialogs/template.rs:688 rustconn/src/window/edit_group.rs:784
+#: rustconn/src/window/edit_group.rs:807
 msgid "Keyboard Interactive"
 msgstr "Інтерактивна клавіатура"
 
@@ -4664,8 +4672,8 @@ msgid "File"
 msgstr "Файл"
 
 #: rustconn/src/dialogs/connection/ssh.rs:407
-#: rustconn/src/dialogs/template.rs:708 rustconn/src/window/edit_group.rs:782
-#: rustconn/src/window/edit_group.rs:805
+#: rustconn/src/dialogs/template.rs:708 rustconn/src/window/edit_group.rs:783
+#: rustconn/src/window/edit_group.rs:806
 msgid "Agent"
 msgstr "Агент"
 
@@ -4708,7 +4716,7 @@ msgid "Path to private key file"
 msgstr "Шлях до файла закритого ключа"
 
 #: rustconn/src/dialogs/connection/ssh.rs:448
-#: rustconn/src/dialogs/widgets.rs:684
+#: rustconn/src/dialogs/widgets.rs:726
 msgid "(No keys loaded)"
 msgstr "(Ключі не завантажено)"
 
@@ -4804,7 +4812,7 @@ msgid "Session"
 msgstr "Сеанс"
 
 #: rustconn/src/dialogs/connection/ssh.rs:811
-#: rustconn/src/dialogs/template.rs:782 rustconn/src/window/batch_edit.rs:335
+#: rustconn/src/dialogs/template.rs:782 rustconn/src/window/batch_edit.rs:370
 msgid "Agent Forwarding"
 msgstr "Перенаправлення аґента"
 
@@ -4830,7 +4838,7 @@ msgid "Wayland application forwarding via waypipe"
 msgstr "Перенаправлення застосунків Wayland через waypipe"
 
 #: rustconn/src/dialogs/connection/ssh.rs:839
-#: rustconn/src/window/batch_edit.rs:331
+#: rustconn/src/window/batch_edit.rs:366
 msgid "X11 Forwarding"
 msgstr "Перенаправлення X11"
 
@@ -4840,7 +4848,7 @@ msgstr "Перенаправ дисплей X11 на локальний гост
 
 #: rustconn/src/dialogs/connection/ssh.rs:845
 #: rustconn/src/dialogs/connection/vnc.rs:255
-#: rustconn/src/window/batch_edit.rs:339
+#: rustconn/src/window/batch_edit.rs:374
 msgid "Compression"
 msgstr "Стиснення"
 
@@ -4903,7 +4911,7 @@ msgid "Key=Value, comma-separated (-o flags)"
 msgstr "Ключ=Значина, через кому (прапорці -o)"
 
 #: rustconn/src/dialogs/connection/ssh.rs:889
-#: rustconn/src/window/edit_group.rs:979
+#: rustconn/src/window/edit_group.rs:980
 msgid "SSH Agent Socket"
 msgstr "Сокет SSH агента"
 
@@ -5778,14 +5786,14 @@ msgstr "Шукай шаблони…"
 msgid "Search templates"
 msgstr "Шукай шаблони"
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:746
+#: rustconn/src/dialogs/connection_wizard/mod.rs:775
 #: rustconn/src/window/connection_dialogs.rs:219
 #: rustconn/src/window/connection_dialogs.rs:368
 #: rustconn/src/window/templates.rs:464
 msgid "Error Creating Connection"
 msgstr "Помилка створення з'єднини"
 
-#: rustconn/src/dialogs/connection_wizard/mod.rs:1048
+#: rustconn/src/dialogs/connection_wizard/mod.rs:1077
 msgid "Duplicate Connection"
 msgstr "Дублювання з'єднини"
 
@@ -5825,7 +5833,6 @@ msgid "Secure remote shell"
 msgstr "Захищена віддалена оболонка"
 
 #: rustconn/src/dialogs/connection_wizard/protocol_page.rs:133
-#: rustconn/src/dialogs/settings/mod.rs:518
 msgid "File transfer"
 msgstr "Передавання файлів"
 
@@ -5942,12 +5949,12 @@ msgid "Folder Name"
 msgstr "Назва теки"
 
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:63
-#: rustconn/src/window/edit_group.rs:1193
+#: rustconn/src/window/edit_group.rs:1194
 msgid "SSH Port"
 msgstr "Порт SSH"
 
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:67
-#: rustconn/src/window/edit_group.rs:1206
+#: rustconn/src/window/edit_group.rs:1207
 msgid "SSH User"
 msgstr "Користувач SSH"
 
@@ -5972,7 +5979,7 @@ msgid "Create the folder and list the guests"
 msgstr "Створи теку й покажи список гостьових систем"
 
 #: rustconn/src/dialogs/connection_wizard/proxmox_page.rs:141
-#: rustconn/src/window/edit_group.rs:1180
+#: rustconn/src/window/edit_group.rs:1181
 msgid "Proxmox VE"
 msgstr "Proxmox VE"
 
@@ -6009,7 +6016,7 @@ msgstr ""
 "сховищем паролів. Первісні записи лишаються на місці."
 
 #: rustconn/src/dialogs/credential_transfer.rs:88
-#: rustconn/src/window/edit_group.rs:2858
+#: rustconn/src/window/edit_group.rs:2870
 msgid "From"
 msgstr "Звідки"
 
@@ -6052,7 +6059,7 @@ msgstr "Обери два різні сховища паролів"
 
 #: rustconn/src/dialogs/credential_transfer.rs:223
 #: rustconn/src/vault_ops/profile_copy.rs:234
-#: rustconn/src/window/edit_group.rs:2924
+#: rustconn/src/window/edit_group.rs:2936
 msgid ""
 "These entries would end up in the same place in the destination, so one "
 "would overwrite the other. Rename one of them, or choose a destination that "
@@ -6999,7 +7006,7 @@ msgstr "Записування файлів виведення…"
 msgid "Export complete"
 msgstr "Експортування завершено"
 
-#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/widgets.rs:1339
+#: rustconn/src/dialogs/export.rs:1151 rustconn/src/dialogs/widgets.rs:1381
 msgid "Done"
 msgstr "Готово"
 
@@ -7206,8 +7213,8 @@ msgstr "Усі записи історії з'єднувань буде оста
 
 #: rustconn/src/dialogs/history.rs:201 rustconn/src/dialogs/icon_picker.rs:384
 #: rustconn/src/embedded_web/navigation.rs:535
-#: rustconn/src/terminal/playback.rs:255 rustconn/src/window/edit_group.rs:760
-#: rustconn/src/window/edit_group.rs:1377
+#: rustconn/src/terminal/playback.rs:255 rustconn/src/window/edit_group.rs:761
+#: rustconn/src/window/edit_group.rs:1378
 msgid "Clear"
 msgstr "Очисть"
 
@@ -7883,9 +7890,9 @@ msgstr "Обери файла RustConn"
 
 #: rustconn/src/dialogs/import/sources.rs:633
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:38
-#: rustconn/src/window/edit_group.rs:1067
-#: rustconn/src/window/edit_group.rs:1118
-#: rustconn/src/window/edit_group.rs:1818
+#: rustconn/src/window/edit_group.rs:1068
+#: rustconn/src/window/edit_group.rs:1119
+#: rustconn/src/window/edit_group.rs:1819
 msgid "Cloud Sync"
 msgstr "Хмарна синхронізація"
 
@@ -8358,7 +8365,7 @@ msgid "No keys found. Choose a key file."
 msgstr "Ключів не знайдено. Обери файл ключа."
 
 #: rustconn/src/dialogs/key_setup.rs:546 rustconn/src/dialogs/key_setup.rs:548
-#: rustconn/src/window/edit_group.rs:825 rustconn/src/window/edit_group.rs:827
+#: rustconn/src/window/edit_group.rs:826 rustconn/src/window/edit_group.rs:828
 msgid "Select SSH key file"
 msgstr "Обери файл ключа SSH"
 
@@ -9172,7 +9179,7 @@ msgstr "Помилка імпорту"
 #: rustconn/src/window/connection_dialogs.rs:957
 #: rustconn/src/window/edit_dialogs.rs:484
 #: rustconn/src/window/edit_dialogs.rs:590
-#: rustconn/src/window/edit_group.rs:2232 rustconn/src/window/workspaces.rs:375
+#: rustconn/src/window/edit_group.rs:2236 rustconn/src/window/workspaces.rs:375
 #: rustconn/src/window/workspaces.rs:390
 msgid "Error"
 msgstr "Помилка"
@@ -9559,7 +9566,7 @@ msgid "Choose sync directory"
 msgstr "Обери теку синхронізації"
 
 #: rustconn/src/dialogs/settings/cloud_sync_tab.rs:69
-#: rustconn/src/window/edit_group.rs:2383
+#: rustconn/src/window/edit_group.rs:2395
 msgid "Select Sync Directory"
 msgstr "Обери теку синхронізації"
 
@@ -9798,8 +9805,12 @@ msgstr "Завантаж конфігурацію із ZIP-архіву (пот�
 msgid "Shows a command that enables debug logging after a restart"
 msgstr "Показує команду, яка вмикає журнал налагодження після перезапуску"
 
+#: rustconn/src/dialogs/settings/mod.rs:518
+msgid "File Transfer"
+msgstr "Передавання файлів"
+
 #: rustconn/src/dialogs/settings/mod.rs:524
-msgid "Tunnelled browser"
+msgid "Tunnelled Browser"
 msgstr "Тунельний браузер"
 
 #: rustconn/src/dialogs/settings/mod.rs:568
@@ -10987,12 +10998,12 @@ msgid "Token loaded from keyring"
 msgstr "Токен завантажено з в'язки ключів"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3165
-#: rustconn/src/dialogs/widgets.rs:1295
+#: rustconn/src/dialogs/widgets.rs:1337
 msgid "Select KeePass Database"
 msgstr "Обери базу даних KeePass"
 
 #: rustconn/src/dialogs/settings/secrets_tab/mod.rs:3171
-#: rustconn/src/dialogs/widgets.rs:1291
+#: rustconn/src/dialogs/widgets.rs:1333
 msgid "KeePass Database (*.kdbx)"
 msgstr "База даних KeePass (*.kdbx)"
 
@@ -11644,7 +11655,7 @@ msgid "Sidebar"
 msgstr "Бічна панель"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:144
-msgid "Remote viewer toolbar"
+msgid "Remote Viewer Toolbar"
 msgstr "Панель інструментів віддаленого переглядача"
 
 #: rustconn/src/dialogs/settings/ui_tab.rs:152
@@ -12435,7 +12446,7 @@ msgstr "Показуй вікно потвердження щоразу, кол�
 msgid "Use ${variable_name} for placeholders"
 msgstr "Застосовуй ${variable_name} для заповнювачів"
 
-#: rustconn/src/dialogs/snippet.rs:293 rustconn/src/dialogs/variables.rs:166
+#: rustconn/src/dialogs/snippet.rs:293 rustconn/src/dialogs/variables.rs:167
 #: rustconn/src/window/ui.rs:361
 msgid "Variables"
 msgstr "Змінниці"
@@ -12803,7 +12814,7 @@ msgid "All"
 msgstr "Усі"
 
 #: rustconn/src/dialogs/template_manager.rs:70 rustconn/src/sidebar/mod.rs:1041
-#: rustconn/src/window/edit_group.rs:1810
+#: rustconn/src/window/edit_group.rs:1811
 msgid "SSH"
 msgstr "SSH"
 
@@ -12839,7 +12850,7 @@ msgid "Edit"
 msgstr "Редагуй"
 
 #: rustconn/src/dialogs/template_manager.rs:118
-#: rustconn/src/dialogs/widgets.rs:1338
+#: rustconn/src/dialogs/widgets.rs:1380
 msgid "Use Template"
 msgstr "Використай шаблон"
 
@@ -13308,10 +13319,10 @@ msgid "Connection ‘{}’ requires variable ‘{}’"
 msgstr "З'єднина «{}» потребує змінниці «{}»"
 
 #: rustconn/src/dialogs/variable_setup.rs:73
-#: rustconn/src/dialogs/variables.rs:225 rustconn/src/dialogs/variables.rs:229
-#: rustconn/src/dialogs/variables.rs:543
+#: rustconn/src/dialogs/variables.rs:226 rustconn/src/dialogs/variables.rs:230
+#: rustconn/src/dialogs/variables.rs:544
 #: rustconn/src/window/connection_dialogs.rs:567
-#: rustconn/src/window/edit_group.rs:319
+#: rustconn/src/window/edit_group.rs:320
 msgid "Value"
 msgstr "Значина"
 
@@ -13323,28 +13334,28 @@ msgstr "Зберігати у"
 msgid "Global Variables"
 msgstr "Ґлобальні змінниці"
 
-#: rustconn/src/dialogs/variables.rs:168
+#: rustconn/src/dialogs/variables.rs:169
 msgid ""
 "Define variables that can be used in connections with ${variable_name} syntax"
 msgstr ""
 "Визнач змінниці, які можна залучати в з'єднинах із синтаксою ${variable_name}"
 
-#: rustconn/src/dialogs/variables.rs:235 rustconn/src/dialogs/variables.rs:240
+#: rustconn/src/dialogs/variables.rs:236 rustconn/src/dialogs/variables.rs:241
 #: rustconn/src/window/connection_dialogs.rs:560
 #: rustconn/src/window/connection_dialogs.rs:564
-#: rustconn/src/window/edit_group.rs:312 rustconn/src/window/edit_group.rs:316
+#: rustconn/src/window/edit_group.rs:313 rustconn/src/window/edit_group.rs:317
 msgid "Load password from vault"
 msgstr "Завантаж пароля зі сховища"
 
-#: rustconn/src/dialogs/variables.rs:255
+#: rustconn/src/dialogs/variables.rs:256
 msgid "Description (optional)"
 msgstr "Опис (необов’язково)"
 
-#: rustconn/src/dialogs/variables.rs:261
+#: rustconn/src/dialogs/variables.rs:262
 msgid "KeePass entry"
 msgstr "Запис KeePass"
 
-#: rustconn/src/dialogs/variables.rs:263
+#: rustconn/src/dialogs/variables.rs:264
 msgid ""
 "Custom KeePass entry path. If set, the password is read from this existing "
 "entry instead of the default RustConn/rustconn/var/ path."
@@ -13352,11 +13363,11 @@ msgstr ""
 "Власний шлях до запису KeePass. Якщо вказано, пароль зчитується з цього "
 "наявного запису замість типового шляху RustConn/rustconn/var/."
 
-#: rustconn/src/dialogs/variables.rs:271
+#: rustconn/src/dialogs/variables.rs:272
 msgid "Vault entry"
 msgstr "Запис сховища"
 
-#: rustconn/src/dialogs/variables.rs:273
+#: rustconn/src/dialogs/variables.rs:274
 msgid ""
 "Existing vault entry name. If set, the password is fetched from this entry "
 "at connection time — no need to enter a password above. Nothing is written "
@@ -13366,19 +13377,19 @@ msgstr ""
 "запису під час з'єднування — вводити пароль вище не потрібно. У сховище "
 "нічого не записується."
 
-#: rustconn/src/dialogs/variables.rs:317 rustconn/src/dialogs/variables.rs:588
+#: rustconn/src/dialogs/variables.rs:318 rustconn/src/dialogs/variables.rs:589
 msgid "New variable"
 msgstr "Нова змінниця"
 
-#: rustconn/src/dialogs/variables.rs:450
+#: rustconn/src/dialogs/variables.rs:451
 msgid "Could not load secret"
 msgstr "Не вдалося завантажити таємницю"
 
-#: rustconn/src/dialogs/variables.rs:452
+#: rustconn/src/dialogs/variables.rs:453
 msgid "Failed to load secret. Check secret backend in Settings."
 msgstr "Не вдалося завантажити таємницю. Перевір бекенд таємниць в Уставах."
 
-#: rustconn/src/dialogs/variables.rs:545
+#: rustconn/src/dialogs/variables.rs:546
 msgid "Fetched from vault at connect time"
 msgstr "Отримується зі сховища під час з'єднування"
 
@@ -13445,59 +13456,59 @@ msgstr "Шукай за назвою, іменем користувача або
 msgid "Show entries of"
 msgstr "Покажи записи з"
 
-#: rustconn/src/dialogs/widgets.rs:233
+#: rustconn/src/dialogs/widgets.rs:253
 msgid "Your unsaved changes will be lost."
 msgstr "Незбережені зміни буде втрачено."
 
-#: rustconn/src/dialogs/widgets.rs:461
+#: rustconn/src/dialogs/widgets.rs:503
 msgid "Fallback Jump Hosts"
 msgstr "Резервні проміжні гости"
 
-#: rustconn/src/dialogs/widgets.rs:462
+#: rustconn/src/dialogs/widgets.rs:504
 msgid "Tried in order when the Jump Host is unreachable"
 msgstr "Пробуються по черзі, якщо проміжний гост недоступний"
 
-#: rustconn/src/dialogs/widgets.rs:469
+#: rustconn/src/dialogs/widgets.rs:511
 msgid "Fallback Jump Host to Add"
 msgstr "Резервний проміжний гост для додавання"
 
-#: rustconn/src/dialogs/widgets.rs:471
+#: rustconn/src/dialogs/widgets.rs:513
 msgid "Add Fallback Jump Host"
 msgstr "Додай резервний проміжний гост"
 
-#: rustconn/src/dialogs/widgets.rs:548 rustconn/src/window/edit_group.rs:932
+#: rustconn/src/dialogs/widgets.rs:590 rustconn/src/window/edit_group.rs:933
 msgid "(unknown connection)"
 msgstr "(невідома з'єднина)"
 
-#: rustconn/src/dialogs/widgets.rs:576
+#: rustconn/src/dialogs/widgets.rs:618
 msgid "Move Up"
 msgstr "Перемісти вгору"
 
-#: rustconn/src/dialogs/widgets.rs:577
+#: rustconn/src/dialogs/widgets.rs:619
 msgid "Move {} up"
 msgstr "Перемісти {} вгору"
 
-#: rustconn/src/dialogs/widgets.rs:585
+#: rustconn/src/dialogs/widgets.rs:627
 msgid "Move Down"
 msgstr "Перемісти вниз"
 
-#: rustconn/src/dialogs/widgets.rs:586
+#: rustconn/src/dialogs/widgets.rs:628
 msgid "Move {} down"
 msgstr "Перемісти {} вниз"
 
-#: rustconn/src/dialogs/widgets.rs:595
+#: rustconn/src/dialogs/widgets.rs:637
 msgid "Remove {}"
 msgstr "Вилучи {}"
 
-#: rustconn/src/dialogs/widgets.rs:1209
+#: rustconn/src/dialogs/widgets.rs:1251
 msgid "Underline colour (#RRGGBB)"
 msgstr "Колір підкреслини (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1215
+#: rustconn/src/dialogs/widgets.rs:1257
 msgid "Background colour (#RRGGBB)"
 msgstr "Колір тла (#RRGGBB)"
 
-#: rustconn/src/dialogs/widgets.rs:1222
+#: rustconn/src/dialogs/widgets.rs:1264
 msgid ""
 "Hexadecimal colour such as #00AAFF, drawn as an underline under the match. "
 "Leave empty for none. To recolour the text itself, give the connection an "
@@ -13507,7 +13518,7 @@ msgstr ""
 "збігом. Залиш порожнім, якщо без підкреслини. Щоб змінити колір самого "
 "тексту, признач з'єднині фільтр виведення, як-от ChromaTerm."
 
-#: rustconn/src/dialogs/widgets.rs:1229
+#: rustconn/src/dialogs/widgets.rs:1271
 msgid "Hexadecimal colour such as #402020. Leave empty for no background."
 msgstr "Шістнадцятковий колір, напр. #402020. Залиш порожнім, якщо без тла."
 
@@ -13615,7 +13626,8 @@ msgstr "З'єднування…"
 msgid "Disconnect"
 msgstr "Від'єднай"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the
+#. connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Віддалений робочий стіл {}"
@@ -13643,12 +13655,14 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Правий Ctrl відпускає захоплення клавіятури й миші"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "Сеанс {} - {} (вбудований)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the
+#. connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "Сеанс {} - {} (у зовнішньому вікні)"
@@ -15414,7 +15428,7 @@ msgid "Empty Trash"
 msgstr "Спорожни кошик"
 
 #: rustconn/src/sidebar_ui.rs:789 rustconn/src/sidebar_ui.rs:1406
-#: rustconn/src/window/batch_edit.rs:219
+#: rustconn/src/window/batch_edit.rs:252
 msgid "Batch Edit"
 msgstr "Групове редагування"
 
@@ -15711,7 +15725,7 @@ msgstr "Пошук вкладок"
 msgid "No matching tabs"
 msgstr "Нема відповідних вкладок"
 
-#: rustconn/src/state/connections.rs:726
+#: rustconn/src/state/connections.rs:749
 #: rustconn/src/window/edit_dialogs.rs:332
 msgid "Failed to update vault entry: {}"
 msgstr "Не вдалося оновити запис у сховищі: {}"
@@ -15973,7 +15987,7 @@ msgid "or enter a new name:"
 msgstr "або введи нову назву:"
 
 #: rustconn/src/terminal/tab_menu.rs:486 rustconn/src/terminal/tab_menu.rs:1204
-#: rustconn/src/window/batch_edit.rs:234
+#: rustconn/src/window/batch_edit.rs:267
 msgid "Apply"
 msgstr "Застосуй"
 
@@ -16101,7 +16115,7 @@ msgid "Info"
 msgstr "Відомости"
 
 #: rustconn/src/toast.rs:376 rustconn/src/toast.rs:396
-#: rustconn/src/window/batch_edit.rs:614 rustconn/src/window/key_setup.rs:885
+#: rustconn/src/window/batch_edit.rs:660 rustconn/src/window/key_setup.rs:885
 msgid "Undo"
 msgstr "Скасуй"
 
@@ -16183,7 +16197,7 @@ msgstr[2] ""
 #: rustconn/src/vault_ops/migrate.rs:262
 #: rustconn/src/window/edit_dialogs.rs:228
 #: rustconn/src/window/edit_dialogs.rs:262
-#: rustconn/src/window/edit_group.rs:2924
+#: rustconn/src/window/edit_group.rs:2936
 msgid "Passwords Not Moved"
 msgstr "Паролі не переміщено"
 
@@ -16331,107 +16345,114 @@ msgstr[0] "Буде змінено {} з'єднину"
 msgstr[1] "Буде змінено {} з'єднини"
 msgstr[2] "Буде змінено {} з'єднин"
 
-#: rustconn/src/window/batch_edit.rs:220
+#: rustconn/src/window/batch_edit.rs:214
+msgid "{} connection managed by cloud sync is left out"
+msgid_plural "{} connections managed by cloud sync are left out"
+msgstr[0] "{} з'єднину під керуванням хмарної синхронізації пропущено"
+msgstr[1] "{} з'єднини під керуванням хмарної синхронізації пропущено"
+msgstr[2] "{} з'єднин під керуванням хмарної синхронізації пропущено"
+
+#: rustconn/src/window/batch_edit.rs:253
 msgid "Select two or more connections to edit them together."
 msgstr "Обери дві або більше з'єднин, щоб редагувати їх разом."
 
-#: rustconn/src/window/batch_edit.rs:242
+#: rustconn/src/window/batch_edit.rs:275
 msgid "Fields to change"
 msgstr "Поля для зміни"
 
-#: rustconn/src/window/batch_edit.rs:243
+#: rustconn/src/window/batch_edit.rs:276
 msgid "Only checked fields are applied to the selection"
 msgstr "До вибірки застосовуються лише позначені поля"
 
-#: rustconn/src/window/batch_edit.rs:249 rustconn/src/window/batch_edit.rs:251
+#: rustconn/src/window/batch_edit.rs:282 rustconn/src/window/batch_edit.rs:284
 msgid "Apply group change"
 msgstr "Застосуй зміну групи"
 
-#: rustconn/src/window/batch_edit.rs:256 rustconn/src/window/operations.rs:1287
+#: rustconn/src/window/batch_edit.rs:289 rustconn/src/window/operations.rs:1287
 msgid "(No Group)"
 msgstr "(Без групи)"
 
-#: rustconn/src/window/batch_edit.rs:291 rustconn/src/window/batch_edit.rs:293
+#: rustconn/src/window/batch_edit.rs:326 rustconn/src/window/batch_edit.rs:328
 msgid "Apply tags change"
 msgstr "Застосуй зміну познак"
 
-#: rustconn/src/window/batch_edit.rs:296
+#: rustconn/src/window/batch_edit.rs:331
 msgid "Tags (comma-separated, replaces existing)"
 msgstr "Познаки (через кому, замінюють наявні)"
 
-#: rustconn/src/window/batch_edit.rs:304 rustconn/src/window/batch_edit.rs:306
+#: rustconn/src/window/batch_edit.rs:339 rustconn/src/window/batch_edit.rs:341
 msgid "Apply icon change"
 msgstr "Застосуй зміну піктограми"
 
-#: rustconn/src/window/batch_edit.rs:309
+#: rustconn/src/window/batch_edit.rs:344
 msgid "Icon (emoji or GTK icon name, empty clears)"
 msgstr "Піктограма (емодзі або назва піктограми GTK, порожнє — очищає)"
 
-#: rustconn/src/window/batch_edit.rs:317
+#: rustconn/src/window/batch_edit.rs:352
 msgid "SSH options"
 msgstr "Параметри SSH"
 
-#: rustconn/src/window/batch_edit.rs:318
+#: rustconn/src/window/batch_edit.rs:353
 msgid "Applied to SSH and SFTP connections only"
 msgstr "Застосовується лише до з'єднин SSH і SFTP"
 
-#: rustconn/src/window/batch_edit.rs:332
+#: rustconn/src/window/batch_edit.rs:367
 msgid "Apply X11 forwarding change"
 msgstr "Застосуй зміну перенаправлення X11"
 
-#: rustconn/src/window/batch_edit.rs:336
+#: rustconn/src/window/batch_edit.rs:371
 msgid "Apply agent forwarding change"
 msgstr "Застосуй зміну перенаправлення аґента"
 
-#: rustconn/src/window/batch_edit.rs:339
+#: rustconn/src/window/batch_edit.rs:374
 msgid "Apply compression change"
 msgstr "Застосуй зміну стиснення"
 
-#: rustconn/src/window/batch_edit.rs:344 rustconn/src/window/batch_edit.rs:346
+#: rustconn/src/window/batch_edit.rs:379 rustconn/src/window/batch_edit.rs:381
 msgid "Apply username change"
 msgstr "Застосуй зміну імені користувача"
 
-#: rustconn/src/window/batch_edit.rs:349
+#: rustconn/src/window/batch_edit.rs:384
 msgid "Username (empty clears)"
 msgstr "Ім'я користувача (порожнє очищає)"
 
-#: rustconn/src/window/batch_edit.rs:356 rustconn/src/window/batch_edit.rs:358
+#: rustconn/src/window/batch_edit.rs:391 rustconn/src/window/batch_edit.rs:393
 msgid "Apply port change"
 msgstr "Застосуй зміну порту"
 
-#: rustconn/src/window/batch_edit.rs:368
+#: rustconn/src/window/batch_edit.rs:403
 msgid "Include connections in selected groups"
 msgstr "Включи з'єднини з вибраних груп"
 
-#: rustconn/src/window/batch_edit.rs:369
+#: rustconn/src/window/batch_edit.rs:404
 msgid "Off: selected groups are ignored"
 msgstr "Вимк.: вибрані групи ігноруються"
 
-#: rustconn/src/window/batch_edit.rs:371
+#: rustconn/src/window/batch_edit.rs:406
 msgid "1 level"
 msgstr "1 рівень"
 
-#: rustconn/src/window/batch_edit.rs:371
+#: rustconn/src/window/batch_edit.rs:406
 msgid "All sub-levels"
 msgstr "Усі підрівні"
 
-#: rustconn/src/window/batch_edit.rs:373
+#: rustconn/src/window/batch_edit.rs:408
 msgid "Depth"
 msgstr "Глибина"
 
-#: rustconn/src/window/batch_edit.rs:383
+#: rustconn/src/window/batch_edit.rs:418
 msgid "Selected groups"
 msgstr "Вибрані групи"
 
-#: rustconn/src/window/batch_edit.rs:517
+#: rustconn/src/window/batch_edit.rs:563
 msgid "Port must be between 1 and 65535"
 msgstr "Порт має бути від 1 до 65535"
 
-#: rustconn/src/window/batch_edit.rs:602
+#: rustconn/src/window/batch_edit.rs:648
 msgid "Updated {}, skipped {} non-SSH"
 msgstr "Оновлено {}, пропущено не-SSH {}"
 
-#: rustconn/src/window/batch_edit.rs:607
+#: rustconn/src/window/batch_edit.rs:653
 msgid "Updated {} connection"
 msgid_plural "Updated {} connections"
 msgstr[0] "Оновлено {} з'єднину"
@@ -16703,17 +16724,17 @@ msgid "New Connection from Template"
 msgstr "Нове з'єднування з шаблона"
 
 #: rustconn/src/window/connection_dialogs.rs:435
-#: rustconn/src/window/edit_group.rs:107
+#: rustconn/src/window/edit_group.rs:108
 msgid "Group Details"
 msgstr "Деталі групи"
 
 #: rustconn/src/window/connection_dialogs.rs:471
-#: rustconn/src/window/edit_group.rs:203
+#: rustconn/src/window/edit_group.rs:204
 msgid "(None - Root Level)"
 msgstr "(Нема — кореневого рівня)"
 
 #: rustconn/src/window/connection_dialogs.rs:497
-#: rustconn/src/window/edit_group.rs:230
+#: rustconn/src/window/edit_group.rs:231
 msgid "Parent"
 msgstr "Батьківська група"
 
@@ -16726,27 +16747,27 @@ msgid "Create Another"
 msgstr "Створи ще одну"
 
 #: rustconn/src/window/connection_dialogs.rs:514
-#: rustconn/src/window/edit_group.rs:249
+#: rustconn/src/window/edit_group.rs:250
 msgid "Default Credentials"
 msgstr "Типові облікові відомости"
 
 #: rustconn/src/window/connection_dialogs.rs:515
-#: rustconn/src/window/edit_group.rs:250
+#: rustconn/src/window/edit_group.rs:251
 msgid "Credentials inherited by connections in this group"
 msgstr "Облікові відомости, успадковані з'єднинами в цій групі"
 
 #: rustconn/src/window/connection_dialogs.rs:543
-#: rustconn/src/window/edit_group.rs:295
+#: rustconn/src/window/edit_group.rs:296
 msgid "Password value"
 msgstr "Значина пароля"
 
 #: rustconn/src/window/connection_dialogs.rs:549
-#: rustconn/src/window/edit_group.rs:301
+#: rustconn/src/window/edit_group.rs:302
 msgid "Show/hide password"
 msgstr "Покажи/сховай пароля"
 
 #: rustconn/src/window/connection_dialogs.rs:553
-#: rustconn/src/window/edit_group.rs:305
+#: rustconn/src/window/edit_group.rs:306
 msgid "Toggle password visibility"
 msgstr "Перемкни видимість пароля"
 
@@ -16761,29 +16782,29 @@ msgstr "Сховище не налаштовано"
 #: rustconn/src/window/connection_dialogs.rs:686
 #: rustconn/src/window/connection_dialogs.rs:725
 #: rustconn/src/window/connection_dialogs.rs:732
-#: rustconn/src/window/edit_group.rs:546 rustconn/src/window/edit_group.rs:583
-#: rustconn/src/window/edit_group.rs:590
+#: rustconn/src/window/edit_group.rs:547 rustconn/src/window/edit_group.rs:584
+#: rustconn/src/window/edit_group.rs:591
 msgid "No password found for this group"
 msgstr "Пароля для цієї групи не знайдено"
 
 #: rustconn/src/window/connection_dialogs.rs:692
 #: rustconn/src/window/connection_dialogs.rs:737
-#: rustconn/src/window/edit_group.rs:552 rustconn/src/window/edit_group.rs:595
+#: rustconn/src/window/edit_group.rs:553 rustconn/src/window/edit_group.rs:596
 msgid "Load Error"
 msgstr "Помилка завантажування"
 
 #: rustconn/src/window/connection_dialogs.rs:746
-#: rustconn/src/window/edit_group.rs:491
+#: rustconn/src/window/edit_group.rs:492
 msgid "Select Vault to load password"
 msgstr "Обери сховище, щоб завантажити пароля"
 
 #: rustconn/src/window/connection_dialogs.rs:758
-#: rustconn/src/window/edit_group.rs:1762
+#: rustconn/src/window/edit_group.rs:1763
 msgid "Notes, contacts, project info"
 msgstr "Нотатки, контакти, інформація про проєкта"
 
 #: rustconn/src/window/connection_dialogs.rs:800
-#: rustconn/src/window/edit_group.rs:1903
+#: rustconn/src/window/edit_group.rs:1905
 msgid "Group name cannot be empty"
 msgstr "Назва групи не може бути порожня"
 
@@ -16817,24 +16838,32 @@ msgstr[0] "Пропущено {} оновлення, бо збережену з'
 msgstr[1] "Пропущено {} оновлення, бо збережену з'єднину змінено"
 msgstr[2] "Пропущено {} оновлень, бо збережену з'єднину змінено"
 
-#: rustconn/src/window/connection_dialogs.rs:1158
+#: rustconn/src/window/connection_dialogs.rs:1135
+msgid "The connections from before the update are in {}"
+msgstr "З'єднини до оновлення збережено в {}"
+
+#: rustconn/src/window/connection_dialogs.rs:1139
+msgid "{} still holds the connections from before an earlier update"
+msgstr "У {} досі зберігаються з'єднини до попереднього оновлення"
+
+#: rustconn/src/window/connection_dialogs.rs:1172
 msgid "Storing {} imported credentials…"
 msgstr "Збереження імпортованих облікових відомостей ({})…"
 
-#: rustconn/src/window/connection_dialogs.rs:1169
+#: rustconn/src/window/connection_dialogs.rs:1183
 msgid "Stored {} imported credentials"
 msgstr "Збережено імпортованих облікових відомостей: {}"
 
-#: rustconn/src/window/connection_dialogs.rs:1180
+#: rustconn/src/window/connection_dialogs.rs:1194
 msgid "Stored {} of {} imported credentials — check the secret backend"
 msgstr ""
 "Збережено {} з {} імпортованих облікових відомостей — перевір бекенд таємниць"
 
-#: rustconn/src/window/connection_dialogs.rs:1193
+#: rustconn/src/window/connection_dialogs.rs:1207
 msgid "Passwords Not Saved"
 msgstr "Паролі не збережено"
 
-#: rustconn/src/window/connection_dialogs.rs:1195
+#: rustconn/src/window/connection_dialogs.rs:1209
 msgid ""
 "The connections were imported, but their passwords could not be stored in "
 "the secret backend: {}. Check the backend in Settings, then delete the "
@@ -17317,7 +17346,7 @@ msgid "Name cannot be empty"
 msgstr "Назва не може бути порожня"
 
 #: rustconn/src/window/edit_dialogs.rs:463
-#: rustconn/src/window/edit_group.rs:1962
+#: rustconn/src/window/edit_group.rs:1964
 msgid "Group with name '{}' already exists"
 msgstr "Група з назвою «{}» вже є"
 
@@ -17337,31 +17366,31 @@ msgstr "Шаблон"
 msgid "Recent"
 msgstr "Нещодавні"
 
-#: rustconn/src/window/edit_group.rs:41
+#: rustconn/src/window/edit_group.rs:42
 msgid "Edit Group"
 msgstr "Редагуй групу"
 
-#: rustconn/src/window/edit_group.rs:131
+#: rustconn/src/window/edit_group.rs:132
 msgid "Inherit takes the environment of the parent group"
 msgstr "«Успадкувати» бере середовище батьківської групи"
 
-#: rustconn/src/window/edit_group.rs:231
+#: rustconn/src/window/edit_group.rs:232
 msgid "Moving a group moves all its content"
 msgstr "Переміщування групи переміщує ввесь її вміст"
 
-#: rustconn/src/window/edit_group.rs:509
+#: rustconn/src/window/edit_group.rs:510
 msgid "KeePass database not configured"
 msgstr "Базу відомостей KeePass не налаштовано"
 
-#: rustconn/src/window/edit_group.rs:621
+#: rustconn/src/window/edit_group.rs:622
 msgid "Move Saved Passwords…"
 msgstr "Перемісти збережені паролі…"
 
-#: rustconn/src/window/edit_group.rs:622 rustconn/src/window/edit_group.rs:661
+#: rustconn/src/window/edit_group.rs:623 rustconn/src/window/edit_group.rs:662
 msgid "From another backend into the one this group uses"
 msgstr "З іншого бекенду до бекенду цієї групи"
 
-#: rustconn/src/window/edit_group.rs:651
+#: rustconn/src/window/edit_group.rs:652
 msgid ""
 "Connections in this group that do not choose a backend use this one. Saved "
 "passwords stay where they are until moved."
@@ -17369,135 +17398,135 @@ msgstr ""
 "З'єднини цієї групи без власного бекенду використовують цей. Збережені "
 "паролі лишаються на місці, доки їх не перемістиш."
 
-#: rustconn/src/window/edit_group.rs:659
+#: rustconn/src/window/edit_group.rs:660
 msgid "Save the group first to move passwords into its new backend"
 msgstr "Спершу збережи групу, щоб перемістити паролі до її нового бекенду"
 
-#: rustconn/src/window/edit_group.rs:699
+#: rustconn/src/window/edit_group.rs:700
 msgid "SSH Settings"
 msgstr "Устави SSH"
 
-#: rustconn/src/window/edit_group.rs:700
+#: rustconn/src/window/edit_group.rs:701
 msgid "SSH settings inherited by connections in this group"
 msgstr "Устави SSH успадковуються з'єднинами цієї групи"
 
-#: rustconn/src/window/edit_group.rs:752
+#: rustconn/src/window/edit_group.rs:753
 msgid "Clear SSH Settings?"
 msgstr "Очистити устави SSH?"
 
-#: rustconn/src/window/edit_group.rs:754
+#: rustconn/src/window/edit_group.rs:755
 msgid ""
 "Disabling will clear all SSH settings for this group. This cannot be undone."
 msgstr ""
 "Вимкнення очистить усі устави SSH для цієї групи. Цю дію не можна скасувати."
 
-#: rustconn/src/window/edit_group.rs:759 rustconn/src/window/edit_group.rs:1376
+#: rustconn/src/window/edit_group.rs:760 rustconn/src/window/edit_group.rs:1377
 msgid "Keep"
 msgstr "Залиш"
 
-#: rustconn/src/window/edit_group.rs:784 rustconn/src/window/edit_group.rs:807
+#: rustconn/src/window/edit_group.rs:785 rustconn/src/window/edit_group.rs:808
 msgid "Security Key"
 msgstr "Ключ безпеки"
 
-#: rustconn/src/window/edit_group.rs:787
+#: rustconn/src/window/edit_group.rs:788
 msgid "SSH Authentication Method"
 msgstr "Метод автентифікації SSH"
 
-#: rustconn/src/window/edit_group.rs:809 rustconn/src/window/edit_group.rs:834
-#: rustconn/src/window/edit_group.rs:933 rustconn/src/window/edit_group.rs:970
-#: rustconn/src/window/edit_group.rs:986
+#: rustconn/src/window/edit_group.rs:810 rustconn/src/window/edit_group.rs:835
+#: rustconn/src/window/edit_group.rs:934 rustconn/src/window/edit_group.rs:971
+#: rustconn/src/window/edit_group.rs:987
 msgid "Inherited from a parent group: {}"
 msgstr "Успадковано від батьківської групи: {}"
 
-#: rustconn/src/window/edit_group.rs:815
+#: rustconn/src/window/edit_group.rs:816
 msgid "SSH Key Path"
 msgstr "Шлях до ключа SSH"
 
-#: rustconn/src/window/edit_group.rs:964
+#: rustconn/src/window/edit_group.rs:965
 msgid "SSH Proxy Jump"
 msgstr "SSH Proxy Jump"
 
-#: rustconn/src/window/edit_group.rs:972
+#: rustconn/src/window/edit_group.rs:973
 msgid "Manual ProxyJump (-J) — used when Jump Host is (None)"
 msgstr "Ручний ProxyJump (-J) — використовується, коли Jump Host — (Нема)"
 
-#: rustconn/src/window/edit_group.rs:1039
+#: rustconn/src/window/edit_group.rs:1040
 msgid "Offer"
 msgstr "Пропонуй"
 
-#: rustconn/src/window/edit_group.rs:1039
+#: rustconn/src/window/edit_group.rs:1040
 msgid "Don't offer"
 msgstr "Не пропонуй"
 
-#: rustconn/src/window/edit_group.rs:1051
+#: rustconn/src/window/edit_group.rs:1052
 msgid "Inherited from a parent group: not offered"
 msgstr "Успадковано від батьківської групи: не пропонується"
 
-#: rustconn/src/window/edit_group.rs:1053
+#: rustconn/src/window/edit_group.rs:1054
 msgid ""
 "Whether SSH connections in this group are listed when choosing a jump host"
 msgstr "Чи показувати SSH-з'єднини цієї групи під час вибору проміжного госта"
 
-#: rustconn/src/window/edit_group.rs:1065
+#: rustconn/src/window/edit_group.rs:1066
 msgid "Not synced"
 msgstr "Не синхронізовано"
 
-#: rustconn/src/window/edit_group.rs:1065
+#: rustconn/src/window/edit_group.rs:1066
 msgid "Master"
 msgstr "Головний"
 
-#: rustconn/src/window/edit_group.rs:1134
+#: rustconn/src/window/edit_group.rs:1135
 msgid "Sync File"
 msgstr "Файл синхронізації"
 
-#: rustconn/src/window/edit_group.rs:1142
+#: rustconn/src/window/edit_group.rs:1143
 msgid "Last Synced"
 msgstr "Остання синхронізація"
 
-#: rustconn/src/window/edit_group.rs:1161
+#: rustconn/src/window/edit_group.rs:1162
 msgid "Dynamic Folder"
 msgstr "Динамічна тека"
 
-#: rustconn/src/window/edit_group.rs:1163
+#: rustconn/src/window/edit_group.rs:1164
 msgid "Generate connections from a script or a Proxmox VE host"
 msgstr "Створюй з'єднини зі скрипту або з госта Proxmox VE"
 
-#: rustconn/src/window/edit_group.rs:1177
+#: rustconn/src/window/edit_group.rs:1178
 msgid "Source"
 msgstr "Джерело"
 
-#: rustconn/src/window/edit_group.rs:1187
+#: rustconn/src/window/edit_group.rs:1188
 msgid "Proxmox Host"
 msgstr "Гост Proxmox"
 
-#: rustconn/src/window/edit_group.rs:1218
+#: rustconn/src/window/edit_group.rs:1219
 msgid "SSH Through the Host"
 msgstr "SSH через гост"
 
-#: rustconn/src/window/edit_group.rs:1220
+#: rustconn/src/window/edit_group.rs:1221
 msgid "Open a VM the host reaches over SSH with the host as jump host"
 msgstr ""
 "Відкривай віртуальну машину, до якої гост має доступ через SSH, із цим "
 "гостом як проміжним"
 
-#: rustconn/src/window/edit_group.rs:1227
+#: rustconn/src/window/edit_group.rs:1228
 msgid "Serial Console Fallback"
 msgstr "Запасна послідовна консоль"
 
-#: rustconn/src/window/edit_group.rs:1228
+#: rustconn/src/window/edit_group.rs:1229
 msgid "Open a VM with no SSH route on its serial console"
 msgstr ""
 "Відкривай віртуальну машину без маршруту SSH через її послідовну консоль"
 
-#: rustconn/src/window/edit_group.rs:1242
+#: rustconn/src/window/edit_group.rs:1243
 msgid "Shell command executed via sh -c"
 msgstr "Команда оболонки, що виконується через sh -c"
 
-#: rustconn/src/window/edit_group.rs:1246
+#: rustconn/src/window/edit_group.rs:1247
 msgid "Working Directory"
 msgstr "Робоча тека"
 
-#: rustconn/src/window/edit_group.rs:1276
+#: rustconn/src/window/edit_group.rs:1277
 msgid ""
 "Lists the guests of a cluster node over SSH, with the folder's key or "
 "password. Log in as root, or as a user that may use sudo"
@@ -17505,27 +17534,27 @@ msgstr ""
 "Показує гостьові системи вузла кластера через SSH із ключем або паролем "
 "теки. Увійди як root або як користувач із правом виконувати sudo"
 
-#: rustconn/src/window/edit_group.rs:1293
+#: rustconn/src/window/edit_group.rs:1294
 msgid "Timeout (seconds)"
 msgstr "Тайм-аут (секунди)"
 
-#: rustconn/src/window/edit_group.rs:1309
+#: rustconn/src/window/edit_group.rs:1310
 msgid "Refresh Interval (seconds)"
 msgstr "Інтервал оновлення (секунди)"
 
-#: rustconn/src/window/edit_group.rs:1310
+#: rustconn/src/window/edit_group.rs:1311
 msgid "0 = manual only"
 msgstr "0 = лише рукошма"
 
-#: rustconn/src/window/edit_group.rs:1343
+#: rustconn/src/window/edit_group.rs:1344
 msgid "Expect rules and post-login scripts inherited by connections"
 msgstr "Правила очікування та скрипти після входу, успадковані з'єднинами"
 
-#: rustconn/src/window/edit_group.rs:1369
+#: rustconn/src/window/edit_group.rs:1370
 msgid "Clear Automation?"
 msgstr "Очистити автоматизацію?"
 
-#: rustconn/src/window/edit_group.rs:1371
+#: rustconn/src/window/edit_group.rs:1372
 msgid ""
 "Disabling will clear all expect rules and post-login scripts for this group. "
 "This cannot be undone."
@@ -17533,43 +17562,43 @@ msgstr ""
 "Вимкнення очистить усі правила очікування та скрипти після входу для цієї "
 "групи. Цю дію не можна скасувати."
 
-#: rustconn/src/window/edit_group.rs:1540
+#: rustconn/src/window/edit_group.rs:1541
 msgid "Clear All"
 msgstr "Очисть усе"
 
-#: rustconn/src/window/edit_group.rs:1542
+#: rustconn/src/window/edit_group.rs:1543
 msgid "Remove all expect rules"
 msgstr "Вилучи всі правила очікування"
 
-#: rustconn/src/window/edit_group.rs:1575
+#: rustconn/src/window/edit_group.rs:1576
 msgid "Test text against your expect rules"
 msgstr "Перевір текст за правилами очікування"
 
-#: rustconn/src/window/edit_group.rs:1582
+#: rustconn/src/window/edit_group.rs:1583
 msgid "Enter text to test against patterns"
 msgstr "Уведи текст для перевірки за шаблонами"
 
-#: rustconn/src/window/edit_group.rs:1619
+#: rustconn/src/window/edit_group.rs:1620
 msgid "Match: pattern '{}' → response '{}'"
 msgstr "Збіг: шаблон «{}» → відповідь «{}»"
 
-#: rustconn/src/window/edit_group.rs:1631
+#: rustconn/src/window/edit_group.rs:1632
 msgid "No match"
 msgstr "Нема збігу"
 
-#: rustconn/src/window/edit_group.rs:1646
+#: rustconn/src/window/edit_group.rs:1647
 msgid "Post-login Scripts"
 msgstr "Скрипти після входу"
 
-#: rustconn/src/window/edit_group.rs:1648
+#: rustconn/src/window/edit_group.rs:1649
 msgid "Commands executed after login (inherited by connections)"
 msgstr "Команди, що виконуються після входу (успадковуються з'єднинами)"
 
-#: rustconn/src/window/edit_group.rs:1657
+#: rustconn/src/window/edit_group.rs:1658
 msgid "No post-login scripts"
 msgstr "Нема скриптів після входу"
 
-#: rustconn/src/window/edit_group.rs:1697
+#: rustconn/src/window/edit_group.rs:1698
 msgid ""
 "Script library ids run after a connection in this group starts (inherited by "
 "connections)"
@@ -17577,15 +17606,15 @@ msgstr ""
 "Ідентифікатори скриптів із бібліотеки, що виконуються після запуску з'єднини "
 "в цій групі (успадковуються з'єднинами)"
 
-#: rustconn/src/window/edit_group.rs:1936
+#: rustconn/src/window/edit_group.rs:1938
 msgid "Select a variable"
 msgstr "Обери змінницю"
 
-#: rustconn/src/window/edit_group.rs:2134
+#: rustconn/src/window/edit_group.rs:2138
 msgid "Dynamic Folder script cannot be empty"
 msgstr "Скрипт динамічної теки не може бути порожнім"
 
-#: rustconn/src/window/edit_group.rs:2310
+#: rustconn/src/window/edit_group.rs:2322
 msgid ""
 "This group will be exported to {}. Other team members with read access can "
 "import it."
@@ -17593,19 +17622,19 @@ msgstr ""
 "Цю групу буде експортовано до {}. Інші учасники команди з доступом на "
 "читання зможуть її імпортувати."
 
-#: rustconn/src/window/edit_group.rs:2314
+#: rustconn/src/window/edit_group.rs:2326
 msgid "Enable Cloud Sync?"
 msgstr "Увімкнути хмарну синхронізацію?"
 
-#: rustconn/src/window/edit_group.rs:2348
+#: rustconn/src/window/edit_group.rs:2360
 msgid "Choose Directory"
 msgstr "Обери теку"
 
-#: rustconn/src/window/edit_group.rs:2355
+#: rustconn/src/window/edit_group.rs:2367
 msgid "Set Up Cloud Sync"
 msgstr "Налаштуй хмарну синхронізацію"
 
-#: rustconn/src/window/edit_group.rs:2357
+#: rustconn/src/window/edit_group.rs:2369
 msgid ""
 "Choose a directory synced with your cloud service (Google Drive, Nextcloud, "
 "Syncthing, etc.)"
@@ -17613,42 +17642,42 @@ msgstr ""
 "Обери теку, синхронізовану з твоїм хмарним сервісом (Google Drive, "
 "Nextcloud, Syncthing тощо)"
 
-#: rustconn/src/window/edit_group.rs:2635
+#: rustconn/src/window/edit_group.rs:2647
 msgid "Shell command (e.g., export TERM=xterm-256color)"
 msgstr "Команда оболонки (напр., export TERM=xterm-256color)"
 
-#: rustconn/src/window/edit_group.rs:2636
+#: rustconn/src/window/edit_group.rs:2648
 msgid "Command to execute after login"
 msgstr "Команда для виконання після входу"
 
-#: rustconn/src/window/edit_group.rs:2646
-#: rustconn/src/window/edit_group.rs:2649
+#: rustconn/src/window/edit_group.rs:2658
+#: rustconn/src/window/edit_group.rs:2661
 msgid "Delete script"
 msgstr "Вилучи скрипт"
 
-#: rustconn/src/window/edit_group.rs:2850
+#: rustconn/src/window/edit_group.rs:2862
 msgid "No Other Backend"
 msgstr "Нема іншого бекенду"
 
-#: rustconn/src/window/edit_group.rs:2851
+#: rustconn/src/window/edit_group.rs:2863
 msgid "This group's passwords can only be in the backend it uses now."
 msgstr "Паролі цієї групи можуть бути лише в її поточному бекенді."
 
-#: rustconn/src/window/edit_group.rs:2868
+#: rustconn/src/window/edit_group.rs:2880
 msgid "Move Saved Passwords?"
 msgstr "Перемістити збережені паролі?"
 
-#: rustconn/src/window/edit_group.rs:2872 rustconn/src/window/groups.rs:56
+#: rustconn/src/window/edit_group.rs:2884 rustconn/src/window/groups.rs:56
 #: rustconn/src/window/groups.rs:62 rustconn/src/window/operations.rs:1202
 #: rustconn/src/window/operations.rs:1209
 msgid "Move"
 msgstr "Перемісти"
 
-#: rustconn/src/window/edit_group.rs:2896
+#: rustconn/src/window/edit_group.rs:2908
 msgid "No connection of this group keeps a password there."
 msgstr "Жодна з'єднина цієї групи не зберігає там пароля."
 
-#: rustconn/src/window/edit_group.rs:2899
+#: rustconn/src/window/edit_group.rs:2911
 msgid ""
 "Up to {} saved password is copied from {} to {} and then removed from {}. "
 "One not found there is skipped; one that cannot be moved stays where it is."
@@ -19567,13 +19596,13 @@ msgstr "Уведи значину змінниць"
 msgid "Moved into the collapsed group “{}”"
 msgstr "Переміщено до згорнутої групи «{}»"
 
-#: rustconn/src/window/sorting.rs:529 rustconn/src/window/sorting.rs:550
+#: rustconn/src/window/sorting.rs:516 rustconn/src/window/sorting.rs:537
 msgid ""
 "Imported folders are managed by sync and their structure cannot be changed"
 msgstr ""
 "Імпортованими теками керує синхронізація, їхню структуру не можна змінити"
 
-#: rustconn/src/window/sorting.rs:561
+#: rustconn/src/window/sorting.rs:548
 msgid "Cannot move a folder into one of its own subfolders"
 msgstr "Не можна перемістити теку до однієї з її вкладених тек"
 
@@ -19806,6 +19835,12 @@ msgstr "Менеджер з'єднин"
 #: rustconn/assets/io.github.totoshko88.RustConn.desktop:11
 msgid "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;connection;terminal;remote;kubernetes;k8s;serial;sftp;"
 msgstr "ssh;rdp;vnc;spice;mosh;telnet;zerotrust;з'єднина;термінал;віддалений;kubernetes;k8s;послідовний;sftp;"
+
+#~ msgid "Tunnelled browser"
+#~ msgstr "Тунельний браузер"
+
+#~ msgid "Remote viewer toolbar"
+#~ msgstr "Панель інструментів віддаленого переглядача"
 
 #~ msgid ""
 #~ "{} of {} connection(s) selected, {} saved connection(s) to update. The "

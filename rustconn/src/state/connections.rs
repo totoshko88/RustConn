@@ -381,10 +381,33 @@ impl AppState {
         id: Uuid,
     ) -> Option<rustconn_core::models::ConnectionThemeOverride> {
         let connection = self.get_connection(id)?;
-        rustconn_core::connection::theme_inheritance::resolve_theme_override(
+        rustconn_core::connection::theme_inheritance::resolve_theme_override_with(
             connection,
-            &self.list_groups_owned(),
+            |group_id| self.get_group(group_id),
         )
+    }
+
+    /// Whether `group_id` lies in a Group Sync Import subtree.
+    ///
+    /// Such folders and everything under them are recreated from the Master
+    /// file on the next sync, so a local edit, move or move-in there is
+    /// overwritten or dropped. A cycle of parents ends the walk.
+    pub fn is_in_sync_import_subtree(&self, group_id: Uuid) -> bool {
+        let mut seen = std::collections::HashSet::new();
+        let mut current = Some(group_id);
+        while let Some(id) = current {
+            if !seen.insert(id) {
+                return false;
+            }
+            let Some(group) = self.get_group(id) else {
+                return false;
+            };
+            if group.sync_mode == rustconn_core::sync::SyncMode::Import {
+                return true;
+            }
+            current = group.parent_id;
+        }
+        false
     }
 
     /// Finds a connection by name (case-insensitive)

@@ -572,6 +572,8 @@ pub struct ConnectionWizard {
     duplicate_of: RefCell<Option<PartialConnection>>,
     state: SharedAppState,
     on_complete: WizardCallback,
+    /// Asks before Esc or Cancel drop what was typed on the form pages.
+    discard_guard: crate::dialogs::widgets::UnsavedChangesGuard,
 }
 
 impl ConnectionWizard {
@@ -627,6 +629,25 @@ impl ConnectionWizard {
         let selected_protocol: Rc<RefCell<Option<ProtocolType>>> = Rc::new(RefCell::new(None));
         let on_complete: WizardCallback = Rc::new(RefCell::new(None));
 
+        // The form pages only: the protocol cards and their search hold no
+        // input, and a page counts whether or not it is pushed.
+        let discard_guard = {
+            let pages = [
+                connection_page.page.downgrade(),
+                auth_page.page.downgrade(),
+                proxmox_page.page.downgrade(),
+            ];
+            crate::dialogs::widgets::guard_unsaved_changes(&dialog, move || {
+                let mut out = String::new();
+                for page in &pages {
+                    out.push_str(&crate::dialogs::widgets::widget_tree_signature(
+                        &page.upgrade()?,
+                    )?);
+                }
+                Some(out)
+            })
+        };
+
         let wizard = Rc::new(Self {
             dialog,
             nav_view,
@@ -638,6 +659,7 @@ impl ConnectionWizard {
             duplicate_of: RefCell::new(None),
             state,
             on_complete,
+            discard_guard,
         });
 
         Self::wire_callbacks(&wizard);
@@ -649,6 +671,9 @@ impl ConnectionWizard {
         wizard
             .protocol_page
             .connect_protocol_selected(move |protocol, is_custom_cmd, provider| {
+                // Picking a card fills in the protocol's defaults; on a form
+                // the user has not typed into, those are not edits.
+                let clean = w.discard_guard.is_clean();
                 *w.selected_protocol.borrow_mut() = Some(protocol);
                 w.connection_page.configure_for_protocol(protocol);
                 if let Some(provider) = provider {
@@ -658,6 +683,9 @@ impl ConnectionWizard {
                     w.connection_page.set_custom_command_mode();
                 }
                 w.nav_view.push(&w.connection_page.page);
+                if clean {
+                    w.discard_guard.reset();
+                }
             });
 
         let w = wizard.clone();
@@ -740,7 +768,8 @@ impl ConnectionWizard {
         };
         match outcome {
             Ok(()) => {
-                self.dialog.close();
+                // Past the discard guard: the result was handed over.
+                self.dialog.force_close();
             }
             Err(e) => {
                 crate::alert::show_error(&self.dialog, &i18n("Error Creating Connection"), &e);

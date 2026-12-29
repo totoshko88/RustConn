@@ -143,7 +143,8 @@ impl VariablesDialog {
                 if let Some(ref cb) = *on_save_clone.borrow() {
                     cb(Some(vars));
                 }
-                dialog_clone.close();
+                // Past the discard guard installed in `run`: the edits are saved.
+                dialog_clone.force_close();
             }
         });
 
@@ -760,6 +761,12 @@ impl VariablesDialog {
     pub fn run<F: Fn(Option<Vec<Variable>>) + 'static>(&self, cb: F) {
         *self.on_save.borrow_mut() = Some(Box::new(cb));
         self.wire_add_button();
+        let dialog = self.dialog.downgrade();
+        super::widgets::guard_unsaved_changes(&self.dialog, move || {
+            dialog
+                .upgrade()
+                .and_then(|d| super::widgets::widget_tree_signature(&d))
+        });
         self.dialog
             .present(self.parent.as_ref().map(|w| w as &gtk4::Widget));
     }

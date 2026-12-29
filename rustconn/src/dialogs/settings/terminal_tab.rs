@@ -459,7 +459,7 @@ pub fn create_terminal_page() -> (
         });
     }
 
-    // Added to the Connection page ("File transfer" group) by the dialog.
+    // Added to the Connection page ("File Transfer" group) by the dialog.
 
     // Copy on select (X11-style)
     let copy_on_select_row = adw::SwitchRow::builder()

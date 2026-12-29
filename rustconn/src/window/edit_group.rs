@@ -28,6 +28,7 @@ pub fn show_edit_group_dialog(
     window: &gtk4::Window,
     state: SharedAppState,
     sidebar: SharedSidebar,
+    notebook: super::edit_dialogs::SharedNotebook,
     group_id: Uuid,
 ) {
     let state_ref = state.borrow();
@@ -1876,6 +1877,7 @@ pub fn show_edit_group_dialog(
     let jump_offer_row_clone = jump_offer_row;
     let environment_rows_clone = environment_rows;
     let theme_section_clone = theme_section;
+    let notebook_clone = notebook;
     let variable_dropdown_clone = variable_dropdown;
     let dynamic_expander_clone = dynamic_expander;
     let dynamic_source_row_clone = dynamic_source_row;
@@ -1966,6 +1968,7 @@ pub fn show_edit_group_dialog(
         }
 
         if let Ok(mut state_mut) = state_clone.try_borrow_mut() {
+            let mut theme_changed = false;
             if let Some(existing) = state_mut.get_group(group_id).cloned() {
                 let mut updated = existing.clone();
                 updated.name = new_name;
@@ -2079,6 +2082,7 @@ pub fn show_edit_group_dialog(
 
                 updated.environment = environment_rows_clone.get();
                 updated.theme_override = theme_section_clone.value();
+                theme_changed = updated.theme_override != existing.theme_override;
 
                 // Independent of the SSH expander, like the row itself.
                 updated.offer_as_jump_host = match jump_offer_row_clone.selected() {
@@ -2279,6 +2283,14 @@ pub fn show_edit_group_dialog(
                 }
             }
             drop(state_mut);
+            // Open tabs of the group's connections take the new colours now
+            // (issue #649), not only after a reconnect.
+            if theme_changed && let Ok(state_ref) = state_clone.try_borrow() {
+                let theme_name = state_ref.settings().terminal.color_theme.clone();
+                notebook_clone.reapply_colors_keeping_picked(&theme_name, |id| {
+                    state_ref.effective_theme_override(id)
+                });
+            }
             // Defer sidebar reload to prevent UI freeze
             let state = state_clone.clone();
             let sidebar = sidebar_clone.clone();

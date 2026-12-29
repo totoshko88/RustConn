@@ -185,10 +185,14 @@ fn signature_digest(signature: Option<String>) -> Option<u64> {
 /// `signature()` as the baseline, and closing compares it with the signature
 /// now. A dialog the user never touched closes at once, which keeps fields that
 /// fill in after the dialog opens from counting as edits.
+///
+/// The returned handle is for a form that fills fields in by itself after the
+/// first interaction (the connection wizard sets a protocol's defaults); other
+/// callers drop it.
 pub fn guard_unsaved_changes(
     dialog: &adw::Dialog,
     signature: impl Fn() -> Option<String> + 'static,
-) {
+) -> UnsavedChangesGuard {
     use std::cell::RefCell;
     use std::rc::Rc;
 
@@ -219,6 +223,22 @@ pub fn guard_unsaved_changes(
     clicks.connect_pressed(move |_, _, _, _| arm());
     target.add_controller(clicks);
 
+    let handle = UnsavedChangesGuard {
+        is_clean: {
+            let signature = Rc::clone(&signature);
+            let baseline = Rc::clone(&baseline);
+            Rc::new(move || {
+                baseline
+                    .borrow()
+                    .as_ref()
+                    .is_none_or(|before| *before == signature())
+            })
+        },
+        reset: {
+            let baseline = Rc::clone(&baseline);
+            Rc::new(move || *baseline.borrow_mut() = None)
+        },
+    };
     dialog.connect_close_attempt(move |dialog| {
         let changed = baseline
             .borrow()
@@ -245,6 +265,28 @@ pub fn guard_unsaved_changes(
         });
         confirm.present(Some(dialog));
     });
+    handle
+}
+
+/// Handle to the discard guard of one dialog, see [`guard_unsaved_changes`].
+#[derive(Clone)]
+pub struct UnsavedChangesGuard {
+    is_clean: std::rc::Rc<dyn Fn() -> bool>,
+    reset: std::rc::Rc<dyn Fn()>,
+}
+
+impl UnsavedChangesGuard {
+    /// Whether the form is as it was at the first interaction (or untouched).
+    #[must_use]
+    pub fn is_clean(&self) -> bool {
+        (self.is_clean)()
+    }
+
+    /// Forgets the baseline, so the next interaction records a new one. For a
+    /// form that just filled in defaults on a clean form: those are not edits.
+    pub fn reset(&self) {
+        (self.reset)();
+    }
 }
 
 /// Longest label a Jump Host entry may have before it is cut with an ellipsis, so
