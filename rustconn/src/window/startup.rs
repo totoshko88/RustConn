@@ -250,14 +250,16 @@ impl MainWindow {
                     .is_some();
                 if exists {
                     tracing::info!(%id, "Startup action: connecting to saved connection");
-                    Self::start_connection_with_split(
-                        &self.state,
-                        &self.terminal_notebook,
-                        &self.split_view,
-                        &self.sidebar,
-                        &self.monitoring,
+                    // Through credential resolution: the launch reads the
+                    // password from the session cache only, which is cold here.
+                    Self::start_connection_with_credential_resolution(
+                        self.state.clone(),
+                        self.terminal_notebook.clone(),
+                        self.split_view.clone(),
+                        self.sidebar.clone(),
+                        self.monitoring.clone(),
                         *id,
-                        Some(&self.activity_coordinator),
+                        Some(self.activity_coordinator.clone()),
                     );
                 } else {
                     tracing::warn!(%id, "Startup action: connection not found, skipping");
