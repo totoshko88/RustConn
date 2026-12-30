@@ -433,6 +433,13 @@ async fn run_vnc_client(
                                 // resized it and is looking at blank pixels.
                                 full_refresh.request();
                             }
+                            VncClientCommand::SetVisible(visible) => {
+                                requests.set_visible(visible);
+                                if visible {
+                                    // Frames were skipped while hidden.
+                                    full_refresh.request();
+                                }
+                            }
                             VncClientCommand::SetDesktopSize { width, height } => {
                                 resize.want(width, height);
                                 request_desktop_size(
@@ -582,6 +589,8 @@ impl FullRefresh {
 struct UpdateRequests {
     last: Option<std::time::Instant>,
     wanted: bool,
+    /// False while the viewer is hidden: no incremental request goes out.
+    visible: bool,
 }
 
 impl Default for UpdateRequests {
@@ -590,6 +599,7 @@ impl Default for UpdateRequests {
         Self {
             last: None,
             wanted: true,
+            visible: true,
         }
     }
 }
@@ -600,6 +610,10 @@ impl UpdateRequests {
         self.wanted = true;
     }
 
+    fn set_visible(&mut self, visible: bool) {
+        self.visible = visible;
+    }
+
     /// Another request (a full one) went out; it covers the pending want.
     fn sent(&mut self, now: std::time::Instant) {
         self.last = Some(now);
@@ -608,6 +622,9 @@ impl UpdateRequests {
 
     /// True when an incremental request may go out now; marks it as sent.
     fn due(&mut self, now: std::time::Instant) -> bool {
+        if !self.visible {
+            return false;
+        }
         let since = self.last.map(|at| now.duration_since(at));
         let ready = since.is_none_or(|d| d >= UPDATE_REQUEST_MIN);
         let safety = since.is_some_and(|d| d >= UPDATE_REQUEST_SAFETY);
@@ -620,6 +637,9 @@ impl UpdateRequests {
 
     /// Time until `due` can turn true.
     fn wait(&self, now: std::time::Instant) -> Option<std::time::Duration> {
+        if !self.visible {
+            return None;
+        }
         let Some(at) = self.last else {
             return Some(std::time::Duration::ZERO);
         };
@@ -941,6 +961,20 @@ mod tests {
         assert_eq!(r.wait(at(16)), Some(super::UPDATE_REQUEST_SAFETY));
         assert!(!r.due(at(16 + 999)));
         assert!(r.due(at(16 + 1000)), "safety request after 1 s of silence");
+    }
+
+    #[test]
+    fn a_hidden_viewer_requests_nothing() {
+        use std::time::{Duration, Instant};
+        let t0 = Instant::now();
+        let mut r = super::UpdateRequests::default();
+        assert!(r.due(t0));
+        r.set_visible(false);
+        r.on_update();
+        assert!(!r.due(t0 + Duration::from_secs(5)));
+        assert_eq!(r.wait(t0 + Duration::from_secs(5)), None);
+        r.set_visible(true);
+        assert!(r.due(t0 + Duration::from_secs(5)));
     }
 
     #[test]
@@ -1475,5 +1509,78 @@ mod tests {
         client.disconnect();
         stop.store(true, Ordering::SeqCst);
         server.join().unwrap();
+    }
+
+    /// Hides the viewer right after connecting, waits 2.3 s (two safety
+    /// intervals) and optionally shows it again before disconnecting.
+    fn run_hidden(show: bool) -> Seen {
+        let (mut client, server, stop) = run_against_fake_server(false);
+        client
+            .send_command(VncClientCommand::SetVisible(false))
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(2300));
+        if show {
+            client
+                .send_command(VncClientCommand::SetVisible(true))
+                .unwrap();
+            // A full request may be held back up to the pacing window.
+            std::thread::sleep(FULL_REFRESH_QUIET + Duration::from_millis(300));
+        }
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        server.join().unwrap()
+    }
+
+    #[test]
+    fn a_hidden_client_requests_no_updates() {
+        let seen = run_hidden(false);
+        // At most the request that raced the hide; visible, 2.3 s sends 3 or more.
+        assert!(
+            seen.incremental_requests <= 1,
+            "{} incremental requests while hidden",
+            seen.incremental_requests
+        );
+    }
+
+    #[test]
+    fn showing_a_hidden_client_requests_one_full_refresh() {
+        let hidden = run_hidden(false);
+        let shown = run_hidden(true);
+        assert_eq!(
+            shown.full_requests,
+            hidden.full_requests + 1,
+            "exactly one full request after show"
+        );
+    }
+
+    #[test]
+    fn a_hidden_client_still_handles_resize_and_disconnect() {
+        let (mut client, server, stop) = run_against_fake_server(true);
+        // The fake server announces its layout only on a client message that
+        // arrives after its delay; a full request does that.
+        std::thread::sleep(Duration::from_millis(400));
+        client
+            .send_command(VncClientCommand::RefreshScreen)
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(300));
+        client
+            .send_command(VncClientCommand::SetVisible(false))
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(100));
+        client.set_desktop_size(1280, 720).unwrap();
+        assert!(
+            wait_for(&client, Duration::from_secs(5), |e| matches!(
+                e,
+                VncClientEvent::ResolutionChanged {
+                    width: 1280,
+                    height: 720
+                }
+            )),
+            "resize while hidden did not complete"
+        );
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        assert_eq!(seen.sizes, vec![(1280, 720)]);
     }
 }
