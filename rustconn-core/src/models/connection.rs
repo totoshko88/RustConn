@@ -1268,9 +1268,18 @@ impl Connection {
     ///
     /// Checks the global setting, per-connection override, and whether the
     /// connection bypasses direct probing (jump host, gateway, proxy, etc.).
+    ///
+    /// VNC is never probed. A probe connects and closes before the RFB security
+    /// handshake, which TigerVNC counts as a failed authentication: a few
+    /// connects in quick succession (a group opened at once, a reconnect) get
+    /// the client address blacklisted ("Too many security failures"). The VNC
+    /// connection itself reports a refused or unreachable port just as fast.
     #[must_use]
     pub fn should_pre_connect_check(&self, settings: &crate::config::ConnectionSettings) -> bool {
-        settings.pre_connect_port_check && !self.skip_port_check && !self.bypasses_direct_probe()
+        settings.pre_connect_port_check
+            && !self.skip_port_check
+            && !self.bypasses_direct_probe()
+            && !matches!(self.protocol_config, ProtocolConfig::Vnc(_))
     }
 
     /// Toggles the pinned state of this connection

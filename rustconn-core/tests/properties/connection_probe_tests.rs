@@ -191,6 +191,23 @@ proptest! {
         prop_assert!(conn.should_pre_connect_check(&settings));
     }
 
+    /// Property: a direct VNC connection is never probed (TigerVNC counts the
+    /// probe as a failed authentication), while SSH and RDP still are
+    #[test]
+    fn vnc_is_never_probed(port in 1u16..=65535, skip in any::<bool>(), global in any::<bool>()) {
+        let vnc = Connection::new_vnc("t".into(), "h".into(), port);
+        let settings = ConnectionSettings {
+            pre_connect_port_check: global,
+            ..Default::default()
+        };
+        prop_assert!(!vnc.should_pre_connect_check(&settings));
+        let mut ssh = Connection::new_ssh("t".into(), "h".into(), port);
+        ssh.skip_port_check = skip;
+        prop_assert_eq!(ssh.should_pre_connect_check(&settings), global && !skip);
+        let rdp = Connection::new_rdp("t".into(), "h".into(), port);
+        prop_assert_eq!(rdp.should_pre_connect_check(&settings), global);
+    }
+
     /// Property: VNC with jump_host_id always bypasses direct probe
     #[test]
     fn vnc_jump_host_bypasses_probe(skip in any::<bool>()) {
