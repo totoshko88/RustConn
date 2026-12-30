@@ -1195,6 +1195,10 @@ impl MainWindow {
 
                 let host = conn.host.clone();
                 let port = conn.port;
+                // VNC is not probed: the poll waits one backoff delay and the
+                // reconnect itself is the check (the reconnect-loop guard above
+                // bounds it).
+                let probe = conn.probe_mode();
                 drop(state_ref);
 
                 // The poll probes host:port over TCP. A connection with no
@@ -1264,6 +1268,7 @@ impl MainWindow {
                             rustconn_core::host_check::poll_until_online_with_backoff(
                                 &host,
                                 port,
+                                probe,
                                 &retry_config,
                                 &cancel,
                                 |attempt, is_online| {
