@@ -1112,6 +1112,24 @@ mod tests {
         assert_eq!(classify_rdp_failure(&msg), RdpFailureClass::Other);
     }
 
+    /// The shape of the xrdp licence failure: the connector error's own text is
+    /// only the PDU name, the reason is its source (logged by `connect_finalize`).
+    #[cfg(feature = "rdp-embedded")]
+    #[test]
+    fn error_chain_names_the_cause_behind_a_custom_connector_error() {
+        use ironrdp_connector::{ConnectorError, ConnectorErrorExt as _};
+        let error = ConnectorError::custom(
+            "ClientNewLicenseRequest",
+            std::io::Error::other("RSA public key modulus is shorter than 512 bits"),
+        );
+        let text = error_chain(&error);
+        assert!(text.starts_with(&error.to_string()), "{text}");
+        assert!(
+            text.ends_with(", caused by: RSA public key modulus is shorter than 512 bits"),
+            "{text}"
+        );
+    }
+
     #[test]
     fn credssp_logon_failure_is_authentication() {
         let class = classify_rdp_failure(CREDSSP_LOGON_FAILURE);
