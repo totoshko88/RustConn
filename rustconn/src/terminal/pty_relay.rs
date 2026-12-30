@@ -325,6 +325,29 @@ mod tests {
         let _ = nix::sys::wait::waitpid(pid, None);
     }
 
+    /// Tab close signals the child before it drops the relay (perf D5-11), so
+    /// the reader sees the hang-up at once and `Drop` finds both threads
+    /// finished. Dropping with the child still alive costs up to a poll
+    /// interval (measured mean 94 ms, max 172 ms); after the kill, about 10 ms.
+    #[test]
+    fn drop_after_child_exit_does_not_wait_for_a_poll_interval() {
+        let child = super::super::pty_spawn::spawn_on_pty(&["sleep", "30"], &[], None, (24, 80))
+            .expect("sleep should spawn");
+        let pid = child.pid;
+        let (relay, _stream) = PtyRelay::start(child.master, (24, 80)).expect("relay starts");
+        // Let the reader enter its poll.
+        std::thread::sleep(Duration::from_millis(100));
+        // `reap` kills and waits, so the slave end is closed when it returns.
+        reap(pid);
+        let started = std::time::Instant::now();
+        drop(relay);
+        let took = started.elapsed();
+        assert!(
+            took < Duration::from_millis(50),
+            "relay drop took {took:?} after the child had exited"
+        );
+    }
+
     #[test]
     fn commit_bytes_passes_ordinary_input_through() {
         assert_eq!(commit_bytes("ls -la\r", 7).as_slice(), b"ls -la\r");
