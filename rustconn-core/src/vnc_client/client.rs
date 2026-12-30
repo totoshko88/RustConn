@@ -34,6 +34,28 @@ pub struct VncClient {
     connected: Arc<AtomicBool>,
     /// Configuration
     config: VncClientConfig,
+    /// Called from the client thread after every event is queued
+    event_waker: Option<EventWaker>,
+}
+
+/// Callback run on the client thread after each event is queued.
+type EventWaker = Arc<dyn Fn() + Send + Sync>;
+
+/// Event queue end of the client thread: sends, then wakes the consumer.
+#[derive(Clone)]
+struct EventSink {
+    tx: std::sync::mpsc::Sender<VncClientEvent>,
+    waker: Option<EventWaker>,
+}
+
+impl EventSink {
+    fn send(&self, event: VncClientEvent) -> Result<(), ()> {
+        self.tx.send(event).map_err(|_| ())?;
+        if let Some(waker) = &self.waker {
+            waker();
+        }
+        Ok(())
+    }
 }
 
 impl VncClient {
@@ -45,7 +67,16 @@ impl VncClient {
             event_rx: None,
             connected: Arc::new(AtomicBool::new(false)),
             config,
+            event_waker: None,
         }
+    }
+
+    /// Sets a callback that runs on the client thread after every event is
+    /// queued, so the consumer can sleep until there is something to drain
+    /// instead of polling `try_recv_event`. It must be quick and must not
+    /// block. Call it before `connect()`.
+    pub fn set_event_waker(&mut self, waker: Arc<dyn Fn() + Send + Sync>) {
+        self.event_waker = Some(waker);
     }
 
     /// Connects to the VNC server and spawns the client task in a background thread
@@ -65,7 +96,11 @@ impl VncClient {
         }
 
         // Use std::sync::mpsc for events (cross-runtime compatibility)
-        let (event_tx, event_rx) = std::sync::mpsc::channel();
+        let (tx, event_rx) = std::sync::mpsc::channel();
+        let event_tx = EventSink {
+            tx,
+            waker: self.event_waker.clone(),
+        };
         // Use tokio::sync::mpsc for commands (async select compatibility)
         let (command_tx, command_rx) = mpsc::channel(32);
 
@@ -224,9 +259,6 @@ impl VncClient {
     }
 }
 
-/// How soon after a refresh request the event channel is looked at again.
-const REPLY_POLL_DELAY: std::time::Duration = std::time::Duration::from_millis(4);
-
 /// Runs the VNC client protocol loop
 #[expect(
     clippy::too_many_lines,
@@ -234,7 +266,7 @@ const REPLY_POLL_DELAY: std::time::Duration = std::time::Duration::from_millis(4
 )]
 async fn run_vnc_client(
     config: VncClientConfig,
-    event_tx: std::sync::mpsc::Sender<VncClientEvent>,
+    event_tx: EventSink,
     mut command_rx: mpsc::Receiver<VncClientCommand>,
 ) -> Result<(), VncClientError> {
     // Connect to the server with timeout
@@ -340,40 +372,32 @@ async fn run_vnc_client(
     // `close()` below is not followed by a task that waits out its 5 s deadline.
     let mut resize_task: Option<tokio::task::JoinHandle<()>> = None;
 
-    // Main event loop
-    let mut last_refresh = std::time::Instant::now();
-    let refresh_interval = std::time::Duration::from_millis(16); // ~60 FPS
+    // Main event loop. Server events arrive through `recv_event()` in the
+    // select below (never in a spawned task: it holds vnc-rs's inner lock
+    // while it waits, and `input` needs that lock). An incremental update
+    // request goes out after each event and as a 1 s safety net, not on a
+    // fixed 16 ms timer.
     let mut full_refresh = FullRefresh::default();
-    // `poll_event` is a non-blocking `try_recv`: once it reports no event, it is
-    // not polled again until the next timer tick (<= 16 ms). Sleeping inside the
-    // branch instead would delay every queued command by the same time.
-    let mut poll_idle = false;
+    let mut requests = UpdateRequests::default();
 
     loop {
-        // Calculate time until next refresh
         let now = std::time::Instant::now();
-        let time_since_refresh = now.duration_since(last_refresh);
         // A full request that was held back for rate limiting goes out as soon
         // as the interval allows.
         if full_refresh.due(now) {
             let _ = vnc.input(X11Event::FullRefresh).await;
+            requests.sent(now);
         }
-        let sleep_duration = if let Some(left) = full_refresh.quiet_left(now) {
-            // The incremental poll keeps quiet (see `FullRefresh`).
-            quiet_sleep(left, refresh_interval)
-        } else if time_since_refresh >= refresh_interval {
-            // Time to refresh
+        // The incremental request keeps quiet during the full-refresh window
+        // (see `FullRefresh`).
+        let quiet = full_refresh.quiet_left(now);
+        if quiet.is_none() && requests.due(now) {
             let _ = vnc.input(X11Event::Refresh).await;
-            last_refresh = now;
-            // Look at the channel again soon: a server on a LAN answers the
-            // request within a few ms, and waiting a whole tick would add up
-            // to 16 ms to every frame while `poll_idle` holds polling back.
-            poll_idle = true;
-            REPLY_POLL_DELAY
-        } else {
-            refresh_interval
-                .checked_sub(time_since_refresh)
-                .unwrap_or(refresh_interval)
+        }
+        let wait = match (quiet, requests.wait(now)) {
+            (Some(q), Some(w)) => Some(q.min(w)),
+            (Some(q), None) => Some(q),
+            (None, w) => w,
         };
 
         tokio::select! {
@@ -447,9 +471,10 @@ async fn run_vnc_client(
                     }
                 }
             }
-            event = vnc.poll_event(), if !poll_idle => {
+            event = vnc.recv_event() => {
                 match event {
-                    Ok(Some(event)) => {
+                    Ok(event) => {
+                        requests.on_update();
                         let layout_changed = matches!(event, VncEvent::DesktopUpdate(_));
                         if let Some(client_event) = convert_vnc_event(event)
                             && event_tx.send(client_event).is_err()
@@ -468,11 +493,6 @@ async fn run_vnc_client(
                             );
                         }
                     }
-                    Ok(None) => {
-                        // No event: stop polling until the next timer tick
-                        // (the former 1 ms sleep woke the task ~500 times/s).
-                        poll_idle = true;
-                    }
                     Err(e) => {
                         let _ = event_tx.send(VncClientEvent::Error(e.to_string()));
                         break;
@@ -490,9 +510,13 @@ async fn run_vnc_client(
                 full_refresh.request();
                 request_desktop_size(&mut resize, &vnc, &resize_done_tx, &mut resize_task);
             }
-            () = tokio::time::sleep(sleep_duration) => {
-                // Wake up to check refresh logic at top of loop
-                poll_idle = false;
+            () = async {
+                match wait {
+                    Some(left) => tokio::time::sleep(left).await,
+                    None => std::future::pending().await,
+                }
+            } => {
+                // Wake up to run the request logic at the top of the loop.
             }
         }
     }
@@ -547,17 +571,73 @@ impl FullRefresh {
     }
 }
 
-/// Sleep while the incremental poll is held back by `FullRefresh`.
+/// Paces incremental framebuffer update requests.
 ///
-/// Capped to `refresh_interval`: only the timer arm clears `poll_idle`, so a
-/// longer sleep would leave the requested full-frame reply (and bell, clipboard,
-/// cursor events) unread for up to `FULL_REFRESH_QUIET`.
-fn quiet_sleep(
-    quiet_left: std::time::Duration,
-    refresh_interval: std::time::Duration,
-) -> std::time::Duration {
-    quiet_left.min(refresh_interval)
+/// RFB is request driven: the server sends an update only after a request.
+/// One request follows each server event (at most one per `UPDATE_REQUEST_MIN`),
+/// and a request goes out anyway after `UPDATE_REQUEST_SAFETY` of silence, so
+/// a lost reply cannot stall the picture. A client at idle therefore wakes about
+/// once a second instead of 60 times a second.
+#[derive(Debug)]
+struct UpdateRequests {
+    last: Option<std::time::Instant>,
+    wanted: bool,
 }
+
+impl Default for UpdateRequests {
+    fn default() -> Self {
+        // The first request starts the stream.
+        Self {
+            last: None,
+            wanted: true,
+        }
+    }
+}
+
+impl UpdateRequests {
+    /// The server sent something: ask for the next update.
+    fn on_update(&mut self) {
+        self.wanted = true;
+    }
+
+    /// Another request (a full one) went out; it covers the pending want.
+    fn sent(&mut self, now: std::time::Instant) {
+        self.last = Some(now);
+        self.wanted = false;
+    }
+
+    /// True when an incremental request may go out now; marks it as sent.
+    fn due(&mut self, now: std::time::Instant) -> bool {
+        let since = self.last.map(|at| now.duration_since(at));
+        let ready = since.is_none_or(|d| d >= UPDATE_REQUEST_MIN);
+        let safety = since.is_some_and(|d| d >= UPDATE_REQUEST_SAFETY);
+        if (self.wanted && ready) || safety {
+            self.sent(now);
+            return true;
+        }
+        false
+    }
+
+    /// Time until `due` can turn true.
+    fn wait(&self, now: std::time::Instant) -> Option<std::time::Duration> {
+        let Some(at) = self.last else {
+            return Some(std::time::Duration::ZERO);
+        };
+        let since = now.duration_since(at);
+        let target = if self.wanted {
+            UPDATE_REQUEST_MIN
+        } else {
+            UPDATE_REQUEST_SAFETY
+        };
+        Some(target.saturating_sub(since))
+    }
+}
+
+/// Shortest spacing of incremental requests (the former fixed 60 Hz timer).
+const UPDATE_REQUEST_MIN: std::time::Duration = std::time::Duration::from_millis(16);
+
+/// Longest silence before an incremental request is sent anyway.
+const UPDATE_REQUEST_SAFETY: std::time::Duration = std::time::Duration::from_secs(1);
 
 /// Minimum spacing of full framebuffer requests, see `FullRefresh`.
 const FULL_REFRESH_QUIET: std::time::Duration = std::time::Duration::from_millis(500);
@@ -846,20 +926,32 @@ impl Drop for VncClient {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn quiet_window_sleep_never_exceeds_refresh_interval() {
-        let interval = std::time::Duration::from_millis(16);
-        for ms in [0, 1, 15, 16, 17, 250, 500] {
-            let left = std::time::Duration::from_millis(ms);
-            assert!(super::quiet_sleep(left, interval) <= interval, "left={ms}");
-        }
-        assert_eq!(
-            super::quiet_sleep(super::FULL_REFRESH_QUIET, interval),
-            interval
-        );
-        assert_eq!(
-            super::quiet_sleep(std::time::Duration::from_millis(5), interval).as_millis(),
-            5
-        );
+    fn update_requests_follow_updates_and_a_safety_interval() {
+        use std::time::{Duration, Instant};
+        let t0 = Instant::now();
+        let at = |ms| t0 + Duration::from_millis(ms);
+        let mut r = super::UpdateRequests::default();
+        assert!(r.due(at(0)), "the first request starts the stream");
+        assert!(!r.due(at(500)), "nothing wanted, safety not reached");
+        r.on_update();
+        assert!(!r.due(at(5)), "spaced at least 16 ms apart");
+        assert_eq!(r.wait(at(5)), Some(Duration::from_millis(11)));
+        assert!(r.due(at(16)));
+        assert!(!r.due(at(17)));
+        assert_eq!(r.wait(at(16)), Some(super::UPDATE_REQUEST_SAFETY));
+        assert!(!r.due(at(16 + 999)));
+        assert!(r.due(at(16 + 1000)), "safety request after 1 s of silence");
+    }
+
+    #[test]
+    fn a_full_request_covers_the_pending_update_request() {
+        use std::time::{Duration, Instant};
+        let t0 = Instant::now();
+        let mut r = super::UpdateRequests::default();
+        r.sent(t0);
+        r.on_update();
+        r.sent(t0 + Duration::from_millis(20));
+        assert!(!r.due(t0 + Duration::from_millis(40)));
     }
 
     use super::*;
@@ -1039,6 +1131,8 @@ mod tests {
         size_before_layout: bool,
         /// Full (non-incremental) framebuffer requests.
         full_requests: usize,
+        /// Incremental framebuffer requests.
+        incremental_requests: usize,
         /// A full request arrived after a `SetDesktopSize` was answered.
         full_fbur_after_resize: bool,
     }
@@ -1068,6 +1162,10 @@ mod tests {
     /// A minimal RFB 3.8 server (security "None"). With `advertise` it sends an
     /// ExtendedDesktopSize layout `delay` after the first update request, and
     /// acknowledges every `SetDesktopSize`.
+    #[expect(
+        clippy::too_many_lines,
+        reason = "one linear protocol script; splitting it hides the message order"
+    )]
     fn fake_server(
         listener: &TcpListener,
         advertise: bool,
@@ -1152,6 +1250,9 @@ mod tests {
                     }
                     // The incremental flag is the first byte after the type;
                     // 0 asks for the whole framebuffer.
+                    if head[0] != 0 {
+                        seen.incremental_requests += 1;
+                    }
                     if head[0] == 0 {
                         seen.full_requests += 1;
                         seen.full_fbur_after_resize |= answered_resize;
@@ -1325,5 +1426,54 @@ mod tests {
         stop.store(true, Ordering::SeqCst);
         let seen = server.join().unwrap();
         assert!(seen.sizes.is_empty(), "{:?}", seen.sizes);
+    }
+
+    /// At idle the client must not poll the server at the old 60 Hz.
+    #[test]
+    fn an_idle_connection_sends_few_incremental_requests() {
+        let (mut client, server, stop) = run_against_fake_server(false);
+        std::thread::sleep(Duration::from_millis(2100));
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        // The first request plus one safety request a second; 60 Hz polling
+        // would send about 125 in 2.1 s.
+        assert!(
+            seen.incremental_requests >= 2 && seen.incremental_requests <= 6,
+            "{} incremental requests in 2.1 s",
+            seen.incremental_requests
+        );
+    }
+
+    #[test]
+    fn the_waker_runs_after_events_are_queued() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let stop = Arc::new(AtomicBool::new(false));
+        let server_stop = Arc::clone(&stop);
+        let server = std::thread::spawn(move || {
+            fake_server(
+                &listener,
+                false,
+                false,
+                Duration::from_millis(300),
+                &server_stop,
+            )
+        });
+        let woken = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let counter = Arc::clone(&woken);
+        let mut client = VncClient::new(VncClientConfig::new("127.0.0.1").with_port(port));
+        client.set_event_waker(Arc::new(move || {
+            counter.fetch_add(1, Ordering::SeqCst);
+        }));
+        client.connect().unwrap();
+        assert!(wait_for(&client, Duration::from_secs(5), |e| matches!(
+            e,
+            VncClientEvent::Connected
+        )));
+        assert!(woken.load(Ordering::SeqCst) >= 1);
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        server.join().unwrap();
     }
 }

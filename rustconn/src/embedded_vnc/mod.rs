@@ -503,6 +503,11 @@ impl EmbeddedVncWidget {
 
         // Create the VNC client and connect (spawns background thread)
         let mut client = VncClient::new(vnc_config);
+        let (wake_tx, wake_rx) = async_channel::bounded::<()>(1);
+        let waker_tx = wake_tx.clone();
+        client.set_event_waker(Arc::new(move || {
+            let _ = waker_tx.try_send(());
+        }));
         match client.connect() {
             Ok(()) => {
                 tracing::debug!("[EmbeddedVNC] VNC client started successfully");
@@ -552,34 +557,24 @@ impl EmbeddedVncWidget {
         let fallback_process = self.process.clone();
         let fallback_password_file = self.password_file.clone();
 
-        // Counts ticks while the widget is not mapped (tab not visible).
-        let background_tick = std::cell::Cell::new(0u32);
-
-        // Set up a GLib timeout to poll for VNC events (~60 FPS)
-        glib::timeout_add_local(std::time::Duration::from_millis(16), move || {
+        // The client thread wakes this loop after every queued event; bounded(1)
+        // coalesces a burst into one drain.
+        let rearm_tx = wake_tx.clone();
+        let drain = move || -> glib::ControlFlow {
             // Check if we're still in embedded mode
             if !*is_embedded.borrow() {
                 return glib::ControlFlow::Break;
             }
-
-            // Background-tab optimization, as in the embedded RDP loop: while the
-            // drawing area is not mapped, work only every 16th tick (~256 ms).
-            // Events are not dropped, they wait in the client's channel, so
-            // disconnects and errors are still handled and the first tick after
-            // the tab shows again drains the backlog and queues the redraw.
-            if !drawing_area.is_mapped() {
-                let tick = background_tick.get().wrapping_add(1);
-                background_tick.set(tick);
-                if !tick.is_multiple_of(16) {
-                    return glib::ControlFlow::Continue;
-                }
-            }
-
             // Try to get events from the VNC client
             let client_guard = match client.try_lock() {
                 Ok(guard) => guard,
                 Err(std::sync::TryLockError::WouldBlock) => {
-                    return glib::ControlFlow::Continue; // skip this frame
+                    // Whoever holds the lock may not wake us again: retry soon.
+                    let retry_tx = rearm_tx.clone();
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(16), move || {
+                        let _ = retry_tx.try_send(());
+                    });
+                    return glib::ControlFlow::Continue;
                 }
                 Err(std::sync::TryLockError::Poisoned(_)) => {
                     tracing::error!("[EmbeddedVNC] Client mutex poisoned");
@@ -920,6 +915,13 @@ impl EmbeddedVncWidget {
             }
 
             glib::ControlFlow::Continue
+        };
+        glib::spawn_future_local(async move {
+            while wake_rx.recv().await.is_ok() {
+                if drain().is_break() {
+                    break;
+                }
+            }
         });
 
         // Set initial state

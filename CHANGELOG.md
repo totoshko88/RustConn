@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Repeated Settings saves no longer stack terminal handlers** - every save added another copy of the copy/paste, zoom and wheel-paging handlers (and, on macOS, the Option key handler) to each open terminal. They are now installed once per terminal. On macOS, switching **Option is Meta** back on still keeps the Option key handler until the terminal is reopened.
 
 ### Improved
+- **An idle VNC tab wakes the CPU far less often** - the embedded VNC viewer no longer polls the server and the window 60 times a second. The client asks for the next update after the server sends one (plus a safety request every second), and the client thread wakes the window when an event arrives. A background tab drains events at once instead of every 256 ms.
 
 - **Closing a terminal tab no longer freezes the window for up to 170 ms** - the tab close handler waited for the terminal's reader thread before it signalled the shell, so each closed tab blocked the window for up to one 200 ms poll interval (94 ms on average in a measurement with a running `sleep`). The shell is now signalled first, which takes about 10 ms. The shell is still stopped on every close.
 - **A failed embedded RDP connection logs its full cause** - the log line "IronRDP connect_finalize failed" now carries an `error_chain` field with every underlying cause. Before, only the stage name was printed, such as `[ClientNewLicenseRequest] custom error`. The message shown in the connection dialog is unchanged.
