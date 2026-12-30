@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A group terminal theme can use black and white** - Background, Foreground and Cursor Color in **Edit Group > Terminal Theme** now keep black (#000000) and white (#ffffff) when you choose them; before, those two values were treated as "not set" and vanished on save. An untouched colour still means "inherit from the parent group or the global theme" and is shown as an empty swatch. A colour you have chosen returns to "inherit" only when you switch the section off and on again; a reset button for a single colour is planned for 0.32.0. The connection editor still ignores black and white as theme overrides.
 - **Repeated Settings saves no longer stack terminal handlers** - every save added another copy of the copy/paste, zoom and wheel-paging handlers (and, on macOS, the Option key handler) to each open terminal. They are now installed once per terminal. On macOS, switching **Option is Meta** back on still keeps the Option key handler until the terminal is reopened.
 
+### Improved
+
+- **Closing a terminal tab no longer freezes the window for up to 170 ms** - the tab close handler waited for the terminal's reader thread before it signalled the shell, so each closed tab blocked the window for up to one 200 ms poll interval (94 ms on average in a measurement with a running `sleep`). The shell is now signalled first, which takes about 10 ms. The shell is still stopped on every close.
+- **A failed embedded RDP connection logs its full cause** - the log line "IronRDP connect_finalize failed" now carries an `error_chain` field with every underlying cause. Before, only the stage name was printed, such as `[ClientNewLicenseRequest] custom error`. The message shown in the connection dialog is unchanged.
+
 ## [0.31.0] - 2026-12-29
 
 ### Added
