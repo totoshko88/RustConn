@@ -577,15 +577,41 @@ where
     Ok(None)
 }
 
-/// A failed step of the reactivation sequence ends the session: carrying on
-/// would leave the old frame buffer and channel state in use.
-fn reactivation_step_error(e: &dyn std::fmt::Display) -> RdpClientError {
-    RdpClientError::ProtocolError(format!("Reactivation sequence error: {e}"))
+/// Whether an I/O error in a failure's cause chain means the link dropped
+/// (EOF, reset, abort, broken pipe, timeout) rather than the server sending
+/// something unparsable. IronRDP wraps its own decode failures as
+/// `ErrorKind::Other` / `InvalidData`, so those stay protocol errors.
+fn is_link_drop(e: &(dyn std::error::Error + 'static)) -> bool {
+    let mut current: Option<&(dyn std::error::Error + 'static)> = Some(e);
+    while let Some(err) = current {
+        if let Some(io) = err.downcast_ref::<std::io::Error>() {
+            return !matches!(
+                io.kind(),
+                std::io::ErrorKind::Other | std::io::ErrorKind::InvalidData
+            );
+        }
+        current = err.source();
+    }
+    false
 }
 
-/// A reactivation response that cannot be sent ends the session.
-fn reactivation_send_error(e: &dyn std::fmt::Display) -> RdpClientError {
-    RdpClientError::IoError(format!("Failed to send reactivation response: {e}"))
+/// A failed step of the reactivation sequence ends the session: carrying on
+/// would leave the old frame buffer and channel state in use. A dropped link is
+/// `ServerDisconnected`, as in the main loop, so the GUI reconnects; anything
+/// else is a protocol error.
+fn reactivation_step_error(e: &(dyn std::error::Error + 'static)) -> RdpClientError {
+    let text = format!("Reactivation sequence error: {e}");
+    if is_link_drop(e) {
+        RdpClientError::ServerDisconnected(text)
+    } else {
+        RdpClientError::ProtocolError(text)
+    }
+}
+
+/// A reactivation response that cannot be written means the link is gone, like
+/// a write failure in the main loop.
+fn reactivation_send_error(e: &(dyn std::error::Error + 'static)) -> RdpClientError {
+    RdpClientError::ServerDisconnected(format!("Failed to send reactivation response: {e}"))
 }
 
 async fn handle_reactivation<S>(
@@ -745,27 +771,89 @@ mod tests {
     use super::*;
 
     #[test]
-    fn reactivation_failures_are_session_errors() {
+    fn reactivation_failures_classify_link_drops() {
+        use ironrdp_connector::{ConnectorError, ConnectorErrorExt as _};
+        use std::io::{Error, ErrorKind};
+        // Link drops: EOF, reset, abort, broken pipe, timeout.
+        for kind in [
+            ErrorKind::UnexpectedEof,
+            ErrorKind::ConnectionReset,
+            ErrorKind::ConnectionAborted,
+            ErrorKind::BrokenPipe,
+            ErrorKind::TimedOut,
+        ] {
+            let e = ConnectorError::custom("read frame by hint", Error::new(kind, "x"));
+            assert!(
+                matches!(
+                    reactivation_step_error(&e),
+                    RdpClientError::ServerDisconnected(_)
+                ),
+                "{kind:?}"
+            );
+        }
+        // Malformed data: IronRDP wraps hint/decode failures as Other/InvalidData.
+        for kind in [ErrorKind::Other, ErrorKind::InvalidData] {
+            let e = ConnectorError::custom("read frame by hint", Error::new(kind, "bad"));
+            assert!(
+                matches!(
+                    reactivation_step_error(&e),
+                    RdpClientError::ProtocolError(_)
+                ),
+                "{kind:?}"
+            );
+        }
+        // A protocol error with no I/O cause.
+        let e = ConnectorError::reason("activation", "unexpected PDU");
         assert!(matches!(
-            reactivation_step_error(&"boom"),
-            RdpClientError::ProtocolError(m) if m == "Reactivation sequence error: boom"
+            reactivation_step_error(&e),
+            RdpClientError::ProtocolError(m) if m.starts_with("Reactivation sequence error:")
         ));
+        // A failed write is a dropped link.
         assert!(matches!(
-            reactivation_send_error(&"pipe"),
-            RdpClientError::IoError(m) if m == "Failed to send reactivation response: pipe"
+            reactivation_send_error(&Error::new(ErrorKind::BrokenPipe, "pipe")),
+            RdpClientError::ServerDisconnected(m) if m.starts_with("Failed to send reactivation response:")
         ));
     }
 
-    /// A reactivation whose stream ends mid-sequence must end the session; a
-    /// `break` instead of the `return Err` would report success here.
+    /// A reactivation whose stream ends mid-sequence must end the session as a
+    /// dropped link (so the GUI reconnects); a `break` instead of the
+    /// `return Err` would report success here.
     #[tokio::test]
     async fn reactivation_read_failure_ends_the_session() {
+        let (ours, peer) = tokio::io::duplex(64);
+        drop(peer);
+        let (result, events) = run_reactivation(ours).await;
+        assert!(matches!(result, Err(RdpClientError::ServerDisconnected(_))));
+        assert!(events.try_recv().is_err());
+    }
+
+    /// A server that sends an unparsable frame mid-reactivation is a protocol
+    /// error, not a dropped link: no reconnect loop against a broken server.
+    #[tokio::test]
+    async fn reactivation_malformed_pdu_stays_a_protocol_error() {
+        use tokio::io::AsyncWriteExt as _;
+        let (ours, mut peer) = tokio::io::duplex(64);
+        // Not a TPKT (0x03) or fast-path header with a valid length.
+        peer.write_all(&[0x03, 0x00, 0x00, 0x02]).await.unwrap();
+        let (result, events) = run_reactivation(ours).await;
+        drop(peer);
+        assert!(
+            matches!(result, Err(RdpClientError::ProtocolError(_))),
+            "{result:?}"
+        );
+        assert!(events.try_recv().is_err());
+    }
+
+    async fn run_reactivation(
+        ours: tokio::io::DuplexStream,
+    ) -> (
+        Result<(), RdpClientError>,
+        std::sync::mpsc::Receiver<RdpClientEvent>,
+    ) {
         let config = super::super::connection::build_connector_config(
             &crate::rdp_client::RdpClientConfig::default(),
         );
         let factory = ConnectionActivationFactory::new(config, 1003, 1004);
-        let (ours, peer) = tokio::io::duplex(64);
-        drop(peer);
         let (mut reader, mut writer) = split_tokio_framed(ironrdp_tokio::TokioFramed::new(ours));
         let mut image = DecodedImage::new(IronPixelFormat::BgrA32, 16, 16);
         let mut active_stage = ActiveStageBuilder {
@@ -789,8 +877,7 @@ mod tests {
             &event_tx,
         )
         .await;
-        assert!(matches!(result, Err(RdpClientError::ProtocolError(_))));
-        assert!(event_rx.try_recv().is_err());
+        (result, event_rx)
     }
 
     /// Both session paths allocate through `new_desktop_image`, so the cap
