@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.31.0** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.31.1** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -5087,6 +5087,7 @@ Deletions are tracked via tombstones (auto-cleaned after 30 days). The `device_i
 
 - **Secret variables** never leave the device, and a sync never changes or deletes one. Marking a variable as secret removes its plain copy from the other devices.
 - **Deleting or renaming** a variable in **Menu → Tools → Variables** deletes the old one on the other devices, unless it was edited there later. RustConn tells you at the start when another device deleted variables. `rustconn-cli var delete` and `rustconn-cli var set --secret` do it too, when Simple Sync is on: they leave the same tombstone. With Simple Sync off they leave none.
+- **Deleting a connection or a group from the CLI** (`rustconn-cli delete`, `group delete`, `group delete --cascade`) records Simple Sync tombstones too, so the connection or group disappears on the other devices as it does after a delete in the window. A plain `group delete` records the group only, `--cascade` also its sub-groups and the connections it removed.
 - **Edits:** the newer value wins, but only between two copies that each have an edit date. Variables from before RustConn 0.31 get one the first time you change them, so change such a variable once on each device, and from then on its edits are synced. Until then each device keeps its own value.
 - **Update every device to 0.31 or later.** An older version does not know these deletions: it keeps a deleted variable and puts it back in the shared file. The updated devices ignore it as long as the tombstone is kept.
 
