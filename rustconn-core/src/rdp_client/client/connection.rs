@@ -1233,7 +1233,7 @@ enum Finalized {
     deprecated,
     reason = "`Config` still has the `enable_audio_playback` field; `audio_playback_mode` overrides it"
 )]
-fn build_connector_config(config: &RdpClientConfig) -> Config {
+pub(super) fn build_connector_config(config: &RdpClientConfig) -> Config {
     // Always use UsernamePassword credentials
     // If username or password is missing, use empty strings
     // The server will prompt for credentials if needed

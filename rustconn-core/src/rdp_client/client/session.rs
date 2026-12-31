@@ -38,6 +38,13 @@ fn check_desktop_area(width: u16, height: u16) -> Result<(), RdpClientError> {
     Ok(())
 }
 
+/// Allocates the frame buffer for a server-chosen desktop size, refusing one
+/// over the area cap. Both the connect and the reactivation path go through it.
+fn new_desktop_image(width: u16, height: u16) -> Result<DecodedImage, RdpClientError> {
+    check_desktop_area(width, height)?;
+    Ok(DecodedImage::new(IronPixelFormat::BgrA32, width, height))
+}
+
 /// Runs the active RDP session, processing framebuffer updates and input
 ///
 /// Graphics-pipeline frames need nothing of their own here: `ActiveStage`
@@ -57,16 +64,11 @@ pub(super) async fn run_active_session(
 ) -> Result<SessionEnd, RdpClientError> {
     let (mut reader, mut writer) = split_tokio_framed(framed);
 
-    check_desktop_area(
+    // Create decoded image buffer
+    let mut image = new_desktop_image(
         connection_result.desktop_size.width,
         connection_result.desktop_size.height,
     )?;
-    // Create decoded image buffer
-    let mut image = DecodedImage::new(
-        IronPixelFormat::BgrA32,
-        connection_result.desktop_size.width,
-        connection_result.desktop_size.height,
-    );
 
     // Performance monitoring: FrameStatistics tracks decode times and drop rates.
     //
@@ -639,13 +641,8 @@ where
                 "Deactivation-Reactivation Sequence completed"
             );
 
-            check_desktop_area(desktop_size.width, desktop_size.height)?;
             // Update image size with the new desktop size
-            *image = DecodedImage::new(
-                IronPixelFormat::BgrA32,
-                desktop_size.width,
-                desktop_size.height,
-            );
+            *image = new_desktop_image(desktop_size.width, desktop_size.height)?;
 
             // Rebuild the session for the new activation: channel IDs, share
             // ID, pointer settings and the static channel chunk size.
@@ -756,6 +753,54 @@ mod tests {
         assert!(matches!(
             reactivation_send_error(&"pipe"),
             RdpClientError::IoError(m) if m == "Failed to send reactivation response: pipe"
+        ));
+    }
+
+    /// A reactivation whose stream ends mid-sequence must end the session; a
+    /// `break` instead of the `return Err` would report success here.
+    #[tokio::test]
+    async fn reactivation_read_failure_ends_the_session() {
+        let config = super::super::connection::build_connector_config(
+            &crate::rdp_client::RdpClientConfig::default(),
+        );
+        let factory = ConnectionActivationFactory::new(config, 1003, 1004);
+        let (ours, peer) = tokio::io::duplex(64);
+        drop(peer);
+        let (mut reader, mut writer) = split_tokio_framed(ironrdp_tokio::TokioFramed::new(ours));
+        let mut image = DecodedImage::new(IronPixelFormat::BgrA32, 16, 16);
+        let mut active_stage = ActiveStageBuilder {
+            static_channels: ironrdp_svc::StaticChannelSet::new(),
+            user_channel_id: 1004,
+            io_channel_id: 1003,
+            message_channel_id: None,
+            share_id: 0,
+            compression_type: None,
+            enable_server_pointer: false,
+            pointer_software_rendering: false,
+        }
+        .build();
+        let (event_tx, event_rx) = std::sync::mpsc::channel();
+        let result = handle_reactivation(
+            &factory,
+            &mut reader,
+            &mut writer,
+            &mut image,
+            &mut active_stage,
+            &event_tx,
+        )
+        .await;
+        assert!(matches!(result, Err(RdpClientError::ProtocolError(_))));
+        assert!(event_rx.try_recv().is_err());
+    }
+
+    /// Both session paths allocate through `new_desktop_image`, so the cap
+    /// applies to the connect result and to a reactivation alike.
+    #[test]
+    fn new_desktop_image_enforces_the_cap() {
+        assert!(new_desktop_image(1920, 1080).is_ok());
+        assert!(matches!(
+            new_desktop_image(16384, 16384),
+            Err(RdpClientError::ProtocolError(_))
         ));
     }
 

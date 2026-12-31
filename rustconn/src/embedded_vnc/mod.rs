@@ -523,7 +523,7 @@ impl EmbeddedVncWidget {
             // A tab that connects in the background starts paused; its map
             // handler resumes it.
             if !self.drawing_area.is_mapped() {
-                let _ = sender.try_send(VncClientCommand::SetVisible(false));
+                ui::send_visibility(&sender, false);
             }
             *self.command_sender.borrow_mut() = Some(sender);
         }

@@ -19,6 +19,39 @@ use super::VncClientCommand;
 
 /// How long a VNC tab stays unmapped before its updates are paused.
 const HIDE_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
+/// Pause between attempts to queue a visibility change on a full command channel.
+#[cfg(feature = "vnc-embedded")]
+const VISIBILITY_RETRY: std::time::Duration = std::time::Duration::from_millis(100);
+/// Attempts before a visibility change is given up (about 5 s).
+#[cfg(feature = "vnc-embedded")]
+const VISIBILITY_ATTEMPTS: u32 = 50;
+
+/// Queues `SetVisible` without dropping it when the command channel is full
+/// (input bursts fill it): a lost show would leave a visible tab paused.
+/// Retries on the main loop; a closed channel means the client is gone.
+#[cfg(feature = "vnc-embedded")]
+pub(super) fn send_visibility(sender: &super::VncCommandSender, visible: bool) {
+    send_visibility_attempt(sender.clone(), visible, VISIBILITY_ATTEMPTS);
+}
+
+#[cfg(feature = "vnc-embedded")]
+fn send_visibility_attempt(sender: super::VncCommandSender, visible: bool, attempts_left: u32) {
+    use tokio::sync::mpsc::error::TrySendError;
+    match sender.try_send(VncClientCommand::SetVisible(visible)) {
+        Ok(()) | Err(TrySendError::Closed(_)) => {}
+        Err(TrySendError::Full(_)) if attempts_left > 0 => {
+            glib::timeout_add_local_once(VISIBILITY_RETRY, move || {
+                send_visibility_attempt(sender, visible, attempts_left - 1);
+            });
+        }
+        Err(TrySendError::Full(_)) => {
+            tracing::warn!(
+                "[EmbeddedVNC] command channel stayed full; SetVisible({visible}) dropped"
+            );
+        }
+    }
+}
+
 use super::{EmbeddedVncWidget, VncConnectionState};
 use crate::embedded_trait::show_status_briefly;
 use rustconn_core::display_geometry::FrameScaling;
@@ -186,7 +219,7 @@ impl EmbeddedVncWidget {
             let id = glib::timeout_add_local_once(HIDE_GRACE, move || {
                 done.borrow_mut().take();
                 if let Some(ref sender) = *sender.borrow() {
-                    let _ = sender.try_send(VncClientCommand::SetVisible(false));
+                    send_visibility(&sender, false);
                 }
             });
             *hide_pending.borrow_mut() = Some(id);
@@ -198,7 +231,7 @@ impl EmbeddedVncWidget {
                 id.remove();
             }
             if let Some(ref sender) = *show_sender.borrow() {
-                let _ = sender.try_send(VncClientCommand::SetVisible(true));
+                send_visibility(sender, true);
             }
             drawing_area.queue_draw();
         });
