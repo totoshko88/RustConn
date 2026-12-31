@@ -603,7 +603,9 @@ where
                 Ok(w) => w,
                 Err(e) => {
                     tracing::warn!("Reactivation sequence error: {}", e);
-                    break;
+                    return Err(RdpClientError::ProtocolError(format!(
+                        "Reactivation sequence error: {e}"
+                    )));
                 }
             };
 
@@ -611,7 +613,9 @@ where
             && let Err(e) = writer.write_all(buf.filled()).await
         {
             tracing::warn!("Failed to send reactivation response: {}", e);
-            break;
+            return Err(RdpClientError::IoError(format!(
+                "Failed to send reactivation response: {e}"
+            )));
         }
 
         if let ConnectionActivationState::Finalized {
