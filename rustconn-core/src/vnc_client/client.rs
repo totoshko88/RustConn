@@ -37,7 +37,13 @@ impl VncVisibility {
 
     /// Records whether the viewer is on screen; the newest call wins.
     pub fn set(&self, visible: bool) {
-        self.0.send_replace(visible);
+        // An unchanged value must not wake the loop: showing a tab that never
+        // went hidden would otherwise cost a full refresh.
+        self.0.send_if_modified(|v| {
+            let changed = *v != visible;
+            *v = visible;
+            changed
+        });
     }
 
     /// The state last recorded.
@@ -443,11 +449,7 @@ async fn run_vnc_client(
         if quiet.is_none() && requests.due(now) {
             let _ = vnc.input(X11Event::Refresh).await;
         }
-        let wait = match (quiet, requests.wait(now)) {
-            (Some(q), Some(w)) => Some(q.min(w)),
-            (Some(q), None) => Some(q),
-            (None, w) => w,
-        };
+        let wait = loop_wait(quiet, full_refresh.wanted, requests.wait(now));
 
         tokio::select! {
             changed = visible_rx.changed(), if visibility_open => {
@@ -631,6 +633,23 @@ impl FullRefresh {
     fn quiet_left(&self, now: std::time::Instant) -> Option<std::time::Duration> {
         let at = self.last?;
         FULL_REFRESH_QUIET.checked_sub(now.duration_since(at))
+    }
+}
+
+/// How long the client loop may sleep. Inside the full-refresh quiet window the
+/// incremental poll is held back, so a due-now `incremental` wait must not end
+/// the sleep early (it would spin until the window ends); the loop sleeps to
+/// the later of the two. A held full request is sent when the window ends, so
+/// then the window alone decides.
+fn loop_wait(
+    quiet: Option<std::time::Duration>,
+    full_wanted: bool,
+    incremental: Option<std::time::Duration>,
+) -> Option<std::time::Duration> {
+    match (quiet, incremental) {
+        (Some(q), Some(w)) if !full_wanted => Some(q.max(w)),
+        (Some(q), _) => Some(q),
+        (None, w) => w,
     }
 }
 
@@ -1029,6 +1048,30 @@ mod tests {
     }
 
     #[test]
+    fn the_loop_sleeps_to_the_end_of_the_quiet_window() {
+        use std::time::{Duration, Instant};
+        let ms = Duration::from_millis;
+        // Quiet window with an update wanted 100 ms ago: the incremental wait
+        // is already zero, but the loop must not spin for 400 ms.
+        let t0 = Instant::now();
+        let mut r = super::UpdateRequests::default();
+        r.sent(t0);
+        r.on_update();
+        let w = r.wait(t0 + ms(100));
+        assert_eq!(w, Some(Duration::ZERO));
+        assert!(super::loop_wait(Some(ms(400)), false, w).unwrap() >= ms(400));
+        // A held full request goes out when the window ends, not later.
+        assert_eq!(
+            super::loop_wait(Some(ms(400)), true, Some(ms(900))),
+            Some(ms(400))
+        );
+        // Hidden: only the window. No window: the incremental wait.
+        assert_eq!(super::loop_wait(Some(ms(400)), false, None), Some(ms(400)));
+        assert_eq!(super::loop_wait(None, false, Some(ms(7))), Some(ms(7)));
+        assert_eq!(super::loop_wait(None, false, None), None);
+    }
+
+    #[test]
     fn a_hidden_viewer_requests_nothing() {
         use std::time::{Duration, Instant};
         let t0 = Instant::now();
@@ -1063,6 +1106,28 @@ mod tests {
         visibility.set(false);
         super::apply_visibility(*rx.borrow_and_update(), &mut requests, &mut full);
         assert!(!requests.due(t0 + Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn showing_an_already_visible_client_wakes_nothing() {
+        use std::time::{Duration, Instant};
+        let visibility = super::VncVisibility::new();
+        let mut rx = visibility.subscribe();
+        visibility.set(true);
+        assert!(!rx.has_changed().unwrap(), "no change, no wake-up");
+        // Hidden for longer than the grace, then shown: still refreshes.
+        visibility.set(false);
+        visibility.set(true);
+        assert!(rx.has_changed().unwrap());
+        let mut requests = super::UpdateRequests::default();
+        let mut full = super::FullRefresh::default();
+        super::apply_visibility(*rx.borrow_and_update(), &mut requests, &mut full);
+        assert!(full.due(Instant::now() + Duration::from_secs(1)));
+        // Repeated hide is not a change either.
+        visibility.set(false);
+        let _ = rx.borrow_and_update();
+        visibility.set(false);
+        assert!(!rx.has_changed().unwrap());
     }
 
     #[test]

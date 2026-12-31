@@ -145,6 +145,8 @@ impl EmbeddedVncWidget {
             #[cfg(feature = "vnc-embedded")]
             visibility: Rc::new(RefCell::new(None)),
             #[cfg(feature = "vnc-embedded")]
+            wake_tx: Rc::new(RefCell::new(None)),
+            #[cfg(feature = "vnc-embedded")]
             last_requested_size: Rc::new(std::cell::Cell::new((0, 0))),
             #[cfg(feature = "vnc-embedded")]
             resize_timer: Rc::new(RefCell::new(None)),
