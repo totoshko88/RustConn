@@ -249,6 +249,11 @@ pub struct AppState {
     /// Wakes the debounced history flusher in `app.rs`; `None` until the
     /// flusher is installed (or in tests), in which case saves are immediate
     history_dirty_tx: Option<async_channel::Sender<()>>,
+    /// Whether `settings` has a change that `request_settings_save` queued
+    settings_dirty: std::cell::Cell<bool>,
+    /// Wakes the debounced settings flusher in `app.rs`; `None` until it is
+    /// installed (or in tests), in which case saves are immediate
+    settings_dirty_tx: Option<async_channel::Sender<()>>,
 
     /// Backends whose "remember this on the machine" request the last settings
     /// save could not honour.
@@ -638,6 +643,8 @@ impl AppState {
             history_entries,
             history_dirty: std::cell::Cell::new(false),
             history_dirty_tx: None,
+            settings_dirty: std::cell::Cell::new(false),
+            settings_dirty_tx: None,
             persistence_failures: Vec::new(),
             sync_manager,
             tombstones,
@@ -2510,7 +2517,52 @@ impl AppState {
     pub fn save_settings(&self) -> Result<(), String> {
         self.config_manager
             .save_settings(&self.settings)
-            .map_err(|e| format!("Failed to save settings: {e}"))
+            .map_err(|e| format!("Failed to save settings: {e}"))?;
+        // Everything in memory is on disk now, so a queued request is moot.
+        self.settings_dirty.set(false);
+        Ok(())
+    }
+
+    /// Installs the sender that wakes the debounced settings flusher in
+    /// `app.rs`. Until installed, `request_settings_save` saves immediately.
+    pub fn set_settings_dirty_sender(&mut self, sender: async_channel::Sender<()>) {
+        self.settings_dirty_tx = Some(sender);
+    }
+
+    /// Asks for the settings to be saved soon.
+    ///
+    /// For frequent, low-value changes (search history): a save costs an
+    /// fsync on the GTK thread, so with a flusher installed this only wakes it
+    /// and a burst becomes one write. Without a flusher it saves immediately,
+    /// as `mark_history_dirty` does. Does not touch Simple Sync state;
+    /// `update_settings` stays the only place that marks it.
+    pub fn request_settings_save(&self) {
+        self.settings_dirty.set(true);
+        if let Some(tx) = &self.settings_dirty_tx {
+            let _ = tx.try_send(());
+        } else if let Err(e) = self.save_settings() {
+            tracing::warn!(%e, "Failed to save settings");
+        }
+    }
+
+    /// Saves the settings if `request_settings_save` queued a change
+    /// (flusher tick and shutdown path).
+    pub(crate) fn flush_settings_if_dirty(&self) {
+        if self.settings_dirty.get()
+            && let Err(e) = self.save_settings()
+        {
+            tracing::error!(%e, "Failed to flush settings");
+        }
+    }
+
+    /// Records a search query in the history and queues a save, only when the
+    /// list changed (re-running the query that is already first changes nothing).
+    pub fn record_search_query(&mut self, query: &str) {
+        let before = self.settings.ui.search_history.clone();
+        self.settings.ui.add_search_history(query);
+        if self.settings.ui.search_history != before {
+            self.request_settings_save();
+        }
     }
 
     /// Updates and saves settings
@@ -3753,6 +3805,94 @@ mod warm_password_tests {
         }
         state.update_connection(outer, looped).unwrap();
         assert_eq!(state.jump_password_ids(target), vec![inner, outer]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+}
+
+#[cfg(test)]
+mod settings_save_tests {
+    use super::AppState;
+    use rustconn_core::config::ConfigManager;
+    use uuid::Uuid;
+    fn state() -> (AppState, std::path::PathBuf) {
+        let dir = std::env::temp_dir().join(format!("rustconn-setsave-{}", Uuid::new_v4()));
+        let config = ConfigManager::with_config_dir(dir.join("config"));
+        (AppState::with_config_manager(config).unwrap(), dir)
+    }
+    fn on_disk(state: &AppState) -> Vec<String> {
+        state
+            .config_manager
+            .load_settings()
+            .unwrap()
+            .ui
+            .search_history
+    }
+    #[test]
+    fn without_a_flusher_a_request_saves_at_once() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let (mut state, dir) = state();
+        state.record_search_query("alpha");
+        assert_eq!(on_disk(&state), vec!["alpha"]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    #[test]
+    fn a_burst_of_requests_is_one_deferred_write_of_the_latest_value() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let (mut state, dir) = state();
+        let (tx, rx) = async_channel::unbounded::<()>();
+        state.set_settings_dirty_sender(tx);
+        for q in ["a", "b", "c", "d"] {
+            state.record_search_query(q);
+        }
+        assert!(state.settings_dirty.get());
+        assert!(
+            on_disk(&state).is_empty(),
+            "nothing written before the flush"
+        );
+        assert_eq!(rx.len(), 4, "each request only wakes the flusher");
+        state.flush_settings_if_dirty();
+        assert!(!state.settings_dirty.get());
+        assert_eq!(on_disk(&state), vec!["d", "c", "b", "a"]);
+        // A second flush with nothing queued writes nothing.
+        state.settings.ui.search_history.clear();
+        state.flush_settings_if_dirty();
+        assert_eq!(on_disk(&state), vec!["d", "c", "b", "a"]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    #[test]
+    fn an_unchanged_history_requests_no_save() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let (mut state, dir) = state();
+        let (tx, rx) = async_channel::unbounded::<()>();
+        state.set_settings_dirty_sender(tx);
+        state.record_search_query("a");
+        state.record_search_query("b");
+        state.flush_settings_if_dirty();
+        while rx.try_recv().is_ok() {}
+        // "b" is already first: no change, no request.
+        state.record_search_query("b");
+        state.record_search_query("  b ");
+        state.record_search_query("");
+        assert!(!state.settings_dirty.get());
+        assert!(rx.is_empty());
+        // Moving an older entry to the front is a change.
+        state.record_search_query("a");
+        assert!(state.settings_dirty.get());
+        let _ = std::fs::remove_dir_all(dir);
+    }
+    #[test]
+    fn a_direct_save_clears_the_queued_request() {
+        let rt = tokio::runtime::Runtime::new().unwrap();
+        let _guard = rt.enter();
+        let (mut state, dir) = state();
+        let (tx, _rx) = async_channel::unbounded::<()>();
+        state.set_settings_dirty_sender(tx);
+        state.record_search_query("a");
+        state.save_settings().unwrap();
+        assert!(!state.settings_dirty.get());
         let _ = std::fs::remove_dir_all(dir);
     }
 }
