@@ -15,6 +15,21 @@
 /// against OOM from an absurd or malicious size (16384×16384×4 B ≈ 1 GB max).
 const MAX_DIMENSION: u32 = 16384;
 
+/// Maximum surface area in pixels (8192x8192, 256 MB), shared by RDP and VNC.
+/// Per-axis clamping alone still admits 16384x16384 (1 GB).
+const MAX_AREA: u32 = 64 * 1024 * 1024;
+
+/// Clamps a requested size to [`MAX_DIMENSION`] per axis and [`MAX_AREA`] in
+/// total; an over-area request loses height, not width.
+fn clamp_size(width: u32, height: u32) -> (u32, u32) {
+    let width = width.min(MAX_DIMENSION);
+    let height = height.min(MAX_DIMENSION);
+    if width == 0 {
+        return (0, height);
+    }
+    (width, height.min(MAX_AREA / width))
+}
+
 /// A pixel buffer backed by a persistent Cairo `ImageSurface`.
 pub struct CairoBackedBuffer {
     surface: Option<gtk4::cairo::ImageSurface>,
@@ -103,8 +118,7 @@ impl CairoBackedBuffer {
     /// Creates a new Cairo-backed buffer with the specified dimensions.
     #[must_use]
     pub fn new(width: u32, height: u32) -> Self {
-        let width = width.min(MAX_DIMENSION);
-        let height = height.min(MAX_DIMENSION);
+        let (width, height) = clamp_size(width, height);
         let stride = width * 4;
         let mut buf = Self {
             surface: None,
@@ -298,8 +312,7 @@ impl CairoBackedBuffer {
 
     /// Recreates the surface when dimensions change.
     pub fn resize(&mut self, width: u32, height: u32) {
-        let width = width.min(MAX_DIMENSION);
-        let height = height.min(MAX_DIMENSION);
+        let (width, height) = clamp_size(width, height);
         if self.width == width && self.height == height {
             return;
         }
@@ -322,7 +335,7 @@ impl CairoBackedBuffer {
     /// of picture. The new frame takes over once every part of it has been
     /// painted, or after [`STALE_FRAME_LIMIT`] if a server leaves some unpainted.
     pub fn resize_keeping_content(&mut self, width: u32, height: u32) {
-        if self.width == width.min(MAX_DIMENSION) && self.height == height.min(MAX_DIMENSION) {
+        if (self.width, self.height) == clamp_size(width, height) {
             return;
         }
         // A resize during a resize keeps the picture the user still sees.
@@ -470,6 +483,26 @@ mod keep_content_tests {
         buf.resize_keeping_content(4, 4);
         assert_eq!(shown(&buf), (4, 4));
         assert!(buf.has_data());
+    }
+}
+
+#[cfg(test)]
+mod area_cap_tests {
+    use super::{CairoBackedBuffer, MAX_AREA};
+
+    #[test]
+    fn oversized_request_stays_within_the_area_cap() {
+        let buf = CairoBackedBuffer::new(16384, 16384);
+        assert!(u64::from(buf.width()) * u64::from(buf.height()) <= u64::from(MAX_AREA));
+        let mut buf = CairoBackedBuffer::new(100, 100);
+        buf.resize_keeping_content(16384, 16384);
+        assert!(u64::from(buf.width()) * u64::from(buf.height()) <= u64::from(MAX_AREA));
+    }
+
+    #[test]
+    fn eight_k_square_is_unchanged() {
+        let buf = CairoBackedBuffer::new(8192, 8192);
+        assert_eq!((buf.width(), buf.height()), (8192, 8192));
     }
 }
 

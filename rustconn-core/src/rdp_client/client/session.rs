@@ -20,6 +20,24 @@ use super::commands::process_command;
 use super::connection::UpgradedFramed;
 use super::resize_watch::ResizeWatch;
 
+/// Largest desktop, in pixels, the client allocates a frame buffer for: 2^26,
+/// 8192x8192. It admits the 7680x4320 clamp and refuses 16384x16384 (1 GB).
+const MAX_DESKTOP_PIXELS: u64 = 64 * 1024 * 1024;
+
+/// Refuses a desktop whose frame buffer would exceed [`MAX_DESKTOP_PIXELS`].
+///
+/// The server picks the size (connect result and reactivation), so it is
+/// checked before `DecodedImage::new` allocates.
+fn check_desktop_area(width: u16, height: u16) -> Result<(), RdpClientError> {
+    let pixels = u64::from(width) * u64::from(height);
+    if pixels > MAX_DESKTOP_PIXELS {
+        return Err(RdpClientError::ProtocolError(format!(
+            "Server desktop {width}x{height} ({pixels} pixels) exceeds the limit of {MAX_DESKTOP_PIXELS} pixels"
+        )));
+    }
+    Ok(())
+}
+
 /// Runs the active RDP session, processing framebuffer updates and input
 ///
 /// Graphics-pipeline frames need nothing of their own here: `ActiveStage`
@@ -39,6 +57,10 @@ pub(super) async fn run_active_session(
 ) -> Result<SessionEnd, RdpClientError> {
     let (mut reader, mut writer) = split_tokio_framed(framed);
 
+    check_desktop_area(
+        connection_result.desktop_size.width,
+        connection_result.desktop_size.height,
+    )?;
     // Create decoded image buffer
     let mut image = DecodedImage::new(
         IronPixelFormat::BgrA32,
@@ -606,6 +628,7 @@ where
                 "Deactivation-Reactivation Sequence completed"
             );
 
+            check_desktop_area(desktop_size.width, desktop_size.height)?;
             // Update image size with the new desktop size
             *image = DecodedImage::new(
                 IronPixelFormat::BgrA32,
@@ -712,6 +735,14 @@ fn extract_region_data(image: &DecodedImage, rect: RdpRect) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn desktop_area_cap_boundaries() {
+        assert!(check_desktop_area(8192, 8192).is_ok());
+        assert!(check_desktop_area(7680, 4320).is_ok());
+        assert!(check_desktop_area(8193, 8192).is_err());
+        assert!(check_desktop_area(16384, 16384).is_err());
+    }
 
     /// With no layout watched, the deadline branch of the session loop must
     /// never fire.
