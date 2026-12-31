@@ -556,3 +556,46 @@ fn a_banner_and_the_alternate_screen_in_one_pass_stay_undecided() {
         terminal.cursor_position(),
     );
 }
+
+/// Repeated `configure_terminal_with_settings` calls (every Settings save)
+/// must not stack RustConn's event controllers: each `rc-*` one exists once,
+/// the total does not grow and unrelated controllers survive.
+#[test]
+#[ignore = "initialises GTK: needs a display and its own process"]
+fn configure_installs_event_controllers_once() {
+    use gtk4::prelude::*;
+    if gtk4::init().is_err() {
+        return;
+    }
+    let terminal = super::Terminal::new();
+    let other = gtk4::EventControllerKey::new();
+    other.set_name(Some("unrelated-test-controller"));
+    terminal.add_controller(other);
+
+    let settings = rustconn_core::config::TerminalSettings::default();
+    let names = |t: &super::Terminal| -> Vec<String> {
+        t.observe_controllers()
+            .into_iter()
+            .filter_map(|o| o.ok()?.downcast::<gtk4::EventController>().ok())
+            .filter_map(|c| c.name().map(|n| n.to_string()))
+            .collect()
+    };
+    let total = |t: &super::Terminal| t.observe_controllers().n_items();
+
+    super::config::configure_terminal_with_settings(&terminal, &settings);
+    let after_first = total(&terminal);
+    for _ in 0..3 {
+        super::config::configure_terminal_with_settings(&terminal, &settings);
+    }
+    assert_eq!(total(&terminal), after_first, "controllers accumulated");
+    let n = names(&terminal);
+    for want in [
+        "rc-clipboard-keys",
+        "rc-zoom-scroll",
+        "rc-zoom-keys",
+        "rc-wheel-paging",
+        "unrelated-test-controller",
+    ] {
+        assert_eq!(n.iter().filter(|x| *x == want).count(), 1, "{want}: {n:?}");
+    }
+}

@@ -5,6 +5,41 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.31.1] - 2026-12-31
+
+### Changed
+
+- **`rustconn-cli delete`, `group delete` and `group delete --cascade` leave Simple Sync tombstones** - a connection or group removed from the CLI is now removed on the other devices too, as in the GUI, when Simple Sync is on. A plain group delete records the group only; `--cascade` records the group, its sub-groups and the connections it removed. A tombstone that cannot be written prints a warning and the delete stays. Dynamic folders are not involved.
+
+### Fixed
+
+- **An RDP connection that drops during a resize reconnects automatically** - if the network failed while the server's reactivation sequence (sent after a resolution change) was being read or answered, the session ended with an error and auto-reconnect did not run. A lost connection at that point now ends the session as a lost connection, so automatic reconnection starts as for any other drop. The error messages of a failed reactivation also name the underlying cause.
+- **A VNC client no longer spins after each full refresh** - the client loop woke up again and again until the quiet window after a full refresh ended, which kept a thread at full CPU. It now sleeps until the end of the window.
+- **A closed or reconnected VNC tab releases its screen buffer** - the viewer's update listener kept running after the tab was closed or the session reconnected, so the screen buffer (up to 256 MB) stayed in memory. The listener now ends with the session.
+- **Showing an already visible VNC tab no longer requests a full refresh** - only a tab that was hidden for more than 2 seconds asks the server for the whole screen again.
+- **A group terminal theme colour can no longer come back transparent** - the Background, Foreground and Cursor Color buttons in **Edit Group > Terminal Theme** now always store the picked colour as opaque.
+- **An RDP server can no longer make RustConn allocate an oversized frame buffer** - a desktop over 64 megapixels (8192x8192) is refused when the session starts or the server changes the size, and the session ends with a message naming the size and the limit. Before, a 16384x16384 desktop allocated about 1 GB and the embedded viewers clamped each side separately, so they allowed the same area. Desktops up to 8192x8192, including 7680x4320, are unchanged.
+- **An RDP session ends visibly when a resize or reactivation fails midway** - if reading or answering the server's reactivation sequence failed, the session carried on with the old picture and an out-of-sync connection. It now ends with the error, like any other protocol failure. A dropped connection is the exception and reconnects (see the first entry of this section).
+- **Opening VNC tabs no longer gets the client blacklisted by TigerVNC** - the pre-connect port check opened a TCP connection to the VNC port and closed it before the security handshake, which TigerVNC counts as a failed authentication. A few connects in quick succession (**Open all** in a group, session restore, reconnects) ended with "Too many security failures" and a blocked address. VNC connections are no longer probed; a refused or unreachable port is reported by the connection itself. The Wake-on-LAN and auto-reconnect checks and **Check if online** skip VNC too: after Wake-on-LAN a VNC connection waits the connection's **Wait Time (sec)** and then connects, and auto-reconnect waits one backoff delay and then reconnects. This means a VNC auto-reconnect no longer waits for a host that is still down: after a host reboot the first attempt may fail, and you reconnect by hand. The check stays for the other protocols, and the setting and `skip_port_check` are unchanged.
+- **Wake-on-LAN no longer prefills a sample MAC address** - the MAC field starts empty instead of `AA:BB:CC:DD:EE:FF`, so **Send** cannot wake a made-up address. Selecting a connection still fills the fields.
+- **Five placeholders of the template dialog are translated** - the AWS Region and GCP Project hints and the Hoop database, URL and gRPC examples stayed English in every language.
+- **A group terminal theme can use black and white** - Background, Foreground and Cursor Color in **Edit Group > Terminal Theme** now keep black (#000000) and white (#ffffff) when you choose them; before, those two values were treated as "not set" and vanished on save. An untouched colour still means "inherit from the parent group or the global theme" and is shown as an empty swatch. A colour you have chosen returns to "inherit" only when you switch the section off and on again; a reset button for a single colour is planned for 0.32.0. The connection editor still ignores black and white as theme overrides.
+- **Repeated Settings saves no longer stack terminal handlers** - every save added another copy of the copy/paste, zoom and wheel-paging handlers (and, on macOS, the Option key handler) to each open terminal. They are now installed once per terminal. On macOS, switching **Option is Meta** back on still keeps the Option key handler until the terminal is reopened.
+
+### Improved
+
+- **A hidden VNC tab stops receiving screen updates** - 2 seconds after you switch away from a VNC tab, the viewer stops asking the server for new frames. Switching back requests the whole screen once, so the picture is complete at once. Typing, resizing and disconnecting keep working while the tab is hidden.
+- **An idle VNC tab no longer polls 60 times a second** - the embedded VNC viewer no longer polls the server and the window 60 times a second. The client asks for the next update after the server sends one (plus a safety request every second), and the client thread wakes the window when an event arrives. A background tab drains events at once instead of every 256 ms.
+- **Sidebar search no longer writes the settings file on every Enter and focus change** - each Enter or focus-out in the search field saved the whole settings file on the window's thread, about 8 ms per save (and up to 3 s if another process held the file lock). The search history is now saved once, 1 second after the last change, and not at all when the query was already the most recent one. Pending changes are written on exit.
+- **Closing a terminal tab no longer freezes the window for up to 170 ms** - the tab close handler waited for the terminal's reader thread before it signalled the shell, so each closed tab blocked the window for up to one 200 ms poll interval (94 ms on average in a measurement with a running `sleep`). The shell is now signalled first, which takes about 10 ms. The shell is still stopped on every close.
+- **A failed embedded RDP connection logs its full cause** - the log line "IronRDP connect_finalize failed" now carries an `error_chain` field with every underlying cause. Before, only the stage name was printed, such as `[ClientNewLicenseRequest] custom error`. The message shown in the connection dialog is unchanged.
+
+### Dependencies
+
+- **zbus 6.9.0→6.11.1** - fixes [RUSTSEC-2026-0740](https://rustsec.org/advisories/RUSTSEC-2026-0740) (a single D-Bus message could cut the application off from D-Bus or exhaust its memory). zbus carries the Secret Service access, the tray icon, notifications and the portals.
+- **Updated**: reqwest 0.13.5→0.13.6, tower-http 0.6.11→0.7.1, hyper-util 0.1.22→0.1.23, serde_json 1.0.157→1.0.158, uuid 1.30.0→1.30.1, thiserror 2.0.27→2.0.28, syn 3.0.12→3.0.14, bitflags 2.13.3→2.13.4, smallvec 1.16.7→1.16.8, wasm-bindgen 0.2.131→0.2.132 and other semver-compatible lockfile entries. openh264 stays at 0.9.10.
+- **CI: taiki-e/install-action 2.91.8→2.91.14** - the pinned commit follows the new tag.
+
 ## [0.31.0] - 2026-12-29
 
 ### Added

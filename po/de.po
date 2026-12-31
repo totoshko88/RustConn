@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:08+0200\n"
+"POT-Creation-Date: 2026-12-29 16:07+0200\n"
 "PO-Revision-Date: 2026-04-25 10:46+0000\n"
 "Last-Translator: RustConn Team\n"
 "Language-Team: German\n"
@@ -1641,7 +1641,7 @@ msgid "Format: AA:BB:CC:DD:EE:FF"
 msgstr "Format: AA:BB:CC:DD:EE:FF"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:718
-#: rustconn/src/dialogs/wol.rs:88
+#: rustconn/src/dialogs/wol.rs:87
 msgid "Broadcast Address"
 msgstr "Broadcast-Adresse"
 
@@ -2289,7 +2289,7 @@ msgid "(None)"
 msgstr "(Keine)"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:926
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1258
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1261
 #: rustconn/src/dialogs/connection/ssh.rs:689
 #: rustconn/src/dialogs/template.rs:754
 msgid "Jump host for tunneling (-J)"
@@ -2667,7 +2667,7 @@ msgstr "Rijndael-Schlüssel (im Tresor)"
 msgid "HMAC Key (in vault)"
 msgstr "HMAC-Schlüssel (im Tresor)"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:521
+#: rustconn/src/dialogs/connection/dialog/populate.rs:524
 msgid ""
 "Override terminal colors for this connection. Colors not set here come from "
 "the group '{}'"
@@ -2675,55 +2675,55 @@ msgstr ""
 "Terminalfarben für diese Verbindung überschreiben. Hier nicht gesetzte "
 "Farben kommen aus der Gruppe '{}'"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1107
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1110
 #: rustconn/src/dialogs/connection/ssh.rs:682
 #: rustconn/src/window/edit_group.rs:928
 msgid "Connect via another SSH connection"
 msgstr "Verbindung über eine andere SSH-Verbindung"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1219
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1290
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1222
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1293
 msgid "Inherited: {}"
 msgstr "Geerbt: {}"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1223
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1227
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1226
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1230
 msgid "Inherited from parent group"
 msgstr "Von übergeordneter Gruppe geerbt"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1232
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1235
 #: rustconn/src/dialogs/connection/ssh.rs:418
 msgid "Default tries ~/.ssh/id_rsa, id_ed25519, id_ecdsa automatically"
 msgstr "Standard versucht ~/.ssh/id_rsa, id_ed25519, id_ecdsa automatisch"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1298
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1315
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1301
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1318
 msgid "Direct — an inherited jump host is ignored"
 msgstr "Direkt — ein geerbter Sprunghost wird ignoriert"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1544
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1547
 #: rustconn/src/dialogs/connection/rdp.rs:831
 msgid "Tunnel RDP through an SSH connection"
 msgstr "RDP über eine SSH-Verbindung tunneln"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1614
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1617
 #: rustconn/src/dialogs/connection/vnc.rs:413
 msgid "Tunnel VNC through an SSH connection"
 msgstr "VNC über eine SSH-Verbindung tunneln"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1680
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1683
 #: rustconn/src/dialogs/connection/spice.rs:285
 msgid "Tunnel SPICE through an SSH connection"
 msgstr "SPICE über eine SSH-Verbindung tunneln"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1940
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1943
 msgid ""
 "Set to this connection itself, which is ignored — pick another jump host"
 msgstr ""
 "Auf diese Verbindung selbst gesetzt, was ignoriert wird — wählen Sie einen "
 "anderen Sprunghost"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1943
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1946
 msgid ""
 "Saved jump host no longer exists and is skipped when connecting — pick "
 "another"
@@ -3117,7 +3117,7 @@ msgstr "SSH, bekannte Ports"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:628
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/batch_edit.rs:396
+#: rustconn/src/dialogs/wol.rs:92 rustconn/src/window/batch_edit.rs:396
 #: rustconn/src/window/copy_field_actions.rs:294
 #: rustconn/src/window/edit_dialogs.rs:992
 #: rustconn/src/window/network_tools/tftp.rs:124
@@ -12853,6 +12853,10 @@ msgstr "EC2-Instanz-ID zum Verbinden"
 msgid "Named profile from ~/.aws/credentials"
 msgstr "Benanntes Profil aus ~/.aws/credentials"
 
+#: rustconn/src/dialogs/template.rs:1569
+msgid "us-east-1 (optional)"
+msgstr "us-east-1 (optional)"
+
 #: rustconn/src/dialogs/template.rs:1574
 msgid "AWS region (uses profile default if empty)"
 msgstr "AWS-Region (verwendet Profilstandard wenn leer)"
@@ -12864,6 +12868,10 @@ msgstr "Compute Engine-Instanzname"
 #: rustconn/src/dialogs/template.rs:1610
 msgid "GCP zone where instance is located"
 msgstr "GCP-Zone der Instanz"
+
+#: rustconn/src/dialogs/template.rs:1617
+msgid "my-project (optional)"
+msgstr "my-project (optional)"
 
 #: rustconn/src/dialogs/template.rs:1622
 msgid "GCP project ID (uses default if empty)"
@@ -12929,13 +12937,25 @@ msgstr "Boundary-Adresse"
 msgid "Boundary controller URL"
 msgstr "Boundary-Controller-URL"
 
+#: rustconn/src/dialogs/template.rs:1897
+msgid "e.g., my-database"
+msgstr "z. B. my-database"
+
 #: rustconn/src/dialogs/template.rs:1902
 msgid "Hoop.dev connection identifier"
 msgstr "Hoop.dev-Verbindungskennung"
 
+#: rustconn/src/dialogs/template.rs:1909
+msgid "e.g., https://app.hoop.dev"
+msgstr "z. B. https://app.hoop.dev"
+
 #: rustconn/src/dialogs/template.rs:1914
 msgid "Hoop.dev gateway API URL (optional)"
 msgstr "Hoop.dev-Gateway-API-URL (optional)"
+
+#: rustconn/src/dialogs/template.rs:1921
+msgid "e.g., grpc.hoop.dev:8443"
+msgstr "z. B. grpc.hoop.dev:8443"
 
 #: rustconn/src/dialogs/template.rs:1926
 msgid "Hoop.dev gRPC server URL (optional)"
@@ -13683,7 +13703,7 @@ msgstr ""
 msgid "Pick a connection with WoL configured"
 msgstr "Verbindung mit konfiguriertem WoL auswählen"
 
-#: rustconn/src/dialogs/wol.rs:69 rustconn/src/dialogs/wol.rs:213
+#: rustconn/src/dialogs/wol.rs:69 rustconn/src/dialogs/wol.rs:212
 msgid "Manual entry"
 msgstr "Manueller Eintrag"
 
@@ -13695,23 +13715,23 @@ msgstr "Manuell"
 msgid "Or enter MAC address manually"
 msgstr "Oder MAC-Adresse manuell eingeben"
 
-#: rustconn/src/dialogs/wol.rs:147
+#: rustconn/src/dialogs/wol.rs:146
 msgid "Invalid MAC address format"
 msgstr "Ungültiges MAC-Adressformat"
 
-#: rustconn/src/dialogs/wol.rs:156
+#: rustconn/src/dialogs/wol.rs:155
 msgid "Invalid port number"
 msgstr "Ungültige Portnummer"
 
-#: rustconn/src/dialogs/wol.rs:170
+#: rustconn/src/dialogs/wol.rs:169
 msgid "Sending…"
 msgstr "Sende…"
 
-#: rustconn/src/dialogs/wol.rs:184
+#: rustconn/src/dialogs/wol.rs:183
 msgid "Magic packet sent to {mac}"
 msgstr "Magic-Paket an {mac} gesendet"
 
-#: rustconn/src/dialogs/wol.rs:190
+#: rustconn/src/dialogs/wol.rs:189
 msgid "Failed to send packet. Check permissions."
 msgstr "Paket konnte nicht gesendet werden. Berechtigungen prüfen."
 
@@ -13784,8 +13804,7 @@ msgstr "Verbinde…"
 msgid "Disconnect"
 msgstr "Trennen"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the
-#. connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Remotedesktop {}"
@@ -13813,14 +13832,12 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Die rechte Strg-Taste gibt die Tastatur- und Mausübernahme frei"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{}-Sitzung - {} (eingebettet)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{}-Sitzung - {} (externes Fenster)"

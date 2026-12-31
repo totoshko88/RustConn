@@ -1067,18 +1067,29 @@ impl GroupThemeSection {
         expander.add_row(&preset_row);
 
         let dialog = gtk4::ColorDialog::new();
-        let make_button = |hex: Option<&String>, default: (f32, f32, f32)| {
+        // The picker must not return alpha 0: that value means "not set".
+        dialog.set_with_alpha(false);
+        let make_button = |hex: Option<&String>| {
             let button = ColorDialogButton::new(Some(dialog.clone()));
             button.set_valign(gtk4::Align::Center);
-            button.set_rgba(&gtk4::gdk::RGBA::new(default.0, default.1, default.2, 1.0));
-            if let Some(rgba) = hex.and_then(|h| hex_to_rgba(h)) {
+            button.set_rgba(&UNSET_COLOR);
+            if let Some(mut rgba) = hex.and_then(|h| hex_to_rgba(h)) {
+                rgba.set_alpha(1.0);
                 button.set_rgba(&rgba);
             }
+            // Safety net: a colour the user picks is never transparent, so a
+            // picked black or white cannot be read back as "unset". Connected
+            // after the initial `set_rgba`, so the unset swatch is untouched.
+            button.connect_rgba_notify(|button| {
+                if let Some(opaque) = force_opaque(&button.rgba()) {
+                    button.set_rgba(&opaque);
+                }
+            });
             button
         };
-        let bg = make_button(theme.and_then(|t| t.background.as_ref()), (0.0, 0.0, 0.0));
-        let fg = make_button(theme.and_then(|t| t.foreground.as_ref()), (1.0, 1.0, 1.0));
-        let cursor = make_button(theme.and_then(|t| t.cursor.as_ref()), (1.0, 1.0, 1.0));
+        let bg = make_button(theme.and_then(|t| t.background.as_ref()));
+        let fg = make_button(theme.and_then(|t| t.foreground.as_ref()));
+        let cursor = make_button(theme.and_then(|t| t.cursor.as_ref()));
         for (title, button) in [
             (i18n("Background"), &bg),
             (i18n("Foreground"), &fg),
@@ -1124,24 +1135,42 @@ impl GroupThemeSection {
         }
     }
 
-    /// The override to store: `None` when the switch is off or every colour is
-    /// left at the editor default (black, white, white), as in the connection
-    /// editor.
+    /// The override to store: `None` when the switch is off or no colour was
+    /// chosen. Any chosen colour is kept, including black and white.
+    ///
+    /// shortcut: a chosen colour returns to "inherit" only by switching the
+    /// section off and on again; a per-colour reset is planned for 0.32.0.
     pub(crate) fn value(&self) -> Option<ConnectionThemeOverride> {
         if !self.expander.enables_expansion() {
             return None;
         }
-        let pick = |button: &ColorDialogButton, default: &str| {
-            let hex = rgba_to_hex(&button.rgba());
-            (hex != default).then_some(hex)
-        };
         let theme = ConnectionThemeOverride {
-            background: pick(&self.bg, "#000000"),
-            foreground: pick(&self.fg, "#ffffff"),
-            cursor: pick(&self.cursor, "#ffffff"),
+            background: explicit_color(&self.bg.rgba()),
+            foreground: explicit_color(&self.fg.rgba()),
+            cursor: explicit_color(&self.cursor.rgba()),
         };
         (!theme.is_empty()).then_some(theme)
     }
+}
+
+/// Swatch value meaning "no colour chosen": fully transparent. The picker is
+/// built without alpha, so a user can never produce it.
+const UNSET_COLOR: gtk4::gdk::RGBA = gtk4::gdk::RGBA::new(0.0, 0.0, 0.0, 0.0);
+
+/// The colour to store for a swatch: its hex when it is visible (opaque black
+/// and white included), `None` for the transparent unset sentinel.
+fn explicit_color(rgba: &gtk4::gdk::RGBA) -> Option<String> {
+    (rgba.alpha() > 0.0).then(|| rgba_to_hex(rgba))
+}
+
+/// The opaque version of a picked colour, or `None` when it already is opaque
+/// (which also ends the notify recursion).
+fn force_opaque(rgba: &gtk4::gdk::RGBA) -> Option<gtk4::gdk::RGBA> {
+    (rgba.alpha() < 1.0).then(|| {
+        let mut opaque = *rgba;
+        opaque.set_alpha(1.0);
+        opaque
+    })
 }
 
 fn apply_hex(button: &ColorDialogButton, hex: &str) {
@@ -1154,7 +1183,67 @@ fn apply_hex(button: &ColorDialogButton, hex: &str) {
 mod tests {
     use rustconn_core::monitoring::MonitoringOverride;
 
-    use super::{MONITORING_CHOICES, monitoring_choice_from_index, monitoring_choice_index};
+    use super::{
+        MONITORING_CHOICES, UNSET_COLOR, explicit_color, force_opaque,
+        monitoring_choice_from_index, monitoring_choice_index,
+    };
+    use gtk4::gdk::RGBA;
+
+    #[test]
+    fn picked_transparent_colour_is_forced_opaque() {
+        let opaque = force_opaque(&RGBA::new(0.0, 0.0, 0.0, 0.0)).expect("alpha 0 is fixed");
+        assert_eq!(explicit_color(&opaque).as_deref(), Some("#000000"));
+        assert!(force_opaque(&RGBA::new(1.0, 1.0, 1.0, 1.0)).is_none());
+    }
+
+    #[test]
+    fn opaque_black_and_white_are_explicit_colors() {
+        assert_eq!(
+            explicit_color(&RGBA::new(0.0, 0.0, 0.0, 1.0)).as_deref(),
+            Some("#000000")
+        );
+        assert_eq!(
+            explicit_color(&RGBA::new(1.0, 1.0, 1.0, 1.0)).as_deref(),
+            Some("#ffffff")
+        );
+    }
+
+    #[test]
+    fn an_arbitrary_opaque_color_is_kept() {
+        let rgba = super::hex_to_rgba("#1a2b3c").unwrap();
+        assert_eq!(explicit_color(&rgba).as_deref(), Some("#1a2b3c"));
+    }
+
+    #[test]
+    fn the_transparent_sentinel_is_unset() {
+        assert_eq!(explicit_color(&UNSET_COLOR), None);
+        assert_eq!(explicit_color(&RGBA::new(1.0, 1.0, 1.0, 0.0)), None);
+    }
+
+    #[test]
+    #[ignore = "initialises GTK: needs a display and its own process; run with xvfb-run -a scripts/run-ignored-gui-tests.sh"]
+    fn group_theme_section_round_trips_black_white_and_unset() {
+        use super::GroupThemeSection;
+        use libadwaita::prelude::ExpanderRowExt;
+        use rustconn_core::models::ConnectionThemeOverride;
+        gtk4::init().expect("display");
+        libadwaita::init().expect("adw");
+        let theme = |b: Option<&str>, f: Option<&str>, c: Option<&str>| ConnectionThemeOverride {
+            background: b.map(String::from),
+            foreground: f.map(String::from),
+            cursor: c.map(String::from),
+        };
+        let switched_on = |t: Option<&ConnectionThemeOverride>| {
+            let s = GroupThemeSection::new(t);
+            s.expander.set_enable_expansion(true);
+            s
+        };
+        let stored = theme(Some("#000000"), Some("#ffffff"), None);
+        assert_eq!(switched_on(Some(&stored)).value(), Some(stored));
+        assert_eq!(switched_on(None).value(), None);
+        let one = theme(Some("#ff0000"), None, None);
+        assert_eq!(switched_on(Some(&one)).value(), Some(one));
+    }
 
     #[test]
     fn every_monitoring_choice_round_trips_through_its_index() {

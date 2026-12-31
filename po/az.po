@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.24.8\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:08+0200\n"
+"POT-Creation-Date: 2026-12-29 16:07+0200\n"
 "PO-Revision-Date: 2026-11-08 19:05+0000\n"
 "Last-Translator: Naim Shafiev\n"
 "Language-Team: Azerbaijani\n"
@@ -1628,7 +1628,7 @@ msgid "Format: AA:BB:CC:DD:EE:FF"
 msgstr "Format: AA:BB:CC:DD:EE:FF"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:718
-#: rustconn/src/dialogs/wol.rs:88
+#: rustconn/src/dialogs/wol.rs:87
 msgid "Broadcast Address"
 msgstr "Yayım ünvanı"
 
@@ -2262,7 +2262,7 @@ msgid "(None)"
 msgstr "(Yoxdur)"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:926
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1258
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1261
 #: rustconn/src/dialogs/connection/ssh.rs:689
 #: rustconn/src/dialogs/template.rs:754
 msgid "Jump host for tunneling (-J)"
@@ -2638,7 +2638,7 @@ msgstr "Rijndael açarı (anbarda)"
 msgid "HMAC Key (in vault)"
 msgstr "HMAC açarı (anbarda)"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:521
+#: rustconn/src/dialogs/connection/dialog/populate.rs:524
 msgid ""
 "Override terminal colors for this connection. Colors not set here come from "
 "the group '{}'"
@@ -2646,54 +2646,54 @@ msgstr ""
 "Bu bağlantı üçün terminal rənglərini üstələ. Burada təyin olunmayan rənglər "
 "'{}' qrupundan gəlir"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1107
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1110
 #: rustconn/src/dialogs/connection/ssh.rs:682
 #: rustconn/src/window/edit_group.rs:928
 msgid "Connect via another SSH connection"
 msgstr "Başqa SSH bağlantısı vasitəsilə qoşul"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1219
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1290
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1222
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1293
 msgid "Inherited: {}"
 msgstr "Miras alınıb: {}"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1223
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1227
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1226
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1230
 msgid "Inherited from parent group"
 msgstr "Valideyn qrupdan miras alınıb"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1232
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1235
 #: rustconn/src/dialogs/connection/ssh.rs:418
 msgid "Default tries ~/.ssh/id_rsa, id_ed25519, id_ecdsa automatically"
 msgstr "Standart olaraq ~/.ssh/id_rsa, id_ed25519, id_ecdsa avtomatik sınanır"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1298
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1315
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1301
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1318
 msgid "Direct — an inherited jump host is ignored"
 msgstr "Birbaşa — miras alınan jump host nəzərə alınmır"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1544
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1547
 #: rustconn/src/dialogs/connection/rdp.rs:831
 msgid "Tunnel RDP through an SSH connection"
 msgstr "RDP-ni SSH bağlantısı vasitəsilə tunellə"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1614
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1617
 #: rustconn/src/dialogs/connection/vnc.rs:413
 msgid "Tunnel VNC through an SSH connection"
 msgstr "VNC-ni SSH bağlantısı vasitəsilə tunellə"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1680
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1683
 #: rustconn/src/dialogs/connection/spice.rs:285
 msgid "Tunnel SPICE through an SSH connection"
 msgstr "SPICE-i SSH bağlantısı vasitəsilə tunellə"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1940
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1943
 msgid ""
 "Set to this connection itself, which is ignored — pick another jump host"
 msgstr ""
 "Bu bağlantının özünə təyin edilib, nəzərə alınmır — başqa jump host seçin"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1943
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1946
 msgid ""
 "Saved jump host no longer exists and is skipped when connecting — pick "
 "another"
@@ -3083,7 +3083,7 @@ msgstr "SSH, Well-Known"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:628
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/batch_edit.rs:396
+#: rustconn/src/dialogs/wol.rs:92 rustconn/src/window/batch_edit.rs:396
 #: rustconn/src/window/copy_field_actions.rs:294
 #: rustconn/src/window/edit_dialogs.rs:992
 #: rustconn/src/window/network_tools/tftp.rs:124
@@ -12695,6 +12695,10 @@ msgstr "Qoşulacaq EC2 instansiya ID-si"
 msgid "Named profile from ~/.aws/credentials"
 msgstr "~/.aws/credentials faylından adlı profil"
 
+#: rustconn/src/dialogs/template.rs:1569
+msgid "us-east-1 (optional)"
+msgstr "us-east-1 (istəyə bağlı)"
+
 #: rustconn/src/dialogs/template.rs:1574
 msgid "AWS region (uses profile default if empty)"
 msgstr "AWS regionu (boş olduqda profilin standartı istifadə olunur)"
@@ -12706,6 +12710,10 @@ msgstr "Compute Engine instansiyasının adı"
 #: rustconn/src/dialogs/template.rs:1610
 msgid "GCP zone where instance is located"
 msgstr "İnstansiyanın yerləşdiyi GCP zonası"
+
+#: rustconn/src/dialogs/template.rs:1617
+msgid "my-project (optional)"
+msgstr "my-project (istəyə bağlı)"
 
 #: rustconn/src/dialogs/template.rs:1622
 msgid "GCP project ID (uses default if empty)"
@@ -12771,13 +12779,25 @@ msgstr "Boundary ünvanı"
 msgid "Boundary controller URL"
 msgstr "Boundary nəzarətçi URL-i"
 
+#: rustconn/src/dialogs/template.rs:1897
+msgid "e.g., my-database"
+msgstr "məs., my-database"
+
 #: rustconn/src/dialogs/template.rs:1902
 msgid "Hoop.dev connection identifier"
 msgstr "Hoop.dev bağlantı identifikatoru"
 
+#: rustconn/src/dialogs/template.rs:1909
+msgid "e.g., https://app.hoop.dev"
+msgstr "məs., https://app.hoop.dev"
+
 #: rustconn/src/dialogs/template.rs:1914
 msgid "Hoop.dev gateway API URL (optional)"
 msgstr "Hoop.dev şlüz API URL-i (istəyə bağlı)"
+
+#: rustconn/src/dialogs/template.rs:1921
+msgid "e.g., grpc.hoop.dev:8443"
+msgstr "məs., grpc.hoop.dev:8443"
 
 #: rustconn/src/dialogs/template.rs:1926
 msgid "Hoop.dev gRPC server URL (optional)"
@@ -13517,7 +13537,7 @@ msgstr "Hexadecimal rəng, məsələn #402020. Fon olmaması üçün boş burax�
 msgid "Pick a connection with WoL configured"
 msgstr "WoL konfiqurasiya edilmiş bağlantı seçin"
 
-#: rustconn/src/dialogs/wol.rs:69 rustconn/src/dialogs/wol.rs:213
+#: rustconn/src/dialogs/wol.rs:69 rustconn/src/dialogs/wol.rs:212
 msgid "Manual entry"
 msgstr "Əl ilə daxil etmə"
 
@@ -13529,23 +13549,23 @@ msgstr "Əl ilə"
 msgid "Or enter MAC address manually"
 msgstr "Və ya MAC ünvanını əl ilə daxil edin"
 
-#: rustconn/src/dialogs/wol.rs:147
+#: rustconn/src/dialogs/wol.rs:146
 msgid "Invalid MAC address format"
 msgstr "Yanlış MAC ünvan formatı"
 
-#: rustconn/src/dialogs/wol.rs:156
+#: rustconn/src/dialogs/wol.rs:155
 msgid "Invalid port number"
 msgstr "Yanlış port nömrəsi"
 
-#: rustconn/src/dialogs/wol.rs:170
+#: rustconn/src/dialogs/wol.rs:169
 msgid "Sending…"
 msgstr "Göndərilir…"
 
-#: rustconn/src/dialogs/wol.rs:184
+#: rustconn/src/dialogs/wol.rs:183
 msgid "Magic packet sent to {mac}"
 msgstr "Magic paketi {mac} ünvanına göndərildi"
 
-#: rustconn/src/dialogs/wol.rs:190
+#: rustconn/src/dialogs/wol.rs:189
 msgid "Failed to send packet. Check permissions."
 msgstr "Paketi göndərmək alınmadı. İcazələri yoxlayın."
 
@@ -13617,8 +13637,7 @@ msgstr "Qoşulur…"
 msgid "Disconnect"
 msgstr "Əlaqəni kəs"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the
-#. connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "Uzaq masaüstü {}"
@@ -13646,14 +13665,12 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "Sağ Ctrl klaviatura və siçan tutmağını buraxır"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{} seansı - {} (daxili)"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{} seansı - {} (xarici pəncərə)"

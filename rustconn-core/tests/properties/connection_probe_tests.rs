@@ -3,6 +3,7 @@
 
 use proptest::prelude::*;
 use rustconn_core::config::ConnectionSettings;
+use rustconn_core::host_check::ProbeMode;
 use rustconn_core::models::{Connection, ProtocolConfig};
 
 /// Strategy: generate a random SSH connection with optional jump_host_id and proxy_command
@@ -189,6 +190,48 @@ proptest! {
         let conn = Connection::new_ssh("t".into(), "h".into(), 22);
         let settings = ConnectionSettings::default();
         prop_assert!(conn.should_pre_connect_check(&settings));
+    }
+
+    /// Property: a direct VNC connection is never probed (TigerVNC counts the
+    /// probe as a failed authentication), while SSH and RDP still are
+    #[test]
+    fn vnc_is_never_probed(port in 1u16..=65535, skip in any::<bool>(), global in any::<bool>()) {
+        let vnc = Connection::new_vnc("t".into(), "h".into(), port);
+        let settings = ConnectionSettings {
+            pre_connect_port_check: global,
+            ..Default::default()
+        };
+        prop_assert!(!vnc.should_pre_connect_check(&settings));
+        let mut ssh = Connection::new_ssh("t".into(), "h".into(), port);
+        ssh.skip_port_check = skip;
+        prop_assert_eq!(ssh.should_pre_connect_check(&settings), global && !skip);
+        let rdp = Connection::new_rdp("t".into(), "h".into(), port);
+        prop_assert_eq!(rdp.should_pre_connect_check(&settings), global);
+    }
+
+    /// Property: only VNC skips the probe, whatever its port and settings. The
+    /// Wake-on-LAN poll, the "Check if online" action and the auto-reconnect
+    /// poll read this one answer (`Connection::probe_mode`), and the pre-connect
+    /// check agrees with it
+    #[test]
+    fn only_vnc_skips_the_probe(port in 1u16..=65535, skip in any::<bool>()) {
+        let vnc = Connection::new_vnc("t".into(), "h".into(), port);
+        prop_assert_eq!(vnc.probe_mode(), ProbeMode::Skip);
+        let mut vnc_skipping = vnc.clone();
+        vnc_skipping.skip_port_check = skip;
+        prop_assert_eq!(vnc_skipping.probe_mode(), ProbeMode::Skip);
+
+        let others = [
+            Connection::new_ssh("t".into(), "h".into(), port),
+            Connection::new_rdp("t".into(), "h".into(), port),
+            Connection::new_spice("t".into(), "h".into(), port),
+            Connection::new_telnet("t".into(), "h".into(), port),
+            Connection::new_sftp("t".into(), "h".into(), port),
+            Connection::new_mosh("t".into(), "h".into(), port),
+        ];
+        for conn in others {
+            prop_assert_eq!(conn.probe_mode(), ProbeMode::Probe);
+        }
     }
 
     /// Property: VNC with jump_host_id always bypasses direct probe

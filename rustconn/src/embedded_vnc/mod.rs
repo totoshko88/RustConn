@@ -37,7 +37,7 @@ use gtk4::{Box as GtkBox, Button, DrawingArea, Label, ToggleButton, glib};
 use rustconn_core::vnc_client::is_embedded_vnc_available;
 #[cfg(feature = "vnc-embedded")]
 use rustconn_core::vnc_client::{
-    VncClient, VncClientCommand, VncClientConfig, VncClientEvent, VncCommandSender,
+    VncClient, VncClientCommand, VncClientConfig, VncClientEvent, VncCommandSender, VncVisibility,
 };
 pub use ui::gtk_button_to_vnc_mask;
 
@@ -227,6 +227,15 @@ pub struct EmbeddedVncWidget {
     /// Command sender for the VNC client (when vnc-embedded feature is enabled)
     #[cfg(feature = "vnc-embedded")]
     command_sender: Rc<RefCell<Option<VncCommandSender>>>,
+    /// Whether the viewer is on screen, shared with the client loop: the
+    /// newest state wins, so no hide/show can arrive out of order
+    #[cfg(feature = "vnc-embedded")]
+    visibility: Rc<RefCell<Option<VncVisibility>>>,
+    /// Wake channel of the running connection. Closing it ends the future
+    /// that drains client events, which releases the buffer and the closures
+    /// it holds; neither a local `disconnect()` nor a reconnect wakes it.
+    #[cfg(feature = "vnc-embedded")]
+    wake_tx: Rc<RefCell<Option<async_channel::Sender<()>>>>,
     /// The desktop size last asked of the server (`(0, 0)` = never). The resize
     /// hysteresis is measured from it, not from the size the server reports, so
     /// a refused size is not requested again on every drag step.
@@ -468,6 +477,8 @@ impl EmbeddedVncWidget {
 
         // A new connection starts without a size request on record.
         self.last_requested_size.set((0, 0));
+        // A reconnect leaves the previous connection's event future behind.
+        close_wake_channel(&self.wake_tx);
 
         // Create VNC client configuration
         let vnc_config = VncClientConfig::new(&config.host)
@@ -503,6 +514,12 @@ impl EmbeddedVncWidget {
 
         // Create the VNC client and connect (spawns background thread)
         let mut client = VncClient::new(vnc_config);
+        let (wake_tx, wake_rx) = async_channel::bounded::<()>(1);
+        let waker_tx = wake_tx.clone();
+        *self.wake_tx.borrow_mut() = Some(wake_tx.clone());
+        client.set_event_waker(Arc::new(move || {
+            let _ = waker_tx.try_send(());
+        }));
         match client.connect() {
             Ok(()) => {
                 tracing::debug!("[EmbeddedVNC] VNC client started successfully");
@@ -517,6 +534,13 @@ impl EmbeddedVncWidget {
         if let Some(sender) = client.command_sender() {
             *self.command_sender.borrow_mut() = Some(sender);
         }
+        // A tab that connects in the background starts paused; its map
+        // handler resumes it.
+        let visibility = client.visibility();
+        if !self.drawing_area.is_mapped() {
+            visibility.set(false);
+        }
+        *self.visibility.borrow_mut() = Some(visibility);
 
         // Store the client
         let client = Arc::new(StdMutex::new(client));
@@ -552,34 +576,24 @@ impl EmbeddedVncWidget {
         let fallback_process = self.process.clone();
         let fallback_password_file = self.password_file.clone();
 
-        // Counts ticks while the widget is not mapped (tab not visible).
-        let background_tick = std::cell::Cell::new(0u32);
-
-        // Set up a GLib timeout to poll for VNC events (~60 FPS)
-        glib::timeout_add_local(std::time::Duration::from_millis(16), move || {
+        // The client thread wakes this loop after every queued event; bounded(1)
+        // coalesces a burst into one drain.
+        let rearm_tx = wake_tx.clone();
+        let drain = move || -> glib::ControlFlow {
             // Check if we're still in embedded mode
             if !*is_embedded.borrow() {
                 return glib::ControlFlow::Break;
             }
-
-            // Background-tab optimization, as in the embedded RDP loop: while the
-            // drawing area is not mapped, work only every 16th tick (~256 ms).
-            // Events are not dropped, they wait in the client's channel, so
-            // disconnects and errors are still handled and the first tick after
-            // the tab shows again drains the backlog and queues the redraw.
-            if !drawing_area.is_mapped() {
-                let tick = background_tick.get().wrapping_add(1);
-                background_tick.set(tick);
-                if !tick.is_multiple_of(16) {
-                    return glib::ControlFlow::Continue;
-                }
-            }
-
             // Try to get events from the VNC client
             let client_guard = match client.try_lock() {
                 Ok(guard) => guard,
                 Err(std::sync::TryLockError::WouldBlock) => {
-                    return glib::ControlFlow::Continue; // skip this frame
+                    // Whoever holds the lock may not wake us again: retry soon.
+                    let retry_tx = rearm_tx.clone();
+                    glib::timeout_add_local_once(std::time::Duration::from_millis(16), move || {
+                        let _ = retry_tx.try_send(());
+                    });
+                    return glib::ControlFlow::Continue;
                 }
                 Err(std::sync::TryLockError::Poisoned(_)) => {
                     tracing::error!("[EmbeddedVNC] Client mutex poisoned");
@@ -920,6 +934,13 @@ impl EmbeddedVncWidget {
             }
 
             glib::ControlFlow::Continue
+        };
+        glib::spawn_future_local(async move {
+            while wake_rx.recv().await.is_ok() {
+                if drain().is_break() {
+                    break;
+                }
+            }
         });
 
         // Set initial state
@@ -1047,6 +1068,8 @@ impl EmbeddedVncWidget {
     pub fn disconnect(&self) {
         // Clear command sender first to stop input forwarding
         *self.command_sender.borrow_mut() = None;
+        *self.visibility.borrow_mut() = None;
+        close_wake_channel(&self.wake_tx);
 
         // Disconnect native VNC client if running
         if let Some(client) = self.vnc_client.borrow_mut().take()
@@ -1300,9 +1323,43 @@ impl crate::embedded_trait::EmbeddedWidget for EmbeddedVncWidget {
     }
 }
 
+/// Closes and forgets the wake channel of the previous connection, if any.
+#[cfg(feature = "vnc-embedded")]
+fn close_wake_channel(slot: &RefCell<Option<async_channel::Sender<()>>>) {
+    if let Some(tx) = slot.borrow_mut().take() {
+        tx.close();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "vnc-embedded")]
+    #[test]
+    fn closing_the_wake_channel_ends_the_event_future() {
+        let (tx, rx) = async_channel::bounded::<()>(1);
+        // Other senders (the client's waker, the retry handle) stay alive.
+        let _other = tx.clone();
+        let slot = RefCell::new(Some(tx));
+        let ended = Rc::new(std::cell::Cell::new(false));
+        let flag = ended.clone();
+        let ctx = glib::MainContext::new();
+        ctx.block_on(async {
+            let handle = ctx.spawn_local(async move {
+                while rx.recv().await.is_ok() {}
+                flag.set(true);
+            });
+            close_wake_channel(&slot);
+            handle.await.unwrap();
+        });
+        assert!(
+            ended.get(),
+            "the future must end once the channel is closed"
+        );
+        assert!(slot.borrow().is_none());
+        close_wake_channel(&slot); // closing twice is harmless
+    }
 
     #[cfg(feature = "vnc-embedded")]
     #[test]

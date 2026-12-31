@@ -1,6 +1,6 @@
 # RustConn CLI Reference
 
-**Version 0.31.0** | Command-line interface for RustConn connection management
+**Version 0.31.1** | Command-line interface for RustConn connection management
 
 The `rustconn-cli` binary provides headless connection management from the terminal. It shares the same configuration files as the GUI (`~/.config/rustconn/`), so changes made in either tool are immediately visible to the other. The default build is the minimal headless path; desktop/client-launch and secret-management commands are enabled with optional features.
 
@@ -1159,6 +1159,8 @@ rustconn-cli group delete "Old Group" --cascade --force   # No prompt, for scrip
 Groups support hierarchical nesting via `--parent`.
 
 `group delete <name>` moves the group to the trash. Its connections stay and become ungrouped, and its child groups move up to the group's parent (to the top level when it has none). With `--cascade` the group, every group beneath it and every connection in those groups go to the trash. The command first prints how many sub-groups and connections that is and asks for confirmation; `--force` skips the question. Without a terminal and without `--force`, `--cascade` refuses with an error and deletes nothing. `--force` is accepted only together with `--cascade`.
+
+When Simple Sync is on, `delete`, `group delete` and `group delete --cascade` also record Simple Sync tombstones (the group, and with `--cascade` its sub-groups and removed connections), so the deletion reaches the other devices. A tombstone that cannot be written prints a warning and the delete stays.
 
 ### template — Manage connection templates
 

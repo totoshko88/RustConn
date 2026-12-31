@@ -16,6 +16,10 @@ use gtk4::{
 
 #[cfg(feature = "vnc-embedded")]
 use super::VncClientCommand;
+
+/// How long a VNC tab stays unmapped before its updates are paused.
+const HIDE_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
+
 use super::{EmbeddedVncWidget, VncConnectionState};
 use crate::embedded_trait::show_status_briefly;
 use rustconn_core::display_geometry::FrameScaling;
@@ -139,6 +143,10 @@ impl EmbeddedVncWidget {
             #[cfg(feature = "vnc-embedded")]
             command_sender: Rc::new(RefCell::new(None)),
             #[cfg(feature = "vnc-embedded")]
+            visibility: Rc::new(RefCell::new(None)),
+            #[cfg(feature = "vnc-embedded")]
+            wake_tx: Rc::new(RefCell::new(None)),
+            #[cfg(feature = "vnc-embedded")]
             last_requested_size: Rc::new(std::cell::Cell::new((0, 0))),
             #[cfg(feature = "vnc-embedded")]
             resize_timer: Rc::new(RefCell::new(None)),
@@ -164,6 +172,39 @@ impl EmbeddedVncWidget {
 
         // Redraw when the widget becomes visible (e.g., switching back to this tab)
         self.container.connect_map(move |_| {
+            drawing_area.queue_draw();
+        });
+
+        // Tell the client when the viewer is not on screen, so the server stops
+        // sending frames nobody sees. The pause starts 2 s after the unmap, so
+        // flicking through tabs does not cost a full refresh each time; the
+        // show sends the whole screen once.
+        let pending: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
+        let hide_visibility = self.visibility.clone();
+        let hide_pending = pending.clone();
+        self.drawing_area.connect_unmap(move |_| {
+            if hide_pending.borrow().is_some() {
+                return;
+            }
+            let visibility = hide_visibility.clone();
+            let done = hide_pending.clone();
+            let id = glib::timeout_add_local_once(HIDE_GRACE, move || {
+                done.borrow_mut().take();
+                if let Some(ref visibility) = *visibility.borrow() {
+                    visibility.set(false);
+                }
+            });
+            *hide_pending.borrow_mut() = Some(id);
+        });
+        let show_visibility = self.visibility.clone();
+        let drawing_area = self.drawing_area.clone();
+        self.drawing_area.connect_map(move |_| {
+            if let Some(id) = pending.borrow_mut().take() {
+                id.remove();
+            }
+            if let Some(ref visibility) = *show_visibility.borrow() {
+                visibility.set(true);
+            }
             drawing_area.queue_draw();
         });
     }

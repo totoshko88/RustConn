@@ -599,6 +599,7 @@ fn build_main_ui(app: &adw::Application, tray_manager: SharedTrayManager) {
     // Install the debounced connection-history flusher (writes happen on a
     // background thread instead of inline in the connect/disconnect paths)
     setup_history_flush(&state);
+    setup_settings_flush(&state);
 
     // Housekeeping for what a killed or crashed run left behind, on one
     // background thread so the directory scans do not delay the window:
@@ -1881,6 +1882,30 @@ fn setup_history_flush(state: &SharedAppState) {
                     }
                 });
             }
+        }
+    });
+}
+
+/// Installs the debounced settings flusher for `request_settings_save`
+/// (search history): a burst of requests becomes one write. The write stays
+/// on the main thread so it cannot race a later `update_settings` save.
+fn setup_settings_flush(state: &SharedAppState) {
+    const DEBOUNCE: std::time::Duration = std::time::Duration::from_secs(1);
+    let (tx, rx) = async_channel::unbounded::<()>();
+    state.borrow_mut().set_settings_dirty_sender(tx.clone());
+    let state_weak = std::rc::Rc::downgrade(state);
+    glib::spawn_future_local(async move {
+        while rx.recv().await.is_ok() {
+            glib::timeout_future(DEBOUNCE).await;
+            while rx.try_recv().is_ok() {}
+            let Some(state) = state_weak.upgrade() else {
+                break;
+            };
+            let Ok(state_ref) = state.try_borrow() else {
+                let _ = tx.try_send(());
+                continue;
+            };
+            state_ref.flush_settings_if_dirty();
         }
     });
 }

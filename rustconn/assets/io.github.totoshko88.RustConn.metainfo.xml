@@ -60,40 +60,40 @@
     <!-- Light style -->
     <screenshot type="default">
       <caption>RDP, WinRM and a local shell side by side in split view</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/split_view_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.1/rustconn/assets/screenshots/split_view_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Welcome page with features, shortcuts and import formats</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/welcome_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.1/rustconn/assets/screenshots/welcome_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Tab Overview of twenty open sessions</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/tab_overview_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.1/rustconn/assets/screenshots/tab_overview_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection Wizard listing every supported protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/connection_wizard_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.1/rustconn/assets/screenshots/connection_wizard_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Connection editor with network mode and fallback jump hosts</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/connection_editor_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.1/rustconn/assets/screenshots/connection_editor_light.png</image>
     </screenshot>
     <screenshot>
       <caption>Sidebar search filtered by protocol</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/filters_light.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.1/rustconn/assets/screenshots/filters_light.png</image>
     </screenshot>
     <!-- Dark style -->
     <screenshot environment="gnome:dark">
       <caption>Split view in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/split_view_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.1/rustconn/assets/screenshots/split_view_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Tab Overview in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/tab_overview_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.1/rustconn/assets/screenshots/tab_overview_dark.png</image>
     </screenshot>
     <screenshot environment="gnome:dark">
       <caption>Interface preferences in the dark style</caption>
-      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.0/rustconn/assets/screenshots/settings_dark.png</image>
+      <image type="source" width="3488" height="2440">https://raw.githubusercontent.com/totoshko88/RustConn/v0.31.1/rustconn/assets/screenshots/settings_dark.png</image>
     </screenshot>
   </screenshots>
   <url type="homepage">https://github.com/totoshko88/RustConn</url>
@@ -117,6 +117,35 @@
     <control>touch</control>
   </supports>
   <releases>
+    <release version="0.31.1" date="2026-12-31">
+      <url>https://github.com/totoshko88/RustConn/releases/tag/v0.31.1</url>
+      <description>
+        <p>Version 0.31.1 - RDP reconnect after a drop during a resize, VNC fixes, a zbus security update, and fixes:</p>
+        <ul>
+          <li>Rustconn-cli delete, group delete and group delete --cascade leave Simple Sync tombstones.</li>
+          <li>An RDP connection that drops during a resize reconnects automatically, and reactivation errors name the cause.</li>
+          <li>The VNC client no longer spins after each full refresh.</li>
+          <li>A closed or reconnected VNC tab releases its screen buffer.</li>
+          <li>Showing an already visible VNC tab no longer requests a full refresh.</li>
+          <li>A group terminal theme colour can no longer come back transparent.</li>
+          <li>An RDP server can no longer make RustConn allocate an oversized frame buffer (limit 64 megapixels).</li>
+          <li>An RDP session ends visibly when a resize or reactivation fails midway.</li>
+          <li>Opening VNC tabs no longer gets the client blacklisted by TigerVNC; VNC is not probed before connecting, so auto-reconnect no longer waits for a host that is still down.</li>
+          <li>Wake-on-LAN no longer prefills a sample MAC address.</li>
+          <li>Five placeholders of the template dialog are translated.</li>
+          <li>A group terminal theme can use black and white.</li>
+          <li>Repeated Settings saves no longer stack terminal handlers.</li>
+          <li>A hidden VNC tab stops receiving screen updates.</li>
+          <li>An idle VNC tab no longer polls 60 times a second.</li>
+          <li>Sidebar search no longer writes the settings file on every Enter and focus change.</li>
+          <li>Closing a terminal tab no longer freezes the window.</li>
+          <li>A failed embedded RDP connection logs its full cause.</li>
+          <li>Zbus 6.9.0 to 6.11.1, fixing RUSTSEC-2026-0740.</li>
+          <li>Reqwest 0.13.6, tower-http 0.7.1, hyper-util 0.1.23 and other compatible lockfile updates.</li>
+          <li>CI: taiki-e/install-action 2.91.14.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.31.0" date="2026-12-29">
       <url>https://github.com/totoshko88/RustConn/releases/tag/v0.31.0</url>
       <description>

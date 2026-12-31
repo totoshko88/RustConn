@@ -746,8 +746,11 @@ impl MainWindow {
             };
             let wol_config = wol_config.clone();
             let mac_display = wol_config.mac_address.to_string();
-            let host_for_check = conn.host.clone();
-            let port_for_check = conn.port;
+            // A VNC port is never probed (TigerVNC blacklists the client after a
+            // few connect-and-close probes): its poll waits `wait_seconds` and
+            // the real connection is the check.
+            let wake_check =
+                rustconn_core::host_check::HostCheckConfig::after_wake(conn, &wol_config);
             drop(state_ref);
 
             let mac_for_cb = mac_display.clone();
@@ -774,16 +777,13 @@ impl MainWindow {
 
                         // Start polling for host to come online, then auto-connect
                         let toast = toast_for_cb.clone();
-                        let host = host_for_check.clone();
+                        let host = wake_check.host.clone();
                         let cancel = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
                         // Register cancel token so it can be cancelled if needed
                         notebook_for_wol.register_poll_cancel(conn_id, cancel.clone());
 
-                        let config =
-                            rustconn_core::host_check::HostCheckConfig::new(&host, port_for_check)
-                                .with_timeout_secs(3)
-                                .with_poll_interval_secs(5)
-                                .with_max_poll_duration_secs(300);
+                        let config = wake_check.clone();
+                        let probed = config.probe == rustconn_core::host_check::ProbeMode::Probe;
 
                         let state_wol = state_for_wol.clone();
                         let notebook_wol = notebook_for_wol.clone();
@@ -808,10 +808,14 @@ impl MainWindow {
                                 notebook_cleanup.cancel_poll(conn_id);
                                 match result {
                                     Ok(true) => {
-                                        toast.show_success(&crate::i18n::i18n_f(
-                                            "{} is online — connecting…",
-                                            &[&host_display],
-                                        ));
+                                        // Nothing was probed for VNC, so the host
+                                        // is not known to be online yet.
+                                        if probed {
+                                            toast.show_success(&crate::i18n::i18n_f(
+                                                "{} is online — connecting…",
+                                                &[&host_display],
+                                            ));
+                                        }
                                         Self::start_connection_with_credential_resolution(
                                             state_wol,
                                             notebook_wol,
@@ -852,15 +856,30 @@ impl MainWindow {
         let monitoring_clone_online = self.monitoring.clone();
         let split_view_clone_online = self.split_view.clone();
         let check_connection_online = move |conn_id: Uuid| {
-            let (host, port) = {
+            let (host, port, probe) = {
                 let Ok(state_ref) = state_clone.try_borrow() else {
                     return;
                 };
                 let Some(conn) = state_ref.get_connection(conn_id) else {
                     return;
                 };
-                (conn.host.clone(), conn.port)
+                (conn.host.clone(), conn.port, conn.probe_mode())
             };
+
+            // A VNC port is not probed (TigerVNC counts the close as a failed
+            // login): connect directly and let the connection report a down host.
+            if probe == rustconn_core::host_check::ProbeMode::Skip {
+                Self::start_connection_with_credential_resolution(
+                    state_clone.clone(),
+                    notebook_clone_online.clone(),
+                    split_view_clone_online.clone(),
+                    sidebar_clone.clone(),
+                    monitoring_clone_online.clone(),
+                    conn_id,
+                    None,
+                );
+                return;
+            }
 
             let toast = toast_clone.clone();
             let state_for_connect = state_clone.clone();

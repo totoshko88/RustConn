@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: rustconn 0.12.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 10:08+0200\n"
+"POT-Creation-Date: 2026-12-29 16:07+0200\n"
 "PO-Revision-Date: 2026-04-30 14:42+0800\n"
 "Last-Translator: GaaChun <zeonsinsang@163.com>\n"
 "Language-Team: Chinese(Simplified)\n"
@@ -1570,7 +1570,7 @@ msgid "Format: AA:BB:CC:DD:EE:FF"
 msgstr "格式：AA:BB:CC:DD:EE:FF"
 
 #: rustconn/src/dialogs/connection/advanced_tab.rs:718
-#: rustconn/src/dialogs/wol.rs:88
+#: rustconn/src/dialogs/wol.rs:87
 msgid "Broadcast Address"
 msgstr "广播地址"
 
@@ -2180,7 +2180,7 @@ msgid "(None)"
 msgstr "（无）"
 
 #: rustconn/src/dialogs/connection/dialog/build.rs:926
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1258
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1261
 #: rustconn/src/dialogs/connection/ssh.rs:689
 #: rustconn/src/dialogs/template.rs:754
 msgid "Jump host for tunneling (-J)"
@@ -2550,59 +2550,59 @@ msgstr "Rijndael 密钥（在密钥库中）"
 msgid "HMAC Key (in vault)"
 msgstr "HMAC 密钥（在密钥库中）"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:521
+#: rustconn/src/dialogs/connection/dialog/populate.rs:524
 msgid ""
 "Override terminal colors for this connection. Colors not set here come from "
 "the group '{}'"
 msgstr "覆盖此连接的终端颜色。此处未设置的颜色来自分组“{}”"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1107
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1110
 #: rustconn/src/dialogs/connection/ssh.rs:682
 #: rustconn/src/window/edit_group.rs:928
 msgid "Connect via another SSH connection"
 msgstr "通过另一个 SSH 连接连接"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1219
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1290
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1222
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1293
 msgid "Inherited: {}"
 msgstr "已继承：{}"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1223
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1227
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1226
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1230
 msgid "Inherited from parent group"
 msgstr "从父组继承"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1232
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1235
 #: rustconn/src/dialogs/connection/ssh.rs:418
 msgid "Default tries ~/.ssh/id_rsa, id_ed25519, id_ecdsa automatically"
 msgstr "默认自动尝试 ~/.ssh/id_rsa、id_ed25519、id_ecdsa"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1298
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1315
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1301
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1318
 msgid "Direct — an inherited jump host is ignored"
 msgstr "直连 — 忽略继承的跳转主机"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1544
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1547
 #: rustconn/src/dialogs/connection/rdp.rs:831
 msgid "Tunnel RDP through an SSH connection"
 msgstr "通过 SSH 连接隧道传输 RDP"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1614
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1617
 #: rustconn/src/dialogs/connection/vnc.rs:413
 msgid "Tunnel VNC through an SSH connection"
 msgstr "通过 SSH 连接隧道传输 VNC"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1680
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1683
 #: rustconn/src/dialogs/connection/spice.rs:285
 msgid "Tunnel SPICE through an SSH connection"
 msgstr "通过 SSH 连接隧道传输 SPICE"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1940
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1943
 msgid ""
 "Set to this connection itself, which is ignored — pick another jump host"
 msgstr "设置为该连接本身，将被忽略——请选择其他跳板主机"
 
-#: rustconn/src/dialogs/connection/dialog/populate.rs:1943
+#: rustconn/src/dialogs/connection/dialog/populate.rs:1946
 msgid ""
 "Saved jump host no longer exists and is skipped when connecting — pick "
 "another"
@@ -2987,7 +2987,7 @@ msgstr "SSH，知名端口"
 #: rustconn/src/dialogs/connection_wizard/auth_page.rs:83
 #: rustconn/src/dialogs/connection_wizard/connection_page.rs:143
 #: rustconn/src/dialogs/export.rs:395 rustconn/src/dialogs/template.rs:628
-#: rustconn/src/dialogs/wol.rs:93 rustconn/src/window/batch_edit.rs:396
+#: rustconn/src/dialogs/wol.rs:92 rustconn/src/window/batch_edit.rs:396
 #: rustconn/src/window/copy_field_actions.rs:294
 #: rustconn/src/window/edit_dialogs.rs:992
 #: rustconn/src/window/network_tools/tftp.rs:124
@@ -12317,6 +12317,10 @@ msgstr "要连接的 EC2 实例 ID"
 msgid "Named profile from ~/.aws/credentials"
 msgstr "来自 ~/.aws/credentials 的命名配置文件"
 
+#: rustconn/src/dialogs/template.rs:1569
+msgid "us-east-1 (optional)"
+msgstr "us-east-1（可选）"
+
 #: rustconn/src/dialogs/template.rs:1574
 msgid "AWS region (uses profile default if empty)"
 msgstr "AWS 区域（如果为空则使用配置文件默认值）"
@@ -12328,6 +12332,10 @@ msgstr "Compute Engine 实例名称"
 #: rustconn/src/dialogs/template.rs:1610
 msgid "GCP zone where instance is located"
 msgstr "实例所在的 GCP 区域"
+
+#: rustconn/src/dialogs/template.rs:1617
+msgid "my-project (optional)"
+msgstr "my-project（可选）"
 
 #: rustconn/src/dialogs/template.rs:1622
 msgid "GCP project ID (uses default if empty)"
@@ -12393,13 +12401,25 @@ msgstr "Boundary 地址"
 msgid "Boundary controller URL"
 msgstr "Boundary 控制器 URL"
 
+#: rustconn/src/dialogs/template.rs:1897
+msgid "e.g., my-database"
+msgstr "例如：my-database"
+
 #: rustconn/src/dialogs/template.rs:1902
 msgid "Hoop.dev connection identifier"
 msgstr "Hoop.dev 连接标识符"
 
+#: rustconn/src/dialogs/template.rs:1909
+msgid "e.g., https://app.hoop.dev"
+msgstr "例如：https://app.hoop.dev"
+
 #: rustconn/src/dialogs/template.rs:1914
 msgid "Hoop.dev gateway API URL (optional)"
 msgstr "Hoop.dev 网关 API URL（可选）"
+
+#: rustconn/src/dialogs/template.rs:1921
+msgid "e.g., grpc.hoop.dev:8443"
+msgstr "例如：grpc.hoop.dev:8443"
 
 #: rustconn/src/dialogs/template.rs:1926
 msgid "Hoop.dev gRPC server URL (optional)"
@@ -13123,7 +13143,7 @@ msgstr "十六进制颜色，例如 #402020。留空则不设置背景。"
 msgid "Pick a connection with WoL configured"
 msgstr "选择已配置 WoL 的连接"
 
-#: rustconn/src/dialogs/wol.rs:69 rustconn/src/dialogs/wol.rs:213
+#: rustconn/src/dialogs/wol.rs:69 rustconn/src/dialogs/wol.rs:212
 msgid "Manual entry"
 msgstr "手动输入"
 
@@ -13135,23 +13155,23 @@ msgstr "手动"
 msgid "Or enter MAC address manually"
 msgstr "或手动输入 MAC 地址"
 
-#: rustconn/src/dialogs/wol.rs:147
+#: rustconn/src/dialogs/wol.rs:146
 msgid "Invalid MAC address format"
 msgstr "无效的 MAC 地址格式"
 
-#: rustconn/src/dialogs/wol.rs:156
+#: rustconn/src/dialogs/wol.rs:155
 msgid "Invalid port number"
 msgstr "无效的端口号"
 
-#: rustconn/src/dialogs/wol.rs:170
+#: rustconn/src/dialogs/wol.rs:169
 msgid "Sending…"
 msgstr "发送中..."
 
-#: rustconn/src/dialogs/wol.rs:184
+#: rustconn/src/dialogs/wol.rs:183
 msgid "Magic packet sent to {mac}"
 msgstr "魔术数据包已发送到 {mac}"
 
-#: rustconn/src/dialogs/wol.rs:190
+#: rustconn/src/dialogs/wol.rs:189
 msgid "Failed to send packet. Check permissions."
 msgstr "发送数据包失败。请检查权限。"
 
@@ -13222,8 +13242,7 @@ msgstr "连接中…"
 msgid "Disconnect"
 msgstr "断开连接"
 
-#. Translators: screen-reader name of a remote desktop view; {} is the
-#. connection name.
+#. Translators: screen-reader name of a remote desktop view; {} is the connection name.
 #: rustconn/src/embedded.rs:145 rustconn/src/embedded.rs:231
 msgid "Remote desktop {}"
 msgstr "远程桌面 {}"
@@ -13249,14 +13268,12 @@ msgstr ""
 msgid "Right Ctrl releases the keyboard and mouse grab"
 msgstr "右 Ctrl 释放键盘和鼠标捕获"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:243
 msgid "{} session - {} (embedded)"
 msgstr "{} 会话 - {}（嵌入）"
 
-#. Translators: the first {} is the protocol (RDP, VNC), the second the
-#. connection name.
+#. Translators: the first {} is the protocol (RDP, VNC), the second the connection name.
 #: rustconn/src/embedded.rs:249
 msgid "{} session - {} (external window)"
 msgstr "{} 会话 - {}（外部窗口）"

@@ -4,6 +4,7 @@ use std::path::{Path, PathBuf};
 
 use rustconn_core::ConnectionManager;
 use rustconn_core::models::{ConnectionGroup, SshAuthMethod};
+use rustconn_core::sync::SyncEntityType;
 
 use crate::cli::{GroupCommands, OutputFormat};
 use crate::error::CliError;
@@ -453,6 +454,8 @@ fn cmd_group_delete(config_path: Option<&Path>, name: &str) -> Result<(), CliErr
     let id = group.id;
     let group_name = group.name.clone();
 
+    let tombstone_manager = config_manager.clone();
+
     // ConnectionManager::new() spawns tokio tasks for debounced persistence,
     // so we need a runtime even though the CLI is synchronous.
     let rt = tokio::runtime::Runtime::new()
@@ -474,6 +477,11 @@ fn cmd_group_delete(config_path: Option<&Path>, name: &str) -> Result<(), CliErr
 
         Ok::<(), CliError>(())
     })?;
+    // Only the group goes: its connections stay without a group and its
+    // sub-groups move up, so they are not tombstoned (as in the GUI).
+    crate::util::record_tombstones(&tombstone_manager, || {
+        crate::util::tombstones_of(SyncEntityType::Group, [id])
+    });
 
     println!("Deleted group '{group_name}' (ID: {id})");
 
@@ -535,10 +543,19 @@ fn cmd_group_delete_cascade(
     let rt = tokio::runtime::Runtime::new()
         .map_err(|e| CliError::Group(format!("Failed to create async runtime: {e}")))?;
 
-    rt.block_on(async {
+    let tombstone_manager = config_manager.clone();
+    let removed = rt.block_on(async {
         let mut manager = ConnectionManager::new(config_manager).map_err(|e| {
             CliError::Group(format!("Failed to initialize connection manager: {e}"))
         })?;
+
+        // What the manager actually removes, as the GUI does: the ids before
+        // minus the ids after. Only worth the snapshot when Simple Sync is on.
+        let before = crate::util::simple_sync_enabled(&tombstone_manager).then(|| {
+            let groups: Vec<_> = manager.list_groups().iter().map(|g| g.id).collect();
+            let connections: Vec<_> = manager.list_connections().iter().map(|c| c.id).collect();
+            (groups, connections)
+        });
 
         manager
             .delete_group_cascade(id)
@@ -549,8 +566,33 @@ fn cmd_group_delete_cascade(
             .await
             .map_err(|e| CliError::Group(format!("Failed to persist changes: {e}")))?;
 
-        Ok::<(), CliError>(())
+        let kept_groups: std::collections::HashSet<_> =
+            manager.list_groups().iter().map(|g| g.id).collect();
+        let kept_connections: std::collections::HashSet<_> =
+            manager.list_connections().iter().map(|c| c.id).collect();
+        Ok::<_, CliError>(before.map(|(groups, connections)| {
+            (
+                groups
+                    .into_iter()
+                    .filter(|g| !kept_groups.contains(g))
+                    .collect::<Vec<_>>(),
+                connections
+                    .into_iter()
+                    .filter(|c| !kept_connections.contains(c))
+                    .collect::<Vec<_>>(),
+            )
+        }))
     })?;
+    if let Some((groups, connections)) = removed {
+        crate::util::record_tombstones(&tombstone_manager, || {
+            let mut all = crate::util::tombstones_of(SyncEntityType::Group, groups);
+            all.extend(crate::util::tombstones_of(
+                SyncEntityType::Connection,
+                connections,
+            ));
+            all
+        });
+    }
 
     println!("Moved {summary} to the trash (ID: {id})");
 

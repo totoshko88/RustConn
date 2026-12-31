@@ -861,6 +861,7 @@ impl AppState {
     pub fn flush_persistence(&self) -> Result<(), String> {
         // History saves are debounced; write any pending changes before exit.
         self.flush_history_if_dirty();
+        self.flush_settings_if_dirty();
         with_runtime(|rt| {
             rt.block_on(async {
                 tokio::time::timeout(

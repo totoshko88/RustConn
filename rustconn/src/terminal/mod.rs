@@ -1128,10 +1128,24 @@ impl TerminalNotebook {
                     );
                 }
 
+                // Kill VTE child process group explicitly (#172).
+                // Some CLI clients (notably telnet) do not exit on SIGHUP
+                // when the PTY master fd is closed. Sending SIGTERM to the
+                // process group ensures all children terminate.
+                if let Some(pid) = vte_child_pids.borrow_mut().remove(&session_id) {
+                    child_teardown::terminate_child_group(pid);
+                    tracing::debug!(
+                        session = %session_id,
+                        %pid,
+                        "Killed VTE child process group on tab close"
+                    );
+                }
                 // Stop the session's PTY: dropping the relay ends its reader and
-                // writer threads and closes the descriptor. The child is killed
-                // just below, which is what releases a reader still waiting on
-                // output (#247, #172).
+                // writer threads and closes the descriptor. The child was
+                // signalled just above, which is what releases a reader still
+                // waiting on output (#247, #172); signalling it first lets the
+                // threads be finished when the relay is dropped, instead of
+                // blocking the main loop for up to a poll interval.
                 if let Some(timer) = pty_size_timers_on_close.borrow_mut().remove(&session_id) {
                     timer.remove();
                 }
@@ -1147,19 +1161,6 @@ impl TerminalNotebook {
                 child_exited_on_close
                     .borrow_mut()
                     .retain(|(id, _), _| *id != session_id);
-
-                // Kill VTE child process group explicitly (#172).
-                // Some CLI clients (notably telnet) do not exit on SIGHUP
-                // when the PTY master fd is closed. Sending SIGTERM to the
-                // process group ensures all children terminate.
-                if let Some(pid) = vte_child_pids.borrow_mut().remove(&session_id) {
-                    child_teardown::terminate_child_group(pid);
-                    tracing::debug!(
-                        session = %session_id,
-                        %pid,
-                        "Killed VTE child process group on tab close"
-                    );
-                }
 
                 // Drop SSH tunnel — the SshTunnel::drop impl kills the SSH process
                 ssh_tunnels.borrow_mut().remove(&session_id);

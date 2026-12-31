@@ -20,6 +20,31 @@ use super::commands::process_command;
 use super::connection::UpgradedFramed;
 use super::resize_watch::ResizeWatch;
 
+/// Largest desktop, in pixels, the client allocates a frame buffer for: 2^26,
+/// 8192x8192. It admits the 7680x4320 clamp and refuses 16384x16384 (1 GB).
+const MAX_DESKTOP_PIXELS: u64 = 64 * 1024 * 1024;
+
+/// Refuses a desktop whose frame buffer would exceed [`MAX_DESKTOP_PIXELS`].
+///
+/// The server picks the size (connect result and reactivation), so it is
+/// checked before `DecodedImage::new` allocates.
+fn check_desktop_area(width: u16, height: u16) -> Result<(), RdpClientError> {
+    let pixels = u64::from(width) * u64::from(height);
+    if pixels > MAX_DESKTOP_PIXELS {
+        return Err(RdpClientError::ProtocolError(format!(
+            "Server desktop {width}x{height} ({pixels} pixels) exceeds the limit of {MAX_DESKTOP_PIXELS} pixels"
+        )));
+    }
+    Ok(())
+}
+
+/// Allocates the frame buffer for a server-chosen desktop size, refusing one
+/// over the area cap. Both the connect and the reactivation path go through it.
+fn new_desktop_image(width: u16, height: u16) -> Result<DecodedImage, RdpClientError> {
+    check_desktop_area(width, height)?;
+    Ok(DecodedImage::new(IronPixelFormat::BgrA32, width, height))
+}
+
 /// Runs the active RDP session, processing framebuffer updates and input
 ///
 /// Graphics-pipeline frames need nothing of their own here: `ActiveStage`
@@ -40,11 +65,10 @@ pub(super) async fn run_active_session(
     let (mut reader, mut writer) = split_tokio_framed(framed);
 
     // Create decoded image buffer
-    let mut image = DecodedImage::new(
-        IronPixelFormat::BgrA32,
+    let mut image = new_desktop_image(
         connection_result.desktop_size.width,
         connection_result.desktop_size.height,
-    );
+    )?;
 
     // Performance monitoring: FrameStatistics tracks decode times and drop rates.
     //
@@ -553,6 +577,46 @@ where
     Ok(None)
 }
 
+/// Whether an I/O error in a failure's cause chain means the link dropped
+/// (EOF, reset, abort, broken pipe, timeout) rather than the server sending
+/// something unparsable. IronRDP wraps its own decode failures as
+/// `ErrorKind::Other` / `InvalidData`, so those stay protocol errors.
+fn is_link_drop(e: &(dyn std::error::Error + 'static)) -> bool {
+    let mut current: Option<&(dyn std::error::Error + 'static)> = Some(e);
+    while let Some(err) = current {
+        if let Some(io) = err.downcast_ref::<std::io::Error>() {
+            return !matches!(
+                io.kind(),
+                std::io::ErrorKind::Other | std::io::ErrorKind::InvalidData
+            );
+        }
+        current = err.source();
+    }
+    false
+}
+
+/// A failed step of the reactivation sequence ends the session: carrying on
+/// would leave the old frame buffer and channel state in use. A dropped link is
+/// `ServerDisconnected`, as in the main loop, so the GUI reconnects; anything
+/// else is a protocol error.
+fn reactivation_step_error(e: &(dyn std::error::Error + 'static)) -> RdpClientError {
+    let text = format!("Reactivation sequence error: {}", error_chain(e));
+    if is_link_drop(e) {
+        RdpClientError::ServerDisconnected(text)
+    } else {
+        RdpClientError::ProtocolError(text)
+    }
+}
+
+/// A reactivation response that cannot be written means the link is gone, like
+/// a write failure in the main loop.
+fn reactivation_send_error(e: &(dyn std::error::Error + 'static)) -> RdpClientError {
+    RdpClientError::ServerDisconnected(format!(
+        "Failed to send reactivation response: {}",
+        error_chain(e)
+    ))
+}
+
 async fn handle_reactivation<S>(
     activation_factory: &ConnectionActivationFactory,
     reader: &mut Framed<S>,
@@ -581,7 +645,7 @@ where
                 Ok(w) => w,
                 Err(e) => {
                     tracing::warn!("Reactivation sequence error: {}", e);
-                    break;
+                    return Err(reactivation_step_error(&e));
                 }
             };
 
@@ -589,7 +653,7 @@ where
             && let Err(e) = writer.write_all(buf.filled()).await
         {
             tracing::warn!("Failed to send reactivation response: {}", e);
-            break;
+            return Err(reactivation_send_error(&e));
         }
 
         if let ConnectionActivationState::Finalized {
@@ -607,11 +671,7 @@ where
             );
 
             // Update image size with the new desktop size
-            *image = DecodedImage::new(
-                IronPixelFormat::BgrA32,
-                desktop_size.width,
-                desktop_size.height,
-            );
+            *image = new_desktop_image(desktop_size.width, desktop_size.height)?;
 
             // Rebuild the session for the new activation: channel IDs, share
             // ID, pointer settings and the static channel chunk size.
@@ -712,6 +772,141 @@ fn extract_region_data(image: &DecodedImage, rect: RdpRect) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reactivation_failures_classify_link_drops() {
+        use ironrdp_connector::{ConnectorError, ConnectorErrorExt as _};
+        use std::io::{Error, ErrorKind};
+        // Link drops: EOF, reset, abort, broken pipe, timeout.
+        for kind in [
+            ErrorKind::UnexpectedEof,
+            ErrorKind::ConnectionReset,
+            ErrorKind::ConnectionAborted,
+            ErrorKind::BrokenPipe,
+            ErrorKind::TimedOut,
+        ] {
+            let e = ConnectorError::custom("read frame by hint", Error::new(kind, "x"));
+            assert!(
+                matches!(
+                    reactivation_step_error(&e),
+                    RdpClientError::ServerDisconnected(_)
+                ),
+                "{kind:?}"
+            );
+        }
+        // Malformed data: IronRDP wraps hint/decode failures as Other/InvalidData.
+        for kind in [ErrorKind::Other, ErrorKind::InvalidData] {
+            let e = ConnectorError::custom("read frame by hint", Error::new(kind, "bad"));
+            assert!(
+                matches!(
+                    reactivation_step_error(&e),
+                    RdpClientError::ProtocolError(_)
+                ),
+                "{kind:?}"
+            );
+        }
+        // A protocol error with no I/O cause.
+        let e = ConnectorError::reason("activation", "unexpected PDU");
+        assert!(matches!(
+            reactivation_step_error(&e),
+            RdpClientError::ProtocolError(m) if m.starts_with("Reactivation sequence error:")
+        ));
+        // F2: the message carries the cause behind a custom error, not only its PDU name.
+        let e = ConnectorError::custom("read frame by hint", Error::other("boom-cause"));
+        assert!(matches!(
+            reactivation_step_error(&e),
+            RdpClientError::ProtocolError(m) if m.contains("boom-cause")
+        ));
+        // A failed write is a dropped link.
+        assert!(matches!(
+            reactivation_send_error(&Error::new(ErrorKind::BrokenPipe, "pipe")),
+            RdpClientError::ServerDisconnected(m) if m.starts_with("Failed to send reactivation response:")
+        ));
+    }
+
+    /// A reactivation whose stream ends mid-sequence must end the session as a
+    /// dropped link (so the GUI reconnects); a `break` instead of the
+    /// `return Err` would report success here.
+    #[tokio::test]
+    async fn reactivation_read_failure_ends_the_session() {
+        let (ours, peer) = tokio::io::duplex(64);
+        drop(peer);
+        let (result, events) = run_reactivation(ours).await;
+        assert!(matches!(result, Err(RdpClientError::ServerDisconnected(_))));
+        assert!(events.try_recv().is_err());
+    }
+
+    /// A server that sends an unparsable frame mid-reactivation is a protocol
+    /// error, not a dropped link: no reconnect loop against a broken server.
+    #[tokio::test]
+    async fn reactivation_malformed_pdu_stays_a_protocol_error() {
+        use tokio::io::AsyncWriteExt as _;
+        let (ours, mut peer) = tokio::io::duplex(64);
+        // Not a TPKT (0x03) or fast-path header with a valid length.
+        peer.write_all(&[0x03, 0x00, 0x00, 0x02]).await.unwrap();
+        let (result, events) = run_reactivation(ours).await;
+        drop(peer);
+        assert!(
+            matches!(result, Err(RdpClientError::ProtocolError(_))),
+            "{result:?}"
+        );
+        assert!(events.try_recv().is_err());
+    }
+
+    async fn run_reactivation(
+        ours: tokio::io::DuplexStream,
+    ) -> (
+        Result<(), RdpClientError>,
+        std::sync::mpsc::Receiver<RdpClientEvent>,
+    ) {
+        let config = super::super::connection::build_connector_config(
+            &crate::rdp_client::RdpClientConfig::default(),
+        );
+        let factory = ConnectionActivationFactory::new(config, 1003, 1004);
+        let (mut reader, mut writer) = split_tokio_framed(ironrdp_tokio::TokioFramed::new(ours));
+        let mut image = DecodedImage::new(IronPixelFormat::BgrA32, 16, 16);
+        let mut active_stage = ActiveStageBuilder {
+            static_channels: ironrdp_svc::StaticChannelSet::new(),
+            user_channel_id: 1004,
+            io_channel_id: 1003,
+            message_channel_id: None,
+            share_id: 0,
+            compression_type: None,
+            enable_server_pointer: false,
+            pointer_software_rendering: false,
+        }
+        .build();
+        let (event_tx, event_rx) = std::sync::mpsc::channel();
+        let result = handle_reactivation(
+            &factory,
+            &mut reader,
+            &mut writer,
+            &mut image,
+            &mut active_stage,
+            &event_tx,
+        )
+        .await;
+        (result, event_rx)
+    }
+
+    /// Both session paths allocate through `new_desktop_image`, so the cap
+    /// applies to the connect result and to a reactivation alike.
+    #[test]
+    fn new_desktop_image_enforces_the_cap() {
+        assert!(new_desktop_image(1920, 1080).is_ok());
+        assert!(matches!(
+            new_desktop_image(16384, 16384),
+            Err(RdpClientError::ProtocolError(_))
+        ));
+    }
+
+    #[test]
+    fn desktop_area_cap_boundaries() {
+        assert!(check_desktop_area(8192, 8192).is_ok());
+        assert!(check_desktop_area(7680, 4320).is_ok());
+        assert!(check_desktop_area(8193, 8192).is_err());
+        assert!(check_desktop_area(16384, 16384).is_err());
+    }
 
     /// With no layout watched, the deadline branch of the session loop must
     /// never fire.

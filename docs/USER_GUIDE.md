@@ -1,6 +1,6 @@
 # RustConn User Guide
 
-**Version 0.31.0** | GTK4/libadwaita Connection Manager for Linux and macOS
+**Version 0.31.1** | GTK4/libadwaita Connection Manager for Linux and macOS
 
 RustConn is a modern connection manager designed for Linux with Wayland-first approach, and it also runs on macOS. It supports SSH, RDP, VNC, SPICE, MOSH, SFTP, Telnet, WinRM, Serial, Kubernetes, Web protocols and Zero Trust integrations through a native GTK4/libadwaita interface.
 
@@ -4536,8 +4536,6 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 
 ### Secrets page
 
-**App Lock:** a password for the RustConn windows and `rustconn-cli`, see [App Lock](#app-lock).
-
 **Secret backend group:**
 - **Backend** — libsecret (or macOS Keychain), KeePassXC, Bitwarden, 1Password, Passbolt, Pass (passwordstore.org), Encrypted file, Portable encrypted file, Proton Pass
 - **Version** — whether the backend's client program is installed, and which version
@@ -4550,11 +4548,13 @@ set -g allow-passthrough on     # let wrapped sequences through untouched
 - **Bitwarden Settings:** Vault status, unlock button, master password persistence, save to system keyring, auto-unlock, API key authentication for 2FA, and **Unlock the vault** (see [Password Vault Button](#password-vault-button)) while the master password is not stored
 - **1Password Settings:** Account status, sign-in button, biometric auth support, service account token
 - **Passbolt Settings:** CLI detection, server URL, GPG passphrase, server configuration status
-- **Proton Pass Settings:** account status and a sign-in button that runs `pass-cli login` in a terminal. Items live in a vault named **RustConn**, created on the first save. In the Flatpak and the Snap the button opens a terminal inside RustConn instead, see [Proton Pass Not Working](#proton-pass-not-working)
 - **Pass Settings:** CLI detection, custom `PASSWORD_STORE_DIR`, GPG-encrypted files
+- **Proton Pass Settings:** account status and a sign-in button that runs `pass-cli login` in a terminal. Items live in a vault named **RustConn**, created on the first save. In the Flatpak and the Snap the button opens a terminal inside RustConn instead, see [Proton Pass Not Working](#proton-pass-not-working)
 - **KeePassXC KDBX Settings:** Database path, key file, password/key file authentication. The KeePass group also carries its own **Read-only mode** and **Search from vault root** switches: *Search from vault root* widens a lookup to the whole database when a credential is not found at RustConn's scoped `RustConn/` path (reading only — saves stay scoped, so this can never reintroduce a doubled-prefix write), which is how it reaches entries you created by hand or imported from another tool. *Read-only mode* is recorded and honoured where KeePass is written through the backend chain; note the main credential-resolution path that runs on connect only ever reads a KeePass entry, so there is nothing for read-only to block there — it is a safeguard for the write paths, not the connect path. **YubiKey / Challenge-Response:** when the database is secured with a hardware key, RustConn shows a "touch your key" banner while `keepassxc-cli` waits for the touch — on connect and password load as well as on save (0.23.0).
 - **System Keyring Requirements:** a running Secret Service (GNOME Keyring, KDE Wallet), which RustConn reaches itself over D-Bus, so the `secret-tool` program is not needed; on macOS, the Keychain. A **System keyring** choice in a backend's save setting is refused while no keyring answers
 - **Installed Password Managers** — Auto-detected managers with versions
+
+**App Lock:** a password for the RustConn windows and `rustconn-cli`, see [App Lock](#app-lock).
 
 ### Connection page
 
@@ -5087,6 +5087,7 @@ Deletions are tracked via tombstones (auto-cleaned after 30 days). The `device_i
 
 - **Secret variables** never leave the device, and a sync never changes or deletes one. Marking a variable as secret removes its plain copy from the other devices.
 - **Deleting or renaming** a variable in **Menu → Tools → Variables** deletes the old one on the other devices, unless it was edited there later. RustConn tells you at the start when another device deleted variables. `rustconn-cli var delete` and `rustconn-cli var set --secret` do it too, when Simple Sync is on: they leave the same tombstone. With Simple Sync off they leave none.
+- **Deleting a connection or a group from the CLI** (`rustconn-cli delete`, `group delete`, `group delete --cascade`) records Simple Sync tombstones too, so the connection or group disappears on the other devices as it does after a delete in the window. A plain `group delete` records the group only, `--cascade` also its sub-groups and the connections it removed.
 - **Edits:** the newer value wins, but only between two copies that each have an edit date. Variables from before RustConn 0.31 get one the first time you change them, so change such a variable once on each device, and from then on its edits are synced. Until then each device keeps its own value.
 - **Update every device to 0.31 or later.** An older version does not know these deletions: it keeps a deleted variable and puts it back in the shared file. The updated devices ignore it as long as the tombstone is kept.
 

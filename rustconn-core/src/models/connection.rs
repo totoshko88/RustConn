@@ -15,6 +15,7 @@ use super::protocol::{
 use crate::activity_monitor::ActivityMonitorConfig;
 use crate::automation::{ConnectionTask, ExpectRule, KeySequence};
 use crate::error::ConfigError;
+use crate::host_check::ProbeMode;
 use crate::monitoring::{MonitoringConfig, MonitoringOverride};
 use crate::session::LogConfig;
 use crate::variables::Variable;
@@ -1268,9 +1269,36 @@ impl Connection {
     ///
     /// Checks the global setting, per-connection override, and whether the
     /// connection bypasses direct probing (jump host, gateway, proxy, etc.).
+    ///
+    /// VNC is never probed, see [`Connection::probe_mode`].
     #[must_use]
     pub fn should_pre_connect_check(&self, settings: &crate::config::ConnectionSettings) -> bool {
-        settings.pre_connect_port_check && !self.skip_port_check && !self.bypasses_direct_probe()
+        settings.pre_connect_port_check
+            && !self.skip_port_check
+            && !self.bypasses_direct_probe()
+            && self.probe_mode() == ProbeMode::Probe
+    }
+
+    /// Whether the connection's port may be opened and closed as a probe.
+    ///
+    /// VNC may not. A probe connects and closes before the RFB security
+    /// handshake, which TigerVNC counts as a failed authentication: a few
+    /// connects in quick succession (a group opened at once, a reconnect) get
+    /// the client address blacklisted ("Too many security failures"). The VNC
+    /// connection itself reports a refused or unreachable port just as fast.
+    ///
+    /// Every probe of a connection's own port asks this: the pre-connect check
+    /// ([`Connection::should_pre_connect_check`]), the Wake-on-LAN poll
+    /// ([`HostCheckConfig::after_wake`](crate::host_check::HostCheckConfig::after_wake)),
+    /// the "Check if online" action and the
+    /// auto-reconnect poll. Where it says [`ProbeMode::Skip`], the real
+    /// connection attempt is the check.
+    #[must_use]
+    pub const fn probe_mode(&self) -> ProbeMode {
+        match self.protocol_config {
+            ProtocolConfig::Vnc(_) => ProbeMode::Skip,
+            _ => ProbeMode::Probe,
+        }
     }
 
     /// Toggles the pinned state of this connection

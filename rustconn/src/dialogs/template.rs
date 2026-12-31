@@ -1566,7 +1566,7 @@ impl TemplateDialog {
 
         let region_entry = Entry::builder()
             .hexpand(true)
-            .placeholder_text("us-east-1 (optional)")
+            .placeholder_text(i18n("us-east-1 (optional)"))
             .valign(gtk4::Align::Center)
             .build();
         let region_row = adw::ActionRow::builder()
@@ -1614,7 +1614,7 @@ impl TemplateDialog {
 
         let project_entry = Entry::builder()
             .hexpand(true)
-            .placeholder_text("my-project (optional)")
+            .placeholder_text(i18n("my-project (optional)"))
             .valign(gtk4::Align::Center)
             .build();
         let project_row = adw::ActionRow::builder()
@@ -1894,7 +1894,7 @@ impl TemplateDialog {
 
         let connection_name_entry = Entry::builder()
             .hexpand(true)
-            .placeholder_text("e.g., my-database")
+            .placeholder_text(i18n("e.g., my-database"))
             .valign(gtk4::Align::Center)
             .build();
         let connection_name_row = adw::ActionRow::builder()
@@ -1906,7 +1906,7 @@ impl TemplateDialog {
 
         let gateway_url_entry = Entry::builder()
             .hexpand(true)
-            .placeholder_text("e.g., https://app.hoop.dev")
+            .placeholder_text(i18n("e.g., https://app.hoop.dev"))
             .valign(gtk4::Align::Center)
             .build();
         let gateway_url_row = adw::ActionRow::builder()
@@ -1918,7 +1918,7 @@ impl TemplateDialog {
 
         let grpc_url_entry = Entry::builder()
             .hexpand(true)
-            .placeholder_text("e.g., grpc.hoop.dev:8443")
+            .placeholder_text(i18n("e.g., grpc.hoop.dev:8443"))
             .valign(gtk4::Align::Center)
             .build();
         let grpc_url_row = adw::ActionRow::builder()

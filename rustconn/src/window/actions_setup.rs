@@ -478,10 +478,7 @@ impl MainWindow {
             sidebar_for_history.add_to_search_history(&query);
             // Persist to settings
             if let Ok(mut state_mut) = state_for_history.try_borrow_mut() {
-                state_mut.settings_mut().ui.add_search_history(&query);
-                if let Err(e) = state_mut.save_settings() {
-                    tracing::warn!(?e, "Failed to save settings");
-                }
+                state_mut.record_search_query(&query);
             }
 
             // A fast typist presses Enter before the list has caught up with the
@@ -514,10 +511,7 @@ impl MainWindow {
                         sidebar_for_focus.add_to_search_history(&query);
                         // Persist to settings
                         if let Ok(mut state_mut) = state_for_focus.try_borrow_mut() {
-                            state_mut.settings_mut().ui.add_search_history(&query);
-                            if let Err(e) = state_mut.save_settings() {
-                                tracing::warn!(?e, "Failed to save settings");
-                            }
+                            state_mut.record_search_query(&query);
                         }
                     }
                 }
