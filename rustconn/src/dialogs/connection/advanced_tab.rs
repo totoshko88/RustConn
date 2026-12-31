@@ -1077,6 +1077,14 @@ impl GroupThemeSection {
                 rgba.set_alpha(1.0);
                 button.set_rgba(&rgba);
             }
+            // Safety net: a colour the user picks is never transparent, so a
+            // picked black or white cannot be read back as "unset". Connected
+            // after the initial `set_rgba`, so the unset swatch is untouched.
+            button.connect_rgba_notify(|button| {
+                if let Some(opaque) = force_opaque(&button.rgba()) {
+                    button.set_rgba(&opaque);
+                }
+            });
             button
         };
         let bg = make_button(theme.and_then(|t| t.background.as_ref()));
@@ -1155,6 +1163,16 @@ fn explicit_color(rgba: &gtk4::gdk::RGBA) -> Option<String> {
     (rgba.alpha() > 0.0).then(|| rgba_to_hex(rgba))
 }
 
+/// The opaque version of a picked colour, or `None` when it already is opaque
+/// (which also ends the notify recursion).
+fn force_opaque(rgba: &gtk4::gdk::RGBA) -> Option<gtk4::gdk::RGBA> {
+    (rgba.alpha() < 1.0).then(|| {
+        let mut opaque = *rgba;
+        opaque.set_alpha(1.0);
+        opaque
+    })
+}
+
 fn apply_hex(button: &ColorDialogButton, hex: &str) {
     if let Some(rgba) = hex_to_rgba(hex) {
         button.set_rgba(&rgba);
@@ -1166,10 +1184,17 @@ mod tests {
     use rustconn_core::monitoring::MonitoringOverride;
 
     use super::{
-        MONITORING_CHOICES, UNSET_COLOR, explicit_color, monitoring_choice_from_index,
-        monitoring_choice_index,
+        MONITORING_CHOICES, UNSET_COLOR, explicit_color, force_opaque,
+        monitoring_choice_from_index, monitoring_choice_index,
     };
     use gtk4::gdk::RGBA;
+
+    #[test]
+    fn picked_transparent_colour_is_forced_opaque() {
+        let opaque = force_opaque(&RGBA::new(0.0, 0.0, 0.0, 0.0)).expect("alpha 0 is fixed");
+        assert_eq!(explicit_color(&opaque).as_deref(), Some("#000000"));
+        assert!(force_opaque(&RGBA::new(1.0, 1.0, 1.0, 1.0)).is_none());
+    }
 
     #[test]
     fn opaque_black_and_white_are_explicit_colors() {
