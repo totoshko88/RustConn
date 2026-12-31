@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.31.0
+Version:        0.31.1
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,30 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Thu Dec 31 2026 Anton Isaiev <totoshko88@gmail.com> - 0.31.1-0
+- Version bump to 0.31.1
+- Changed: rustconn-cli delete, group delete and group delete --cascade leave Simple Sync tombstones
+- Fixed: an RDP connection that drops during a resize reconnects automatically, and reactivation errors name the cause
+- Fixed: the VNC client no longer spins after each full refresh
+- Fixed: a closed or reconnected VNC tab releases its screen buffer
+- Fixed: showing an already visible VNC tab no longer requests a full refresh
+- Fixed: a group terminal theme colour can no longer come back transparent
+- Fixed: an RDP server can no longer make RustConn allocate an oversized frame buffer (limit 64 megapixels)
+- Fixed: an RDP session ends visibly when a resize or reactivation fails midway
+- Fixed: opening VNC tabs no longer gets the client blacklisted by TigerVNC; VNC is not probed before connecting, so auto-reconnect no longer waits for a host that is still down
+- Fixed: Wake-on-LAN no longer prefills a sample MAC address
+- Fixed: five placeholders of the template dialog are translated
+- Fixed: a group terminal theme can use black and white
+- Fixed: repeated Settings saves no longer stack terminal handlers
+- Improved: a hidden VNC tab stops receiving screen updates
+- Improved: an idle VNC tab no longer polls 60 times a second
+- Improved: sidebar search no longer writes the settings file on every Enter and focus change
+- Improved: closing a terminal tab no longer freezes the window
+- Improved: a failed embedded RDP connection logs its full cause
+- Dependencies: zbus 6.9.0 to 6.11.1, fixing RUSTSEC-2026-0740
+- Dependencies: reqwest 0.13.6, tower-http 0.7.1, hyper-util 0.1.23 and other compatible lockfile updates
+- Dependencies: CI: taiki-e/install-action 2.91.14
+
 * Tue Dec 29 2026 Anton Isaiev <totoshko88@gmail.com> - 0.31.0-0
 - Version bump to 0.31.0
 - Added: update mode in the import review, the dialog side of rustconn-cli import --update; the result toast names the copy taken before the first update (PR #625, @roms2000)
