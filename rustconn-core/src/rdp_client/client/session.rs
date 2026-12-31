@@ -600,7 +600,7 @@ fn is_link_drop(e: &(dyn std::error::Error + 'static)) -> bool {
 /// `ServerDisconnected`, as in the main loop, so the GUI reconnects; anything
 /// else is a protocol error.
 fn reactivation_step_error(e: &(dyn std::error::Error + 'static)) -> RdpClientError {
-    let text = format!("Reactivation sequence error: {e}");
+    let text = format!("Reactivation sequence error: {}", error_chain(e));
     if is_link_drop(e) {
         RdpClientError::ServerDisconnected(text)
     } else {
@@ -611,7 +611,10 @@ fn reactivation_step_error(e: &(dyn std::error::Error + 'static)) -> RdpClientEr
 /// A reactivation response that cannot be written means the link is gone, like
 /// a write failure in the main loop.
 fn reactivation_send_error(e: &(dyn std::error::Error + 'static)) -> RdpClientError {
-    RdpClientError::ServerDisconnected(format!("Failed to send reactivation response: {e}"))
+    RdpClientError::ServerDisconnected(format!(
+        "Failed to send reactivation response: {}",
+        error_chain(e)
+    ))
 }
 
 async fn handle_reactivation<S>(
@@ -807,6 +810,12 @@ mod tests {
         assert!(matches!(
             reactivation_step_error(&e),
             RdpClientError::ProtocolError(m) if m.starts_with("Reactivation sequence error:")
+        ));
+        // F2: the message carries the cause behind a custom error, not only its PDU name.
+        let e = ConnectorError::custom("read frame by hint", Error::other("boom-cause"));
+        assert!(matches!(
+            reactivation_step_error(&e),
+            RdpClientError::ProtocolError(m) if m.contains("boom-cause")
         ));
         // A failed write is a dropped link.
         assert!(matches!(
