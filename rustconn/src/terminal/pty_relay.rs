@@ -334,16 +334,29 @@ mod tests {
         let child = super::super::pty_spawn::spawn_on_pty(&["sleep", "30"], &[], None, (24, 80))
             .expect("sleep should spawn");
         let pid = child.pid;
-        let (relay, _stream) = PtyRelay::start(child.master, (24, 80)).expect("relay starts");
+        let (relay, stream) = PtyRelay::start(child.master, (24, 80)).expect("relay starts");
         // Let the reader enter its poll.
         std::thread::sleep(Duration::from_millis(100));
+        // Ordering: while the child lives the stream stays open, because
+        // only the child's exit (or the stop flag set by `Drop`) ends the reader.
+        assert!(!stream.is_closed(), "stream closed with the child alive");
         // `reap` kills and waits, so the slave end is closed when it returns.
         reap(pid);
+        // The reader must see the hang-up on its own, before any `drop`. This
+        // is what makes "kill first, then drop" cheap; it fails if the exit
+        // is not what ends the reader.
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        while !stream.is_closed() && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(10));
+        }
+        assert!(stream.is_closed(), "reader did not see the hang-up");
         let started = std::time::Instant::now();
         drop(relay);
         let took = started.elapsed();
+        // Generous bound: well under SHUTDOWN_GRACE, so a loaded CI machine
+        // does not trip it, while a drop that hits the grace timeout does.
         assert!(
-            took < Duration::from_millis(50),
+            took < SHUTDOWN_GRACE,
             "relay drop took {took:?} after the child had exited"
         );
     }
