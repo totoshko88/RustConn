@@ -231,6 +231,11 @@ pub struct EmbeddedVncWidget {
     /// newest state wins, so no hide/show can arrive out of order
     #[cfg(feature = "vnc-embedded")]
     visibility: Rc<RefCell<Option<VncVisibility>>>,
+    /// Wake channel of the running connection. Closing it ends the future
+    /// that drains client events, which releases the buffer and the closures
+    /// it holds; neither a local `disconnect()` nor a reconnect wakes it.
+    #[cfg(feature = "vnc-embedded")]
+    wake_tx: Rc<RefCell<Option<async_channel::Sender<()>>>>,
     /// The desktop size last asked of the server (`(0, 0)` = never). The resize
     /// hysteresis is measured from it, not from the size the server reports, so
     /// a refused size is not requested again on every drag step.
@@ -472,6 +477,8 @@ impl EmbeddedVncWidget {
 
         // A new connection starts without a size request on record.
         self.last_requested_size.set((0, 0));
+        // A reconnect leaves the previous connection's event future behind.
+        close_wake_channel(&self.wake_tx);
 
         // Create VNC client configuration
         let vnc_config = VncClientConfig::new(&config.host)
@@ -509,6 +516,7 @@ impl EmbeddedVncWidget {
         let mut client = VncClient::new(vnc_config);
         let (wake_tx, wake_rx) = async_channel::bounded::<()>(1);
         let waker_tx = wake_tx.clone();
+        *self.wake_tx.borrow_mut() = Some(wake_tx.clone());
         client.set_event_waker(Arc::new(move || {
             let _ = waker_tx.try_send(());
         }));
@@ -1061,6 +1069,7 @@ impl EmbeddedVncWidget {
         // Clear command sender first to stop input forwarding
         *self.command_sender.borrow_mut() = None;
         *self.visibility.borrow_mut() = None;
+        close_wake_channel(&self.wake_tx);
 
         // Disconnect native VNC client if running
         if let Some(client) = self.vnc_client.borrow_mut().take()
@@ -1314,9 +1323,43 @@ impl crate::embedded_trait::EmbeddedWidget for EmbeddedVncWidget {
     }
 }
 
+/// Closes and forgets the wake channel of the previous connection, if any.
+#[cfg(feature = "vnc-embedded")]
+fn close_wake_channel(slot: &RefCell<Option<async_channel::Sender<()>>>) {
+    if let Some(tx) = slot.borrow_mut().take() {
+        tx.close();
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[cfg(feature = "vnc-embedded")]
+    #[test]
+    fn closing_the_wake_channel_ends_the_event_future() {
+        let (tx, rx) = async_channel::bounded::<()>(1);
+        // Other senders (the client's waker, the retry handle) stay alive.
+        let _other = tx.clone();
+        let slot = RefCell::new(Some(tx));
+        let ended = Rc::new(std::cell::Cell::new(false));
+        let flag = ended.clone();
+        let ctx = glib::MainContext::new();
+        ctx.block_on(async {
+            let handle = ctx.spawn_local(async move {
+                while rx.recv().await.is_ok() {}
+                flag.set(true);
+            });
+            close_wake_channel(&slot);
+            handle.await.unwrap();
+        });
+        assert!(
+            ended.get(),
+            "the future must end once the channel is closed"
+        );
+        assert!(slot.borrow().is_none());
+        close_wake_channel(&slot); // closing twice is harmless
+    }
 
     #[cfg(feature = "vnc-embedded")]
     #[test]
