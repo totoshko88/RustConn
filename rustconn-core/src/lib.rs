@@ -359,7 +359,7 @@ pub use vnc_client::is_embedded_vnc_available;
 #[cfg(feature = "vnc-embedded")]
 pub use vnc_client::{
     VncClient, VncClientCommand, VncClientConfig, VncClientError, VncClientEvent, VncCommandSender,
-    VncEventReceiver, VncRect,
+    VncEventReceiver, VncRect, VncVisibility,
 };
 pub use wol::{
     DEFAULT_BROADCAST_ADDRESS, DEFAULT_WOL_PORT, DEFAULT_WOL_WAIT_SECONDS, MAGIC_PACKET_SIZE,

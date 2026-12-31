@@ -110,13 +110,6 @@ pub enum VncClientCommand {
     /// Request full framebuffer refresh
     RefreshScreen,
 
-    /// Tell the client whether the viewer is on screen.
-    ///
-    /// While hidden no incremental update is requested, so the server stops
-    /// sending frames nobody sees. Showing it again requests the whole
-    /// framebuffer once. Input, resizes and disconnects work in both states.
-    SetVisible(bool),
-
     /// Provide authentication password
     Authenticate(String),
 

@@ -37,7 +37,7 @@ use gtk4::{Box as GtkBox, Button, DrawingArea, Label, ToggleButton, glib};
 use rustconn_core::vnc_client::is_embedded_vnc_available;
 #[cfg(feature = "vnc-embedded")]
 use rustconn_core::vnc_client::{
-    VncClient, VncClientCommand, VncClientConfig, VncClientEvent, VncCommandSender,
+    VncClient, VncClientCommand, VncClientConfig, VncClientEvent, VncCommandSender, VncVisibility,
 };
 pub use ui::gtk_button_to_vnc_mask;
 
@@ -227,6 +227,10 @@ pub struct EmbeddedVncWidget {
     /// Command sender for the VNC client (when vnc-embedded feature is enabled)
     #[cfg(feature = "vnc-embedded")]
     command_sender: Rc<RefCell<Option<VncCommandSender>>>,
+    /// Whether the viewer is on screen, shared with the client loop: the
+    /// newest state wins, so no hide/show can arrive out of order
+    #[cfg(feature = "vnc-embedded")]
+    visibility: Rc<RefCell<Option<VncVisibility>>>,
     /// The desktop size last asked of the server (`(0, 0)` = never). The resize
     /// hysteresis is measured from it, not from the size the server reports, so
     /// a refused size is not requested again on every drag step.
@@ -520,13 +524,15 @@ impl EmbeddedVncWidget {
 
         // Store the command sender for input handling
         if let Some(sender) = client.command_sender() {
-            // A tab that connects in the background starts paused; its map
-            // handler resumes it.
-            if !self.drawing_area.is_mapped() {
-                ui::send_visibility(&sender, false);
-            }
             *self.command_sender.borrow_mut() = Some(sender);
         }
+        // A tab that connects in the background starts paused; its map
+        // handler resumes it.
+        let visibility = client.visibility();
+        if !self.drawing_area.is_mapped() {
+            visibility.set(false);
+        }
+        *self.visibility.borrow_mut() = Some(visibility);
 
         // Store the client
         let client = Arc::new(StdMutex::new(client));
@@ -1054,6 +1060,7 @@ impl EmbeddedVncWidget {
     pub fn disconnect(&self) {
         // Clear command sender first to stop input forwarding
         *self.command_sender.borrow_mut() = None;
+        *self.visibility.borrow_mut() = None;
 
         // Disconnect native VNC client if running
         if let Some(client) = self.vnc_client.borrow_mut().take()

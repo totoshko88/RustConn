@@ -22,7 +22,7 @@ mod error;
 mod event;
 
 #[cfg(feature = "vnc-embedded")]
-pub use client::{VncClient, VncCommandSender, VncEventReceiver};
+pub use client::{VncClient, VncCommandSender, VncEventReceiver, VncVisibility};
 #[cfg(feature = "vnc-embedded")]
 pub use config::{VncClientConfig, VncEncoding};
 #[cfg(feature = "vnc-embedded")]

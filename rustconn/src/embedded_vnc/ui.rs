@@ -19,38 +19,6 @@ use super::VncClientCommand;
 
 /// How long a VNC tab stays unmapped before its updates are paused.
 const HIDE_GRACE: std::time::Duration = std::time::Duration::from_secs(2);
-/// Pause between attempts to queue a visibility change on a full command channel.
-#[cfg(feature = "vnc-embedded")]
-const VISIBILITY_RETRY: std::time::Duration = std::time::Duration::from_millis(100);
-/// Attempts before a visibility change is given up (about 5 s).
-#[cfg(feature = "vnc-embedded")]
-const VISIBILITY_ATTEMPTS: u32 = 50;
-
-/// Queues `SetVisible` without dropping it when the command channel is full
-/// (input bursts fill it): a lost show would leave a visible tab paused.
-/// Retries on the main loop; a closed channel means the client is gone.
-#[cfg(feature = "vnc-embedded")]
-pub(super) fn send_visibility(sender: &super::VncCommandSender, visible: bool) {
-    send_visibility_attempt(sender.clone(), visible, VISIBILITY_ATTEMPTS);
-}
-
-#[cfg(feature = "vnc-embedded")]
-fn send_visibility_attempt(sender: super::VncCommandSender, visible: bool, attempts_left: u32) {
-    use tokio::sync::mpsc::error::TrySendError;
-    match sender.try_send(VncClientCommand::SetVisible(visible)) {
-        Ok(()) | Err(TrySendError::Closed(_)) => {}
-        Err(TrySendError::Full(_)) if attempts_left > 0 => {
-            glib::timeout_add_local_once(VISIBILITY_RETRY, move || {
-                send_visibility_attempt(sender, visible, attempts_left - 1);
-            });
-        }
-        Err(TrySendError::Full(_)) => {
-            tracing::warn!(
-                "[EmbeddedVNC] command channel stayed full; SetVisible({visible}) dropped"
-            );
-        }
-    }
-}
 
 use super::{EmbeddedVncWidget, VncConnectionState};
 use crate::embedded_trait::show_status_briefly;
@@ -175,6 +143,8 @@ impl EmbeddedVncWidget {
             #[cfg(feature = "vnc-embedded")]
             command_sender: Rc::new(RefCell::new(None)),
             #[cfg(feature = "vnc-embedded")]
+            visibility: Rc::new(RefCell::new(None)),
+            #[cfg(feature = "vnc-embedded")]
             last_requested_size: Rc::new(std::cell::Cell::new((0, 0))),
             #[cfg(feature = "vnc-embedded")]
             resize_timer: Rc::new(RefCell::new(None)),
@@ -208,30 +178,30 @@ impl EmbeddedVncWidget {
         // flicking through tabs does not cost a full refresh each time; the
         // show sends the whole screen once.
         let pending: Rc<RefCell<Option<glib::SourceId>>> = Rc::new(RefCell::new(None));
-        let hide_sender = self.command_sender.clone();
+        let hide_visibility = self.visibility.clone();
         let hide_pending = pending.clone();
         self.drawing_area.connect_unmap(move |_| {
             if hide_pending.borrow().is_some() {
                 return;
             }
-            let sender = hide_sender.clone();
+            let visibility = hide_visibility.clone();
             let done = hide_pending.clone();
             let id = glib::timeout_add_local_once(HIDE_GRACE, move || {
                 done.borrow_mut().take();
-                if let Some(ref sender) = *sender.borrow() {
-                    send_visibility(&sender, false);
+                if let Some(ref visibility) = *visibility.borrow() {
+                    visibility.set(false);
                 }
             });
             *hide_pending.borrow_mut() = Some(id);
         });
-        let show_sender = self.command_sender.clone();
+        let show_visibility = self.visibility.clone();
         let drawing_area = self.drawing_area.clone();
         self.drawing_area.connect_map(move |_| {
             if let Some(id) = pending.borrow_mut().take() {
                 id.remove();
             }
-            if let Some(ref sender) = *show_sender.borrow() {
-                send_visibility(sender, true);
+            if let Some(ref visibility) = *show_visibility.borrow() {
+                visibility.set(true);
             }
             drawing_area.queue_draw();
         });

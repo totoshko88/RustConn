@@ -6,7 +6,7 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, watch};
 use vnc::{
     ClientKeyEvent, ClientMouseEvent, PixelFormat, VncConnector, VncEncoding, VncEvent, X11Event,
 };
@@ -18,6 +18,38 @@ pub type VncCommandSender = mpsc::Sender<VncClientCommand>;
 
 /// Receiver for events from the VNC client (thread-safe, non-async)
 pub type VncEventReceiver = std::sync::mpsc::Receiver<VncClientEvent>;
+
+/// Whether the viewer is on screen, shared with the client loop.
+///
+/// A value, not a command: the loop always reads the newest state, so a
+/// `hide` followed quickly by a `show` can only end visible. Setting never
+/// blocks and never fails, whatever the command channel holds. While hidden
+/// no incremental update is requested, so the server stops sending frames
+/// nobody sees; showing again requests the whole framebuffer once. Input,
+/// resizes and disconnects work in both states.
+#[derive(Debug, Clone)]
+pub struct VncVisibility(Arc<watch::Sender<bool>>);
+
+impl VncVisibility {
+    fn new() -> Self {
+        Self(Arc::new(watch::channel(true).0))
+    }
+
+    /// Records whether the viewer is on screen; the newest call wins.
+    pub fn set(&self, visible: bool) {
+        self.0.send_replace(visible);
+    }
+
+    /// The state last recorded.
+    #[must_use]
+    pub fn is_visible(&self) -> bool {
+        *self.0.borrow()
+    }
+
+    fn subscribe(&self) -> watch::Receiver<bool> {
+        self.0.subscribe()
+    }
+}
 
 /// VNC client handle for managing connections
 ///
@@ -36,6 +68,8 @@ pub struct VncClient {
     config: VncClientConfig,
     /// Called from the client thread after every event is queued
     event_waker: Option<EventWaker>,
+    /// Whether the viewer is on screen; read by the client loop
+    visibility: VncVisibility,
 }
 
 /// Callback run on the client thread after each event is queued.
@@ -68,7 +102,17 @@ impl VncClient {
             connected: Arc::new(AtomicBool::new(false)),
             config,
             event_waker: None,
+            visibility: VncVisibility::new(),
         }
+    }
+
+    /// Handle for telling the client whether the viewer is on screen.
+    ///
+    /// The handle stays valid across `connect()`; a state set before the
+    /// connection exists applies from its first request.
+    #[must_use]
+    pub fn visibility(&self) -> VncVisibility {
+        self.visibility.clone()
     }
 
     /// Sets a callback that runs on the client thread after every event is
@@ -103,6 +147,7 @@ impl VncClient {
         };
         // Use tokio::sync::mpsc for commands (async select compatibility)
         let (command_tx, command_rx) = mpsc::channel(32);
+        let visible_rx = self.visibility.subscribe();
 
         self.event_rx = Some(event_rx);
         self.command_tx = Some(command_tx);
@@ -129,7 +174,7 @@ impl VncClient {
             };
 
             rt.block_on(async move {
-                let result = run_vnc_client(config, event_tx.clone(), command_rx).await;
+                let result = run_vnc_client(config, event_tx.clone(), command_rx, visible_rx).await;
                 connected.store(false, Ordering::SeqCst);
 
                 if let Err(e) = result {
@@ -268,6 +313,7 @@ async fn run_vnc_client(
     config: VncClientConfig,
     event_tx: EventSink,
     mut command_rx: mpsc::Receiver<VncClientCommand>,
+    mut visible_rx: watch::Receiver<bool>,
 ) -> Result<(), VncClientError> {
     // Connect to the server with timeout
     if config.is_sent_in_the_clear() {
@@ -379,6 +425,9 @@ async fn run_vnc_client(
     // fixed 16 ms timer.
     let mut full_refresh = FullRefresh::default();
     let mut requests = UpdateRequests::default();
+    // A state set before the connection existed applies from the first request.
+    requests.set_visible(*visible_rx.borrow_and_update());
+    let mut visibility_open = true;
 
     loop {
         let now = std::time::Instant::now();
@@ -401,6 +450,20 @@ async fn run_vnc_client(
         };
 
         tokio::select! {
+            changed = visible_rx.changed(), if visibility_open => {
+                // Only the newest state matters, however many changes were
+                // coalesced. A closed channel means the handle is gone; the
+                // last state stays and the arm is disabled.
+                if changed.is_err() {
+                    visibility_open = false;
+                } else {
+                    apply_visibility(
+                        *visible_rx.borrow_and_update(),
+                        &mut requests,
+                        &mut full_refresh,
+                    );
+                }
+            }
             cmd = command_rx.recv() => {
                 match cmd {
                     Some(VncClientCommand::Disconnect) | None => break,
@@ -432,13 +495,6 @@ async fn run_vnc_client(
                                 // the screen" means to a caller that just
                                 // resized it and is looking at blank pixels.
                                 full_refresh.request();
-                            }
-                            VncClientCommand::SetVisible(visible) => {
-                                requests.set_visible(visible);
-                                if visible {
-                                    // Frames were skipped while hidden.
-                                    full_refresh.request();
-                                }
                             }
                             VncClientCommand::SetDesktopSize { width, height } => {
                                 resize.want(width, height);
@@ -575,6 +631,15 @@ impl FullRefresh {
     fn quiet_left(&self, now: std::time::Instant) -> Option<std::time::Duration> {
         let at = self.last?;
         FULL_REFRESH_QUIET.checked_sub(now.duration_since(at))
+    }
+}
+
+/// Applies the newest visibility state to the request pacing.
+fn apply_visibility(visible: bool, requests: &mut UpdateRequests, full_refresh: &mut FullRefresh) {
+    requests.set_visible(visible);
+    if visible {
+        // Frames were skipped while hidden.
+        full_refresh.request();
     }
 }
 
@@ -978,6 +1043,39 @@ mod tests {
     }
 
     #[test]
+    fn the_newest_visibility_wins_however_many_changes_were_coalesced() {
+        use std::time::{Duration, Instant};
+        let visibility = super::VncVisibility::new();
+        let mut rx = visibility.subscribe();
+        let mut requests = super::UpdateRequests::default();
+        let mut full = super::FullRefresh::default();
+        let t0 = Instant::now();
+        // The loop has not run between the two calls: it sees one change.
+        visibility.set(false);
+        visibility.set(true);
+        assert!(rx.has_changed().unwrap());
+        super::apply_visibility(*rx.borrow_and_update(), &mut requests, &mut full);
+        assert!(!rx.has_changed().unwrap(), "one change, one wake-up");
+        assert!(requests.due(t0), "a stale hide paused a visible viewer");
+        assert!(full.due(t0), "showing requests the whole screen");
+        // And the other way round.
+        visibility.set(true);
+        visibility.set(false);
+        super::apply_visibility(*rx.borrow_and_update(), &mut requests, &mut full);
+        assert!(!requests.due(t0 + Duration::from_secs(5)));
+    }
+
+    #[test]
+    fn setting_visibility_works_with_no_client_running() {
+        let visibility = super::VncVisibility::new();
+        assert!(visibility.is_visible());
+        visibility.set(false);
+        assert!(!visibility.is_visible(), "the state must be kept");
+        visibility.set(true);
+        assert!(visibility.is_visible());
+    }
+
+    #[test]
     fn a_full_request_covers_the_pending_update_request() {
         use std::time::{Duration, Instant};
         let t0 = Instant::now();
@@ -1297,6 +1395,12 @@ mod tests {
                         }
                     }
                 }
+                // PointerEvent: button mask, x, y.
+                5 => {
+                    if rest(5).is_none() {
+                        return seen;
+                    }
+                }
                 251 => {
                     let Some(head) = rest(7) else { return seen };
                     let (w, h) = (
@@ -1345,6 +1449,16 @@ mod tests {
         advertise: bool,
         echo: bool,
     ) -> (VncClient, std::thread::JoinHandle<Seen>, Arc<AtomicBool>) {
+        connect_fake_server_with(advertise, echo, |_| {})
+    }
+
+    /// Like `connect_fake_server`, with `before_connect` run on the client
+    /// before `connect()`.
+    fn connect_fake_server_with(
+        advertise: bool,
+        echo: bool,
+        before_connect: impl FnOnce(&VncClient),
+    ) -> (VncClient, std::thread::JoinHandle<Seen>, Arc<AtomicBool>) {
         let listener = TcpListener::bind("127.0.0.1:0")
             .expect("loopback sockets must be available for this test");
         let port = listener.local_addr().unwrap().port();
@@ -1360,6 +1474,7 @@ mod tests {
             )
         });
         let mut client = VncClient::new(VncClientConfig::new("127.0.0.1").with_port(port));
+        before_connect(&client);
         client.connect().unwrap();
         assert!(
             wait_for(&client, Duration::from_secs(5), |e| matches!(
@@ -1519,14 +1634,10 @@ mod tests {
     /// closes; the assertions allow for that single request.
     fn run_hidden(show: bool) -> Seen {
         let (mut client, server, stop) = run_against_fake_server(false);
-        client
-            .send_command(VncClientCommand::SetVisible(false))
-            .unwrap();
+        client.visibility().set(false);
         std::thread::sleep(Duration::from_millis(2300));
         if show {
-            client
-                .send_command(VncClientCommand::SetVisible(true))
-                .unwrap();
+            client.visibility().set(true);
             // A full request may be held back up to the pacing window.
             std::thread::sleep(FULL_REFRESH_QUIET + Duration::from_millis(300));
         }
@@ -1557,6 +1668,69 @@ mod tests {
         );
     }
 
+    /// The race this guards: a hide queued behind input and a show sent right
+    /// after it. Here both go through the shared state, so whatever the command
+    /// channel holds, the newest call decides.
+    #[test]
+    fn a_hide_then_show_burst_ends_visible_and_requests_updates() {
+        let (mut client, server, stop) = run_against_fake_server(false);
+        for _ in 0..200 {
+            // Fill the command channel; a full one rejects the rest.
+            let _ = client.send_pointer(1, 1, 0);
+        }
+        let visibility = client.visibility();
+        for _ in 0..50 {
+            visibility.set(false);
+            visibility.set(true);
+        }
+        assert!(visibility.is_visible());
+        std::thread::sleep(Duration::from_millis(2300));
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        // Visible, 2.3 s sends the first request and one a second after it.
+        assert!(
+            seen.incremental_requests >= 2,
+            "{} incremental requests: the viewer was left hidden",
+            seen.incremental_requests
+        );
+    }
+
+    #[test]
+    fn a_show_then_hide_burst_ends_hidden() {
+        let (mut client, server, stop) = run_against_fake_server(false);
+        let visibility = client.visibility();
+        for _ in 0..50 {
+            visibility.set(true);
+            visibility.set(false);
+        }
+        assert!(!visibility.is_visible());
+        std::thread::sleep(Duration::from_millis(2300));
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        // At most the request that raced the first change.
+        assert!(
+            seen.incremental_requests <= 1,
+            "{} incremental requests while hidden",
+            seen.incremental_requests
+        );
+    }
+
+    #[test]
+    fn a_state_set_before_connecting_applies_from_the_first_request() {
+        let (mut client, server, stop) =
+            connect_fake_server_with(false, false, |client| client.visibility().set(false));
+        std::thread::sleep(Duration::from_millis(2300));
+        client.disconnect();
+        stop.store(true, Ordering::SeqCst);
+        let seen = server.join().unwrap();
+        assert_eq!(
+            seen.incremental_requests, 0,
+            "a viewer hidden before connecting still asked for updates"
+        );
+    }
+
     #[test]
     fn a_hidden_client_still_handles_resize_and_disconnect() {
         let (mut client, server, stop) = run_against_fake_server(true);
@@ -1567,9 +1741,7 @@ mod tests {
             .send_command(VncClientCommand::RefreshScreen)
             .unwrap();
         std::thread::sleep(Duration::from_millis(300));
-        client
-            .send_command(VncClientCommand::SetVisible(false))
-            .unwrap();
+        client.visibility().set(false);
         std::thread::sleep(Duration::from_millis(100));
         client.set_desktop_size(1280, 720).unwrap();
         assert!(
