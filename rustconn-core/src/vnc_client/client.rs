@@ -443,11 +443,7 @@ async fn run_vnc_client(
         if quiet.is_none() && requests.due(now) {
             let _ = vnc.input(X11Event::Refresh).await;
         }
-        let wait = match (quiet, requests.wait(now)) {
-            (Some(q), Some(w)) => Some(q.min(w)),
-            (Some(q), None) => Some(q),
-            (None, w) => w,
-        };
+        let wait = loop_wait(quiet, full_refresh.wanted, requests.wait(now));
 
         tokio::select! {
             changed = visible_rx.changed(), if visibility_open => {
@@ -631,6 +627,23 @@ impl FullRefresh {
     fn quiet_left(&self, now: std::time::Instant) -> Option<std::time::Duration> {
         let at = self.last?;
         FULL_REFRESH_QUIET.checked_sub(now.duration_since(at))
+    }
+}
+
+/// How long the client loop may sleep. Inside the full-refresh quiet window the
+/// incremental poll is held back, so a due-now `incremental` wait must not end
+/// the sleep early (it would spin until the window ends); the loop sleeps to
+/// the later of the two. A held full request is sent when the window ends, so
+/// then the window alone decides.
+fn loop_wait(
+    quiet: Option<std::time::Duration>,
+    full_wanted: bool,
+    incremental: Option<std::time::Duration>,
+) -> Option<std::time::Duration> {
+    match (quiet, incremental) {
+        (Some(q), Some(w)) if !full_wanted => Some(q.max(w)),
+        (Some(q), _) => Some(q),
+        (None, w) => w,
     }
 }
 
@@ -1026,6 +1039,27 @@ mod tests {
         assert_eq!(r.wait(at(16)), Some(super::UPDATE_REQUEST_SAFETY));
         assert!(!r.due(at(16 + 999)));
         assert!(r.due(at(16 + 1000)), "safety request after 1 s of silence");
+    }
+
+    #[test]
+    fn the_loop_sleeps_to_the_end_of_the_quiet_window() {
+        use std::time::{Duration, Instant};
+        let ms = Duration::from_millis;
+        // Quiet window with an update wanted 100 ms ago: the incremental wait
+        // is already zero, but the loop must not spin for 400 ms.
+        let t0 = Instant::now();
+        let mut r = super::UpdateRequests::default();
+        r.sent(t0);
+        r.on_update();
+        let w = r.wait(t0 + ms(100));
+        assert_eq!(w, Some(Duration::ZERO));
+        assert!(super::loop_wait(Some(ms(400)), false, w).unwrap() >= ms(400));
+        // A held full request goes out when the window ends, not later.
+        assert_eq!(super::loop_wait(Some(ms(400)), true, Some(ms(900))), Some(ms(400)));
+        // Hidden: only the window. No window: the incremental wait.
+        assert_eq!(super::loop_wait(Some(ms(400)), false, None), Some(ms(400)));
+        assert_eq!(super::loop_wait(None, false, Some(ms(7))), Some(ms(7)));
+        assert_eq!(super::loop_wait(None, false, None), None);
     }
 
     #[test]
