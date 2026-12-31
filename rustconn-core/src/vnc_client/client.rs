@@ -1513,6 +1513,10 @@ mod tests {
 
     /// Hides the viewer right after connecting, waits 2.3 s (two safety
     /// intervals) and optionally shows it again before disconnecting.
+    ///
+    /// A hide sent right after Connected can lose a race with the first
+    /// incremental request, so a test may see one request before the gate
+    /// closes; the assertions allow for that single request.
     fn run_hidden(show: bool) -> Seen {
         let (mut client, server, stop) = run_against_fake_server(false);
         client

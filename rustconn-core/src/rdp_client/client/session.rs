@@ -575,6 +575,17 @@ where
     Ok(None)
 }
 
+/// A failed step of the reactivation sequence ends the session: carrying on
+/// would leave the old frame buffer and channel state in use.
+fn reactivation_step_error(e: &dyn std::fmt::Display) -> RdpClientError {
+    RdpClientError::ProtocolError(format!("Reactivation sequence error: {e}"))
+}
+
+/// A reactivation response that cannot be sent ends the session.
+fn reactivation_send_error(e: &dyn std::fmt::Display) -> RdpClientError {
+    RdpClientError::IoError(format!("Failed to send reactivation response: {e}"))
+}
+
 async fn handle_reactivation<S>(
     activation_factory: &ConnectionActivationFactory,
     reader: &mut Framed<S>,
@@ -603,9 +614,7 @@ where
                 Ok(w) => w,
                 Err(e) => {
                     tracing::warn!("Reactivation sequence error: {}", e);
-                    return Err(RdpClientError::ProtocolError(format!(
-                        "Reactivation sequence error: {e}"
-                    )));
+                    return Err(reactivation_step_error(&e));
                 }
             };
 
@@ -613,9 +622,7 @@ where
             && let Err(e) = writer.write_all(buf.filled()).await
         {
             tracing::warn!("Failed to send reactivation response: {}", e);
-            return Err(RdpClientError::IoError(format!(
-                "Failed to send reactivation response: {e}"
-            )));
+            return Err(reactivation_send_error(&e));
         }
 
         if let ConnectionActivationState::Finalized {
@@ -739,6 +746,18 @@ fn extract_region_data(image: &DecodedImage, rect: RdpRect) -> Vec<u8> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reactivation_failures_are_session_errors() {
+        assert!(matches!(
+            reactivation_step_error(&"boom"),
+            RdpClientError::ProtocolError(m) if m == "Reactivation sequence error: boom"
+        ));
+        assert!(matches!(
+            reactivation_send_error(&"pipe"),
+            RdpClientError::IoError(m) if m == "Failed to send reactivation response: pipe"
+        ));
+    }
 
     #[test]
     fn desktop_area_cap_boundaries() {
