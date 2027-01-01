@@ -32,6 +32,7 @@ impl MainWindow {
         self.setup_group_operations_actions(window, &state, &sidebar);
         self.setup_group_broadcast_actions(window, &terminal_notebook);
         self.setup_snippet_actions(window, &state, &terminal_notebook, &sidebar);
+        self.setup_send_command_actions(window, &terminal_notebook);
         script_actions::setup_script_actions(
             window,
             &terminal_notebook,

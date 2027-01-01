@@ -362,6 +362,7 @@ pub fn create_app_menu() -> gio::Menu {
     tools_submenu.append(Some(&i18n("Scripts")), Some("win.manage-scripts"));
 
     let tools_section_sep = gio::Menu::new();
+    tools_section_sep.append(Some(&i18n("Send Command")), Some("win.send-command"));
     tools_section_sep.append(
         Some(&i18n("Password Generator")),
         Some("win.password-generator"),

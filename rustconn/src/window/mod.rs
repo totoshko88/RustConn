@@ -55,6 +55,7 @@ mod tab_dock;
 mod action_wiring_tests;
 mod network_tools;
 mod script_actions;
+mod send_command;
 pub(crate) mod snippets;
 mod sorting;
 mod split_view_actions;

@@ -5,6 +5,16 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **One-shot Send Command dialog** - **Tools → Send Command** (`win.send-command`, also in a connection's right-click **Tools** submenu) lists the live terminal sessions with Production marked, sends a command once to an explicit checklist, reports `Sent to N sessions`, and closes without reading or changing Tab Broadcast state. The default shortcut is **Ctrl+Alt+E** and can be changed in Settings → Interface → Keyboard Shortcuts. Multi-target and production sends confirm with the exact command and target list; a small set of dangerous command shapes (recursive `rm`, `mkfs`/`wipefs`, `dd` to a disk device, shutdown or reboot) shows a warning while typing, always asks first, and sends a desktop notification with the delivery count after a confirmed send. The check is advisory and does not cover aliases, substitutions or scripts.
+
+### Fixed
+
+- **The connection context menu keeps its submenu pages open on Wayland** - switching to a submenu (for example **Tools**) no longer closes the popover: the menu stack now keeps the size of its largest page, and the focus-loss handler no longer closes the menu while a submenu page swap is in flight.
+
 ## [0.31.1] - 2026-12-31
 
 ### Changed
