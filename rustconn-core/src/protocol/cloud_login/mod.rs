@@ -10,8 +10,9 @@
 mod markers;
 
 use markers::{
-    AWS_MARKERS, AWS_SSO_MARKERS, AZURE_MARKERS, BOUNDARY_MARKERS, CLOUDFLARE_MARKERS,
-    GCLOUD_MARKERS, HOOP_MARKERS, OCI_MARKERS, TELEPORT_MARKERS,
+    AWS_ALL_MARKERS, AWS_MARKERS, AWS_NEGATIVE_MARKERS, AWS_SSO_MARKERS, AZURE_MARKERS,
+    BOUNDARY_MARKERS, CLOUDFLARE_MARKERS, GCLOUD_MARKERS, HOOP_MARKERS, OCI_MARKERS,
+    TELEPORT_MARKERS,
 };
 
 use crate::models::{ZeroTrustConfig, ZeroTrustProviderConfig};
@@ -142,12 +143,23 @@ struct Rules {
     positive: &'static [&'static str],
     /// Subset of the sign-in failures that mean "not signed in" rather than "expired".
     not_logged_in: &'static [&'static str],
+    /// Rules that need every marker of a group, matched with whitespace removed.
+    positive_all: &'static [&'static [&'static str]],
+    /// Any one of these (whitespace removed) means the failure is not a sign-in
+    /// problem, even when a positive marker is present.
+    negative: &'static [&'static str],
 }
 
 /// Returns the rules of a provider that has a separate login step.
 const fn rules(provider: &ZeroTrustProviderConfig) -> Option<Rules> {
+    let mut positive_all: &[&[&str]] = &[];
+    let mut negative: &[&str] = &[];
     let (positive, not_logged_in): (&[&str], &[&str]) = match provider {
-        ZeroTrustProviderConfig::AwsSsm(_) => (AWS_MARKERS, &[]),
+        ZeroTrustProviderConfig::AwsSsm(_) => {
+            positive_all = AWS_ALL_MARKERS;
+            negative = AWS_NEGATIVE_MARKERS;
+            (AWS_MARKERS, &[])
+        }
         ZeroTrustProviderConfig::GcpIap(_) => (GCLOUD_MARKERS, &[]),
         ZeroTrustProviderConfig::AzureBastion(_) | ZeroTrustProviderConfig::AzureSsh(_) => {
             (AZURE_MARKERS, &[])
@@ -167,6 +179,8 @@ const fn rules(provider: &ZeroTrustProviderConfig) -> Option<Rules> {
     Some(Rules {
         positive,
         not_logged_in,
+        positive_all,
+        negative,
     })
 }
 
@@ -184,7 +198,18 @@ pub fn classify_cloud_auth(config: &ZeroTrustConfig, output: &str) -> AuthVerdic
     };
     let tail = output_tail(output);
     let seen = |markers: &[&str]| markers.iter().any(|m| tail.contains(m));
-    if !seen(rules.positive) {
+    // Terminal wrapping can split a message across lines, even inside a word,
+    // so the grouped and negative markers are matched with whitespace removed.
+    let squashed: String = tail.split_whitespace().collect();
+    let squashed_has = |m: &&str| squashed.contains(m);
+    if rules.negative.iter().any(squashed_has) {
+        return AuthVerdict::OTHER;
+    }
+    let grouped = rules
+        .positive_all
+        .iter()
+        .any(|group| group.iter().all(squashed_has));
+    if !seen(rules.positive) && !grouped {
         return AuthVerdict::OTHER;
     }
     let kind = if seen(rules.not_logged_in) {
@@ -574,5 +599,87 @@ mod tests {
         let shown = format!("{verdict:?}");
         assert!(shown.contains("Expired") && shown.contains("AWS"));
         assert!(!shown.contains("i-0b5e04edcf7719d27") && !shown.contains("reauthenticate"));
+    }
+
+    const OWNER_OUTPUT: &str = "aws: [ERROR]: An error occurred (ValidationException) when calling the CreateOAuth2Token operation: The provided authorization grant is invalid, expired, revoked, or malformed\n\nerror: INVALID_REQUEST\n";
+
+    #[test]
+    fn aws_create_oauth2_token_grant_error_offers_aws_login() {
+        let verdict = classify_cloud_auth(&aws("default"), OWNER_OUTPUT);
+        assert_eq!(verdict.kind(), AuthFailure::Expired);
+        assert_eq!(verdict.login().unwrap().command_line(), "aws login");
+        let verdict = classify_cloud_auth(&aws("dev"), OWNER_OUTPUT);
+        assert_eq!(
+            verdict.login().unwrap().command_line(),
+            "aws login --profile dev"
+        );
+    }
+
+    #[test]
+    fn aws_grant_error_survives_wrapping_and_blank_lines() {
+        let wrapped = [
+            "aws: [ERROR]: An error occurred (ValidationException) when calling the\nCreateOAuth2Token operation: The provided authorization\ngrant is invalid, expired, revoked, or malformed\n\nerror: INVALID_REQUEST",
+            "aws: [ERROR]: An error occurred (ValidationException) when calling the CreateOAuth2T\noken operation: The provided authorization gr\n\n\nant is invalid, expired,\nrevoked, or malformed\n\nerror: INVALID_REQUEST",
+            "THE PROVIDED AUTHORIZATION GRANT IS INVALID (CREATEOAUTH2TOKEN)",
+        ];
+        for output in wrapped {
+            let verdict = classify_cloud_auth(&aws("default"), output);
+            assert_eq!(verdict.kind(), AuthFailure::Expired, "{output}");
+        }
+    }
+
+    #[test]
+    fn aws_service_errors_do_not_offer_a_login() {
+        for code in [
+            "error: server_error",
+            "error: SERVICE_QUOTA_EXCEEDED",
+            "error: CONFLICT",
+            "error: RESOURCE_NOT_FOUND",
+            "error: INSUFFICIENT_PERMISSIONS",
+            "TooManyRequestsError",
+            "InternalServerException",
+        ] {
+            let output = format!(
+                "An error occurred when calling the CreateOAuth2Token operation: the authorization grant failed\n{code}\n"
+            );
+            let verdict = classify_cloud_auth(&aws("default"), &output);
+            assert_eq!(verdict.kind(), AuthFailure::Other, "{code}");
+        }
+    }
+
+    #[test]
+    fn aws_invalid_request_without_grant_wording_is_other() {
+        let output = "aws: [ERROR]: An error occurred (ValidationException) when calling the CreateOAuth2Token operation: invalid code verifier\nerror: INVALID_REQUEST\n";
+        assert_eq!(
+            classify_cloud_auth(&aws("default"), output).kind(),
+            AuthFailure::Other
+        );
+        let output = "An error occurred (ValidationException) when calling the StartSession operation: Invalid target\nerror: INVALID_REQUEST";
+        assert_eq!(
+            classify_cloud_auth(&aws("default"), output).kind(),
+            AuthFailure::Other
+        );
+    }
+
+    #[test]
+    fn output_without_any_marker_is_other() {
+        let samples = [
+            "",
+            "\n\n",
+            "Connection timed out",
+            "An error occurred (AccessDeniedException) when calling the StartSession operation",
+            "createoauth2token",
+            "authorization grant",
+            "error: INVALID_REQUEST",
+            "ValidationException",
+        ];
+        let configs = [aws("default"), aws("dev")];
+        for cfg in &configs {
+            for output in samples {
+                let verdict = classify_cloud_auth(cfg, output);
+                assert_eq!(verdict.kind(), AuthFailure::Other, "{output:?}");
+                assert!(verdict.login().is_none());
+            }
+        }
     }
 }
