@@ -304,6 +304,12 @@ pub fn default_keybindings() -> Vec<KeybindingDef> {
             Connections,
         ),
         KeybindingDef::new(
+            "win.send-command",
+            "<Control><Alt>e",
+            "Send Command",
+            Connections,
+        ),
+        KeybindingDef::new(
             "win.move-to-group",
             "<Control>m",
             "Move to Group",

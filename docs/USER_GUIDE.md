@@ -53,6 +53,7 @@ RustConn is a modern connection manager designed for Linux with Wayland-first ap
    - [Port Knocking](#port-knocking)
    - [Broadcast Input](#broadcast-input)
    - [Tab Broadcast](#tab-broadcast)
+   - [Send Command](#send-command)
    - [Command Palette](#command-palette)
    - [Run Local Script](#run-local-script)
    - [Read-only Network Tools](#read-only-network-tools)
@@ -2881,7 +2882,7 @@ Mark a connection or a group as **Production**, **Staging**, **Development** or 
 
 The label is always text, never colour alone: the sidebar tooltip and the screen reader description say `Environment: Production`, and the tab title and the split pane header start with a short word such as `PROD · name`. In the sidebar search, `env:prod` finds connections by their effective environment, inherited or own.
 
-Production adds guardrails: Tab Broadcast asks first when any of its sessions is production (or when more than five sessions would receive the input), and adding a tab to a broadcast that is already on asks again only if that tab brings the first production session or takes the set past five; running a script on hosts that include a production one asks first; and a multi-line paste into a production terminal always asks, whatever **Confirm multi-line paste** says in Settings. `rustconn-cli run-script` and `run-command` name the production hosts in their prompt, and `--yes` skips it as before. Nothing parses the commands you type. A Production row in the sidebar also shows a `PROD` pill after its name. In a split, Broadcast does not ask: while it is on, adding the first Production session to the split is refused with a toast, and you turn Broadcast off first (turning it on again asks as usual).
+Production adds guardrails: Tab Broadcast asks first when any of its sessions is production (or when more than five sessions would receive the input), and adding a tab to a broadcast that is already on asks again only if that tab brings the first production session or takes the set past five; running a script on hosts that include a production one asks first; and a multi-line paste into a production terminal always asks, whatever **Confirm multi-line paste** says in Settings. `rustconn-cli run-script` and `run-command` name the production hosts in their prompt, and `--yes` skips it as before. Tab Broadcast and split Broadcast do not scan the commands you type; [Send Command](#send-command) does, as described there. A Production row in the sidebar also shows a `PROD` pill after its name. In a split, Broadcast does not ask: while it is on, adding the first Production session to the split is refused with a toast, and you turn Broadcast off first (turning it on again asks as usual).
 
 The label is saved in the connections file only when it is set, and Group Sync and native exports carry it. A build older than 0.30.0 ignores the label and drops it the next time it saves.
 
@@ -4070,6 +4071,14 @@ To remove a tab from the set, right-click it → **Remove from Tab Broadcast**. 
 **Limits.** Only terminal sessions (SSH, Telnet, Serial, Kubernetes, MOSH, Zero Trust) participate; an embedded RDP, VNC or SPICE tab cannot be a broadcast target and is skipped even if added. Membership is session-only and is not saved across restarts. Closing a tab removes it from the set.
 
 Tab Broadcast and the split [Broadcast Input](#broadcast-input) are independent: one mirrors across tabs, the other across the panels of a single split. Either can be on without affecting the other.
+
+### Send Command
+
+Send one command once to an explicit checklist of open terminal sessions and close. Choose **Tools → Send Command** in the main menu or in a connection's right-click **Tools** submenu, or press **Ctrl+Alt+E** (rebindable in Settings → Interface → Keyboard Shortcuts). The dialog lists every live terminal session (tabbed, split and detached), with embedded RDP, VNC and SPICE viewers and disconnected transcripts left out. Tick the targets, type the command and press **Send**. The command goes out once to the ticked sessions; the toast reports **Sent to N sessions** — that is delivery to the sessions, not proof that the remote command succeeded. Nothing is saved, and the dialog never turns on or changes Tab Broadcast.
+
+**Confirmation.** Sending to more than one session, to any Production session, or a command flagged as dangerous always asks first. The confirmation shows the exact command and every target by name, with Cancel as the default and **Send** as the destructive action.
+
+**Dangerous-command warning.** While you type, a warning row appears for a short list of high-confidence destructive shapes: recursive `rm`, `mkfs`/`wipefs`, `dd` writing to a `/dev` device, and shutdown or reboot commands (including `shutdown`, `systemctl`, `init` and common wrappers such as `sudo`, `env` and `sh -c`). The confirmation names the reason. The check is advisory, not a security boundary: it does not parse aliases, command substitutions, scripts or unknown tools, so you are still responsible for what you send. After a confirmed dangerous send, the app shows a warning toast and sends a desktop notification with the delivery count; the command text is not included.
 
 ### Command Palette
 
@@ -5795,6 +5804,7 @@ Note: Sidebar-scoped shortcuts (F2, Delete, Ctrl+E, Ctrl+D, Ctrl+C, Ctrl+V, Left
 | Ctrl+C / Ctrl+V | Copy / Paste |
 | Ctrl+M | Move to Group |
 | Ctrl+Alt+S | Scripts (the `.rsc` script library) |
+| Ctrl+Alt+E | Send Command |
 | *(unbound)* | Run Local Script — bind it in Settings → Interface → Keyboard Shortcuts |
 | Enter | Connect to selected |
 | Right | Expand selected group (sidebar) |

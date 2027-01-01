@@ -30,6 +30,12 @@ thread_local! {
     /// which is how an environment nobody anticipated still ends up with a
     /// working context menu after the first attempt (#299).
     static NONGRABBING_POPUP_CANCELLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    /// Number of submenu page swaps waiting for their new page to take focus.
+    ///
+    /// Hiding the old page can move focus out of the popover before the new
+    /// page is mapped enough to take focus. The window's focus-loss handler
+    /// must not treat that gap as leaving the menu and close it.
+    static SWITCHING_MENU_PAGE: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
 }
 
 /// Compositor-dismissal window (#157, #299): a Wayland compositor cancels a
@@ -470,6 +476,7 @@ fn connection_menu_items(
     }
     let mut tools = vec![
         ContextMenuItem::action(&i18n("Execute Snippet…"), "run-snippet-for-connection"),
+        ContextMenuItem::action(&i18n("Send Command"), "send-command"),
         // Opens the log viewer where this connection writes its session logs.
         // Always offered: it shows the location even when nothing has been
         // recorded yet (issue #247).
@@ -854,13 +861,16 @@ pub fn show_popover(
     // menu rows invisible (#181). Styled in assets/style.css.
     popover.add_css_class("context-menu-popover");
 
-    // One stack page per menu level, sliding like `GtkPopoverMenu`. A menu
-    // with no submenu is a single page, so it looks exactly as before.
+    // One stack page per menu level. Switch instantly instead of animating,
+    // and keep the stack at the size of its largest page. On Wayland the
+    // popover surface shrinks to the visible page; if a submenu page is
+    // shorter than the row that was clicked, the pointer ends up outside the
+    // resized popup and the compositor dismisses it. A stable size keeps the
+    // pointer inside across the swap.
     let stack = gtk4::Stack::builder()
-        .transition_type(gtk4::StackTransitionType::SlideLeftRight)
-        .hhomogeneous(false)
-        .vhomogeneous(false)
-        .interpolate_size(true)
+        .transition_type(gtk4::StackTransitionType::None)
+        .hhomogeneous(true)
+        .vhomogeneous(true)
         .build();
     let main_page = build_menu_page(items, window, &popover, &stack, MAIN_PAGE, None);
     stack.add_named(&main_page, Some(MAIN_PAGE));
@@ -1009,15 +1019,42 @@ pub fn show_popover(
         if !pop.is_visible() {
             return;
         }
+        // A submenu page swap hides the focused row before the new page takes
+        // focus; that momentary focus change must not close the menu.
+        if SWITCHING_MENU_PAGE.with(|count| count.get() > 0) {
+            return;
+        }
         // Check if the new focus widget is inside the popover
         let win_ref: &gtk4::Window = win.upcast_ref();
         if let Some(focus) = gtk4::prelude::GtkWindowExt::focus(win_ref) {
             if !focus.is_ancestor(&pop) {
+                tracing::debug!("context menu closing: focus moved outside popover");
                 popdown_intentionally(&pop);
             }
         } else {
-            // No focus widget — dialog or another window took focus
-            popdown_intentionally(&pop);
+            // Focus passes through None while a submenu page swaps (the old
+            // focused row hides before the new page's button takes focus).
+            // Re-check on idle: a real focus loss (a dialog took focus) still
+            // closes the menu, while that transient gap no longer makes
+            // clicking a submenu like Tools close the popover.
+            let pop_weak = pop.downgrade();
+            gtk4::glib::idle_add_local_once(move || {
+                let Some(pop) = pop_weak.upgrade() else {
+                    return;
+                };
+                if !pop.is_visible() {
+                    return;
+                }
+                let inside = pop
+                    .ancestor(gtk4::Window::static_type())
+                    .and_downcast::<gtk4::Window>()
+                    .and_then(|window| gtk4::prelude::GtkWindowExt::focus(&window))
+                    .is_some_and(|focus| focus.is_ancestor(&pop));
+                if !inside {
+                    tracing::debug!("context menu closing: focus stayed outside popover");
+                    popdown_intentionally(&pop);
+                }
+            });
         }
     });
 
@@ -1034,6 +1071,11 @@ pub fn show_popover(
         }
 
         let intentional = INTENTIONAL_POPDOWN.with(std::cell::Cell::get);
+        tracing::debug!(
+            intentional,
+            elapsed_ms = popup_at.elapsed().as_millis(),
+            "context menu closed"
+        );
         // Only a non-grabbing popup can be cancelled this way: a grabbing popup
         // dismissed by the compositor cannot be saved by re-popping either (the
         // input serial is already stale, #157).
@@ -1274,6 +1316,7 @@ fn build_menu_page(
                 button.update_property(&[gtk4::accessible::Property::HasPopup(true)]);
                 let stack_weak = stack.downgrade();
                 button.connect_clicked(move |_| {
+                    tracing::debug!(page = %sub_name, "context submenu button clicked");
                     if let Some(stack) = stack_weak.upgrade() {
                         show_menu_page(&stack, &sub_name, None);
                     }
@@ -1317,18 +1360,41 @@ fn menu_button_with_icon(label: &str, icon: &str, icon_first: bool) -> Button {
 /// inside. `focus_opener` names the submenu button to focus when going back;
 /// otherwise the first item that is not a back button takes focus.
 fn show_menu_page(stack: &gtk4::Stack, name: &str, focus_opener: Option<&str>) {
+    SWITCHING_MENU_PAGE.with(|count| count.set(count.get().saturating_add(1)));
+    let found = stack.child_by_name(name).is_some();
+    // Keep focus inside the popover while the old page (which holds the
+    // focused opener button) is hidden. Without a focusable anchor that stays
+    // visible, focus falls out and GTK's own autohide can dismiss the popover
+    // before the new page gets focus on the idle tick.
+    stack.set_can_focus(true);
+    let _anchor_focus = stack.grab_focus();
     stack.set_visible_child_name(name);
-    let Some(page) = stack.child_by_name(name).and_downcast::<GtkBox>() else {
-        return;
-    };
-    let buttons = menu_item_buttons(&page);
-    let target = focus_opener
-        .and_then(|opener| buttons.iter().find(|b| b.widget_name() == opener))
-        .or_else(|| buttons.iter().find(|b| !b.has_css_class(BACK_CLASS)))
-        .or_else(|| buttons.first());
-    if let Some(button) = target {
-        button.grab_focus();
-    }
+    // The new page is only focusable after the stack has mapped and allocated
+    // it. Focusing inside this call can fail on Wayland, leaving focus outside
+    // the popover and making its focus-loss handler dismiss the menu.
+    let target = stack
+        .child_by_name(name)
+        .and_downcast::<GtkBox>()
+        .and_then(|page| {
+            let buttons = menu_item_buttons(&page);
+            focus_opener
+                .and_then(|opener| buttons.iter().find(|b| b.widget_name() == opener))
+                .or_else(|| buttons.iter().find(|b| !b.has_css_class(BACK_CLASS)))
+                .or_else(|| buttons.first())
+                .cloned()
+        });
+    glib::idle_add_local_once(move || {
+        if let Some(button) = target {
+            button.grab_focus();
+        }
+        SWITCHING_MENU_PAGE.with(|count| count.set(count.get().saturating_sub(1)));
+    });
+    tracing::debug!(
+        page = name,
+        found,
+        visible = ?stack.visible_child_name().map(|n| n.to_string()),
+        "context menu page switch finished"
+    );
 }
 
 /// Collects the menu-item buttons of a context-menu box in visual order.
@@ -1740,6 +1806,24 @@ mod tests {
                 "{action} is not activated by the sidebar key controller"
             );
         }
+    }
+
+    #[test]
+    fn connection_tools_menu_offers_send_command() {
+        let (_, items) = top_level_rows(ItemMenuState::default());
+        let tools = items
+            .iter()
+            .find_map(|item| match item {
+                ContextMenuItem::Submenu { label, items } if label == "Tools" => Some(items),
+                _ => None,
+            })
+            .expect("Tools submenu");
+        assert!(tools.iter().any(|item| matches!(
+            item,
+            ContextMenuItem::Action { label, steps, .. }
+                if label == "Send Command"
+                    && steps.iter().any(|(action, _)| action == "send-command")
+        )));
     }
 
     #[test]
