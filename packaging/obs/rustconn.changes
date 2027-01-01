@@ -1,4 +1,12 @@
 -------------------------------------------------------------------
+Fri Jan 01 2027 Anton Isaiev <totoshko88@gmail.com> - 0.31.2
+- Version bump to 0.31.2
+- Fixed: an expired AWS sign-in (CreateOAuth2Token ValidationException,
+  authorization grant invalid, expired, revoked or malformed) offers Log
+  In to AWS and turns off automatic reconnection
+- Fixed: cloud sign-in detection uses one classifier for all providers
+
+-------------------------------------------------------------------
 Thu Dec 31 2026 Anton Isaiev <totoshko88@gmail.com> - 0.31.1
 - Version bump to 0.31.1
 - Changed: rustconn-cli delete, group delete and group delete --cascade

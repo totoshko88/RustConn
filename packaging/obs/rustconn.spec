@@ -6,7 +6,7 @@
 #
 
 Name:           rustconn
-Version:        0.31.1
+Version:        0.31.2
 Release:        0
 # rpmlint caps Summary at 79 characters (summary-too-long, badness 200); the
 # protocol list belongs in %%description, which has room for all of it. Kept in
@@ -400,6 +400,11 @@ done
 %{_datadir}/icons/hicolor/*/apps/io.github.totoshko88.RustConn.*
 
 %changelog
+* Fri Jan 01 2027 Anton Isaiev <totoshko88@gmail.com> - 0.31.2-0
+- Version bump to 0.31.2
+- Fixed: an expired AWS sign-in (CreateOAuth2Token ValidationException, authorization grant invalid, expired, revoked or malformed) offers Log In to AWS and turns off automatic reconnection
+- Fixed: cloud sign-in detection uses one classifier for all providers
+
 * Thu Dec 31 2026 Anton Isaiev <totoshko88@gmail.com> - 0.31.1-0
 - Version bump to 0.31.1
 - Changed: rustconn-cli delete, group delete and group delete --cascade leave Simple Sync tombstones
