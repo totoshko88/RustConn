@@ -5,6 +5,13 @@ All notable changes to RustConn will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.31.2] - 2027-01-01
+
+### Fixed
+
+- **An expired AWS sign-in now offers "Log In to AWS"** - when the session made by `aws login` had expired, the CLI failed with a `ValidationException` from `CreateOAuth2Token` ("authorization grant is invalid, expired, revoked, or malformed") and RustConn showed a plain connection error and kept trying to reconnect. This error is now recognised as an expired sign-in, so the banner offers **Log In to AWS** and automatic reconnection is off, as it is when there is no session at all. The error text is matched even when the terminal wraps it over several lines. Other errors of the same call (server error, quota, conflict, missing resource, insufficient permissions, too many requests) do not offer a sign-in.
+- **Cloud sign-in detection uses one classifier** - the check that decides whether a failed cloud connection needs a sign-in now returns a class (not signed in, expired, other) together with the provider, and the text of the CLI output is never printed in its debug form. The sign-in offer for Azure, Google Cloud, OCI, Teleport and the other providers is unchanged; only a Teleport "not logged in" message is now classed as not signed in, and it still offers the same sign-in.
+
 ## [0.31.1] - 2026-12-31
 
 ### Changed
