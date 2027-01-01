@@ -1,3 +1,12 @@
+rustconn (0.31.2-1) unstable; urgency=medium
+  * Version bump to 0.31.2
+  * Fixed: an expired AWS sign-in (CreateOAuth2Token ValidationException,
+    authorization grant invalid, expired, revoked or malformed) offers Log In
+    to AWS and turns off automatic reconnection
+  * Fixed: cloud sign-in detection uses one classifier for all providers
+  * Dependencies: zbus 6.12.0, thiserror 2.0.31, ksni 0.4.1 and other
+    compatible lockfile updates; no security advisory fix was needed
+ -- Anton Isaiev <totoshko88@gmail.com>  Fri, 01 Jan 2027 12:00:00 +0200
 rustconn (0.31.1-1) unstable; urgency=medium
   * Version bump to 0.31.1
   * Changed: rustconn-cli delete, group delete and group delete --cascade

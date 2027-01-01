@@ -29,7 +29,9 @@ mod winrm;
 mod zerotrust;
 
 pub use cli::{format_command_message, format_connection_message};
-pub use cloud_login::{CloudLogin, expired_credentials_login};
+pub use cloud_login::{
+    AuthFailure, AuthVerdict, CloudLogin, classify_cloud_auth, expired_credentials_login,
+};
 pub use component_spec::{
     BW_CLI, Binary, COMPONENT_SPECS, ComponentSpec, ComponentStatus, InstallOption,
     InstallPlatform, MissingClient, OP_CLI, PASS_CLI_CLI, PackageCommand, PackageManager, Probe,
